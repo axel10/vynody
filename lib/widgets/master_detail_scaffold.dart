@@ -188,8 +188,11 @@ class _MasterDetailScaffoldState<T>
     super.didUpdateWidget(oldWidget);
     if (widget.selectedKey != null &&
         widget.selectedKey != oldWidget.selectedKey) {
+      final changedExternally = widget.selectedKey != _internalSelectedKey;
       _internalSelectedKey = widget.selectedKey;
-      _scrollToSelectedKey(widget.selectedKey, widget.items);
+      if (changedExternally) {
+        _scrollToSelectedKey(widget.selectedKey, widget.items);
+      }
     } else if (oldWidget.items.isEmpty && widget.items.isNotEmpty) {
       final key = _effectiveSelectedKey;
       if (key != null) {
@@ -204,14 +207,16 @@ class _MasterDetailScaffoldState<T>
     if (index < 0) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || !_effectiveScrollController.hasClients) return;
-      const double estimatedItemExtent = 64.0;
+      final position = _effectiveScrollController.position;
+      final totalExtent = position.maxScrollExtent + position.viewportDimension;
+      final estimatedItemExtent =
+          totalExtent > 0 ? totalExtent / items.length : 64.0;
       final targetOffset = (index * estimatedItemExtent).clamp(
         0.0,
-        _effectiveScrollController.position.maxScrollExtent,
+        position.maxScrollExtent,
       );
       final currentOffset = _effectiveScrollController.offset;
-      final viewportHeight =
-          _effectiveScrollController.position.viewportDimension;
+      final viewportHeight = position.viewportDimension;
       if (targetOffset < currentOffset ||
           targetOffset > currentOffset + viewportHeight - estimatedItemExtent) {
         _effectiveScrollController.animateTo(
@@ -250,7 +255,9 @@ class _MasterDetailScaffoldState<T>
       widget.onKeySelected!(ref, key);
     }
     widget.onSelectedKeyChanged?.call(key);
-    _scrollToSelectedKey(key, widget.items);
+    if (!isUserAction) {
+      _scrollToSelectedKey(key, widget.items);
+    }
 
     if (!isLandscape && !isUserAction && !_isDetailPushed) {
       final targetItem = _findItemByKey(key, widget.items);

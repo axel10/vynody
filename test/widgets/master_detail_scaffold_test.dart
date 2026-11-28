@@ -268,4 +268,75 @@ void main() {
       expect(scrollController.position.maxScrollExtent, greaterThan(0));
     },
   );
+
+  testWidgets(
+    '横屏点击左栏中间条目不会因估算高度偏差而向下大幅滚动',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(900, 600));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      final scrollController = ScrollController();
+      addTearDown(scrollController.dispose);
+
+      final items = List.generate(120, (i) => 'Item$i');
+      String? selectedKey;
+
+      await tester.pumpWidget(
+        StatefulBuilder(
+          builder: (context, setState) {
+            return ProviderScope(
+              child: MediaQuery(
+                data: const MediaQueryData(size: Size(900, 600)),
+                child: MaterialApp(
+                  home: Scaffold(
+                    body: MasterDetailScaffold<String>(
+                      items: items,
+                      itemKey: (item) => item,
+                      selectedKey: selectedKey,
+                      onSelectedKeyChanged: (key) {
+                        setState(() {
+                          selectedKey = key;
+                        });
+                      },
+                      routeName: 'test_detail',
+                      masterScrollController: scrollController,
+                      masterItemBuilder:
+                          (context, item, index, isSelected, isWide, onTap) {
+                        return SizedBox(
+                          height: 48,
+                          child: InkWell(
+                            onTap: onTap,
+                            child: Align(
+                              alignment: Alignment.centerLeft,
+                              child: Text(item),
+                            ),
+                          ),
+                        );
+                      },
+                      detailBuilder: (context, item) => Text('Detail: $item'),
+                      detailPageBuilder: (context, item) =>
+                          Scaffold(body: Text(item)),
+                    ),
+                  ),
+                ),
+              ),
+            );
+          },
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // 滚动到列表中部（Item48 附近）
+      scrollController.jumpTo(2400);
+      await tester.pumpAndSettle();
+      final offsetBeforeTap = scrollController.offset;
+
+      // 点击当前视口内的 Item54
+      await tester.tap(find.text('Item54'));
+      await tester.pumpAndSettle();
+
+      expect(selectedKey, 'Item54');
+      expect(scrollController.offset, offsetBeforeTap);
+    },
+  );
 }
