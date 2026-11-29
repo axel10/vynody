@@ -345,6 +345,7 @@ class _MainLayoutState extends ConsumerState<MainLayout>
           )
           .then((_) {
             if (!mounted) return;
+            _flightController.resetCoverFlightMode();
             if (_isPlaybackDrawerOpen &&
                 _playbackDrawerAnimController.value >= 0.999) {
               _dockScrollHelper.reset(ref, animated: false);
@@ -356,11 +357,16 @@ class _MainLayoutState extends ConsumerState<MainLayout>
   void _handleInteractivePlaybackDragCancel() {
     if (!_isInteractivePlaybackDragging) return;
     _isInteractivePlaybackDragging = false;
-    _playbackDrawerAnimController.animateTo(
-      1.0,
-      duration: const Duration(milliseconds: 260),
-      curve: const Cubic(0.2, 0.0, 0.15, 1.0),
-    );
+    _playbackDrawerAnimController
+        .animateTo(
+          1.0,
+          duration: const Duration(milliseconds: 260),
+          curve: const Cubic(0.2, 0.0, 0.15, 1.0),
+        )
+        .then((_) {
+          if (!mounted) return;
+          _flightController.resetCoverFlightMode();
+        });
   }
 
   void _expandPlayback({bool animated = true}) {
@@ -370,6 +376,7 @@ class _MainLayoutState extends ConsumerState<MainLayout>
       return;
     }
     _isInteractivePlaybackDragging = false;
+    _flightController.resetCoverFlightMode();
     if (_playbackDrawerAnimController.value <= 0.0001) {
       _flightController.captureOriginIfNeeded();
     }
@@ -410,6 +417,7 @@ class _MainLayoutState extends ConsumerState<MainLayout>
         0.0,
         1.0,
       );
+      _flightController.beginDeferredCoverFlightFrom(currentVal);
       final int durationMs = (340.0 * currentVal).round().clamp(160, 340);
       _playbackDrawerAnimController
           .animateTo(

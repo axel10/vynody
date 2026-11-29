@@ -60,18 +60,21 @@ class PlaybackCoverFlightGeometry {
     required double endBorderRadius,
     required double progress,
     double sheetOffsetY = 0.0,
+    Rect? flightEndRect,
   }) {
     final double p = progress.clamp(0.0, 1.0);
+    final Rect resolvedEndRect = flightEndRect ?? endRect;
     if (p >= 1.0 || endRect.width <= 0.0 || endRect.height <= 0.0) {
       return (
         transform: Matrix4.identity(),
         localBorderRadius: endBorderRadius,
         scale: 1.0,
-        currentRect: endRect,
+        currentRect: resolvedEndRect,
       );
     }
 
-    final Rect currentRect = Rect.lerp(startRect, endRect, p) ?? endRect;
+    final Rect currentRect =
+        Rect.lerp(startRect, resolvedEndRect, p) ?? resolvedEndRect;
     final double scaleX = currentRect.width / endRect.width;
     final double scaleY = currentRect.height / endRect.height;
     final double avgScale = (scaleX + scaleY) * 0.5;
@@ -161,6 +164,11 @@ class PlaybackCoverFlightController {
   /// （如独立测试或截图预览）默认处于完整展开态；`MainLayout.initState` 会在首帧前同步覆写实际进度。
   final ValueNotifier<double> progressNotifier = ValueNotifier<double>(1.0);
 
+  /// 封面轮播图自身的飞行进度（0.0 = 在迷你播放器位置，1.0 = 停留在播放页原位）。
+  /// 下拉跟手拖拽与回弹期间保持为 1.0，仅在手指松开并触发收起动画后才随剩余动画走完 `1.0 -> 0.0`。
+  final ValueNotifier<double> coverFlightProgressNotifier =
+      ValueNotifier<double>(1.0);
+
   /// 当前转场绑定的迷你封面起点/落点快照（无可见迷你封面时为 null）。
   final ValueNotifier<PlaybackCoverOriginSnapshot?> originNotifier =
       ValueNotifier<PlaybackCoverOriginSnapshot?>(null);
@@ -180,6 +188,9 @@ class PlaybackCoverFlightController {
   bool _isAttachedToMainLayout = false;
   bool _isSmallWindow = false;
   double _screenHeight = 0.0;
+  bool _holdCoverInPlace = false;
+  double _deferredFlightStartProgress = 1.0;
+  double _deferredFlightStartSheetOffsetY = 0.0;
 
   /// 外层播放页抽屉在当前进度下的自底向上滑入纵向偏移（dp）。
   double get currentSheetOffsetY {
@@ -187,6 +198,13 @@ class PlaybackCoverFlightController {
     final double p = progressNotifier.value.clamp(0.0, 1.0);
     if (p >= 0.9999) return 0.0;
     return ((1.0 - p) * _screenHeight).clamp(0.0, _screenHeight);
+  }
+
+  /// 计算封面飞行在 `coverFlightProgress == 1.0` 时对应的屏幕全局起点矩形。
+  /// 若是从下拉松手后延迟启动的收起飞行，则返回松手瞬间播放页所处偏移位置上的封面矩形。
+  Rect resolveCoverFlightEndRect(Rect endRect) {
+    if (_deferredFlightStartSheetOffsetY <= 0.0) return endRect;
+    return endRect.translate(0.0, _deferredFlightStartSheetOffsetY);
   }
 
   /// 由 `MainLayout` 挂载的手势驱动回调。
@@ -232,7 +250,15 @@ class PlaybackCoverFlightController {
     _onInteractiveDragCancel = null;
   }
 
-  void startInteractiveDrag() => _onInteractiveDragStart?.call();
+  void startInteractiveDrag() {
+    _holdCoverInPlace = true;
+    _deferredFlightStartProgress = 1.0;
+    _deferredFlightStartSheetOffsetY = 0.0;
+    if (coverFlightProgressNotifier.value != 1.0) {
+      coverFlightProgressNotifier.value = 1.0;
+    }
+    _onInteractiveDragStart?.call();
+  }
 
   void updateInteractiveDrag(double deltaDy, double screenHeight) =>
       _onInteractiveDragUpdate?.call(deltaDy, screenHeight);
@@ -241,6 +267,24 @@ class PlaybackCoverFlightController {
       _onInteractiveDragEnd?.call(velocityY);
 
   void cancelInteractiveDrag() => _onInteractiveDragCancel?.call();
+
+  /// 在手指松开并确认收起播放页时调用，将封面飞行区间绑定为 `[0.0, releaseProgress]`，
+  /// 使封面从松手瞬间所在的屏幕位置无缝飞向浮动 Dock 栏。
+  void beginDeferredCoverFlightFrom(double releaseProgress) {
+    _holdCoverInPlace = false;
+    final double clamped = releaseProgress.clamp(0.0001, 1.0);
+    _deferredFlightStartProgress = clamped;
+    _deferredFlightStartSheetOffsetY = (!_isSmallWindow && _screenHeight > 0.0)
+        ? ((1.0 - clamped) * _screenHeight).clamp(0.0, _screenHeight)
+        : 0.0;
+  }
+
+  /// 清除延迟飞行状态（用于展开播放页或收起归零后复位）。
+  void resetCoverFlightMode() {
+    _holdCoverInPlace = false;
+    _deferredFlightStartProgress = 1.0;
+    _deferredFlightStartSheetOffsetY = 0.0;
+  }
 
   /// 更新播放页展开进度（由 `MainLayout` 的动画控制器监听统一驱动）。
   void updateProgress(
@@ -257,6 +301,23 @@ class PlaybackCoverFlightController {
     if ((progressNotifier.value - effective).abs() > 0.00001) {
       progressNotifier.value = effective;
     }
+
+    final double nextCoverFlightProgress;
+    if (isSmallWindow) {
+      nextCoverFlightProgress = 1.0;
+    } else if (_holdCoverInPlace) {
+      nextCoverFlightProgress = 1.0;
+    } else if (_deferredFlightStartProgress < 0.9999) {
+      nextCoverFlightProgress =
+          (effective / _deferredFlightStartProgress).clamp(0.0, 1.0);
+    } else {
+      nextCoverFlightProgress = effective;
+    }
+    if ((coverFlightProgressNotifier.value - nextCoverFlightProgress).abs() >
+        0.00001) {
+      coverFlightProgressNotifier.value = nextCoverFlightProgress;
+    }
+
     final bool fullyOpen =
         _isAttachedToMainLayout && !isSmallWindow && effective >= 0.9999;
     if (isFullyOpenNotifier.value != fullyOpen) {
@@ -268,9 +329,13 @@ class PlaybackCoverFlightController {
       isUnderlyingMiniBlockedNotifier.value = blocked;
     }
     if (effective <= 0.0001 && !isSmallWindow && !isDrawerOpen) {
+      resetCoverFlightMode();
       if (originNotifier.value != null) {
         originNotifier.value = null;
       }
+    } else if (effective >= 0.9999 && !isSmallWindow && !_holdCoverInPlace) {
+      _deferredFlightStartProgress = 1.0;
+      _deferredFlightStartSheetOffsetY = 0.0;
     }
     _syncHideSourceState();
   }
@@ -446,6 +511,7 @@ class PlaybackCoverFlightController {
     _anchors.clear();
     unbindInteractiveDragCallbacks();
     progressNotifier.dispose();
+    coverFlightProgressNotifier.dispose();
     originNotifier.dispose();
     hideSourceArtworkNotifier.dispose();
     isFullyOpenNotifier.dispose();

@@ -1854,11 +1854,13 @@ class _CoverFlightTransformWrapper extends StatelessWidget {
     return AnimatedBuilder(
       animation: Listenable.merge([
         flightController.progressNotifier,
+        flightController.coverFlightProgressNotifier,
         flightController.originNotifier,
       ]),
       child: child,
       builder: (context, childWidget) {
-        final double progress = flightController.progressNotifier.value;
+        final double progress =
+            flightController.coverFlightProgressNotifier.value;
         final origin = flightController.originNotifier.value;
         if (progress >= 0.9999 || origin == null) return childWidget!;
 
@@ -1870,6 +1872,7 @@ class _CoverFlightTransformWrapper extends StatelessWidget {
           endBorderRadius: endRadius,
           progress: progress,
           sheetOffsetY: flightController.currentSheetOffsetY,
+          flightEndRect: flightController.resolveCoverFlightEndRect(endRect),
         );
         return IgnorePointer(
           ignoring: progress < 0.95,

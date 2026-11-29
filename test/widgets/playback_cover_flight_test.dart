@@ -544,7 +544,7 @@ void main() {
       );
     }
 
-    testWidgets('interactive downward drag smoothly drives flight progress and cover rect toward MiniArtwork', (tester) async {
+    testWidgets('interactive downward drag keeps cover on PlaybackPage until release, then flies seamlessly to MiniArtwork', (tester) async {
       final audio = _TestFlightAudioService(initialLyrics: false);
       final container = ProviderContainer(
         overrides: [
@@ -591,7 +591,11 @@ void main() {
             screenHeight: screenHeight,
           );
         },
-        onDragEnd: (_) {},
+        onDragEnd: (_) {
+          flightController.beginDeferredCoverFlightFrom(
+            simulatedControllerValue,
+          );
+        },
         onDragCancel: () {},
       );
 
@@ -635,7 +639,9 @@ void main() {
 
       final carouselFinder = find.byType(CoverCarousel);
       final Rect restingRect = _transformedGlobalRectOf(tester, carouselFinder);
+      const Rect expectedStartRect = Rect.fromLTWH(28.0, 742.0, 36.0, 36.0);
 
+      // 1. While finger is still dragging down, cover stays on PlaybackPage (no shrink/flight).
       flightController.startInteractiveDrag();
       flightController.updateInteractiveDrag(150.0, surfaceSize.height);
       await tester.pump();
@@ -646,9 +652,59 @@ void main() {
       );
       expect(flightController.progressNotifier.value, lessThan(1.0));
       expect(flightController.progressNotifier.value, greaterThan(0.5));
+      expect(flightController.coverFlightProgressNotifier.value, 1.0);
       final Rect draggedRect = _transformedGlobalRectOf(tester, carouselFinder);
-      expect(draggedRect.width, lessThan(restingRect.width));
-      expect(draggedRect.top, greaterThan(restingRect.top));
+      _expectRectClose(draggedRect, restingRect.translate(0.0, 150.0));
+
+      // 2. Upon finger release, deferred flight begins from release position with zero jump.
+      final double releaseProgress = simulatedControllerValue;
+      flightController.endInteractiveDrag(400.0);
+      flightController.updateProgress(
+        releaseProgress,
+        isSmallWindow: false,
+        screenHeight: surfaceSize.height,
+      );
+      await tester.pump();
+      expect(
+        flightController.coverFlightProgressNotifier.value,
+        closeTo(1.0, 0.001),
+      );
+      _expectRectClose(
+        _transformedGlobalRectOf(tester, carouselFinder),
+        restingRect.translate(0.0, 150.0),
+      );
+
+      // 3. Halfway through the remaining collapse animation, cover is halfway to MiniArtwork.
+      flightController.updateProgress(
+        releaseProgress * 0.5,
+        isSmallWindow: false,
+        screenHeight: surfaceSize.height,
+      );
+      await tester.pump();
+      expect(
+        flightController.coverFlightProgressNotifier.value,
+        closeTo(0.5, 0.001),
+      );
+      _expectRectClose(
+        _transformedGlobalRectOf(tester, carouselFinder),
+        Rect.lerp(expectedStartRect, restingRect.translate(0.0, 150.0), 0.5)!,
+      );
+
+      // 4. At the end of collapse animation, cover lands on MiniArtwork.
+      flightController.updateProgress(
+        0.0002,
+        isSmallWindow: false,
+        screenHeight: surfaceSize.height,
+      );
+      await tester.pump();
+      _expectRectClose(
+        _transformedGlobalRectOf(tester, carouselFinder),
+        Rect.lerp(
+          expectedStartRect,
+          restingRect.translate(0.0, 150.0),
+          0.0002 / releaseProgress,
+        )!,
+      );
 
       await tester.pump(const Duration(seconds: 1));
       await tester.pumpWidget(const SizedBox.shrink());

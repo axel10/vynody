@@ -101,7 +101,7 @@ class _CoverCarouselState extends ConsumerState<CoverCarousel>
       final bool tickerEnabled = TickerMode.valuesOf(context).enabled;
       final double flightProgress = ref
           .read(playbackCoverFlightControllerProvider)
-          .progressNotifier
+          .coverFlightProgressNotifier
           .value;
       if (playlistChanged || !tickerEnabled || flightProgress < 0.95) {
         _animationController.stop();
@@ -284,7 +284,7 @@ class _CoverCarouselState extends ConsumerState<CoverCarousel>
           onHorizontalDragStart: (details) {
             final flightProgress = ref
                 .read(playbackCoverFlightControllerProvider)
-                .progressNotifier
+                .coverFlightProgressNotifier
                 .value;
             if (flightProgress < 0.98) return;
             _isDragging = true;
@@ -762,12 +762,12 @@ class _CoverItemState extends ConsumerState<_CoverItem> {
       children: [
         AnimatedBuilder(
           animation: Listenable.merge([
-            flightController.progressNotifier,
+            flightController.coverFlightProgressNotifier,
             flightController.originNotifier,
           ]),
           child: coverImage,
           builder: (context, imgChild) {
-            final double fp = flightController.progressNotifier.value;
+            final double fp = flightController.coverFlightProgressNotifier.value;
             final origin = flightController.originNotifier.value;
             if (origin == null || fp >= 0.9999) return imgChild!;
             final double fitScale =
@@ -783,7 +783,7 @@ class _CoverItemState extends ConsumerState<_CoverItem> {
         if (showRating)
           AnimatedBuilder(
             animation: Listenable.merge([
-              flightController.progressNotifier,
+              flightController.coverFlightProgressNotifier,
               flightController.originNotifier,
             ]),
             child: Align(
@@ -796,7 +796,8 @@ class _CoverItemState extends ConsumerState<_CoverItem> {
               ),
             ),
             builder: (context, ratingChild) {
-              final double fp = flightController.progressNotifier.value;
+              final double fp =
+                  flightController.coverFlightProgressNotifier.value;
               final origin = flightController.originNotifier.value;
               if (origin == null || fp >= 0.9999) return ratingChild!;
               final double ratingOpacity = ((fp - 0.65) / 0.35).clamp(0.0, 1.0);
@@ -813,14 +814,15 @@ class _CoverItemState extends ConsumerState<_CoverItem> {
     return AnimatedBuilder(
       animation: Listenable.merge([
         widget.animation,
-        flightController.progressNotifier,
+        flightController.coverFlightProgressNotifier,
         flightController.originNotifier,
       ]),
       child: cardContent,
       builder: (context, child) {
         final double pageOffset = widget.animation.value - widget.itemIndex;
         final bool isCentered = pageOffset.abs() < 0.001;
-        final double flightProgress = flightController.progressNotifier.value;
+        final double flightProgress =
+            flightController.coverFlightProgressNotifier.value;
         final origin = flightController.originNotifier.value;
         final bool isFlyingWithOrigin =
             origin != null && flightProgress < 0.9999;
