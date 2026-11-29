@@ -250,7 +250,14 @@ class AudioService extends Notifier<AudioSnapshot> {
     }
   }
   bool? _lastActionNext;
+  int _userTrackSwitchVersion = 0;
   bool _isTransitioning = false;
+
+  int get userTrackSwitchVersion => _userTrackSwitchVersion;
+
+  void _recordUserTrackSwitch() {
+    _userTrackSwitchVersion++;
+  }
   DateTime _lastPlayerNotifyAt = DateTime.fromMillisecondsSinceEpoch(0);
   Duration _lastNotifiedPosition = Duration.zero;
   Duration _lastNotifiedDuration = Duration.zero;
@@ -607,7 +614,7 @@ class AudioService extends Notifier<AudioSnapshot> {
         return;
       }
       if (_playbackMode == AppPlaybackMode.autoQueueLoop && !_player.playlist.hasNext) {
-        unawaited(_handleQueueFinished());
+        unawaited(_handleQueueFinished(reason: PlaybackReason.autoNext));
       }
     });
     _settingsListener = () {
@@ -2425,6 +2432,7 @@ class AudioService extends Notifier<AudioSnapshot> {
     sleepTimerRemaining: sleepTimerRemaining,
     sleepTimerDuration: sleepTimerDuration,
     playbackSpeed: _player.player.playbackSpeed,
+    userTrackSwitchVersion: _userTrackSwitchVersion,
   );
 
   static String safeDecodeUri(String? uri) {
@@ -3496,6 +3504,7 @@ class AudioService extends Notifier<AudioSnapshot> {
         await _player.playlist.clear();
         await _player.playlist.addTracks([track]);
         await _player.playlist.playByIndex(0);
+        _recordUserTrackSwitch();
       } else {
         final existingIndex = _queue.indexWhere((s) => s.path == song.path);
         if (existingIndex >= 0) {
@@ -3505,6 +3514,7 @@ class AudioService extends Notifier<AudioSnapshot> {
           await _syncCurrentPlaybackSong(_queue[existingIndex]);
           await _player.player.setVolume(_volume / 100.0);
           _startQueueBackgroundProcessing(priorityPath: song.path);
+          _recordUserTrackSwitch();
           return;
         }
 
@@ -3523,6 +3533,7 @@ class AudioService extends Notifier<AudioSnapshot> {
         await _syncCurrentPlaybackSong(song);
         await _player.player.setVolume(_volume / 100.0);
         _startQueueBackgroundProcessing(priorityPath: song.path);
+        _recordUserTrackSwitch();
       }
     } finally {
       _isTransitioning = false;
@@ -3536,6 +3547,7 @@ class AudioService extends Notifier<AudioSnapshot> {
     List<MusicFile> songs, {
     int initialIndex = 0,
     PlaybackSource? source,
+    PlaybackReason reason = PlaybackReason.user,
   }) async {
     if (songs.isEmpty) return;
     final safeIndex = initialIndex.clamp(0, songs.length - 1);
@@ -3547,7 +3559,7 @@ class AudioService extends Notifier<AudioSnapshot> {
         _queue.length == songs.length &&
         safeIndex < _queue.length &&
         _queue[safeIndex].path == songs[safeIndex].path) {
-      await playAtIndex(safeIndex);
+      await playAtIndex(safeIndex, reason: reason);
       return;
     }
 
@@ -3581,6 +3593,9 @@ class AudioService extends Notifier<AudioSnapshot> {
         clearPlayerQueue: true,
         startBackgroundProcessing: true,
       );
+      if (reason == PlaybackReason.user) {
+        _recordUserTrackSwitch();
+      }
 
       await _prepareCurrentPlaybackArtwork(current);
       unawaited(_persistPlaybackSession());
@@ -3606,6 +3621,8 @@ class AudioService extends Notifier<AudioSnapshot> {
         startIndex: 0,
         clearPlayerQueue: true,
       );
+      _recordUserTrackSwitch();
+      notifyListeners();
       unawaited(_persistPlaybackSession());
       return;
     }
@@ -3824,7 +3841,9 @@ class AudioService extends Notifier<AudioSnapshot> {
     unawaited(_persistPlaybackSession());
   }
 
-  Future<void> _handleQueueFinished() async {
+  Future<void> _handleQueueFinished({
+    PlaybackReason reason = PlaybackReason.autoNext,
+  }) async {
     if (_isHandlingQueueFinished) return;
     _isHandlingQueueFinished = true;
     _lastActionNext = true;
@@ -3861,6 +3880,7 @@ class AudioService extends Notifier<AudioSnapshot> {
               id: nextPlaylist.id,
               name: nextPlaylist.name,
             ),
+            reason: reason,
           );
           break;
 
@@ -3877,6 +3897,7 @@ class AudioService extends Notifier<AudioSnapshot> {
               id: nextFolder.path,
               name: nextFolder.name,
             ),
+            reason: reason,
           );
           break;
 
@@ -3901,6 +3922,7 @@ class AudioService extends Notifier<AudioSnapshot> {
               id: nextAlbum.id,
               name: nextAlbum.title,
             ),
+            reason: reason,
           );
           break;
 
@@ -3925,6 +3947,7 @@ class AudioService extends Notifier<AudioSnapshot> {
               id: nextArtist.queryKey,
               name: nextArtist.name,
             ),
+            reason: reason,
           );
           break;
         case PlaybackSourceType.genre:
@@ -3959,7 +3982,7 @@ class AudioService extends Notifier<AudioSnapshot> {
     try {
       if (_playbackMode == AppPlaybackMode.autoQueueLoop &&
           !_player.playlist.hasNext) {
-        await _handleQueueFinished();
+        await _handleQueueFinished(reason: reason);
         return;
       }
 
@@ -3970,9 +3993,12 @@ class AudioService extends Notifier<AudioSnapshot> {
         _resetPlaybackTrackingForSong(song);
         await _syncCurrentPlaybackSong(song);
         _startQueueBackgroundProcessing(priorityPath: song.path);
+        if (reason == PlaybackReason.user) {
+          _recordUserTrackSwitch();
+        }
       } else {
         if (_playbackMode == AppPlaybackMode.autoQueueLoop) {
-          await _handleQueueFinished();
+          await _handleQueueFinished(reason: reason);
         } else {
           await _player.player.pause(bypassGuard: true);
           _isPlaying = false;
@@ -3998,7 +4024,10 @@ class AudioService extends Notifier<AudioSnapshot> {
     }
   }
 
-  Future<void> playAtIndex(int index) async {
+  Future<void> playAtIndex(
+    int index, {
+    PlaybackReason reason = PlaybackReason.user,
+  }) async {
     if (index < 0 || index >= _queue.length) return;
     if (!await _songExists(_queue[index].path)) {
       setSongMissingStateByPath(_queue[index].path, true);
@@ -4023,6 +4052,9 @@ class AudioService extends Notifier<AudioSnapshot> {
         _resetPlaybackTrackingForSong(actualSong);
         await _syncCurrentPlaybackSong(actualSong);
         _startQueueBackgroundProcessing(priorityPath: actualSong.path);
+        if (reason == PlaybackReason.user) {
+          _recordUserTrackSwitch();
+        }
       } else {
         _isPlaying = false;
         _position = Duration.zero;
@@ -4046,7 +4078,9 @@ class AudioService extends Notifier<AudioSnapshot> {
     }
   }
 
-  Future<void> _handleQueuePrevious() async {
+  Future<void> _handleQueuePrevious({
+    PlaybackReason reason = PlaybackReason.user,
+  }) async {
     if (_isHandlingQueueFinished) return;
     _isHandlingQueueFinished = true;
 
@@ -4083,6 +4117,7 @@ class AudioService extends Notifier<AudioSnapshot> {
               id: nextPlaylist.id,
               name: nextPlaylist.name,
             ),
+            reason: reason,
           );
           break;
 
@@ -4100,6 +4135,7 @@ class AudioService extends Notifier<AudioSnapshot> {
               id: nextFolder.path,
               name: nextFolder.name,
             ),
+            reason: reason,
           );
           break;
 
@@ -4125,6 +4161,7 @@ class AudioService extends Notifier<AudioSnapshot> {
               id: nextAlbum.id,
               name: nextAlbum.title,
             ),
+            reason: reason,
           );
           break;
 
@@ -4150,6 +4187,7 @@ class AudioService extends Notifier<AudioSnapshot> {
               id: nextArtist.queryKey,
               name: nextArtist.name,
             ),
+            reason: reason,
           );
           break;
         case PlaybackSourceType.genre:
@@ -4193,7 +4231,7 @@ class AudioService extends Notifier<AudioSnapshot> {
     try {
       if (_playbackMode == AppPlaybackMode.autoQueueLoop &&
           !_player.playlist.hasPrev) {
-        await _handleQueuePrevious();
+        await _handleQueuePrevious(reason: reason);
         return;
       }
 
@@ -4204,9 +4242,12 @@ class AudioService extends Notifier<AudioSnapshot> {
         _resetPlaybackTrackingForSong(song);
         await _syncCurrentPlaybackSong(song);
         _startQueueBackgroundProcessing(priorityPath: song.path);
+        if (reason == PlaybackReason.user) {
+          _recordUserTrackSwitch();
+        }
       } else {
         if (_playbackMode == AppPlaybackMode.autoQueueLoop) {
-          await _handleQueuePrevious();
+          await _handleQueuePrevious(reason: reason);
         } else if (isRandomMode) {
           await seek(Duration.zero);
         } else {

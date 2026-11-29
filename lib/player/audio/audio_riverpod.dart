@@ -121,6 +121,12 @@ final audioCurrentMusicProvider = Provider<MusicFile?>((ref) {
   );
 });
 
+final audioUserTrackSwitchVersionProvider = Provider<int>((ref) {
+  return ref.watch(
+    audioSnapshotProvider.select((snapshot) => snapshot.userTrackSwitchVersion),
+  );
+});
+
 class AudioPlaybackQueueNotifier extends Notifier<List<MusicFile>> {
   @override
   List<MusicFile> build() {

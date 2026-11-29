@@ -1643,6 +1643,12 @@ class _MainLayoutState extends ConsumerState<MainLayout>
     final bool hideMiniPlayerForCoverFlow =
         isCoverFlowImmersive && isShortLandscape && !isAlbumDetailActive;
     final bool useSidebar = isLandscape;
+    ref.listen<int>(audioUserTrackSwitchVersionProvider, (previous, next) {
+      if (!mounted || previous == null || previous == next) return;
+      if (!useSidebar) {
+        resetFloatingDockWithRef(ref, animated: true);
+      }
+    });
     final bool isSidebarHidden = isCoverFlowImmersive;
     final bool hideImmersiveTabBar = isSidebarHidden;
 

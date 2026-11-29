@@ -42,6 +42,7 @@ abstract class AudioSnapshot with _$AudioSnapshot {
     required Duration? sleepTimerRemaining,
     required Duration? sleepTimerDuration,
     @Default(1.0) double playbackSpeed,
+    @Default(0) int userTrackSwitchVersion,
   }) = _AudioSnapshot;
 
   double get progress =>
