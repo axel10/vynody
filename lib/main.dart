@@ -680,8 +680,12 @@ class _MyAppState extends ConsumerState<MyApp>
           TargetPlatform.android: CupertinoPageTransitionsBuilder(),
           TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
           TargetPlatform.macOS: CupertinoPageTransitionsBuilder(),
-          TargetPlatform.windows: ZoomPageTransitionsBuilder(),
-          TargetPlatform.linux: ZoomPageTransitionsBuilder(),
+          TargetPlatform.windows: ZoomPageTransitionsBuilder(
+            allowSnapshotting: false,
+          ),
+          TargetPlatform.linux: ZoomPageTransitionsBuilder(
+            allowSnapshotting: false,
+          ),
         },
       ),
       fontFamily: (!kIsWeb && Platform.isWindows) ? 'Segoe UI' : null,
