@@ -1,3 +1,4 @@
+import 'package:audio_core/audio_core.dart' show PlaybackReason;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -20,6 +21,7 @@ class _MockAudioService extends Fake implements AudioService {
     List<MusicFile> songs, {
     int initialIndex = 0,
     PlaybackSource? source,
+    PlaybackReason reason = PlaybackReason.user,
   }) async {
     playedPlaylist = songs;
     playedSource = source;

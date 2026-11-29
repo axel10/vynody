@@ -484,10 +484,14 @@ void main() {
     await tester.pumpAndSettle();
 
     Transform getDockTransform() {
-      final animatedPositioned = tester.widget<AnimatedPositioned>(
-        find.byType(AnimatedPositioned),
+      return tester.widget<Transform>(
+        find
+            .descendant(
+              of: find.byType(AnimatedPositioned),
+              matching: find.byType(Transform),
+            )
+            .first,
       );
-      return animatedPositioned.child as Transform;
     }
 
     // 默认原位：Transform 的 offset 应该为 0

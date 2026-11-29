@@ -664,6 +664,7 @@ class _RecordingAudioService extends MockAudioService {
     List<MusicFile> playlist, {
     int initialIndex = 0,
     PlaybackSource? source,
+    PlaybackReason reason = PlaybackReason.user,
     bool autoPlay = true,
     bool expandToParentPlaylist = true,
   }) async {
