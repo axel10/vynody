@@ -563,38 +563,51 @@ class PlaybackTrackInfo extends ConsumerWidget {
             ),
             SizedBox(width: 8 * buttonControlsScale * rightButtonsFactor),
           ],
-          Opacity(
-            opacity: rightButtonsFactor,
-            child: SizedBox(
-              width: PlaybackHeroCardUiTuning.lLyricsTitleButtonHeight *
-                  buttonControlsScale *
-                  rightButtonsFactor,
-              height: PlaybackHeroCardUiTuning.lLyricsTitleButtonHeight *
-                  buttonControlsScale,
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: PopupMenuButton<String>(
-                  tooltip: l10n.more,
-                  padding: EdgeInsets.zero,
-                  constraints: const BoxConstraints(),
-                  style: IconButton.styleFrom(
-                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                    minimumSize: Size.zero,
-                    fixedSize: Size(
-                      PlaybackHeroCardUiTuning.lLyricsTitleButtonHeight *
-                          buttonControlsScale,
-                      PlaybackHeroCardUiTuning.lLyricsTitleButtonHeight *
-                          buttonControlsScale,
-                    ),
-                    padding: EdgeInsets.zero,
-                  ),
-                  icon: Icon(
-                    Icons.more_horiz,
-                    size: PlaybackHeroCardUiTuning.lLyricsTitleIconSize *
-                        buttonControlsScale,
-                    color: Colors.white70,
-                  ),
-                  onSelected: (value) async {
+          Builder(
+            builder: (context) {
+              final double moreButtonSize =
+                  PlaybackHeroCardUiTuning.lLyricsTitleButtonHeight *
+                      buttonControlsScale;
+              final double moreIconSize =
+                  PlaybackHeroCardUiTuning.lLyricsTitleIconSize *
+                      buttonControlsScale;
+              // 排除按钮热区与图标字形自身的右侧留白，使图标右边缘对齐容器边缘。
+              final double moreButtonRightOverflow =
+                  (moreButtonSize - moreIconSize) / 2 +
+                      2.0 * (moreIconSize / 24.0);
+              final double slotWidth =
+                  math.max(0.0, moreButtonSize - moreButtonRightOverflow) *
+                      rightButtonsFactor;
+              final double overflowWidth = moreButtonSize * rightButtonsFactor;
+              return Opacity(
+                opacity: rightButtonsFactor,
+                child: SizedBox(
+                  width: slotWidth,
+                  height: moreButtonSize,
+                  child: OverflowBox(
+                    alignment: Alignment.centerLeft,
+                    minWidth: overflowWidth,
+                    maxWidth: overflowWidth,
+                    minHeight: moreButtonSize,
+                    maxHeight: moreButtonSize,
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: PopupMenuButton<String>(
+                        tooltip: l10n.more,
+                        padding: EdgeInsets.zero,
+                        constraints: const BoxConstraints(),
+                        style: IconButton.styleFrom(
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          minimumSize: Size.zero,
+                          fixedSize: Size(moreButtonSize, moreButtonSize),
+                          padding: EdgeInsets.zero,
+                        ),
+                        icon: Icon(
+                          Icons.more_horiz,
+                          size: moreIconSize,
+                          color: Colors.white70,
+                        ),
+                        onSelected: (value) async {
                     final audio = ref.read(audioServiceProvider);
                     switch (value) {
                       case 'translation':
@@ -746,9 +759,12 @@ class PlaybackTrackInfo extends ConsumerWidget {
                       context: context,
                     ),
                   ],
+                      ),
+                    ),
+                  ),
                 ),
-              ),
-            ),
+              );
+            },
           ),
         ],
       );
