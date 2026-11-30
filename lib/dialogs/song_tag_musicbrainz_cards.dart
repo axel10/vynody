@@ -40,7 +40,7 @@ class SongTagMusicBrainzRecordingCard extends StatelessWidget {
     final isDark = theme.brightness == Brightness.dark;
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+      padding: const EdgeInsets.symmetric(vertical: 8),
       child: Material(
         color: isDark ? Colors.white.withValues(alpha: 0.045) : Colors.black.withValues(alpha: 0.03),
         borderRadius: BorderRadius.circular(18),

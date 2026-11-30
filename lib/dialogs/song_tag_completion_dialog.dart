@@ -585,7 +585,7 @@ class _SongTagCompletionSheetState
     );
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
+      padding: const EdgeInsets.only(top: 10),
       child: Material(
         color: Colors.transparent,
         child: InkWell(
@@ -800,24 +800,21 @@ class _SongTagCompletionSheetState
       );
     }
 
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 20),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            l10n.queryConditions,
-            style: TextStyle(
-              color: isDark ? Colors.white.withValues(alpha: 0.68) : theme.colorScheme.onSurfaceVariant,
-              fontSize: 11,
-              fontWeight: FontWeight.w700,
-              letterSpacing: 0.4,
-            ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          l10n.queryConditions,
+          style: TextStyle(
+            color: isDark ? Colors.white.withValues(alpha: 0.68) : theme.colorScheme.onSurfaceVariant,
+            fontSize: 11,
+            fontWeight: FontWeight.w700,
+            letterSpacing: 0.4,
           ),
-          const SizedBox(height: 8),
-          ...rows,
-        ],
-      ),
+        ),
+        const SizedBox(height: 8),
+        ...rows,
+      ],
     );
   }
 
@@ -904,7 +901,7 @@ class _SongTagCompletionSheetState
     if (controller.isMusicBrainzLoading) {
       children.add(
         Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+          padding: const EdgeInsets.only(top: 8),
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
             decoration: BoxDecoration(
@@ -948,7 +945,7 @@ class _SongTagCompletionSheetState
     if (controller.isAcoustIDLoading) {
       children.add(
         Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+          padding: const EdgeInsets.only(top: 8),
           child: Center(
             child: SizedBox(
               width: 20,
@@ -964,7 +961,7 @@ class _SongTagCompletionSheetState
     } else if (controller.acoustidResults.isNotEmpty) {
       children.add(
         Padding(
-          padding: const EdgeInsets.fromLTRB(18, 8, 18, 6),
+          padding: const EdgeInsets.fromLTRB(0, 8, 0, 6),
           child: Text(
             l10n.acoustidRecognitionRecords,
             style: TextStyle(
@@ -1048,7 +1045,7 @@ class _SongTagCompletionSheetState
         if (children.isNotEmpty) {
           children.add(
             Padding(
-              padding: const EdgeInsets.fromLTRB(18, 8, 18, 6),
+              padding: const EdgeInsets.fromLTRB(0, 8, 0, 6),
               child: Text(
                 l10n.musicBrainzRecordings,
                 style: TextStyle(

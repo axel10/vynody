@@ -5,9 +5,8 @@
 import FlutterMacOS
 import Foundation
 
-import audio_core
-import audio_service
 import audio_session
+import audio_service
 import bonsoir_darwin
 import desktop_multi_window
 import device_info_plus
@@ -16,6 +15,7 @@ import file_selector_macos
 import flutter_desktop_lyrics
 import flutter_desktop_tray
 import flutter_secure_storage_macos
+import audio_core
 import in_app_purchase_storekit
 import irondash_engine_context
 import mobile_storage_listener
@@ -30,9 +30,8 @@ import url_launcher_macos
 import window_manager
 
 func RegisterGeneratedPlugins(registry: FlutterPluginRegistry) {
-  AudioCorePlugin.register(with: registry.registrar(forPlugin: "AudioCorePlugin"))
-  AudioServicePlugin.register(with: registry.registrar(forPlugin: "AudioServicePlugin"))
   AudioSessionPlugin.register(with: registry.registrar(forPlugin: "AudioSessionPlugin"))
+  AudioServicePlugin.register(with: registry.registrar(forPlugin: "AudioServicePlugin"))
   SwiftBonsoirPlugin.register(with: registry.registrar(forPlugin: "SwiftBonsoirPlugin"))
   FlutterMultiWindowPlugin.register(with: registry.registrar(forPlugin: "FlutterMultiWindowPlugin"))
   DeviceInfoPlusMacosPlugin.register(with: registry.registrar(forPlugin: "DeviceInfoPlusMacosPlugin"))
@@ -41,6 +40,7 @@ func RegisterGeneratedPlugins(registry: FlutterPluginRegistry) {
   FlutterDesktopLyricsPlugin.register(with: registry.registrar(forPlugin: "FlutterDesktopLyricsPlugin"))
   FlutterTrayPlugin.register(with: registry.registrar(forPlugin: "FlutterTrayPlugin"))
   FlutterSecureStoragePlugin.register(with: registry.registrar(forPlugin: "FlutterSecureStoragePlugin"))
+  AudioCorePlugin.register(with: registry.registrar(forPlugin: "AudioCorePlugin"))
   InAppPurchasePlugin.register(with: registry.registrar(forPlugin: "InAppPurchasePlugin"))
   IrondashEngineContextPlugin.register(with: registry.registrar(forPlugin: "IrondashEngineContextPlugin"))
   MobileStorageListenerPlugin.register(with: registry.registrar(forPlugin: "MobileStorageListenerPlugin"))

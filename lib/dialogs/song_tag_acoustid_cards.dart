@@ -48,7 +48,7 @@ class SongTagAcoustIDResultCard extends StatelessWidget {
     final isDark = theme.brightness == Brightness.dark;
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+      padding: const EdgeInsets.symmetric(vertical: 8),
       child: Material(
         color: isDark
             ? const Color(0xFF46D27A).withValues(alpha: 0.1)
