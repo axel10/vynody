@@ -12,8 +12,9 @@ cd "$ROOT_DIR"
 SQLITE_URL="https://sqlite.org/2025/sqlite-amalgamation-3490100.zip"
 SQLITE_SHA256="6cebd1d8403fc58c30e93939b246f3e6e58d0765a5cd50546f16c00fd805d2c3"
 
-FFMPEG_URL="https://ffmpeg.org/releases/ffmpeg-8.1.tar.xz"
-FFMPEG_SHA256="b072aed6871998cce9b36e7774033105ca29e33632be5b6347f3206898e0756a"
+FFMPEG_SRC_VERSION="9.1"
+FFMPEG_URL="https://ffmpeg.org/releases/ffmpeg-${FFMPEG_SRC_VERSION}.tar.xz"
+FFMPEG_SHA256="1a4d394ae63d190a526cd052eb4415c156b5c5e2df37efab41a7de0b8fde2433"
 
 OPUS_URL="https://downloads.xiph.org/releases/opus/opus-1.5.2.tar.gz"
 OPUS_SHA256="65c1d2f78b9f2fb20082c38cbe47c951ad5839345876e46941612ee87f9a7ce1"
@@ -110,12 +111,12 @@ fi
 
 echo "==> [4/5] Fetching audio_core FOSS media sources (FFmpeg, Opus, LAME, rust-ffmpeg)..."
 AUDIO_CORE_DIR="$ROOT_DIR/audio_core"
-if [[ ! -d "$AUDIO_CORE_DIR/ffmpeg-8.1" ]]; then
-  curl -fsSL "$FFMPEG_URL" -o "$AUDIO_CORE_DIR/ffmpeg-8.1.tar.xz"
-  verify_sha256 "$FFMPEG_SHA256" "$AUDIO_CORE_DIR/ffmpeg-8.1.tar.xz"
+if [[ ! -d "$AUDIO_CORE_DIR/ffmpeg-${FFMPEG_SRC_VERSION}" ]]; then
+  curl -fsSL "$FFMPEG_URL" -o "$AUDIO_CORE_DIR/ffmpeg-${FFMPEG_SRC_VERSION}.tar.xz"
+  verify_sha256 "$FFMPEG_SHA256" "$AUDIO_CORE_DIR/ffmpeg-${FFMPEG_SRC_VERSION}.tar.xz"
   python3 -c 'import sys, tarfile; tarfile.open(sys.argv[1], "r:xz").extractall(sys.argv[2])' \
-    "$AUDIO_CORE_DIR/ffmpeg-8.1.tar.xz" "$AUDIO_CORE_DIR"
-  rm -f "$AUDIO_CORE_DIR/ffmpeg-8.1.tar.xz"
+    "$AUDIO_CORE_DIR/ffmpeg-${FFMPEG_SRC_VERSION}.tar.xz" "$AUDIO_CORE_DIR"
+  rm -f "$AUDIO_CORE_DIR/ffmpeg-${FFMPEG_SRC_VERSION}.tar.xz"
 fi
 
 if [[ ! -d "$AUDIO_CORE_DIR/opus-1.5.2" ]]; then
