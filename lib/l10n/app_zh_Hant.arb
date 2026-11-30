@@ -2025,5 +2025,7 @@
   "loudnessBackfillRunningDetail": "正在分析：{name}（本次已完成 {completed} 首）",
   "loudnessBackfillFailedSummary": "另有 {failed} 首本地曲目因檔案缺失或無法解碼而略過",
   "loudnessBackfillLastError": "最近異常：{error}",
-  "loudnessBackfillRetryFailedButton": "重試失敗曲目（{count}）"
+  "loudnessBackfillRetryFailedButton": "重試失敗曲目（{count}）",
+  "loudnessMultithreadedAnalysisTitle": "多執行緒分析",
+  "loudnessMultithreadedAnalysisDescription": "根據裝置 CPU 核心數自動啟用多執行緒並行分析響度資料以加快處理速度，可能會提高 CPU 與磁碟負載。"
 }

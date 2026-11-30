@@ -12107,6 +12107,13 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
       '依據真峰值限制正向增益上限（-1.0 dBTP），避免高動態曲目失真。';
 
   @override
+  String get loudnessMultithreadedAnalysisTitle => '多執行緒分析';
+
+  @override
+  String get loudnessMultithreadedAnalysisDescription =>
+      '根據裝置 CPU 核心數自動啟用多執行緒並行分析響度資料以加快處理速度，可能會提高 CPU 與磁碟負載。';
+
+  @override
   String get loudnessBackfillButton => '補全歌曲響度資料';
 
   @override

@@ -6141,11 +6141,11 @@ class AppLocalizationsJa extends AppLocalizations {
       '測定されたトゥルーピークに基づきプラスゲインの上限を -1.0 dBTP に制限し、音割れを防ぎます。';
 
   @override
-  String get loudnessMultithreadedAnalysisTitle => '多线程分析';
+  String get loudnessMultithreadedAnalysisTitle => 'マルチスレッド解析';
 
   @override
   String get loudnessMultithreadedAnalysisDescription =>
-      '根据设备 CPU 核心数自动启用多线程并发分析响度数据以加快处理速度，可能会提高 CPU 与磁盘负载。';
+      'CPUコア数に応じて複数のワーカースレッドを自動的に使用し、ラウドネス解析を高速化します。CPU使用率やディスクI/Oが増加する場合があります。';
 
   @override
   String get loudnessBackfillButton => '不足分のラウドネスを解析';

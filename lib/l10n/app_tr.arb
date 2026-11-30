@@ -2442,5 +2442,7 @@
   "loudnessBackfillRunningDetail": "Analiz ediliyor: {name} ({completed} tamamlandı)",
   "loudnessBackfillFailedSummary": "Eksik dosya veya kod çözme hatası nedeniyle {failed} yerel parça atlandı",
   "loudnessBackfillLastError": "Son hata: {error}",
-  "loudnessBackfillRetryFailedButton": "Başarısızları Yeniden Dene ({count})"
+  "loudnessBackfillRetryFailedButton": "Başarısızları Yeniden Dene ({count})",
+  "loudnessMultithreadedAnalysisTitle": "Çok İş Parçacıklı Analiz",
+  "loudnessMultithreadedAnalysisDescription": "Ses yüksekliği analizini hızlandırmak için CPU çekirdek sayısına göre otomatik olarak birden fazla iş parçacığı kullanır. CPU kullanımını ve disk G/Ç yükünü artırabilir."
 }

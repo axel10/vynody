@@ -6414,11 +6414,11 @@ class AppLocalizationsDe extends AppLocalizations {
       'Begrenzt die positive Verstärkung anhand des gemessenen True Peak auf -1,0 dBTP, um Verzerrungen zu vermeiden.';
 
   @override
-  String get loudnessMultithreadedAnalysisTitle => '多线程分析';
+  String get loudnessMultithreadedAnalysisTitle => 'Multithread-Analyse';
 
   @override
   String get loudnessMultithreadedAnalysisDescription =>
-      '根据设备 CPU 核心数自动启用多线程并发分析响度数据以加快处理速度，可能会提高 CPU 与磁盘负载。';
+      'Verwendet automatisch mehrere Worker-Threads basierend auf den CPU-Kernen, um die Lautheitsanalyse zu beschleunigen. Kann die CPU-Auslastung und Festplatten-E/A erhöhen.';
 
   @override
   String get loudnessBackfillButton => 'Fehlende Lautheitsdaten analysieren';

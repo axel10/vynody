@@ -6427,11 +6427,11 @@ class AppLocalizationsEs extends AppLocalizations {
       'Limita la ganancia positiva a -1.0 dBTP según el pico verdadero medido para evitar distorsiones.';
 
   @override
-  String get loudnessMultithreadedAnalysisTitle => '多线程分析';
+  String get loudnessMultithreadedAnalysisTitle => 'Análisis multihilo';
 
   @override
   String get loudnessMultithreadedAnalysisDescription =>
-      '根据设备 CPU 核心数自动启用多线程并发分析响度数据以加快处理速度，可能会提高 CPU 与磁盘负载。';
+      'Utiliza automáticamente múltiples hilos de trabajo según los núcleos de la CPU para acelerar el análisis de sonoridad. Puede aumentar el uso de CPU y la E/S de disco.';
 
   @override
   String get loudnessBackfillButton => 'Analizar datos de sonoridad faltantes';

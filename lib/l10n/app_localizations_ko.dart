@@ -6147,11 +6147,11 @@ class AppLocalizationsKo extends AppLocalizations {
       '측정된 트루 피크를 기준으로 양의 게인 상한을 -1.0 dBTP로 제한하여 왜곡을 방지합니다.';
 
   @override
-  String get loudnessMultithreadedAnalysisTitle => '多线程分析';
+  String get loudnessMultithreadedAnalysisTitle => '멀티스레드 분석';
 
   @override
   String get loudnessMultithreadedAnalysisDescription =>
-      '根据设备 CPU 核心数自动启用多线程并发分析响度数据以加快处理速度，可能会提高 CPU 与磁盘负载。';
+      'CPU 코어 수에 따라 여러 작업 스레드를 자동으로 사용하여 음량 분석 속도를 높입니다. CPU 사용량과 디스크 I/O가 증가할 수 있습니다.';
 
   @override
   String get loudnessBackfillButton => '누락된 라우드니스 데이터 분석';

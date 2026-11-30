@@ -6365,11 +6365,11 @@ class AppLocalizationsTr extends AppLocalizations {
       'Bozulmayı önlemek için ölçülen gerçek tepe değerine göre pozitif kazancı -1.0 dBTP ile sınırlar.';
 
   @override
-  String get loudnessMultithreadedAnalysisTitle => '多线程分析';
+  String get loudnessMultithreadedAnalysisTitle => 'Çok İş Parçacıklı Analiz';
 
   @override
   String get loudnessMultithreadedAnalysisDescription =>
-      '根据设备 CPU 核心数自动启用多线程并发分析响度数据以加快处理速度，可能会提高 CPU 与磁盘负载。';
+      'Ses yüksekliği analizini hızlandırmak için CPU çekirdek sayısına göre otomatik olarak birden fazla iş parçacığı kullanır. CPU kullanımını ve disk G/Ç yükünü artırabilir.';
 
   @override
   String get loudnessBackfillButton =>

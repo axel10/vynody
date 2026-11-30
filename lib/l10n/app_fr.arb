@@ -2310,5 +2310,7 @@
   "loudnessBackfillRunningDetail": "Analyse : {name} ({completed} terminées)",
   "loudnessBackfillFailedSummary": "{failed} pistes locales ont été ignorées en raison de fichiers manquants ou d'erreurs de décodage",
   "loudnessBackfillLastError": "Dernière erreur : {error}",
-  "loudnessBackfillRetryFailedButton": "Réessayer les échecs ({count})"
+  "loudnessBackfillRetryFailedButton": "Réessayer les échecs ({count})",
+  "loudnessMultithreadedAnalysisTitle": "Analyse multithread",
+  "loudnessMultithreadedAnalysisDescription": "Utilise automatiquement plusieurs threads de travail selon le nombre de cœurs CPU pour accélérer l'analyse de sonie. Peut augmenter l'utilisation du CPU et les E/S disque."
 }

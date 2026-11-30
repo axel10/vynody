@@ -1,7 +1,39 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vynody/l10n/app_localizations.dart';
 
 void main() {
+  test('All ARB files contain every key from template app_zh.arb', () {
+    final l10nDir = Directory('lib/l10n');
+    expect(l10nDir.existsSync(), isTrue);
+
+    final templateFile = File('lib/l10n/app_zh.arb');
+    final templateMap = jsonDecode(templateFile.readAsStringSync()) as Map<String, dynamic>;
+    final templateKeys = templateMap.keys.where((k) => !k.startsWith('@')).toSet();
+
+    final arbFiles = l10nDir
+        .listSync()
+        .whereType<File>()
+        .where((f) => f.path.endsWith('.arb') && !f.path.endsWith('app_zh.arb'))
+        .toList()
+      ..sort((a, b) => a.path.compareTo(b.path));
+
+    expect(arbFiles, isNotEmpty);
+
+    for (final file in arbFiles) {
+      final map = jsonDecode(file.readAsStringSync()) as Map<String, dynamic>;
+      final keys = map.keys.where((k) => !k.startsWith('@')).toSet();
+      final missing = templateKeys.difference(keys).toList()..sort();
+      expect(
+        missing,
+        isEmpty,
+        reason: '${file.path} is missing keys: $missing',
+      );
+    }
+  });
+
   test('All supported locales provide non-empty values for newly added font & model keys', () async {
     for (final locale in AppLocalizations.supportedLocales) {
       final l10n = await AppLocalizations.delegate.load(locale);

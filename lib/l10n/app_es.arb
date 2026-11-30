@@ -2310,5 +2310,7 @@
   "loudnessBackfillRunningDetail": "Analizando: {name} ({completed} completadas)",
   "loudnessBackfillFailedSummary": "Se omitieron {failed} pistas locales por archivos faltantes o errores de decodificación",
   "loudnessBackfillLastError": "Último error: {error}",
-  "loudnessBackfillRetryFailedButton": "Reintentar fallidas ({count})"
+  "loudnessBackfillRetryFailedButton": "Reintentar fallidas ({count})",
+  "loudnessMultithreadedAnalysisTitle": "Análisis multihilo",
+  "loudnessMultithreadedAnalysisDescription": "Utiliza automáticamente múltiples hilos de trabajo según los núcleos de la CPU para acelerar el análisis de sonoridad. Puede aumentar el uso de CPU y la E/S de disco."
 }

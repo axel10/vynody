@@ -2310,5 +2310,7 @@
   "loudnessBackfillRunningDetail": "Analysiere: {name} ({completed} abgeschlossen)",
   "loudnessBackfillFailedSummary": "{failed} lokale Titel wurden wegen fehlender Dateien oder Dekodierungsfehlern übersprungen",
   "loudnessBackfillLastError": "Letzter Fehler: {error}",
-  "loudnessBackfillRetryFailedButton": "Fehlgeschlagene wiederholen ({count})"
+  "loudnessBackfillRetryFailedButton": "Fehlgeschlagene wiederholen ({count})",
+  "loudnessMultithreadedAnalysisTitle": "Multithread-Analyse",
+  "loudnessMultithreadedAnalysisDescription": "Verwendet automatisch mehrere Worker-Threads basierend auf den CPU-Kernen, um die Lautheitsanalyse zu beschleunigen. Kann die CPU-Auslastung und Festplatten-E/A erhöhen."
 }
