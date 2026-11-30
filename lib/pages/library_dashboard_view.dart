@@ -183,7 +183,13 @@ class LibraryDashboardView extends ConsumerWidget {
                 child: _RecentlyAddedAlbumsSection(
                   horizontalPadding: horizontalPadding,
                   contentLeftPadding: contentLeftPadding,
-                  onViewAll: () => onNavigateToSubIndex(3),
+                  onViewAll: () {
+                    ref.read(recentlyAddedFilterProvider.notifier).setBoth(
+                      type: SectionItemType.albums,
+                      range: LibraryTimeRange.allTime,
+                    );
+                    onNavigateToSubIndex(3);
+                  },
                   l10n: l10n,
                   isWide: isWide,
                 ),

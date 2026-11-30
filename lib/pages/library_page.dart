@@ -360,8 +360,8 @@ class _LibrarySubHostPageState extends ConsumerState<LibrarySubHostPage> {
   /// 这些状态放在全局常驻的 [LibraryInsightFilterNotifier] 里，不随 Widget 树销毁
   /// 而回收；而页面的滚动进度依附于 Widget 树，退出即归零。若只在「某些入口」
   /// 手动 reset，就会出现「滚动回到顶部、视图却还停在专辑 tab」的半记忆状态。
-  /// 这里把筛选状态的生命周期与本宿主页对齐：页面销毁 → 全部复位成「歌曲 + 全部时间」，
-  /// 于是无论从仪表盘、Rail 侧边栏还是深链进入，行为都一致。
+  /// 这里把筛选状态的生命周期与本宿主页对齐：页面销毁 → 复位为「用户保存的
+  /// 默认视图（单曲/专辑）+ 全部时间」，于是无论从仪表盘、Rail 侧边栏还是深链进入，行为都一致。
   ///
   /// Riverpod 禁止在 [dispose] 中使用 ref，必须在 initState 里取出 Notifier 存为字段。
   late final LibraryInsightFilterNotifier _recentlyPlayedFilter;

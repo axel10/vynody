@@ -31,6 +31,7 @@ import 'package:vynody/widgets/folder_layout_utils.dart'
         kFolderZoomTierValues,
         snapFolderZoomScale;
 import 'package:vynody/utils/layout_constants.dart';
+import 'package:vynody/widgets/section_type_toggle.dart';
 
 export 'package:flutter/material.dart' show ThemeMode;
 export 'package:vynody/utils/app_proxy_manager.dart' show AppProxyMode;
@@ -931,6 +932,9 @@ class SettingsService extends ChangeNotifier {
   static const String _keyWebDavSortOrder = 'webdav_sort_order';
   static const String _keyRatedSongSortField = 'rated_song_sort_field';
   static const String _keyRatedSongSortAscending = 'rated_song_sort_ascending';
+  static const String _keyMostPlayedItemType = 'most_played_item_type';
+  static const String _keyRecentlyPlayedItemType = 'recently_played_item_type';
+  static const String _keyRecentlyAddedItemType = 'recently_added_item_type';
 
   final SharedPreferences _prefs;
   bool _isUserInactive = false;
@@ -1198,6 +1202,24 @@ class SettingsService extends ChangeNotifier {
         AlbumSortFieldX.fromStorageValue(prefs.getString(key), def),
     customWrite: (prefs, key, val) => prefs.setString(key, val.storageValue),
   );
+
+  SettingProperty<SectionItemType> _createSectionItemTypeProperty(String key) =>
+      SettingProperty<SectionItemType>(
+        key: key,
+        defaultValue: SectionItemType.songs,
+        prefs: _prefs,
+        onChanged: notifyListeners,
+        customRead: (prefs, k, def) =>
+            SectionItemType.values.asNameMap()[prefs.getString(k)] ?? def,
+        customWrite: (prefs, k, val) => prefs.setString(k, val.name),
+      );
+
+  late final _mostPlayedItemTypeProperty =
+      _createSectionItemTypeProperty(_keyMostPlayedItemType);
+  late final _recentlyPlayedItemTypeProperty =
+      _createSectionItemTypeProperty(_keyRecentlyPlayedItemType);
+  late final _recentlyAddedItemTypeProperty =
+      _createSectionItemTypeProperty(_keyRecentlyAddedItemType);
 
   late final _albumSortAscendingProperty = SettingProperty<bool>(
     key: _keyAlbumSortAscending,
@@ -3947,6 +3969,20 @@ class SettingsService extends ChangeNotifier {
       _ratedSongSortAscendingProperty.value;
   set ratedSongSortAscending(bool value) =>
       _ratedSongSortAscendingProperty.value = value;
+
+  SectionItemType get mostPlayedItemType => _mostPlayedItemTypeProperty.value;
+  set mostPlayedItemType(SectionItemType value) =>
+      _mostPlayedItemTypeProperty.value = value;
+
+  SectionItemType get recentlyPlayedItemType =>
+      _recentlyPlayedItemTypeProperty.value;
+  set recentlyPlayedItemType(SectionItemType value) =>
+      _recentlyPlayedItemTypeProperty.value = value;
+
+  SectionItemType get recentlyAddedItemType =>
+      _recentlyAddedItemTypeProperty.value;
+  set recentlyAddedItemType(SectionItemType value) =>
+      _recentlyAddedItemTypeProperty.value = value;
 
   SharedPreferences get prefs => _prefs;
 

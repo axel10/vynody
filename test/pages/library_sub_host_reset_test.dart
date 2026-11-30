@@ -188,7 +188,7 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
   }
 
-  testWidgets('退出二级页后筛选状态复位为「歌曲 + 全部时间」', (tester) async {
+  testWidgets('退出二级页后时间范围复位，手动切换的专辑 tab 持久化保留', (tester) async {
     setSurface(tester, const Size(390, 844));
     final container = createContainer();
     final filter = container.read(recentlyPlayedFilterProvider.notifier);
@@ -199,10 +199,11 @@ void main() {
 
     expect(_insightType(tester), SectionItemType.songs);
 
-    // 切到专辑视图
+    // 切到专辑视图并修改时间范围
     await tester.tap(find.text('专辑').first);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
+    filter.setRange(LibraryTimeRange.last7Days);
 
     expect(_insightType(tester), SectionItemType.albums);
     expect(
@@ -210,15 +211,24 @@ void main() {
       SectionItemType.albums,
       reason: '切到专辑视图应写入全局筛选状态',
     );
+    expect(settingsService.recentlyPlayedItemType, SectionItemType.albums);
 
-    // 退出二级页：宿主页随路由销毁，筛选状态同步复位
+    // 退出二级页：宿主页随路由销毁，时间范围复位，手动选择的专辑 tab 保留
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pumpAndSettle();
 
     final state = container.read(recentlyPlayedFilterProvider);
-    expect(state.type, SectionItemType.songs, reason: '再进入应回到歌曲 tab');
+    expect(state.type, SectionItemType.albums, reason: '手动选择的专辑 tab 应持久化保留');
     expect(state.range, LibraryTimeRange.allTime);
-    expect(filter.state.isDefault, isTrue);
+
+    // 模拟重启（重建 ProviderContainer 复用同一份 SharedPreferences）
+    final restartedContainer = createContainer();
+    addTearDown(restartedContainer.dispose);
+    expect(
+      restartedContainer.read(recentlyPlayedFilterProvider).type,
+      SectionItemType.albums,
+      reason: '重启后应从 SettingsService 恢复专辑 tab 偏好',
+    );
   });
 
   testWidgets('退出二级页会一并复位最多播放与最近添加的筛选状态', (tester) async {

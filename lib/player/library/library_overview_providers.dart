@@ -10,6 +10,7 @@ import 'package:vynody/player/library/album_library.dart';
 import 'package:vynody/player/library/library_catalog.dart';
 import 'package:vynody/player/library/library_insights_service.dart';
 import 'package:vynody/player/metadata/metadata_database.dart';
+import 'package:vynody/player/settings/settings_service.dart';
 import 'package:vynody/widgets/section_type_toggle.dart';
 
 /// 拾光机 / 重温旧爱：推荐专辑条目
@@ -337,12 +338,43 @@ class LibraryInsightFilterState {
 }
 
 class LibraryInsightFilterNotifier extends Notifier<LibraryInsightFilterState> {
+  LibraryInsightFilterNotifier({
+    SectionItemType Function(SettingsService)? readPreferredType,
+    void Function(SettingsService, SectionItemType)? writePreferredType,
+  })  : _readPreferredType = readPreferredType,
+        _writePreferredType = writePreferredType;
+
+  final SectionItemType Function(SettingsService)? _readPreferredType;
+  final void Function(SettingsService, SectionItemType)? _writePreferredType;
+
+  SettingsService? _settingsOrNull() {
+    try {
+      return ref.read(settingsServiceProvider);
+    } on UnimplementedError {
+      return null;
+    }
+  }
+
+  SectionItemType _preferredType() {
+    final reader = _readPreferredType;
+    if (reader == null) return SectionItemType.songs;
+    final settings = _settingsOrNull();
+    if (settings == null) return SectionItemType.songs;
+    return reader(settings);
+  }
+
   @override
-  LibraryInsightFilterState build() => const LibraryInsightFilterState();
+  LibraryInsightFilterState build() =>
+      LibraryInsightFilterState(type: _preferredType());
 
   void setType(SectionItemType type) {
     if (state.type != type) {
       state = state.copyWith(type: type);
+    }
+    final writer = _writePreferredType;
+    final settings = _settingsOrNull();
+    if (writer != null && settings != null) {
+      writer(settings, type);
     }
   }
 
@@ -352,6 +384,7 @@ class LibraryInsightFilterNotifier extends Notifier<LibraryInsightFilterState> {
     }
   }
 
+  /// 临时设置视图与时间跨度（用于仪表盘快捷卡片跳转），不覆写用户持久化的默认偏好。
   void setBoth({
     required SectionItemType type,
     required LibraryTimeRange range,
@@ -361,31 +394,41 @@ class LibraryInsightFilterNotifier extends Notifier<LibraryInsightFilterState> {
     }
   }
 
-  /// 复位为「歌曲 + 全部时间」。
+  /// 复位为「用户偏好的默认视图 + 全部时间」。
   ///
-  /// 已处于初始状态时直接返回：宿主页销毁阶段会调用它，此时若仍发出通知，
+  /// 已处于目标状态时直接返回：宿主页销毁阶段会调用它，此时若仍发出通知，
   /// 会去 markNeedsBuild 一批已经在拆卸中的元素。
   /// 容器已销毁（热重启、登出等）时静默跳过，避免 unmounted ref 异常。
   void reset() {
     if (!ref.mounted) return;
-    if (state.isDefault) return;
-    state = const LibraryInsightFilterState();
+    final target = LibraryInsightFilterState(type: _preferredType());
+    if (state.type == target.type && state.range == target.range) return;
+    state = target;
   }
 }
 
 final mostPlayedFilterProvider =
     NotifierProvider<LibraryInsightFilterNotifier, LibraryInsightFilterState>(
-  LibraryInsightFilterNotifier.new,
+  () => LibraryInsightFilterNotifier(
+    readPreferredType: (s) => s.mostPlayedItemType,
+    writePreferredType: (s, t) => s.mostPlayedItemType = t,
+  ),
 );
 
 final recentlyPlayedFilterProvider =
     NotifierProvider<LibraryInsightFilterNotifier, LibraryInsightFilterState>(
-  LibraryInsightFilterNotifier.new,
+  () => LibraryInsightFilterNotifier(
+    readPreferredType: (s) => s.recentlyPlayedItemType,
+    writePreferredType: (s, t) => s.recentlyPlayedItemType = t,
+  ),
 );
 
 final recentlyAddedFilterProvider =
     NotifierProvider<LibraryInsightFilterNotifier, LibraryInsightFilterState>(
-  LibraryInsightFilterNotifier.new,
+  () => LibraryInsightFilterNotifier(
+    readPreferredType: (s) => s.recentlyAddedItemType,
+    writePreferredType: (s, t) => s.recentlyAddedItemType = t,
+  ),
 );
 
 /// TimeMachineAlbumEntry 转换为 AlbumSummary 便于使用专辑卡片渲染

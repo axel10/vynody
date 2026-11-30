@@ -274,21 +274,30 @@ void main() {
     await settle(tester);
     expect(_insightType(tester), SectionItemType.albums);
 
-    // 真正退出：退回仪表盘，二级宿主出栈，筛选状态复位
+    // 真正退出：退回仪表盘，二级宿主出栈；时间范围复位，手动切换的专辑视图保留
+    container.read(recentlyPlayedFilterProvider.notifier).setRange(
+      LibraryTimeRange.last7Days,
+    );
     container.read(libraryActiveTabIndexProvider.notifier).set(null);
     await settle(tester);
 
     expect(
-      container.read(recentlyPlayedFilterProvider).isDefault,
-      isTrue,
-      reason: '页面销毁后筛选状态应复位',
+      container.read(recentlyPlayedFilterProvider).type,
+      SectionItemType.albums,
+      reason: '手动切换的专辑 tab 应持久化保留',
     );
+    expect(
+      container.read(recentlyPlayedFilterProvider).range,
+      LibraryTimeRange.allTime,
+      reason: '页面销毁后时间范围应复位为全部时间',
+    );
+    expect(settingsService.recentlyPlayedItemType, SectionItemType.albums);
 
-    // 再从 Rail 子项回到「最近播放」：应是歌曲视图
+    // 再从 Rail 子项回到「最近播放」：仍保留用户偏好的专辑视图
     container.read(libraryActiveTabIndexProvider.notifier).set(1);
     await settle(tester);
 
-    expect(_insightType(tester), SectionItemType.songs);
+    expect(_insightType(tester), SectionItemType.albums);
     expect(tester.takeException(), isNull);
   });
 
