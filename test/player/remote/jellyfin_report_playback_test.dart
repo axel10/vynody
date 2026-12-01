@@ -229,5 +229,82 @@ void main() {
 
       expect(ok, isFalse);
     });
+
+    test('emby sends datePlayed in yyyyMMddHHmmss UTC format', () async {
+      final queries = <Map<String, String>>[];
+      final dio = Dio();
+      dio.httpClientAdapter = _StubHttpClientAdapter((options) async {
+        if (options.uri.path.endsWith('/Users/AuthenticateByName')) {
+          return _jsonResponse({
+            'AccessToken': 'tok-emby',
+            'User': {'Id': 'user-emby'},
+          });
+        }
+        if (options.uri.path == '/Users/user-emby/PlayedItems/track-emby') {
+          queries.add(options.uri.queryParameters);
+          return _jsonResponse({});
+        }
+        return _jsonResponse({}, statusCode: 404);
+      });
+
+      final client = JellyfinClient(
+        server: _makeServer(RemoteServerType.emby, 'emby-fmt'),
+        password: 'secret',
+        customDio: dio,
+      );
+
+      final playedAtMillis = DateTime.utc(2026, 12, 1, 11, 28, 28).millisecondsSinceEpoch;
+      final ok = await client.reportPlayback(
+        trackId: 'track-emby',
+        submission: true,
+        positionMillis: 5000,
+        playedAtMillis: playedAtMillis,
+      );
+
+      expect(ok, isTrue);
+      expect(queries.single['datePlayed'], '20261201112828');
+    });
+
+    test('jellyfin falls back to yyyyMMddHHmmss when ISO-8601 returns 500',
+        () async {
+      final datePlayedAttempts = <String?>[];
+      final dio = Dio();
+      dio.httpClientAdapter = _StubHttpClientAdapter((options) async {
+        if (options.uri.path.endsWith('/Users/AuthenticateByName')) {
+          return _jsonResponse({
+            'AccessToken': 'tok-fallback',
+            'User': {'Id': 'user-fallback'},
+          });
+        }
+        if (options.uri.path == '/Users/user-fallback/PlayedItems/track-fb') {
+          final dp = options.uri.queryParameters['datePlayed'];
+          datePlayedAttempts.add(dp);
+          if (dp != null && dp.contains('T')) {
+            return _jsonResponse({'Message': 'Invalid DateTime'}, statusCode: 500);
+          }
+          return _jsonResponse({});
+        }
+        return _jsonResponse({}, statusCode: 404);
+      });
+
+      final client = JellyfinClient(
+        server: _makeServer(RemoteServerType.jellyfin, 'fb'),
+        password: 'secret',
+        customDio: dio,
+      );
+
+      final playedAtMillis = DateTime.utc(2026, 12, 1, 11, 28, 28).millisecondsSinceEpoch;
+      final ok = await client.reportPlayback(
+        trackId: 'track-fb',
+        submission: true,
+        playedAtMillis: playedAtMillis,
+      );
+
+      expect(ok, isTrue);
+      expect(datePlayedAttempts, [
+        '2026-12-01T11:28:28.000Z',
+        '20261201112828',
+      ]);
+    });
   });
 }

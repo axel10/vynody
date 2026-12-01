@@ -1695,12 +1695,25 @@ class JellyfinClient {
         .toList();
   }
 
+  static String _formatEmbyDatePlayed(DateTime utcTime) {
+    final u = utcTime.toUtc();
+    String two(int n) => n.toString().padLeft(2, '0');
+    return '${u.year.toString().padLeft(4, '0')}'
+        '${two(u.month)}'
+        '${two(u.day)}'
+        '${two(u.hour)}'
+        '${two(u.minute)}'
+        '${two(u.second)}';
+  }
+
   /// Reports playback state to Jellyfin/Emby.
   ///
   /// When [submission] is `true`, marks the item as played via
   /// `POST /Users/{userId}/PlayedItems/{itemId}` with `datePlayed` so the
   /// server increments `PlayCount` and updates `LastPlayedDate` (`DatePlayed`)
   /// even for items that were already marked as played.
+  /// Emby requires `DatePlayed` in `yyyyMMddHHmmss` UTC format (ISO-8601 fails
+  /// with HTTP 500), whereas Jellyfin expects ISO-8601.
   /// When [submission] is `false`, reports active playback via
   /// `POST /Sessions/Playing`.
   Future<bool> reportPlayback({
@@ -1719,15 +1732,31 @@ class JellyfinClient {
         final playedAt = (playedAtMillis != null && playedAtMillis > 0)
             ? DateTime.fromMillisecondsSinceEpoch(playedAtMillis, isUtc: true)
             : DateTime.now().toUtc();
-        await _dio.post<dynamic>(
-          '$baseUrl$path',
-          queryParameters: {
-            'datePlayed': playedAt.toIso8601String(),
-          },
-          options: Options(
-            headers: _authHeaders(session.token),
-          ),
-        );
+        Future<void> postPlayed(String datePlayedValue) => _dio.post<dynamic>(
+              '$baseUrl$path',
+              queryParameters: {
+                'datePlayed': datePlayedValue,
+              },
+              options: Options(
+                headers: _authHeaders(session.token),
+              ),
+            );
+
+        if (server.type == RemoteServerType.emby) {
+          await postPlayed(_formatEmbyDatePlayed(playedAt));
+        } else {
+          try {
+            await postPlayed(playedAt.toIso8601String());
+          } on DioException catch (e) {
+            final status = e.response?.statusCode;
+            // 兼容用户以 Jellyfin 类型连接 Emby 的情况：ISO-8601 返回 400/500 时回退 yyyyMMddHHmmss。
+            if (status == 400 || status == 500) {
+              await postPlayed(_formatEmbyDatePlayed(playedAt));
+            } else {
+              rethrow;
+            }
+          }
+        }
       } else {
         final positionTicks = positionMillis != null && positionMillis > 0
             ? positionMillis * 10000
