@@ -18,7 +18,7 @@ void main() {
     });
 
     test(
-        'places numbers before A-Z, symbols after A-Z, and obeys natural number order',
+        'places numbers before A-Z, pure symbols/non-latin after A-Z, and obeys natural number order',
         () {
       final items = [
         '晴天',
@@ -26,6 +26,7 @@ void main() {
         '2. 七里香.flac',
         '1. 爱在西元前.flac',
         'Alpha',
+        '---',
         '[Bonus] 彩蛋.flac',
       ];
       items.sort(compareAlphabetically);
@@ -35,8 +36,33 @@ void main() {
         '2. 七里香.flac',
         '10. 搁浅.flac',
         'Alpha',
-        '晴天',
         '[Bonus] 彩蛋.flac',
+        '晴天',
+        '---',
+      ]);
+    });
+
+    test('strips leading symbols and normalizes case, full-width, and accented Latin',
+        () {
+      final items = [
+        '♪ Music',
+        '"a"',
+        '《七里香》',
+        'Étoile',
+        '１００%',
+        'beta',
+        '★☆★',
+      ];
+      items.sort(compareAlphabetically);
+
+      expect(items, [
+        '１００%',
+        '"a"',
+        'beta',
+        'Étoile',
+        '♪ Music',
+        '《七里香》',
+        '★☆★',
       ]);
     });
 
