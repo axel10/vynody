@@ -2295,7 +2295,6 @@ class RemoteLibraryPageState extends ConsumerState<RemoteLibraryPage> {
       LibraryToolbarAction(
         icon: Icons.refresh_rounded,
         label: l10n.refresh,
-        hideInNarrow: true,
         onPressed: () {
           final tabIndex = ref.read(remoteLibraryActiveTabIndexProvider);
           if (tabIndex != null) {

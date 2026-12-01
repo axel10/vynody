@@ -17,6 +17,7 @@ import '../../widgets/library_action_bar.dart';
 import '../../widgets/library_insight_list.dart';
 import '../../widgets/library_selection_scope.dart';
 import '../../widgets/library_sub_host_layout.dart';
+import '../../widgets/library_toolbar_buttons.dart';
 import '../../widgets/remote_artwork_widget.dart';
 import '../../widgets/section_type_toggle.dart';
 
@@ -399,6 +400,11 @@ class _RemoteLibraryInsightPageState
                 fullWidth: isPortrait,
               )
             : null,
+        headerAction: libraryToolbarIconButton(
+          icon: Icons.refresh_rounded,
+          tooltip: l10n.refresh,
+          onPressed: () => _ensureCurrentTypeLoaded(forceRefresh: true),
+        ),
         extraActions: [
           LibraryToolbarAction(
             icon: Icons.refresh_rounded,
