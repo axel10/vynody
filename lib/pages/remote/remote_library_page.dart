@@ -2220,6 +2220,14 @@ class RemoteLibraryPageState extends ConsumerState<RemoteLibraryPage> {
             playlists: _playlists.take(12).toList(),
             favoriteAlbums: favorites,
             onNavigateToTab: _openTab,
+            onOpenInsight: (type, initialType) =>
+                RemoteLibraryNavUtils.openInsight(
+                  routeContext,
+                  server: widget.server,
+                  password: widget.password,
+                  insightType: type,
+                  initialType: initialType,
+                ),
             onOpenAlbum: (albumId, albumName) =>
                 RemoteLibraryNavUtils.openAlbum(
                   routeContext,

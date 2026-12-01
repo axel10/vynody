@@ -74,6 +74,18 @@ class LibraryInsightList extends ConsumerStatefulWidget {
     this.onBack,
     this.alphabetLabelSelector,
     this.alphabetSortAscending = true,
+    this.songCoverBuilder,
+    this.albumCoverBuilder,
+    this.onAlbumTap,
+    this.onSongContextMenu,
+    this.onAlbumContextMenu,
+    this.albumSubtitleBuilder,
+    this.onPlayAllOverride,
+    this.onShufflePlayOverride,
+    this.onRefresh,
+    this.onLoadMore,
+    this.isLoadingMore = false,
+    this.enableSelection = true,
   });
 
   /// 当前展示单曲还是专辑。只影响 body 与计数文案，不影响 Widget 类型。
@@ -139,6 +151,39 @@ class LibraryInsightList extends ConsumerStatefulWidget {
 
   /// 非空时在单曲列表满足条数阈值后显示右侧字母索引条。
   final String Function(LibraryInsightSongEntry)? alphabetLabelSelector;
+
+  /// 自定义单曲封面（如远程曲目）。
+  final Widget Function(BuildContext, LibraryInsightSongEntry)? songCoverBuilder;
+
+  /// 自定义专辑封面（如远程专辑）。
+  final Widget Function(BuildContext, TimeMachineAlbumEntry)? albumCoverBuilder;
+
+  /// 自定义专辑点击（如打开远程专辑详情）。
+  final void Function(TimeMachineAlbumEntry)? onAlbumTap;
+
+  /// 自定义单曲右键菜单。
+  final void Function(BuildContext, Offset, LibraryInsightSongEntry)?
+      onSongContextMenu;
+
+  /// 自定义专辑右键菜单。
+  final void Function(BuildContext, Offset, TimeMachineAlbumEntry)?
+      onAlbumContextMenu;
+
+  /// 自定义专辑副标题。
+  final String Function(BuildContext, TimeMachineAlbumEntry)?
+      albumSubtitleBuilder;
+
+  /// 覆盖默认「播放全部 / 随机播放」。
+  final VoidCallback? onPlayAllOverride;
+  final VoidCallback? onShufflePlayOverride;
+
+  /// 下拉刷新与滚动加载更多（远程列表分页）。
+  final Future<void> Function()? onRefresh;
+  final VoidCallback? onLoadMore;
+  final bool isLoadingMore;
+
+  /// 是否允许长按/右键进入本地多选面板（远程页可关闭）。
+  final bool enableSelection;
 
   @override
   ConsumerState<LibraryInsightList> createState() => _LibraryInsightListState();
@@ -233,6 +278,10 @@ class _LibraryInsightListState extends ConsumerState<LibraryInsightList>
   }
 
   void _openAlbum(TimeMachineAlbumEntry entry) {
+    if (widget.onAlbumTap != null) {
+      widget.onAlbumTap!(entry);
+      return;
+    }
     if (entry.songs.isEmpty) return;
     final album = _summaryFor(entry);
     pushAlbumDetailPage<void>(
@@ -249,6 +298,14 @@ class _LibraryInsightListState extends ConsumerState<LibraryInsightList>
     List<TimeMachineAlbumEntry> albums, {
     bool shuffle = false,
   }) {
+    if (shuffle && widget.onShufflePlayOverride != null) {
+      widget.onShufflePlayOverride!();
+      return;
+    }
+    if (!shuffle && widget.onPlayAllOverride != null) {
+      widget.onPlayAllOverride!();
+      return;
+    }
     final playable = _isAlbums
         ? albums.expand((entry) => entry.songs).toList()
         : [for (final entry in songs) entry.song];
@@ -353,10 +410,16 @@ class _LibraryInsightListState extends ConsumerState<LibraryInsightList>
           onBack: widget.onBack,
         );
 
+        final canPlayAll = _isAlbums
+            ? (widget.onPlayAllOverride != null
+                  ? visibleCount > 0
+                  : visibleAlbums.any((e) => e.songs.isNotEmpty))
+            : visibleCount > 0;
+
         final playAllButton = libraryToolbarIconButton(
           tooltip: l10n.playAll,
           icon: Icons.play_arrow_rounded,
-          onPressed: visibleCount > 0
+          onPressed: canPlayAll
               ? () => _playAll(visibleSongs, visibleAlbums)
               : null,
         );
@@ -364,7 +427,7 @@ class _LibraryInsightListState extends ConsumerState<LibraryInsightList>
         final shufflePlayButton = libraryToolbarIconButton(
           tooltip: l10n.shufflePlay,
           icon: Icons.shuffle_rounded,
-          onPressed: visibleCount > 0
+          onPressed: canPlayAll
               ? () => _playAll(visibleSongs, visibleAlbums, shuffle: true)
               : null,
         );
@@ -378,14 +441,14 @@ class _LibraryInsightListState extends ConsumerState<LibraryInsightList>
           LibraryToolbarAction(
             icon: Icons.play_arrow_rounded,
             label: l10n.playAll,
-            onPressed: visibleCount > 0
+            onPressed: canPlayAll
                 ? () => _playAll(visibleSongs, visibleAlbums)
                 : null,
           ),
           LibraryToolbarAction(
             icon: Icons.shuffle_rounded,
             label: l10n.shufflePlay,
-            onPressed: visibleCount > 0
+            onPressed: canPlayAll
                 ? () => _playAll(visibleSongs, visibleAlbums, shuffle: true)
                 : null,
           ),
@@ -581,6 +644,15 @@ class _LibraryInsightListState extends ConsumerState<LibraryInsightList>
           isPortrait: isPortrait,
         );
 
+        Widget wrapRefresh(Widget scrollView, {double edgeOffset = 0.0}) {
+          if (widget.onRefresh == null) return scrollView;
+          return RefreshIndicator(
+            edgeOffset: edgeOffset,
+            onRefresh: widget.onRefresh!,
+            child: scrollView,
+          );
+        }
+
         final mainContent = Padding(
           padding: EdgeInsets.only(left: widget.contentLeftPadding),
           child: Center(
@@ -589,33 +661,45 @@ class _LibraryInsightListState extends ConsumerState<LibraryInsightList>
               child: FolderZoomGestureLayer(
                 scope: currentScope,
                 child: isPortrait
-                    ? CustomScrollView(
-                        controller: _scrollController,
-                        slivers: [
-                          if (widget.contentTopPadding > 0)
-                            SliverToBoxAdapter(
-                              child: SizedBox(height: widget.contentTopPadding),
-                            ),
-                          SliverToBoxAdapter(
-                            child: KeyedSubtree(
-                              key: _headerKey,
-                              child: headerWidget,
-                            ),
+                    ? wrapRefresh(
+                        CustomScrollView(
+                          controller: _scrollController,
+                          physics: const AlwaysScrollableScrollPhysics(
+                            parent: BouncingScrollPhysics(),
                           ),
-                          ...bodySlivers,
-                        ],
+                          slivers: [
+                            if (widget.contentTopPadding > 0)
+                              SliverToBoxAdapter(
+                                child: SizedBox(height: widget.contentTopPadding),
+                              ),
+                            SliverToBoxAdapter(
+                              child: KeyedSubtree(
+                                key: _headerKey,
+                                child: headerWidget,
+                              ),
+                            ),
+                            ...bodySlivers,
+                          ],
+                        ),
+                        edgeOffset: widget.contentTopPadding,
                       )
                     : FrostedOverlayHeaderStack(
                         topPadding: widget.contentTopPadding,
                         header: headerWidget,
-                        bodyBuilder: (context, headerHeight) => CustomScrollView(
-                          controller: _scrollController,
-                          slivers: [
-                            SliverToBoxAdapter(
-                              child: SizedBox(height: headerHeight),
+                        bodyBuilder: (context, headerHeight) => wrapRefresh(
+                          CustomScrollView(
+                            controller: _scrollController,
+                            physics: const AlwaysScrollableScrollPhysics(
+                              parent: BouncingScrollPhysics(),
                             ),
-                            ...bodySlivers,
-                          ],
+                            slivers: [
+                              SliverToBoxAdapter(
+                                child: SizedBox(height: headerHeight),
+                              ),
+                              ...bodySlivers,
+                            ],
+                          ),
+                          edgeOffset: headerHeight,
                         ),
                       ),
               ),
@@ -643,6 +727,11 @@ class _LibraryInsightListState extends ConsumerState<LibraryInsightList>
                     notification.dragDetails != null &&
                     _searchFocusNode.hasFocus) {
                   _searchFocusNode.unfocus();
+                }
+                if (widget.onLoadMore != null &&
+                    notification.metrics.pixels >=
+                        notification.metrics.maxScrollExtent - 300) {
+                  widget.onLoadMore!();
                 }
                 return false;
               },
@@ -818,7 +907,7 @@ class _LibraryInsightListState extends ConsumerState<LibraryInsightList>
       ];
     }
 
-    return _isAlbums
+    final slivers = _isAlbums
         ? _buildAlbumSlivers(
             context: context,
             theme: theme,
@@ -845,6 +934,22 @@ class _LibraryInsightListState extends ConsumerState<LibraryInsightList>
             contentWidth: contentWidth,
             isPortrait: isPortrait,
           );
+    if (!widget.isLoadingMore) return slivers;
+    return [
+      ...slivers,
+      const SliverToBoxAdapter(
+        child: Padding(
+          padding: EdgeInsets.symmetric(vertical: 16),
+          child: Center(
+            child: SizedBox(
+              width: 22,
+              height: 22,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            ),
+          ),
+        ),
+      ),
+    ];
   }
 
   List<Widget> _buildSongSlivers({
@@ -915,6 +1020,7 @@ class _LibraryInsightListState extends ConsumerState<LibraryInsightList>
                       trailingWidth: trailing != null
                           ? widget.songTrailingWidth
                           : null,
+                      customCover: widget.songCoverBuilder?.call(context, entry),
                       onTap: () {
                         handleItemTap(
                           index: index,
@@ -928,25 +1034,36 @@ class _LibraryInsightListState extends ConsumerState<LibraryInsightList>
                           },
                         );
                       },
-                      onLongPress: () {
-                        lastAnchorIndex = index;
-                        if (selectionMode) {
-                          toggleSelection(song.path);
-                        } else {
-                          enterSelectionMode(song.path);
-                        }
-                      },
+                      onLongPress: !widget.enableSelection
+                          ? null
+                          : () {
+                              lastAnchorIndex = index;
+                              if (selectionMode) {
+                                toggleSelection(song.path);
+                              } else {
+                                enterSelectionMode(song.path);
+                              }
+                            },
                       onSecondaryTapDown: (details) {
-                        if (!selectionMode) {
-                          showSongContextMenu(
+                        if (selectionMode) return;
+                        if (widget.onSongContextMenu != null) {
+                          widget.onSongContextMenu!(
                             context,
                             details.globalPosition,
-                            song: song,
-                            songs: [song],
-                            mode: SongContextMenuMode.full,
-                            onMultiSelect: () => enterSelectionMode(song.path),
+                            entry,
                           );
+                          return;
                         }
+                        showSongContextMenu(
+                          context,
+                          details.globalPosition,
+                          song: song,
+                          songs: [song],
+                          mode: SongContextMenuMode.full,
+                          onMultiSelect: widget.enableSelection
+                              ? () => enterSelectionMode(song.path)
+                              : null,
+                        );
                       },
                     ),
                   );
@@ -1018,9 +1135,11 @@ class _LibraryInsightListState extends ConsumerState<LibraryInsightList>
                           );
                   }
 
-                  final subtitleText = entry.artist.isNotEmpty
-                      ? '${entry.artist} • ${l10n.songCount(entry.songs.length)}'
-                      : l10n.songCount(entry.songs.length);
+                  final subtitleText = widget.albumSubtitleBuilder != null
+                      ? widget.albumSubtitleBuilder!(context, entry)
+                      : (entry.artist.isNotEmpty
+                          ? '${entry.artist} • ${l10n.songCount(entry.songs.length)}'
+                          : l10n.songCount(entry.songs.length));
 
                   Widget? titlePrefix;
                   if (widget.showRankIndex) {
@@ -1054,6 +1173,7 @@ class _LibraryInsightListState extends ConsumerState<LibraryInsightList>
                       titlePrefix: titlePrefix,
                       trailing: trailing,
                       trailingWidth: trailing != null ? widget.albumTrailingWidth : null,
+                      customCover: widget.albumCoverBuilder?.call(context, entry),
                       onTap: () {
                         handleItemTap(
                           index: index,
@@ -1062,28 +1182,42 @@ class _LibraryInsightListState extends ConsumerState<LibraryInsightList>
                           onNormalTap: () => _openAlbum(entry),
                         );
                       },
-                      onLongPress: () {
-                        lastAnchorIndex = index;
-                        if (selectionMode) {
-                          toggleSelection(entry.stableId);
-                        } else {
-                          enterSelectionMode(entry.stableId);
-                        }
-                      },
+                      onLongPress: !widget.enableSelection
+                          ? null
+                          : () {
+                              lastAnchorIndex = index;
+                              if (selectionMode) {
+                                toggleSelection(entry.stableId);
+                              } else {
+                                enterSelectionMode(entry.stableId);
+                              }
+                            },
                       onSecondaryTapDown: (details) {
                         if (selectionMode) return;
+                        if (widget.onAlbumContextMenu != null) {
+                          widget.onAlbumContextMenu!(
+                            context,
+                            details.globalPosition,
+                            entry,
+                          );
+                          return;
+                        }
                         showAlbumContextMenu(
                           context: context,
                           globalPosition: details.globalPosition,
                           ref: ref,
                           album: album,
-                          onMultiSelect: (id) => enterSelectionMode(id),
+                          onMultiSelect: widget.enableSelection
+                              ? (id) => enterSelectionMode(id)
+                              : null,
                           onViewDetails: () => _openAlbum(entry),
                         );
                       },
                       onPlay: () {
                         if (album.songs.isNotEmpty) {
                           audio.playPlaylist(album.songs);
+                        } else {
+                          _openAlbum(entry);
                         }
                       },
                     ),

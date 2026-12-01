@@ -948,5 +948,25 @@ class SubsonicClient {
   String buildRawStreamUrl(String trackId) {
     return buildUrl('stream', {'id': trackId, 'format': 'raw'});
   }
+
+  /// Reports playback (scrobble) to the Subsonic server.
+  Future<bool> scrobble({
+    required String trackId,
+    bool submission = true,
+    int? playedAtMillis,
+  }) async {
+    if (trackId.trim().isEmpty) return false;
+    final params = <String, dynamic>{
+      'id': trackId,
+      'submission': submission.toString(),
+      if (playedAtMillis != null && submission) 'time': playedAtMillis,
+    };
+    try {
+      final subsonic = await _getSubsonicData('scrobble.view', params);
+      return subsonic['status'] == 'ok';
+    } catch (_) {
+      return false;
+    }
+  }
 }
 

@@ -52,6 +52,7 @@ import 'package:vynody/player/library/library_insights_service.dart';
 import 'package:vynody/utils/app_log.dart';
 import 'package:vynody/player/lyrics/lyrics_riverpod.dart';
 import 'package:vynody/player/remote/remote_server_riverpod.dart';
+import 'package:vynody/player/remote/services/remote_playback_reporter.dart';
 import 'package:vynody/utils/localized_text.dart';
 import 'package:vynody/player/remote/proxy/remote_media_resolver.dart';
 import 'package:vynody/player/pro/pro_license_service.dart';
@@ -1578,12 +1579,13 @@ class AudioService extends Notifier<AudioSnapshot> {
     }
 
     _hasLoggedCurrentPlayback = true;
+    final playedAtMillis = DateTime.now().millisecondsSinceEpoch;
     unawaited(
       ref
           .read(libraryInsightsServiceProvider)
           .recordPlayback(
             song: song,
-            playedAtMillis: DateTime.now().millisecondsSinceEpoch,
+            playedAtMillis: playedAtMillis,
             playedDurationMillis: positionMillis,
             source: 'queue',
           )
@@ -1593,6 +1595,14 @@ class AudioService extends Notifier<AudioSnapshot> {
               'AudioService: failed to record playback for ${song.path}: $error',
             );
           }),
+    );
+    unawaited(
+      RemotePlaybackReporter.reportFromRef(
+        ref,
+        song: song,
+        positionMillis: positionMillis,
+        playedAtMillis: playedAtMillis,
+      ),
     );
   }
 

@@ -4,9 +4,12 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
 import 'remote_server_models.dart';
+import 'clients/remote_media_library_client.dart';
 import '../../pages/remote/remote_album_detail_page.dart';
 import '../../pages/remote/remote_artist_detail_page.dart';
+import '../../pages/remote/remote_library_insight_page.dart';
 import '../../pages/remote/remote_playlist_detail_page.dart';
+import '../../widgets/section_type_toggle.dart';
 
 /// 三级详情页的唯一入口。
 ///
@@ -107,6 +110,25 @@ class RemoteLibraryNavUtils {
           isStarred: isStarred,
           highlightedSongPath: highlightedSongPath,
           onPlaylistModified: onPlaylistModified,
+        ),
+      ),
+    );
+  }
+
+  static void openInsight(
+    BuildContext context, {
+    required RemoteServer server,
+    required String password,
+    required RemoteInsightType insightType,
+    SectionItemType initialType = SectionItemType.albums,
+  }) {
+    Navigator.of(context).push(
+      _route(
+        (_) => RemoteLibraryInsightPage(
+          server: server,
+          password: password,
+          insightType: insightType,
+          initialType: initialType,
         ),
       ),
     );

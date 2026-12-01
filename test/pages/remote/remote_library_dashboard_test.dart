@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vynody/l10n/app_localizations.dart';
 import 'package:vynody/pages/remote/remote_library_dashboard_view.dart';
+import 'package:vynody/player/remote/clients/remote_media_library_client.dart';
 import 'package:vynody/player/remote/remote_server_models.dart';
 import 'package:vynody/widgets/carousel_scroll_wrapper.dart';
+import 'package:vynody/widgets/section_type_toggle.dart';
 
 /// 远程库概览页的版式约束。
 ///
@@ -27,6 +29,8 @@ void main() {
     List<Map<String, dynamic>> playlists = const [],
     List<Map<String, dynamic>> favoriteAlbums = const [],
     ValueChanged<int>? onNavigateToTab,
+    void Function(RemoteInsightType type, SectionItemType initialType)?
+        onOpenInsight,
     RefreshCallback? onRefresh,
     VoidCallback? onPlayAll,
     VoidCallback? onShufflePlay,
@@ -55,6 +59,7 @@ void main() {
         playlists: playlists,
         favoriteAlbums: favoriteAlbums,
         onNavigateToTab: onNavigateToTab ?? (_) {},
+        onOpenInsight: onOpenInsight,
         onOpenAlbum: (_, _) {},
         onOpenPlaylist: (_) {},
         onRefresh: onRefresh ?? () async {},
@@ -367,5 +372,33 @@ void main() {
     expect(find.text('5'), findsOneWidget);
     expect(find.text('48'), findsOneWidget);
     expect(find.text('99'), findsOneWidget);
+  });
+
+  testWidgets('传入 onOpenInsight 时快捷入口展示三类洞察并触发对应回调', (tester) async {
+    tester.view.physicalSize = const Size(1200, 800);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final tapped = <(RemoteInsightType, SectionItemType)>[];
+    await tester.pumpWidget(
+      wrap(
+        onOpenInsight: (type, initialType) => tapped.add((type, initialType)),
+      ),
+    );
+
+    expect(find.text('最近播放'), findsOneWidget);
+    expect(find.text('最多播放'), findsOneWidget);
+    expect(find.text('最近添加'), findsOneWidget);
+
+    await tester.tap(find.text('最近播放'));
+    await tester.tap(find.text('最多播放'));
+    await tester.tap(find.text('最近添加'));
+
+    expect(tapped, [
+      (RemoteInsightType.recentlyPlayed, SectionItemType.songs),
+      (RemoteInsightType.mostPlayed, SectionItemType.songs),
+      (RemoteInsightType.recentlyAdded, SectionItemType.songs),
+    ]);
   });
 }

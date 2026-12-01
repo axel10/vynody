@@ -4,10 +4,22 @@ import '../remote_server_models.dart';
 import 'jellyfin_client.dart';
 import 'subsonic_client.dart';
 
+/// 远程媒体库洞察类型（与本地媒体库三类洞察页对应）。
+enum RemoteInsightType {
+  recentlyPlayed,
+  mostPlayed,
+  recentlyAdded,
+}
+
 /// Unified abstraction for structured remote media servers (Navidrome/Subsonic, Jellyfin).
 abstract class RemoteMediaLibraryClient {
   RemoteServer get server;
   String get password;
+
+  /// 是否支持单曲维度的洞察查询（最近播放 / 最多播放 / 最近添加）。
+  ///
+  /// Jellyfin / Emby 原生支持；Subsonic 标准 API 仅支持专辑维度。
+  bool get supportsSongInsights;
 
   Future<ConnectionTestResult> testConnection();
   Future<({int? songCount, int? albumCount})> getLibraryCounts();
@@ -79,6 +91,17 @@ abstract class RemoteMediaLibraryClient {
   Future<List<Map<String, dynamic>>> getStarredAlbums();
   Future<bool> star({String? id, String? albumId, String? artistId});
   Future<bool> unstar({String? id, String? albumId, String? artistId});
+  Future<List<Map<String, dynamic>>> getInsightSongs({
+    required RemoteInsightType type,
+    int size = 100,
+    int offset = 0,
+  });
+  Future<bool> reportPlayback({
+    required String trackId,
+    bool submission = true,
+    int? positionMillis,
+    int? playedAtMillis,
+  });
   String buildStreamUrl(String trackId, {int? maxBitRate});
   String buildCoverArtUrl(String itemId, {int size = 300});
   MusicFile buildMusicFile(Map<String, dynamic> trackJson);
@@ -268,6 +291,30 @@ class SubsonicMediaLibraryClient implements RemoteMediaLibraryClient {
       client.buildStreamUrl(trackId, maxBitRate: maxBitRate);
 
   @override
+  bool get supportsSongInsights => false;
+
+  @override
+  Future<List<Map<String, dynamic>>> getInsightSongs({
+    required RemoteInsightType type,
+    int size = 100,
+    int offset = 0,
+  }) async =>
+      const [];
+
+  @override
+  Future<bool> reportPlayback({
+    required String trackId,
+    bool submission = true,
+    int? positionMillis,
+    int? playedAtMillis,
+  }) =>
+      client.scrobble(
+        trackId: trackId,
+        submission: submission,
+        playedAtMillis: playedAtMillis,
+      );
+
+  @override
   String buildCoverArtUrl(String itemId, {int size = 300}) =>
       client.buildCoverArtUrl(itemId, size: size);
 
@@ -441,6 +488,39 @@ class JellyfinMediaLibraryClient implements RemoteMediaLibraryClient {
   @override
   String buildStreamUrl(String trackId, {int? maxBitRate}) =>
       client.buildStreamUrl(trackId, maxBitRate: maxBitRate);
+
+  @override
+  bool get supportsSongInsights => true;
+
+  @override
+  Future<List<Map<String, dynamic>>> getInsightSongs({
+    required RemoteInsightType type,
+    int size = 100,
+    int offset = 0,
+  }) =>
+      client.getInsightSongs(
+        sortBy: switch (type) {
+          RemoteInsightType.recentlyAdded => 'DateCreated',
+          RemoteInsightType.recentlyPlayed => 'DatePlayed',
+          RemoteInsightType.mostPlayed => 'PlayCount',
+        },
+        isPlayedOnly: type != RemoteInsightType.recentlyAdded,
+        size: size,
+        offset: offset,
+      );
+
+  @override
+  Future<bool> reportPlayback({
+    required String trackId,
+    bool submission = true,
+    int? positionMillis,
+    int? playedAtMillis,
+  }) =>
+      client.reportPlayback(
+        trackId: trackId,
+        submission: submission,
+        positionMillis: positionMillis,
+      );
 
   @override
   String buildCoverArtUrl(String itemId, {int size = 300}) =>

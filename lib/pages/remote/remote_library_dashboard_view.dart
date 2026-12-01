@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 
 import '../../l10n/app_localizations.dart';
+import '../../player/remote/clients/remote_media_library_client.dart';
 import '../../player/remote/remote_server_models.dart';
 import '../../widgets/carousel_scroll_wrapper.dart';
 import '../../widgets/library_toolbar_buttons.dart';
 import '../../widgets/playback_ui_tuning.dart';
 import '../../widgets/remote_artwork_widget.dart';
+import '../../widgets/section_type_toggle.dart';
 
 /// 桌面横屏下专辑/歌单封面缩放系数（与本地媒体库保持一致）
 const double kDashboardDesktopCoverScale = 1.9;
@@ -39,6 +41,7 @@ class RemoteLibraryDashboardView extends StatelessWidget {
     this.playlists = const [],
     this.favoriteAlbums = const [],
     required this.onNavigateToTab,
+    this.onOpenInsight,
     required this.onOpenAlbum,
     this.onOpenPlaylist,
     required this.onRefresh,
@@ -78,6 +81,10 @@ class RemoteLibraryDashboardView extends StatelessWidget {
   final List<Map<String, dynamic>> favoriteAlbums;
 
   final ValueChanged<int> onNavigateToTab;
+
+  /// 打开远程媒体库洞察页（最近播放 / 最多播放 / 最近添加）。
+  final void Function(RemoteInsightType type, SectionItemType initialType)?
+      onOpenInsight;
 
   /// 点封面直接进专辑详情。
   final void Function(String albumId, String albumTitle) onOpenAlbum;
@@ -154,6 +161,7 @@ class RemoteLibraryDashboardView extends StatelessWidget {
                         padding: const EdgeInsets.only(top: 14, bottom: 28),
                         child: _WideQuickAccessBar(
                           onTapTab: onNavigateToTab,
+                          onTapInsight: onOpenInsight,
                           l10n: l10n,
                           albumCount: albumCount,
                           artistCount: artistCount,
@@ -171,6 +179,7 @@ class RemoteLibraryDashboardView extends StatelessWidget {
                         ),
                         child: _PortraitLibraryMenuCard(
                           onTapTab: onNavigateToTab,
+                          onTapInsight: onOpenInsight,
                           l10n: l10n,
                           albumCount: albumCount,
                           artistCount: artistCount,
@@ -195,7 +204,12 @@ class RemoteLibraryDashboardView extends StatelessWidget {
                   separatorWidth: separatorWidth,
                   isWide: isWide,
                   onOpenAlbum: onOpenAlbum,
-                  onSeeAll: () => onNavigateToTab(tabAlbums),
+                  onSeeAll: onOpenInsight != null
+                      ? () => onOpenInsight!(
+                          RemoteInsightType.recentlyAdded,
+                          SectionItemType.albums,
+                        )
+                      : () => onNavigateToTab(tabAlbums),
                 ),
               if (releasedAlbums.isNotEmpty)
                 _AlbumRowSection(
@@ -225,7 +239,12 @@ class RemoteLibraryDashboardView extends StatelessWidget {
                   separatorWidth: separatorWidth,
                   isWide: isWide,
                   onOpenAlbum: onOpenAlbum,
-                  onSeeAll: () => onNavigateToTab(tabAlbums),
+                  onSeeAll: onOpenInsight != null
+                      ? () => onOpenInsight!(
+                          RemoteInsightType.recentlyPlayed,
+                          SectionItemType.albums,
+                        )
+                      : () => onNavigateToTab(tabAlbums),
                 ),
               if (mostPlayedAlbums.isNotEmpty)
                 _AlbumRowSection(
@@ -240,7 +259,12 @@ class RemoteLibraryDashboardView extends StatelessWidget {
                   separatorWidth: separatorWidth,
                   isWide: isWide,
                   onOpenAlbum: onOpenAlbum,
-                  onSeeAll: () => onNavigateToTab(tabAlbums),
+                  onSeeAll: onOpenInsight != null
+                      ? () => onOpenInsight!(
+                          RemoteInsightType.mostPlayed,
+                          SectionItemType.albums,
+                        )
+                      : () => onNavigateToTab(tabAlbums),
                 ),
               if (playlists.isNotEmpty)
                 _PlaylistRowSection(
@@ -386,14 +410,16 @@ class _DashboardHeader extends StatelessWidget {
 }
 
 class _LibraryQuickItem {
-  final int tab;
+  final int? tab;
+  final RemoteInsightType? insightType;
   final String title;
   final IconData icon;
   final List<Color> gradient;
   final String? badgeText;
 
   const _LibraryQuickItem({
-    required this.tab,
+    this.tab,
+    this.insightType,
     required this.title,
     required this.icon,
     required this.gradient,
@@ -403,6 +429,7 @@ class _LibraryQuickItem {
 
 List<_LibraryQuickItem> _buildQuickItems({
   required AppLocalizations l10n,
+  required bool includeInsights,
   int? albumCount,
   int? artistCount,
   int? genreCount,
@@ -416,6 +443,26 @@ List<_LibraryQuickItem> _buildQuickItems({
     gradient: const [Color(0xFF8E8E93), Color(0xFF6D6D72)],
     badgeText: null,
   ),
+  if (includeInsights) ...[
+    _LibraryQuickItem(
+      insightType: RemoteInsightType.recentlyPlayed,
+      title: l10n.recentlyPlayed,
+      icon: Icons.history_rounded,
+      gradient: const [Color(0xFF34C759), Color(0xFF28A745)],
+    ),
+    _LibraryQuickItem(
+      insightType: RemoteInsightType.mostPlayed,
+      title: l10n.mostPlayed,
+      icon: Icons.local_fire_department_rounded,
+      gradient: const [Color(0xFFFF3B30), Color(0xFFE02B20)],
+    ),
+    _LibraryQuickItem(
+      insightType: RemoteInsightType.recentlyAdded,
+      title: l10n.recentlyAdded,
+      icon: Icons.auto_awesome_rounded,
+      gradient: const [Color(0xFFFF9F0A), Color(0xFFE68B00)],
+    ),
+  ],
   _LibraryQuickItem(
     tab: RemoteLibraryDashboardView.tabAlbums,
     title: l10n.albums,
@@ -460,6 +507,7 @@ List<_LibraryQuickItem> _buildQuickItems({
 class _WideQuickAccessBar extends StatelessWidget {
   const _WideQuickAccessBar({
     required this.onTapTab,
+    this.onTapInsight,
     required this.l10n,
     this.albumCount,
     this.artistCount,
@@ -471,6 +519,8 @@ class _WideQuickAccessBar extends StatelessWidget {
   });
 
   final ValueChanged<int> onTapTab;
+  final void Function(RemoteInsightType type, SectionItemType initialType)?
+      onTapInsight;
   final AppLocalizations l10n;
   final int? albumCount;
   final int? artistCount;
@@ -484,6 +534,7 @@ class _WideQuickAccessBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final items = _buildQuickItems(
       l10n: l10n,
+      includeInsights: onTapInsight != null,
       albumCount: albumCount,
       artistCount: artistCount,
       genreCount: genreCount,
@@ -515,7 +566,16 @@ class _WideQuickAccessBar extends StatelessWidget {
                   icon: item.icon,
                   gradient: item.gradient,
                   badgeText: item.badgeText,
-                  onTap: () => onTapTab(item.tab),
+                  onTap: () {
+                    if (item.insightType != null) {
+                      onTapInsight?.call(
+                        item.insightType!,
+                        SectionItemType.songs,
+                      );
+                    } else if (item.tab != null) {
+                      onTapTab(item.tab!);
+                    }
+                  },
                 ),
               );
             }).toList(),
@@ -663,6 +723,7 @@ class _WideQuickCardState extends State<_WideQuickCard> {
 class _PortraitLibraryMenuCard extends StatelessWidget {
   const _PortraitLibraryMenuCard({
     required this.onTapTab,
+    this.onTapInsight,
     required this.l10n,
     this.albumCount,
     this.artistCount,
@@ -674,6 +735,8 @@ class _PortraitLibraryMenuCard extends StatelessWidget {
   });
 
   final ValueChanged<int> onTapTab;
+  final void Function(RemoteInsightType type, SectionItemType initialType)?
+      onTapInsight;
   final AppLocalizations l10n;
   final int? albumCount;
   final int? artistCount;
@@ -689,6 +752,7 @@ class _PortraitLibraryMenuCard extends StatelessWidget {
     final isDark = theme.brightness == Brightness.dark;
     final items = _buildQuickItems(
       l10n: l10n,
+      includeInsights: onTapInsight != null,
       albumCount: albumCount,
       artistCount: artistCount,
       genreCount: genreCount,
@@ -724,7 +788,13 @@ class _PortraitLibraryMenuCard extends StatelessWidget {
     return Material(
       color: Colors.transparent,
       child: InkWell(
-        onTap: () => onTapTab(item.tab),
+        onTap: () {
+          if (item.insightType != null) {
+            onTapInsight?.call(item.insightType!, SectionItemType.songs);
+          } else if (item.tab != null) {
+            onTapTab(item.tab!);
+          }
+        },
         child: Padding(
           padding: EdgeInsets.only(
             left: contentLeftPadding + horizontalPadding,

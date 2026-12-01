@@ -437,7 +437,11 @@ class JellyfinClient {
     final ticks = item['RunTimeTicks'] as num? ?? 0;
     final durationSec = (ticks / 10000000).round();
     final container = item['Container'] as String? ?? 'mp3';
-    final isStarred = item['UserData']?['IsFavorite'] == true;
+    final userData = item['UserData'] as Map<String, dynamic>?;
+    final isStarred = userData?['IsFavorite'] == true;
+    final playCount = (userData?['PlayCount'] as num?)?.toInt() ?? 0;
+    final lastPlayed = userData?['LastPlayedDate'] as String?;
+    final created = item['DateCreated'] as String?;
 
     // 专辑艺术家：合辑里每首歌的 Artists 都不同，下载分目录要用专辑级的这个。
     final rawAlbumArtist = item['AlbumArtist'] as String?;
@@ -486,6 +490,9 @@ class JellyfinClient {
       'suffix': container,
       'starred': isStarred ? DateTime.now().toIso8601String() : null,
       'isFavorite': isStarred,
+      'playCount': playCount,
+      'lastPlayed': lastPlayed,
+      'created': created,
     };
   }
 
@@ -1660,5 +1667,64 @@ class JellyfinClient {
     final content = buffer.toString().trim();
     if (content.isEmpty) return null;
     return (text: content, synced: hasAnyStart);
+  }
+
+  /// Fetches songs sorted for library insights (DateCreated / DatePlayed / PlayCount).
+  Future<List<Map<String, dynamic>>> getInsightSongs({
+    required String sortBy,
+    bool isPlayedOnly = false,
+    int size = 100,
+    int offset = 0,
+  }) async {
+    final session = await authenticate();
+    final query = <String, dynamic>{
+      'IncludeItemTypes': 'Audio',
+      'Recursive': true,
+      'StartIndex': offset,
+      'Limit': size,
+      'SortBy': sortBy,
+      'SortOrder': 'Descending',
+      'Fields': 'DateCreated,UserData',
+      if (isPlayedOnly) 'Filters': 'IsPlayed',
+    };
+    final res = await _get('/Users/${session.userId}/Items', query);
+    final items = res['Items'] as List? ?? [];
+    return items
+        .whereType<Map<String, dynamic>>()
+        .map(normalizeSongItem)
+        .toList();
+  }
+
+  /// Reports playback state to Jellyfin (`/Sessions/Playing` or `/Sessions/Playing/Stopped`).
+  Future<bool> reportPlayback({
+    required String trackId,
+    bool submission = true,
+    int? positionMillis,
+  }) async {
+    if (trackId.trim().isEmpty) return false;
+    final session = await authenticate();
+    final positionTicks = positionMillis != null && positionMillis > 0
+        ? positionMillis * 10000
+        : 0;
+    final path = submission ? '/Sessions/Playing/Stopped' : '/Sessions/Playing';
+    try {
+      await _dio.post<dynamic>(
+        '$baseUrl$path',
+        data: {
+          'ItemId': trackId,
+          'PositionTicks': positionTicks,
+          'PlayMethod': 'DirectStream',
+        },
+        options: Options(
+          headers: {
+            ..._authHeaders(session.token),
+            'Content-Type': 'application/json',
+          },
+        ),
+      );
+      return true;
+    } catch (_) {
+      return false;
+    }
   }
 }

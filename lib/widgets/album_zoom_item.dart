@@ -27,6 +27,7 @@ class AlbumZoomItem extends StatelessWidget {
     this.onSecondaryTapDown,
     this.onPlay,
     this.onToggleSelect,
+    this.customCover,
   });
 
   final AlbumSummary album;
@@ -48,25 +49,33 @@ class AlbumZoomItem extends StatelessWidget {
   /// 多选态下直接切换选中（未提供时回落到 [onTap]）。
   final VoidCallback? onToggleSelect;
 
+  /// 自定义封面（如远程媒体库专辑封面）；为 null 时使用本地 [SongThumbnail.fromAlbum]。
+  final Widget? customCover;
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final gridMorph = metrics.gridMorph;
 
-    final thumbnail = SongThumbnail.fromAlbum(
-      album,
-      size: 250,
-      width: double.infinity,
-      height: double.infinity,
-    );
+    final Widget coverWidget;
+    if (customCover != null) {
+      coverWidget = customCover!;
+    } else {
+      final thumbnail = SongThumbnail.fromAlbum(
+        album,
+        size: 250,
+        width: double.infinity,
+        height: double.infinity,
+      );
 
-    final coverWidget = RemoteMediaBadge.wrapCover(
-      songs: album.songs,
-      title: album.title,
-      top: 4.0,
-      right: 4.0,
-      child: thumbnail,
-    );
+      coverWidget = RemoteMediaBadge.wrapCover(
+        songs: album.songs,
+        title: album.title,
+        top: 4.0,
+        right: 4.0,
+        child: thumbnail,
+      );
+    }
 
     final double coverBorderRadius = lerpDouble(8.0, 12.0, gridMorph) ?? 12.0;
     final cover = CoverFlipSource(
