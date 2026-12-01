@@ -18,6 +18,7 @@ import '../../../widgets/library_zoom_popover.dart';
 import '../../../widgets/remote_artwork_widget.dart';
 import '../../../widgets/adaptive_pinned_header_scroll_view.dart';
 import '../../../widgets/library_large_title.dart';
+import '../../../widgets/zoom_media_item_content.dart';
 import '../../../utils/alphabet_index_utils.dart';
 import '../../../widgets/alphabet_index_bar.dart';
 import 'remote_library_common_widgets.dart';
@@ -400,6 +401,43 @@ class _RemoteLibraryAlbumsViewState
   }
 }
 
+/// 从远程专辑 JSON 中提取并格式化流派文本（最多取 3 个，以 ` / ` 拼接，与本地专辑页一致）。
+String? formatRemoteAlbumGenresText(Map<String, dynamic> album) {
+  final result = <String>[];
+  final seen = <String>{};
+
+  void addGenre(Object? raw) {
+    if (raw is! String) return;
+    final trimmed = raw.trim();
+    if (trimmed.isEmpty) return;
+    if (seen.add(trimmed.toLowerCase())) {
+      result.add(trimmed);
+    }
+  }
+
+  final rawGenres = album['genres'];
+  if (rawGenres is List) {
+    for (final entry in rawGenres) {
+      if (entry is String) {
+        addGenre(entry);
+      } else if (entry is Map) {
+        addGenre(entry['name'] ?? entry['Name']);
+      }
+      if (result.length >= 3) break;
+    }
+  }
+
+  if (result.isEmpty) {
+    final rawGenre = album['genre'];
+    if (rawGenre is String) {
+      addGenre(rawGenre);
+    }
+  }
+
+  if (result.isEmpty) return null;
+  return result.take(3).join(' / ');
+}
+
 class RemoteLibraryAlbumCard extends ConsumerStatefulWidget {
   final RemoteServer server;
   final String password;
@@ -464,13 +502,7 @@ class _RemoteLibraryAlbumCardState
     final metrics = widget.metrics;
     final gridMorph = metrics.gridMorph;
     final isGridTarget = metrics.isGridTarget;
-
-    final extraInfo = widget.songCount != null
-        ? l10n.trackCountShort(widget.songCount!)
-        : (widget.year != null && widget.year! > 0 ? '${widget.year}' : '');
-    final subtitle = extraInfo.isNotEmpty
-        ? '${widget.artist} · $extraInfo'
-        : widget.artist;
+    final isPortrait = metrics.isPortrait;
 
     final coverRadiusValue = lerpDouble(8.0, 12.0, gridMorph)!;
     final coverRadius = BorderRadius.circular(coverRadiusValue);
@@ -496,6 +528,43 @@ class _RemoteLibraryAlbumCardState
         ? theme.colorScheme.primary
         : theme.colorScheme.onSurface;
 
+    final titleStyle = (!isGridTarget
+            ? (theme.textTheme.bodyLarge ?? const TextStyle())
+            : ((isPortrait
+                        ? theme.textTheme.titleSmall
+                        : theme.textTheme.titleMedium) ??
+                    const TextStyle())
+                .copyWith(fontWeight: FontWeight.w600))
+        .copyWith(
+      color: titleColor,
+      fontSize: metrics.renderTitleFontSize,
+      height: 1.25,
+    );
+    final subtitleStyle = (theme.textTheme.bodySmall ?? const TextStyle())
+        .copyWith(
+      fontSize: metrics.renderSubtitleFontSize,
+      height: 1.2,
+      color: theme.colorScheme.onSurfaceVariant,
+    );
+    final infoStyle = (theme.textTheme.bodySmall ?? const TextStyle()).copyWith(
+      fontSize: metrics.renderInfoFontSize,
+      height: 1.2,
+      color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.7),
+    );
+
+    final songCountText =
+        widget.songCount != null ? l10n.songCount(widget.songCount!) : null;
+    final yearText =
+        (widget.year != null && widget.year! > 0) ? '${widget.year}' : null;
+    final genresText = formatRemoteAlbumGenresText(widget.album);
+    final portraitInfoText = [
+      ?songCountText,
+      ?yearText,
+      ?genresText,
+    ].join(' | ');
+    final double badgeColWidth =
+        (yearText != null && yearText.length > 6) ? 92.0 : 60.0;
+
     final listCoverSize = getFolderListCoverSize(metrics.animatedZoomScale);
     final coverProgress = (listCoverSize / 40.0).clamp(0.0, 1.0);
     final selectionOffset = (widget.isSelectionMode && gridMorph < 0.5)
@@ -505,8 +574,29 @@ class _RemoteLibraryAlbumCardState
     final scaffold = ZoomItemScaffold(
       metrics: metrics,
       cover: coverStack,
-      titleText: widget.title,
-      subtitleText: subtitle,
+      textColumn: ZoomMediaItemContent(
+        metrics: metrics,
+        childIndex: widget.index,
+        titleBuilder: (style, _) => Text(
+          widget.title,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: style,
+        ),
+        gridSubtitleText: widget.artist,
+        portraitSubtitleText: widget.artist,
+        portraitInfoText: portraitInfoText,
+        landscapeSubtitleText: widget.artist,
+        landscapeMiddleText: genresText,
+        landscapeBadgeText: yearText,
+        landscapeTrailingText: songCountText ?? '',
+        landscapeTrackColWidth: 0.0,
+        landscapeBadgeColWidth: badgeColWidth,
+        landscapeTrailingColWidth: 76.0,
+        titleStyle: titleStyle,
+        subtitleStyle: subtitleStyle,
+        infoStyle: infoStyle,
+      ),
       titleColor: titleColor,
       listTitleFontWeight: FontWeight.normal,
       isSelected: widget.isSelected,

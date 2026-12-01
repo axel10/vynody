@@ -32,6 +32,7 @@ class JellyfinSession {
 class JellyfinClient {
   static const String clientName = 'Vynody';
   static const String appVersion = '1.0.0';
+  static const String _albumFields = 'ChildCount,ItemCounts,Genres';
 
   /// In-memory cache for session tokens per serverId
   static final Map<String, JellyfinSession> _sessionCache = {};
@@ -528,6 +529,7 @@ class JellyfinClient {
     final primaryImageItemId =
         (item['PrimaryImageItemId'] as String?)?.trim() ?? '';
     final coverArt = primaryImageItemId.isNotEmpty ? primaryImageItemId : id;
+    final genres = _extractItemGenres(item);
 
     return {
       'id': id,
@@ -542,7 +544,41 @@ class JellyfinClient {
       'created': created,
       'starred': isStarred ? DateTime.now().toIso8601String() : null,
       'isFavorite': isStarred,
+      if (genres.isNotEmpty) 'genre': genres.first,
+      if (genres.isNotEmpty) 'genres': genres,
     };
+  }
+
+  static List<String> _extractItemGenres(Map<String, dynamic> item) {
+    final result = <String>[];
+    final seen = <String>{};
+
+    void addGenre(Object? raw) {
+      if (raw is! String) return;
+      final trimmed = raw.trim();
+      if (trimmed.isEmpty) return;
+      if (seen.add(trimmed.toLowerCase())) {
+        result.add(trimmed);
+      }
+    }
+
+    final rawGenres = item['Genres'];
+    if (rawGenres is List) {
+      for (final g in rawGenres) {
+        addGenre(g);
+      }
+    }
+    if (result.isEmpty) {
+      final rawGenreItems = item['GenreItems'];
+      if (rawGenreItems is List) {
+        for (final g in rawGenreItems) {
+          if (g is Map) {
+            addGenre(g['Name']);
+          }
+        }
+      }
+    }
+    return result;
   }
 
   /// Normalizes Jellyfin artist to Subsonic-compatible artist JSON.
@@ -636,7 +672,7 @@ class JellyfinClient {
           if (albumIds.isEmpty) return const [];
           final albumsRes = await _get('/Users/${session.userId}/Items', {
             'Ids': albumIds.join(','),
-            'Fields': 'ChildCount,ItemCounts',
+            'Fields': _albumFields,
           });
           final rawAlbums = (albumsRes['Items'] as List? ?? [])
               .whereType<Map<String, dynamic>>()
@@ -678,7 +714,7 @@ class JellyfinClient {
           if (albumIds.isEmpty) return const [];
           final albumsRes = await _get('/Users/${session.userId}/Items', {
             'Ids': albumIds.join(','),
-            'Fields': 'ChildCount,ItemCounts',
+            'Fields': _albumFields,
           });
           final rawAlbums = (albumsRes['Items'] as List? ?? [])
               .whereType<Map<String, dynamic>>()
@@ -713,7 +749,7 @@ class JellyfinClient {
       'Limit': size,
       'SortBy': sortBy,
       'SortOrder': sortOrder,
-      'Fields': 'ChildCount,ItemCounts',
+      'Fields': _albumFields,
       ...extra,
     };
 
@@ -734,7 +770,7 @@ class JellyfinClient {
     try {
       albumInfo = await _get(
         '/Users/${session.userId}/Items/$albumId',
-        {'Fields': 'ChildCount,ItemCounts'},
+        {'Fields': _albumFields},
       );
     } catch (_) {}
 
@@ -806,7 +842,7 @@ class JellyfinClient {
         'Recursive': true,
         'SortBy': 'ProductionYear,SortName',
         'SortOrder': 'Descending',
-        'Fields': 'ChildCount,ItemCounts',
+        'Fields': _albumFields,
       },
     );
     final rawAlbums = albumsRes['Items'] as List? ?? [];
@@ -1231,7 +1267,7 @@ class JellyfinClient {
         'Recursive': true,
         'SortBy': 'SortName',
         'SortOrder': 'Ascending',
-        'Fields': 'ChildCount,ItemCounts',
+        'Fields': _albumFields,
       },
     );
 
@@ -1503,7 +1539,7 @@ class JellyfinClient {
           'IncludeItemTypes': 'MusicAlbum',
           'Recursive': true,
           'Limit': albumCount,
-          'Fields': 'ChildCount,ItemCounts',
+          'Fields': _albumFields,
         },
       ).catchError((_) => <String, dynamic>{}),
       _get(
