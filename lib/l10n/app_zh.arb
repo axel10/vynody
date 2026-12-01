@@ -4326,5 +4326,7 @@
         "type": "int"
       }
     }
-  }
+  },
+  "serverTypeMediaLibrary": "媒体库",
+  "serverTypeRemoteDirectory": "远程目录"
 }

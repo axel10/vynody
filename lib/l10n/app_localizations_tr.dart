@@ -6405,4 +6405,10 @@ class AppLocalizationsTr extends AppLocalizations {
   String loudnessBackfillRetryFailedButton(int count) {
     return 'Başarısızları Yeniden Dene ($count)';
   }
+
+  @override
+  String get serverTypeMediaLibrary => 'Medya Kitaplığı';
+
+  @override
+  String get serverTypeRemoteDirectory => 'Uzak Dizin';
 }

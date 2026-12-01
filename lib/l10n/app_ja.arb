@@ -2411,5 +2411,7 @@
   "loudnessBackfillLastError": "最新のエラー: {error}",
   "loudnessBackfillRetryFailedButton": "失敗した曲を再試行（{count}）",
   "loudnessMultithreadedAnalysisTitle": "マルチスレッド解析",
-  "loudnessMultithreadedAnalysisDescription": "CPUコア数に応じて複数のワーカースレッドを自動的に使用し、ラウドネス解析を高速化します。CPU使用率やディスクI/Oが増加する場合があります。"
+  "loudnessMultithreadedAnalysisDescription": "CPUコア数に応じて複数のワーカースレッドを自動的に使用し、ラウドネス解析を高速化します。CPU使用率やディスクI/Oが増加する場合があります。",
+  "serverTypeMediaLibrary": "メディアライブラリ",
+  "serverTypeRemoteDirectory": "リモートディレクトリ"
 }

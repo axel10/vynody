@@ -6074,6 +6074,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String loudnessBackfillRetryFailedButton(int count) {
     return '重试失败曲目（$count）';
   }
+
+  @override
+  String get serverTypeMediaLibrary => '媒体库';
+
+  @override
+  String get serverTypeRemoteDirectory => '远程目录';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -12146,4 +12152,10 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String loudnessBackfillRetryFailedButton(int count) {
     return '重試失敗曲目（$count）';
   }
+
+  @override
+  String get serverTypeMediaLibrary => '媒體庫';
+
+  @override
+  String get serverTypeRemoteDirectory => '遠端目錄';
 }

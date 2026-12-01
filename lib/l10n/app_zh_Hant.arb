@@ -2027,5 +2027,7 @@
   "loudnessBackfillLastError": "最近異常：{error}",
   "loudnessBackfillRetryFailedButton": "重試失敗曲目（{count}）",
   "loudnessMultithreadedAnalysisTitle": "多執行緒分析",
-  "loudnessMultithreadedAnalysisDescription": "根據裝置 CPU 核心數自動啟用多執行緒並行分析響度資料以加快處理速度，可能會提高 CPU 與磁碟負載。"
+  "loudnessMultithreadedAnalysisDescription": "根據裝置 CPU 核心數自動啟用多執行緒並行分析響度資料以加快處理速度，可能會提高 CPU 與磁碟負載。",
+  "serverTypeMediaLibrary": "媒體庫",
+  "serverTypeRemoteDirectory": "遠端目錄"
 }

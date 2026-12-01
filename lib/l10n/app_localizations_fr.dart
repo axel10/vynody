@@ -6472,4 +6472,10 @@ class AppLocalizationsFr extends AppLocalizations {
   String loudnessBackfillRetryFailedButton(int count) {
     return 'Réessayer les échecs ($count)';
   }
+
+  @override
+  String get serverTypeMediaLibrary => 'Médiathèque';
+
+  @override
+  String get serverTypeRemoteDirectory => 'Répertoire distant';
 }

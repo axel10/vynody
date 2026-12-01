@@ -264,17 +264,98 @@ class _AddEditRemoteServerDialogState
     };
   }
 
+  DropdownMenuItem<RemoteServerType> _buildServerTypeSectionHeader(
+    String title,
+    ThemeData theme, {
+    bool showTopDivider = false,
+  }) {
+    return DropdownMenuItem<RemoteServerType>(
+      enabled: false,
+      value: null,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (showTopDivider) const Divider(height: 12, thickness: 0.5),
+          Padding(
+            padding: EdgeInsets.fromLTRB(4, showTopDivider ? 2 : 4, 4, 4),
+            child: Text(
+              title,
+              style: theme.textTheme.labelSmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+                fontWeight: FontWeight.w600,
+                letterSpacing: 0.4,
+              ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildServerTypeRow(RemoteServerType type) {
+    return Row(
+      children: [
+        Icon(_getServerIcon(type), size: 20),
+        const SizedBox(width: 10),
+        Flexible(
+          child: Text(
+            type.displayName,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
+      ],
+    );
+  }
+
+  List<DropdownMenuItem<RemoteServerType>> _buildServerTypeItems(
+    AppLocalizations l10n,
+    ThemeData theme,
+  ) {
+    final libraryTypes = RemoteServerType.values.where((t) => t.isMediaLibrary);
+    final directoryTypes =
+        RemoteServerType.values.where((t) => !t.isMediaLibrary);
+
+    return [
+      _buildServerTypeSectionHeader(l10n.serverTypeMediaLibrary, theme),
+      for (final type in libraryTypes)
+        DropdownMenuItem<RemoteServerType>(
+          value: type,
+          child: SizedBox(height: 44, child: _buildServerTypeRow(type)),
+        ),
+      _buildServerTypeSectionHeader(
+        l10n.serverTypeRemoteDirectory,
+        theme,
+        showTopDivider: true,
+      ),
+      for (final type in directoryTypes)
+        DropdownMenuItem<RemoteServerType>(
+          value: type,
+          child: SizedBox(height: 44, child: _buildServerTypeRow(type)),
+        ),
+    ];
+  }
+
+  List<Widget> _buildSelectedServerTypeItems() {
+    final libraryTypes = RemoteServerType.values.where((t) => t.isMediaLibrary);
+    final directoryTypes =
+        RemoteServerType.values.where((t) => !t.isMediaLibrary);
+
+    return [
+      const SizedBox.shrink(),
+      for (final type in libraryTypes) _buildServerTypeRow(type),
+      const SizedBox.shrink(),
+      for (final type in directoryTypes) _buildServerTypeRow(type),
+    ];
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
-    final media = MediaQuery.of(context);
-    final isDesktop = theme.platform == TargetPlatform.macOS ||
-        theme.platform == TargetPlatform.windows ||
-        theme.platform == TargetPlatform.linux;
-    final isPortrait = media.orientation == Orientation.portrait;
-    final useDropdown = !isDesktop && isPortrait;
-    final bottomInset = media.viewInsets.bottom;
+    final bottomInset = MediaQuery.of(context).viewInsets.bottom;
 
     return AppAdaptiveSheet(
       dialogMaxWidth: 600,
@@ -303,76 +384,6 @@ class _AddEditRemoteServerDialogState
           ),
         ],
       ),
-      headerBottom: !useDropdown
-          ? Padding(
-              padding: const EdgeInsets.only(bottom: 8.0),
-              child: SegmentedButton<RemoteServerType>(
-                showSelectedIcon: false,
-                style: SegmentedButton.styleFrom(
-                  visualDensity: VisualDensity.compact,
-                ),
-                segments: const [
-                  ButtonSegment(
-                    value: RemoteServerType.subsonic,
-                    icon: Icon(Icons.library_music_rounded, size: 18),
-                    label: Text(
-                      'Navidrome',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      softWrap: false,
-                    ),
-                  ),
-                  ButtonSegment(
-                    value: RemoteServerType.jellyfin,
-                    icon: Icon(Icons.movie_filter_outlined, size: 18),
-                    label: Text(
-                      'Jellyfin',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      softWrap: false,
-                    ),
-                  ),
-                  ButtonSegment(
-                    value: RemoteServerType.emby,
-                    icon: Icon(Icons.play_circle_outline_rounded, size: 18),
-                    label: Text(
-                      'Emby',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      softWrap: false,
-                    ),
-                  ),
-                  ButtonSegment(
-                    value: RemoteServerType.webdav,
-                    icon: Icon(Icons.folder_copy_outlined, size: 18),
-                    label: Text(
-                      'WebDAV',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      softWrap: false,
-                    ),
-                  ),
-                  ButtonSegment(
-                    value: RemoteServerType.smb,
-                    icon: Icon(Icons.dns_outlined, size: 18),
-                    label: Text(
-                      'SMB',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      softWrap: false,
-                    ),
-                  ),
-                ],
-                selected: {_serverType},
-                onSelectionChanged: (selected) {
-                  setState(() {
-                    _serverType = selected.first;
-                    _testResult = null;
-                  });
-                },
-              ),
-            )
-          : null,
       child: Form(
         key: _formKey,
         child: Column(
@@ -383,52 +394,36 @@ class _AddEditRemoteServerDialogState
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    if (useDropdown) ...[
-                      DropdownButtonFormField<RemoteServerType>(
-                        initialValue: _serverType,
-                        isExpanded: true,
-                        dropdownColor: AppSurfacePalette.elevatedSurface(
-                          theme.colorScheme,
-                        ),
-                        borderRadius: BorderRadius.circular(16),
-                        decoration: InputDecoration(
-                          labelText: l10n.serverType,
-                          prefixIcon: Icon(_getServerIcon(_serverType)),
-                          border: const OutlineInputBorder(),
-                        ),
-                        items: RemoteServerType.values.map((type) {
-                          return DropdownMenuItem(
-                            value: type,
-                            child: Row(
-                              children: [
-                                Icon(_getServerIcon(type), size: 20),
-                                const SizedBox(width: 10),
-                                Flexible(
-                                  child: Text(
-                                    type.displayName,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          );
-                        }).toList(),
-                            onChanged: (val) {
-                              if (val != null && val != _serverType) {
-                                WidgetsBinding.instance
-                                    .addPostFrameCallback((_) {
-                                  if (mounted) {
-                                    setState(() {
-                                      _serverType = val;
-                                      _testResult = null;
-                                    });
-                                  }
-                                });
-                              }
-                            },
-                          ),
-                          const SizedBox(height: 14),
-                        ],
+                    DropdownButtonFormField<RemoteServerType>(
+                      initialValue: _serverType,
+                      isExpanded: true,
+                      itemHeight: null,
+                      dropdownColor: AppSurfacePalette.elevatedSurface(
+                        theme.colorScheme,
+                      ),
+                      borderRadius: BorderRadius.circular(16),
+                      decoration: InputDecoration(
+                        labelText: l10n.serverType,
+                        prefixIcon: Icon(_getServerIcon(_serverType)),
+                        border: const OutlineInputBorder(),
+                      ),
+                      selectedItemBuilder: (_) =>
+                          _buildSelectedServerTypeItems(),
+                      items: _buildServerTypeItems(l10n, theme),
+                      onChanged: (val) {
+                        if (val != null && val != _serverType) {
+                          WidgetsBinding.instance.addPostFrameCallback((_) {
+                            if (mounted) {
+                              setState(() {
+                                _serverType = val;
+                                _testResult = null;
+                              });
+                            }
+                          });
+                        }
+                      },
+                    ),
+                    const SizedBox(height: 14),
                         TextFormField(
                           controller: _nameController,
                           decoration: InputDecoration(

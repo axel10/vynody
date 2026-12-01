@@ -2312,5 +2312,7 @@
   "loudnessBackfillLastError": "Dernière erreur : {error}",
   "loudnessBackfillRetryFailedButton": "Réessayer les échecs ({count})",
   "loudnessMultithreadedAnalysisTitle": "Analyse multithread",
-  "loudnessMultithreadedAnalysisDescription": "Utilise automatiquement plusieurs threads de travail selon le nombre de cœurs CPU pour accélérer l'analyse de sonie. Peut augmenter l'utilisation du CPU et les E/S disque."
+  "loudnessMultithreadedAnalysisDescription": "Utilise automatiquement plusieurs threads de travail selon le nombre de cœurs CPU pour accélérer l'analyse de sonie. Peut augmenter l'utilisation du CPU et les E/S disque.",
+  "serverTypeMediaLibrary": "Médiathèque",
+  "serverTypeRemoteDirectory": "Répertoire distant"
 }

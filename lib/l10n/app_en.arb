@@ -2744,5 +2744,7 @@
         "type": "int"
       }
     }
-  }
+  },
+  "serverTypeMediaLibrary": "Media Library",
+  "serverTypeRemoteDirectory": "Remote Directory"
 }

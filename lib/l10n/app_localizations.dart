@@ -11240,6 +11240,18 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'重试失败曲目（{count}）'**
   String loudnessBackfillRetryFailedButton(int count);
+
+  /// No description provided for @serverTypeMediaLibrary.
+  ///
+  /// In zh, this message translates to:
+  /// **'媒体库'**
+  String get serverTypeMediaLibrary;
+
+  /// No description provided for @serverTypeRemoteDirectory.
+  ///
+  /// In zh, this message translates to:
+  /// **'远程目录'**
+  String get serverTypeRemoteDirectory;
 }
 
 class _AppLocalizationsDelegate

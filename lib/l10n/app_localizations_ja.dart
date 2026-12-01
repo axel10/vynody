@@ -6180,4 +6180,10 @@ class AppLocalizationsJa extends AppLocalizations {
   String loudnessBackfillRetryFailedButton(int count) {
     return '失敗した曲を再試行（$count）';
   }
+
+  @override
+  String get serverTypeMediaLibrary => 'メディアライブラリ';
+
+  @override
+  String get serverTypeRemoteDirectory => 'リモートディレクトリ';
 }

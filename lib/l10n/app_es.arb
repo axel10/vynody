@@ -2312,5 +2312,7 @@
   "loudnessBackfillLastError": "Último error: {error}",
   "loudnessBackfillRetryFailedButton": "Reintentar fallidas ({count})",
   "loudnessMultithreadedAnalysisTitle": "Análisis multihilo",
-  "loudnessMultithreadedAnalysisDescription": "Utiliza automáticamente múltiples hilos de trabajo según los núcleos de la CPU para acelerar el análisis de sonoridad. Puede aumentar el uso de CPU y la E/S de disco."
+  "loudnessMultithreadedAnalysisDescription": "Utiliza automáticamente múltiples hilos de trabajo según los núcleos de la CPU para acelerar el análisis de sonoridad. Puede aumentar el uso de CPU y la E/S de disco.",
+  "serverTypeMediaLibrary": "Biblioteca multimedia",
+  "serverTypeRemoteDirectory": "Directorio remoto"
 }

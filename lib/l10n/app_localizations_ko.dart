@@ -6186,4 +6186,10 @@ class AppLocalizationsKo extends AppLocalizations {
   String loudnessBackfillRetryFailedButton(int count) {
     return '실패한 항목 재시도 ($count)';
   }
+
+  @override
+  String get serverTypeMediaLibrary => '미디어 라이브러리';
+
+  @override
+  String get serverTypeRemoteDirectory => '원격 디렉터리';
 }
