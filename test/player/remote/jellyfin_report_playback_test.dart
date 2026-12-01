@@ -307,4 +307,55 @@ void main() {
       ]);
     });
   });
+
+  group('JellyfinClient.getInsightSongs', () {
+    test('requests UserDataPlayCount and UserDataLastPlayedDate fields for Emby',
+        () async {
+      final queries = <Map<String, String>>[];
+      final dio = Dio();
+      dio.httpClientAdapter = _StubHttpClientAdapter((options) async {
+        if (options.uri.path.endsWith('/Users/AuthenticateByName')) {
+          return _jsonResponse({
+            'AccessToken': 'tok-insight',
+            'User': {'Id': 'user-insight'},
+          });
+        }
+        if (options.uri.path == '/Users/user-insight/Items') {
+          queries.add(options.uri.queryParameters);
+          return _jsonResponse({
+            'Items': [
+              {
+                'Id': '84',
+                'Name': 'Distance',
+                'Type': 'Audio',
+                'UserData': {
+                  'PlayCount': 3,
+                  'LastPlayedDate': '2026-12-01T06:42:00Z',
+                  'Played': true,
+                },
+              },
+            ],
+          });
+        }
+        return _jsonResponse({}, statusCode: 404);
+      });
+
+      final client = JellyfinClient(
+        server: _makeServer(RemoteServerType.emby, 'insight'),
+        password: 'secret',
+        customDio: dio,
+      );
+
+      final songs = await client.getInsightSongs(
+        sortBy: 'PlayCount',
+        isPlayedOnly: true,
+      );
+
+      expect(queries.single['Fields'],
+          'DateCreated,UserData,UserDataPlayCount,UserDataLastPlayedDate');
+      expect(songs, hasLength(1));
+      expect(songs.single['playCount'], 3);
+      expect(songs.single['lastPlayed'], '2026-12-01T06:42:00Z');
+    });
+  });
 }

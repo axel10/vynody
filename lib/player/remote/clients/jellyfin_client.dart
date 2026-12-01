@@ -1684,7 +1684,7 @@ class JellyfinClient {
       'Limit': size,
       'SortBy': sortBy,
       'SortOrder': 'Descending',
-      'Fields': 'DateCreated,UserData',
+      'Fields': 'DateCreated,UserData,UserDataPlayCount,UserDataLastPlayedDate',
       if (isPlayedOnly) 'Filters': 'IsPlayed',
     };
     final res = await _get('/Users/${session.userId}/Items', query);
