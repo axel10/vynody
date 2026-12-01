@@ -25,7 +25,6 @@ import 'package:vynody/widgets/folder_layout_utils.dart'
         kFolderZoomTierMinimalList,
         kFolderZoomTierStandardList,
         kFolderZoomTierLargeList,
-        kFolderZoomTierSmallGrid,
         kFolderZoomTierMediumGrid,
         kFolderZoomTierLargeGrid,
         kFolderZoomTierValues,
@@ -67,12 +66,14 @@ enum LibraryZoomScope {
 
   /// 歌曲列表视图。
   song,
+
+  /// 洞察页专辑列表视图（与专辑页、单曲列表分开记忆）。
+  insightAlbum,
 }
 
 /// 各记忆域**允许**的档位区间。
 ///
-/// 有些视图只有一种合理形态：播放队列是纯列表（意义是一眼扫过很多行），
-/// 专辑卡片是纯网格（单位是封面，列表档会把封面压成一行文字，只剩专辑名）。
+/// 有些视图只有一种合理形态：播放队列是纯列表（意义是一眼扫过很多行）。
 /// 这类约束必须单一来源地表达——档位值会在三处被改写：设置项读写、档位弹窗的
 /// 滑杆与预设按钮、Ctrl+滚轮 / 捏合手势。任何一处漏掉夹取，就会出现
 /// 「滑杆拉不过去，但捏合能捏过去」的裂缝。
@@ -88,11 +89,6 @@ extension LibraryZoomScopeRange on LibraryZoomScope {
         LibraryZoomScope.queue => (
             min: kFolderZoomTierMinimalList,
             max: kFolderZoomTierLargeList,
-          ),
-        // 专辑只有网格：不存在把专辑卡片压成一行文字的形态。
-        LibraryZoomScope.album => (
-            min: kFolderZoomTierSmallGrid,
-            max: kFolderZoomTierLargeGrid,
           ),
         _ => (min: kFolderZoomTierMinimalList, max: kFolderZoomTierLargeGrid),
       };
@@ -897,6 +893,11 @@ class SettingsService extends ChangeNotifier {
   static const String _keySongZoomScale = 'song_zoom_scale';
   static const double defaultSongZoomScale = kFolderZoomTierStandardList;
 
+  /// 洞察页专辑视图的档位，与专辑页、单曲列表分开记忆。
+  static const String _keyInsightAlbumZoomScale = 'insight_album_zoom_scale';
+  static const double defaultInsightAlbumZoomScale =
+      kFolderZoomTierStandardList;
+
   static const String _keyRemoteCacheMaxSizeBytes = 'remote_cache_max_size_bytes';
   static const int defaultRemoteCacheMaxSizeBytes = 2 * 1024 * 1024 * 1024; // 2 GB (0 = unlimited)
   static const String _keyRemotePrefetchCount = 'remote_prefetch_count';
@@ -1152,8 +1153,6 @@ class SettingsService extends ChangeNotifier {
     defaultValue: defaultAlbumZoomScale,
     prefs: _prefs,
     onChanged: notifyListeners,
-    // 专辑卡片只有网格形态：读取时把历史遗留的列表档（升级前捏到过 0~3/6）
-    // 夹到网格段，写入时同样夹，免得后续任何入口再写回列表档。
     customRead: (prefs, key, def) =>
         LibraryZoomScope.album.clampZoomScale(prefs.getDouble(key) ?? def),
     customWrite: (prefs, key, val) =>
@@ -1191,6 +1190,21 @@ class SettingsService extends ChangeNotifier {
         snapFolderZoomScale(prefs.getDouble(key) ?? def),
     customWrite: (prefs, key, val) =>
         prefs.setDouble(key, snapFolderZoomScale(val)),
+  );
+
+  late final _insightAlbumZoomScaleProperty = SettingProperty<double>(
+    key: _keyInsightAlbumZoomScale,
+    defaultValue: defaultInsightAlbumZoomScale,
+    prefs: _prefs,
+    onChanged: notifyListeners,
+    customRead: (prefs, key, def) =>
+        LibraryZoomScope.insightAlbum.clampZoomScale(
+          prefs.getDouble(key) ?? def,
+        ),
+    customWrite: (prefs, key, val) => prefs.setDouble(
+      key,
+      LibraryZoomScope.insightAlbum.clampZoomScale(val),
+    ),
   );
 
   late final _albumSortFieldProperty = SettingProperty<AlbumSortField>(
@@ -3828,6 +3842,11 @@ class SettingsService extends ChangeNotifier {
   set songZoomScale(double value) =>
       _songZoomScaleProperty.value = snapFolderZoomScale(value);
 
+  double get insightAlbumZoomScale => _insightAlbumZoomScaleProperty.value;
+  set insightAlbumZoomScale(double value) =>
+      _insightAlbumZoomScaleProperty.value =
+          LibraryZoomScope.insightAlbum.clampZoomScale(value);
+
   /// 按记忆域读取档位。共享的缩放弹窗与手势层只认 [scope]，不认具体字段。
   double zoomScaleFor(LibraryZoomScope scope) => switch (scope) {
         LibraryZoomScope.folder => folderZoomScale,
@@ -3835,6 +3854,7 @@ class SettingsService extends ChangeNotifier {
         LibraryZoomScope.artist => artistZoomScale,
         LibraryZoomScope.queue => queueZoomScale,
         LibraryZoomScope.song => songZoomScale,
+        LibraryZoomScope.insightAlbum => insightAlbumZoomScale,
       };
 
   /// 按记忆域写入档位（内部已夹到最近的离散档）。
@@ -3850,6 +3870,8 @@ class SettingsService extends ChangeNotifier {
         queueZoomScale = value;
       case LibraryZoomScope.song:
         songZoomScale = value;
+      case LibraryZoomScope.insightAlbum:
+        insightAlbumZoomScale = value;
     }
   }
 

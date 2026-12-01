@@ -398,7 +398,10 @@ class _LibraryInsightListState extends ConsumerState<LibraryInsightList>
         ? l10n.albumCount(visibleCount)
         : l10n.songCount(visibleCount);
 
-    final currentScope = _isAlbums ? LibraryZoomScope.album : LibraryZoomScope.song;
+    // 洞察页的「专辑」与「单曲」各自独立记忆视图档位（7 档全开，支持列表与网格切换）。
+    final currentScope = _isAlbums
+        ? LibraryZoomScope.insightAlbum
+        : LibraryZoomScope.song;
     final zoomScale = ref.watch(
       settingsServiceProvider.select((s) => s.zoomScaleFor(currentScope)),
     );
@@ -1178,6 +1181,7 @@ class _LibraryInsightListState extends ConsumerState<LibraryInsightList>
                     child: AlbumZoomItem(
                       album: album,
                       metrics: metrics,
+                      index: index,
                       isSelected: isSelected,
                       isSelectionMode: selectionMode,
                       enableHero: false,

@@ -189,6 +189,8 @@ final timeMachineAlbumsProvider = StreamProvider<List<TimeMachineAlbumEntry>>((r
             thumbnailPath: s.thumbnailPath,
             durationMillis: s.duration,
             id: s.id,
+            year: s.year,
+            genres: s.genres,
           ),
         );
       }

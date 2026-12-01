@@ -274,7 +274,7 @@ class _AlbumsTabState extends ConsumerState<AlbumsTab>
                     if (!_is3DView)
                       LibraryToolbarAction(
                         icon: Icons.grid_view_rounded,
-                        label: l10n.listView,
+                        label: libraryZoomModeLabel(l10n, albumZoomScale),
                         wideButton: LibraryZoomButton(
                           scope: LibraryZoomScope.album,
                           buttonSize: LibraryToolbarMetrics.buttonSize,
@@ -283,7 +283,7 @@ class _AlbumsTabState extends ConsumerState<AlbumsTab>
                           libraryToolbarMenuEntry(
                             context: ctx,
                             icon: Icons.grid_view_rounded,
-                            label: l10n.listView,
+                            label: libraryZoomModeLabel(l10n, albumZoomScale),
                             onTap: () => showLibraryZoomPopover(
                               ctx,
                               scope: LibraryZoomScope.album,
@@ -846,6 +846,7 @@ class _AlbumsTabState extends ConsumerState<AlbumsTab>
                     child: AlbumZoomItem(
                       album: album,
                       metrics: metrics,
+                      index: index,
                       isSelected: isSelected,
                       isSelectionMode: isSelectionMode,
                       enableHero: isHeroEnabled,
