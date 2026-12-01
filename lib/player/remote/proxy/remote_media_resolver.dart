@@ -163,6 +163,26 @@ class RemoteMediaResolver {
     return extractSubsonicTrackId(song);
   }
 
+  /// Extracts the raw cover art ID from a remote [MusicFile]'s `artworkPath`
+  /// (stripping `<type>-cover://<serverId>/` prefixes for Subsonic, Jellyfin,
+  /// and Emby), falling back to [extractTrackId] when unavailable.
+  static String? extractCoverArtId(MusicFile song) {
+    final artworkPath = song.artworkPath;
+    if (artworkPath != null && artworkPath.isNotEmpty) {
+      final match = RegExp(
+        r'^(?:subsonic|jellyfin|emby)-cover://(?:[^/]+/)?(.+)$',
+      ).firstMatch(artworkPath);
+      if (match != null) {
+        final id = match.group(1);
+        if (id != null && id.isNotEmpty) return id;
+      } else if (!artworkPath.contains('://')) {
+        return artworkPath;
+      }
+    }
+    final trackId = extractTrackId(song);
+    return (trackId != null && trackId.isNotEmpty) ? trackId : null;
+  }
+
   /// Extracts Subsonic track ID from a [MusicFile] or URI path.
   static String? extractSubsonicTrackId(MusicFile song) {
     final info = parseUri(song.path);

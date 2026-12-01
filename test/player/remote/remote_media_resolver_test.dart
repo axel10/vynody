@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:audio_core/audio_core.dart';
+import 'package:vynody/models/music_file.dart';
 import 'package:vynody/player/remote/remote_server_models.dart';
 import 'package:vynody/player/remote/remote_server_storage.dart';
 import 'package:vynody/player/remote/proxy/remote_media_resolver.dart';
@@ -200,5 +201,54 @@ void main() {
         await tempDir.delete(recursive: true);
       }
     }
+  });
+
+  test('RemoteMediaResolver.extractCoverArtId strips subsonic/jellyfin/emby prefixes', () {
+    final jellyfinServer = RemoteServer(
+      id: 'jf_1',
+      name: 'Jellyfin',
+      type: RemoteServerType.jellyfin,
+      url: 'http://example.com:8096',
+      username: 'user',
+      createdAt: DateTime.now(),
+    );
+    final embyServer = RemoteServer(
+      id: 'emby_1',
+      name: 'Emby',
+      type: RemoteServerType.emby,
+      url: 'http://example.com:8096',
+      username: 'user',
+      createdAt: DateTime.now(),
+    );
+
+    final subSong = RemoteMediaResolver.buildMusicFileFromSubsonic({
+      'id': 'tr_1',
+      'title': 'S1',
+      'coverArt': 'al-100',
+    }, subsonicServer);
+    expect(RemoteMediaResolver.extractCoverArtId(subSong), 'al-100');
+
+    final jfSong = RemoteMediaResolver.buildMusicFileFromJellyfin({
+      'id': 'jf_tr_1',
+      'title': 'J1',
+      'coverArt': 'jf_al_200',
+    }, jellyfinServer);
+    expect(RemoteMediaResolver.extractCoverArtId(jfSong), 'jf_al_200');
+
+    final embySong = RemoteMediaResolver.buildMusicFileFromJellyfin({
+      'id': 'emby_tr_1',
+      'title': 'E1',
+      'coverArt': 'emby_al_300',
+    }, embyServer);
+    expect(RemoteMediaResolver.extractCoverArtId(embySong), 'emby_al_300');
+
+    final fallbackSong = MusicFile(
+      path: 'emby://emby_1/emby_tr_2',
+      name: 'E2.mp3',
+      title: 'E2',
+      artworkPath: null,
+      isMissing: false,
+    );
+    expect(RemoteMediaResolver.extractCoverArtId(fallbackSong), 'emby_tr_2');
   });
 }

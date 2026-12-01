@@ -6,17 +6,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../l10n/app_localizations.dart';
 import '../../player/library/library_insights_service.dart';
 import '../../player/library/library_overview_providers.dart';
-import '../../player/platform/right_queue_drawer_controller.dart';
 import '../../player/remote/clients/remote_media_library_client.dart';
 import '../../player/remote/proxy/remote_media_resolver.dart';
 import '../../player/remote/remote_library_navigation.dart';
 import '../../player/remote/remote_server_models.dart';
-import '../../utils/layout_constants.dart';
 import '../../utils/remote_context_menu_utils.dart';
 import '../../widgets/insight_metric_text.dart';
 import '../../widgets/library_action_bar.dart';
 import '../../widgets/library_insight_list.dart';
 import '../../widgets/library_selection_scope.dart';
+import '../../widgets/library_sub_host_layout.dart';
 import '../../widgets/remote_artwork_widget.dart';
 import '../../widgets/section_type_toggle.dart';
 
@@ -322,12 +321,7 @@ class _RemoteLibraryInsightPageState
     final l10n = AppLocalizations.of(context)!;
     final isPortrait =
         MediaQuery.orientationOf(context) == Orientation.portrait;
-    final size = MediaQuery.sizeOf(context);
-    final railWidth = ref.watch(effectiveSidebarRailWidthProvider(size));
-    final topPadding = getTitleBarTopPadding(
-      context,
-      defaultWindowPadding: size.width > size.height ? 16.0 : 20.0,
-    );
+    final insets = LibrarySubHostInsets.of(context, ref);
 
     final isAlbums = _itemType == SectionItemType.albums || !_supportsSongInsights;
     final isLoading = isAlbums
@@ -352,8 +346,9 @@ class _RemoteLibraryInsightPageState
         showRankIndex: false,
         hideTrailingOnPhone: true,
         enableSelection: false,
-        contentTopPadding: topPadding,
-        contentLeftPadding: railWidth,
+        showRemoteBadge: false,
+        contentTopPadding: insets.topPadding,
+        contentLeftPadding: insets.railWidth,
         onBack: () => Navigator.of(context).pop(),
         onRefresh: () => _ensureCurrentTypeLoaded(forceRefresh: true),
         onLoadMore: _loadMoreCurrent,
@@ -375,18 +370,7 @@ class _RemoteLibraryInsightPageState
           ),
         ],
         songCoverBuilder: (context, entry) {
-          final song = entry.song;
-          final trackId = RemoteMediaResolver.extractTrackId(song) ?? '';
-          String? coverId;
-          if (song.artworkPath != null && song.artworkPath!.isNotEmpty) {
-            coverId = song.artworkPath!.replaceFirst(
-              'subsonic-cover://${widget.server.id}/',
-              '',
-            );
-          }
-          if (coverId == null || coverId.isEmpty) {
-            coverId = trackId.isNotEmpty ? trackId : null;
-          }
+          final coverId = RemoteMediaResolver.extractCoverArtId(entry.song);
           return RemoteArtworkWidget(
             server: widget.server,
             password: widget.password,

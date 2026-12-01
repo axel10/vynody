@@ -86,6 +86,7 @@ class LibraryInsightList extends ConsumerStatefulWidget {
     this.onLoadMore,
     this.isLoadingMore = false,
     this.enableSelection = true,
+    this.showRemoteBadge = true,
   });
 
   /// 当前展示单曲还是专辑。只影响 body 与计数文案，不影响 Widget 类型。
@@ -184,6 +185,9 @@ class LibraryInsightList extends ConsumerStatefulWidget {
 
   /// 是否允许长按/右键进入本地多选面板（远程页可关闭）。
   final bool enableSelection;
+
+  /// 是否在歌曲封面上显示远程媒体库角标。
+  final bool showRemoteBadge;
 
   @override
   ConsumerState<LibraryInsightList> createState() => _LibraryInsightListState();
@@ -1021,6 +1025,7 @@ class _LibraryInsightListState extends ConsumerState<LibraryInsightList>
                           ? widget.songTrailingWidth
                           : null,
                       customCover: widget.songCoverBuilder?.call(context, entry),
+                      showRemoteBadge: widget.showRemoteBadge,
                       onTap: () {
                         handleItemTap(
                           index: index,
