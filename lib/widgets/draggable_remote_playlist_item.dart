@@ -62,7 +62,7 @@ class DraggableRemotePlaylistItem extends StatelessWidget {
       },
       buildPreview: (context) {
         final l10n = AppLocalizations.of(context)!;
-        final isJellyfin = server.type == RemoteServerType.jellyfin;
+        final isJellyfin = server.type.isJellyfinFamily;
         final playlistName = playlist['name'] as String? ?? '未知歌单';
         final count = songCount ?? playlist['songCount'] as int? ?? 0;
 

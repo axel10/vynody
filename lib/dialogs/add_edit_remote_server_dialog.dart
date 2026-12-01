@@ -103,7 +103,14 @@ class _AddEditRemoteServerDialogState
             _serverType = RemoteServerType.smb;
           });
         }
-      } else if (text.contains(':8096') || text.contains('/jellyfin')) {
+      } else if (text.contains('/emby')) {
+        if (_serverType != RemoteServerType.emby) {
+          setState(() {
+            _serverType = RemoteServerType.emby;
+          });
+        }
+      } else if ((text.contains(':8096') && _serverType != RemoteServerType.emby) ||
+          text.contains('/jellyfin')) {
         if (_serverType != RemoteServerType.jellyfin) {
           setState(() {
             _serverType = RemoteServerType.jellyfin;
@@ -142,6 +149,7 @@ class _AddEditRemoteServerDialogState
     final defaultBaseName = switch (_serverType) {
       RemoteServerType.subsonic => 'Navidrome',
       RemoteServerType.jellyfin => 'Jellyfin',
+      RemoteServerType.emby => 'Emby',
       RemoteServerType.webdav => 'WebDAV',
       RemoteServerType.smb => 'Samba (SMB)',
     };
@@ -186,10 +194,7 @@ class _AddEditRemoteServerDialogState
               _domainController.text.trim().isNotEmpty
           ? _domainController.text.trim()
           : null,
-      maxBitRate: (_serverType == RemoteServerType.subsonic ||
-              _serverType == RemoteServerType.jellyfin)
-          ? _maxBitRate
-          : null,
+      maxBitRate: _serverType.isMediaLibrary ? _maxBitRate : null,
       ignoreSsl: _ignoreSsl,
       createdAt: widget.server?.createdAt ?? DateTime.now(),
       lastConnectedAt: widget.server?.lastConnectedAt,
@@ -253,6 +258,7 @@ class _AddEditRemoteServerDialogState
     return switch (type) {
       RemoteServerType.subsonic => Icons.library_music_rounded,
       RemoteServerType.jellyfin => Icons.movie_filter_outlined,
+      RemoteServerType.emby => Icons.play_circle_outline_rounded,
       RemoteServerType.webdav => Icons.folder_copy_outlined,
       RemoteServerType.smb => Icons.dns_outlined,
     };
@@ -321,6 +327,16 @@ class _AddEditRemoteServerDialogState
                     icon: Icon(Icons.movie_filter_outlined, size: 18),
                     label: Text(
                       'Jellyfin',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      softWrap: false,
+                    ),
+                  ),
+                  ButtonSegment(
+                    value: RemoteServerType.emby,
+                    icon: Icon(Icons.play_circle_outline_rounded, size: 18),
+                    label: Text(
+                      'Emby',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       softWrap: false,
@@ -447,6 +463,7 @@ class _AddEditRemoteServerDialogState
                             hintText: switch (_serverType) {
                               RemoteServerType.subsonic => 'http://192.168.1.100:4533',
                               RemoteServerType.jellyfin => 'http://192.168.1.100:8096',
+                              RemoteServerType.emby => 'http://192.168.1.100:8096',
                               RemoteServerType.webdav => 'https://dav.example.com/remote.php/webdav',
                               RemoteServerType.smb => '192.168.1.100 or 192.168.1.100:445',
                             },
@@ -546,8 +563,7 @@ class _AddEditRemoteServerDialogState
                             ),
                           ),
                         ],
-                        if (_serverType == RemoteServerType.subsonic ||
-                            _serverType == RemoteServerType.jellyfin) ...[
+                        if (_serverType.isMediaLibrary) ...[
                           const SizedBox(height: 14),
                           DropdownButtonFormField<int?>(
                             initialValue: _maxBitRate,

@@ -60,7 +60,7 @@ class DraggableRemoteArtistItem extends StatelessWidget {
       },
       buildPreview: (context) {
         final l10n = AppLocalizations.of(context)!;
-        final isJellyfin = server.type == RemoteServerType.jellyfin;
+        final isJellyfin = server.type.isJellyfinFamily;
         final artistName = artist['name'] as String? ?? '未知艺术家';
         final albumCount = artist['albumCount'] as int? ?? 0;
 

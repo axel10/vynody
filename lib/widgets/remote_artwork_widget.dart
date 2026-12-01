@@ -392,8 +392,7 @@ class _RemoteArtworkWidgetState extends State<RemoteArtworkWidget> {
         password == null ||
         coverArtId == null ||
         coverArtId.isEmpty ||
-        (server.type != RemoteServerType.subsonic &&
-            server.type != RemoteServerType.jellyfin)) {
+        !server.type.isMediaLibrary) {
       return null;
     }
 
@@ -403,7 +402,7 @@ class _RemoteArtworkWidgetState extends State<RemoteArtworkWidget> {
     final cached = RemoteArtworkWidget._sourceCache[cacheKey];
     if (cached != null) return cached;
 
-    final url = server.type == RemoteServerType.jellyfin
+    final url = server.type.isJellyfinFamily
         ? JellyfinClient(server: server, password: password)
             .buildCoverArtUrl(coverArtId, size: tier)
         : SubsonicClient(server: server, password: password)

@@ -1981,7 +1981,7 @@ class _SharingPageState extends ConsumerState<SharingPage>
     RemoteServer server,
   ) {
     final isSubsonic = server.type == RemoteServerType.subsonic;
-    final isJellyfin = server.type == RemoteServerType.jellyfin;
+    final isJellyfin = server.type.isJellyfinFamily;
     final themeColor = isJellyfin
         ? const Color(0xFF00A4DC)
         : (isSubsonic ? Colors.orange : Colors.blue);

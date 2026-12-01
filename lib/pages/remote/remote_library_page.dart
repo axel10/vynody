@@ -968,6 +968,7 @@ class RemoteLibraryPageState extends ConsumerState<RemoteLibraryPage> {
       if (a[i][idKey]?.toString() != b[i][idKey]?.toString()) return false;
       if (a[i]['title'] != b[i]['title'] ||
           a[i]['name'] != b[i]['name'] ||
+          a[i]['coverArt'] != b[i]['coverArt'] ||
           a[i]['starred'] != b[i]['starred'] ||
           a[i]['isFavorite'] != b[i]['isFavorite'] ||
           a[i]['songCount'] != b[i]['songCount']) {
@@ -983,7 +984,8 @@ class RemoteLibraryPageState extends ConsumerState<RemoteLibraryPage> {
     for (int i = 0; i < a.length; i++) {
       if (a[i].path != b[i].path ||
           a[i].title != b[i].title ||
-          a[i].artist != b[i].artist) {
+          a[i].artist != b[i].artist ||
+          a[i].artworkPath != b[i].artworkPath) {
         return false;
       }
     }
@@ -2856,7 +2858,7 @@ class RemoteLibraryPageState extends ConsumerState<RemoteLibraryPage> {
               children: [
                 Text(widget.server.name),
                 Text(
-                  widget.server.type == RemoteServerType.jellyfin ? 'Jellyfin' : 'Navidrome / Subsonic',
+                  widget.server.type.displayName,
                   style: TextStyle(
                     fontSize: 11,
                     color: theme.colorScheme.onSurfaceVariant,
@@ -3048,7 +3050,7 @@ class RemoteLibraryPageState extends ConsumerState<RemoteLibraryPage> {
       title: l10n.albums,
       onBack: _closeSubHost,
       trailingActions: _headerTrailingActions,
-      isJellyfin: widget.server.type == RemoteServerType.jellyfin,
+      isJellyfin: widget.server.type.isJellyfinFamily,
       searchController: _albumSearchController,
       searchFocusNode: _albumSearchFocusNode,
       searchQuery: _albumSearchQuery,

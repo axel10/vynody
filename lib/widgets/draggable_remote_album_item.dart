@@ -68,7 +68,7 @@ class DraggableRemoteAlbumItem extends StatelessWidget {
       },
       buildPreview: (context) {
         final l10n = AppLocalizations.of(context)!;
-        final isJellyfin = server.type == RemoteServerType.jellyfin;
+        final isJellyfin = server.type.isJellyfinFamily;
 
         final batch = batchSelection;
         if (batch != null) {

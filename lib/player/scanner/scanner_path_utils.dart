@@ -72,6 +72,7 @@ class ScannerPathUtils {
         key.startsWith('webdav://') ||
         key.startsWith('smb://') ||
         key.startsWith('jellyfin://') ||
+        key.startsWith('emby://') ||
         key.startsWith('http://') ||
         key.startsWith('https://')) {
       return key;

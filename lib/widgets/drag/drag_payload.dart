@@ -45,11 +45,14 @@ class RemoteCollectionRef {
   final String id;
 
   static const _jellyfinPrefix = 'jellyfin';
+  static const _embyPrefix = 'emby';
   static const _subsonicPrefix = 'subsonic';
 
-  String get scheme => serverType == RemoteServerType.jellyfin
-      ? '$_jellyfinPrefix-${kind.slug}'
-      : '$_subsonicPrefix-${kind.slug}';
+  String get scheme => switch (serverType) {
+        RemoteServerType.jellyfin => '$_jellyfinPrefix-${kind.slug}',
+        RemoteServerType.emby => '$_embyPrefix-${kind.slug}',
+        _ => '$_subsonicPrefix-${kind.slug}',
+      };
 
   String toVirtualPath() => '$scheme://$serverId/$id';
 
@@ -70,6 +73,7 @@ class RemoteCollectionRef {
     final prefix = scheme.substring(0, separator);
     final serverType = switch (prefix) {
       _jellyfinPrefix => RemoteServerType.jellyfin,
+      _embyPrefix => RemoteServerType.emby,
       _subsonicPrefix => RemoteServerType.subsonic,
       _ => null,
     };

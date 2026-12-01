@@ -522,7 +522,8 @@ class MetadataDriftDatabase extends _$MetadataDriftDatabase {
           UPDATE songs
           SET metadataTextScanned = -1, metadataImgScanned = NULL
           WHERE (path LIKE 'smb://%' OR path LIKE 'webdav://%'
-                 OR path LIKE 'jellyfin://%' OR path LIKE 'subsonic://%')
+                 OR path LIKE 'jellyfin://%' OR path LIKE 'emby://%'
+                 OR path LIKE 'subsonic://%')
             AND (artist IS NULL OR artist = '' OR artist = 'Unknown')
             AND (album IS NULL OR album = '' OR album = 'Unknown')
             AND (thumbnailPath IS NULL OR thumbnailPath = '')

@@ -83,7 +83,7 @@ class RemoteDownloadTask {
   bool get isSubsonic => server.type == RemoteServerType.subsonic;
   bool get isWebDav => server.type == RemoteServerType.webdav;
   bool get isSmb => server.type == RemoteServerType.smb;
-  bool get isJellyfin => server.type == RemoteServerType.jellyfin;
+  bool get isJellyfin => server.type.isJellyfinFamily;
 
   RemoteDownloadTask copyWith({
     RemoteDownloadStatus? status,
@@ -549,6 +549,7 @@ class RemoteDownloadNotifier extends Notifier<List<RemoteDownloadTask>> {
       case RemoteServerType.subsonic:
         return _SubsonicDownloadSource(server, password);
       case RemoteServerType.jellyfin:
+      case RemoteServerType.emby:
         return _JellyfinDownloadSource(server, password);
       case RemoteServerType.webdav:
       case RemoteServerType.smb:

@@ -5,21 +5,27 @@ enum RemoteServerType {
   subsonic,
   webdav,
   smb,
-  jellyfin;
+  jellyfin,
+  emby;
 
   String get displayName => switch (this) {
         RemoteServerType.subsonic => 'Navidrome / Subsonic',
         RemoteServerType.webdav => 'WebDAV',
         RemoteServerType.smb => 'Samba / SMB',
         RemoteServerType.jellyfin => 'Jellyfin',
+        RemoteServerType.emby => 'Emby',
       };
+
+  /// 是否属于 Jellyfin / Emby 同源协议族（共享客户端实现，仅在部分端点与字段上按具体类型分流）。
+  bool get isJellyfinFamily =>
+      this == RemoteServerType.jellyfin || this == RemoteServerType.emby;
 
   /// 有艺术家 / 专辑元数据、能构成「媒体库」的服务端类型。
   ///
-  /// 只有这两种会占据一级栏目「远程媒体库」。WebDAV / SMB 是目录树浏览，
+  /// 只有这些类型会占据一级栏目「远程媒体库」。WebDAV / SMB 是目录树浏览，
   /// 仍在「媒体源」tab 的页面栈里，按目录导航，不参与专辑 / 艺术家聚合。
-  bool get isMediaLibrary => this == RemoteServerType.subsonic ||
-      this == RemoteServerType.jellyfin;
+  bool get isMediaLibrary =>
+      this == RemoteServerType.subsonic || isJellyfinFamily;
 
   static RemoteServerType fromString(String? value) {
     if (value == null) return RemoteServerType.subsonic;

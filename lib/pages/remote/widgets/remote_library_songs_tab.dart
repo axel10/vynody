@@ -392,7 +392,7 @@ class _RemoteLibrarySongsViewState
     final isAudioPlaying = ref.watch(audioIsPlayingProvider);
     final highlightedPath = ref.watch(songHighlightProvider);
 
-    final isJellyfin = widget.server.type == RemoteServerType.jellyfin;
+    final isJellyfin = widget.server.type.isJellyfinFamily;
     final brandColor = isJellyfin ? const Color(0xFF9D65C9) : Colors.orange;
 
     if (widget.isLoading && widget.songs.isEmpty) {

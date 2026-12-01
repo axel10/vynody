@@ -109,7 +109,7 @@ class RemoteLibraryLoadingView extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
-    final isJellyfin = server.type == RemoteServerType.jellyfin;
+    final isJellyfin = server.type.isJellyfinFamily;
     final brandColor = isJellyfin ? const Color(0xFF9D65C9) : Colors.orange;
     final serverName = isJellyfin ? 'Jellyfin' : 'Navidrome';
     final isZh = l10n.localeName.startsWith('zh');

@@ -280,7 +280,7 @@ class MediaDropImportService {
       final targetPath = remoteInfo?.trackIdOrPath ?? path;
       final isAudio = MusicFileUtils.isMusicFilePath(targetPath) ||
           (remoteInfo?.type == RemoteServerType.subsonic) ||
-          (remoteInfo?.type == RemoteServerType.jellyfin);
+          (remoteInfo?.type.isJellyfinFamily ?? false);
 
       if (isAudio) {
         final cachedMeta = await db.getRemoteSongMetadata(path);

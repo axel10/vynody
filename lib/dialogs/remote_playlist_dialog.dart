@@ -403,7 +403,7 @@ class _RemotePlaylistDialogContentState
             return name.contains(_searchQuery.toLowerCase());
           }).toList();
 
-    final isJellyfin = widget.client.server.type == RemoteServerType.jellyfin;
+    final isJellyfin = widget.client.server.type.isJellyfinFamily;
     final serverColor = isJellyfin ? const Color(0xFF9D65C9) : Colors.orange;
     final serverBadgeText = isJellyfin ? 'Jellyfin' : 'Navidrome';
     final serverIcon = isJellyfin ? Icons.movie_filter_rounded : Icons.cloud_done_rounded;
@@ -636,7 +636,7 @@ class _RemotePlaylistDialogContentState
   Widget _buildServerPlaylistsTab(
     List<Map<String, dynamic>> filteredServerPlaylists,
   ) {
-    final isJellyfin = widget.client.server.type == RemoteServerType.jellyfin;
+    final isJellyfin = widget.client.server.type.isJellyfinFamily;
     final serverColor = isJellyfin ? const Color(0xFF9D65C9) : Colors.orange;
 
     if (_isLoading) {

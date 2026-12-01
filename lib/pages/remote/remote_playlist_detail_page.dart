@@ -914,7 +914,7 @@ class _RemotePlaylistDetailContentState
                 if (mounted) {
                   final isZh = l10n.localeName.startsWith('zh');
                   final permHint =
-                      widget.server.type == RemoteServerType.jellyfin
+                      widget.server.type.isJellyfinFamily
                       ? (isZh
                             ? '（请检查 Jellyfin 用户是否开启“允许删除媒体”权限）'
                             : ' (Please check Jellyfin "Allow media deletion" permission)')
@@ -981,7 +981,7 @@ class _RemotePlaylistDetailContentState
 
     Widget scrollBody;
     if (_isLoading) {
-      final isJellyfin = widget.server.type == RemoteServerType.jellyfin;
+      final isJellyfin = widget.server.type.isJellyfinFamily;
       final brandColor = isJellyfin ? const Color(0xFF9D65C9) : Colors.orange;
       final isZh = l10n.localeName.startsWith('zh');
 

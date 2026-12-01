@@ -306,7 +306,7 @@ class M3uUtils {
     final subsonicServers =
         effectiveServers.where((s) => s.type == RemoteServerType.subsonic).toList();
     final jellyfinServers =
-        effectiveServers.where((s) => s.type == RemoteServerType.jellyfin).toList();
+        effectiveServers.where((s) => s.type.isJellyfinFamily).toList();
 
     // 3. Batch query direct paths
     final directPaths = entries.map((e) => e.path).toList();
@@ -511,14 +511,17 @@ class M3uUtils {
             }
           }
         }
-      } else if (rawPath.startsWith('jellyfin://')) {
+      } else if (rawPath.startsWith('jellyfin://') ||
+          rawPath.startsWith('emby://')) {
         final uriInfo = RemoteMediaResolver.parseUri(rawPath);
         if (uriInfo != null) {
           for (final srv in jellyfinServers) {
-            final candidateUri = RemoteMediaResolver.buildJellyfinUri(
-              srv.id,
-              uriInfo.trackIdOrPath,
-            );
+            final candidateUri = srv.type == RemoteServerType.emby
+                ? RemoteMediaResolver.buildEmbyUri(srv.id, uriInfo.trackIdOrPath)
+                : RemoteMediaResolver.buildJellyfinUri(
+                    srv.id,
+                    uriInfo.trackIdOrPath,
+                  );
             final meta = await targetDb.getRemoteSongMetadata(candidateUri);
             if (meta != null) {
               resolvedSong = _buildMusicFileFromMetadata(

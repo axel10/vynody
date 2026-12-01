@@ -53,7 +53,8 @@ class RemoteMediaResolver {
     return path.startsWith('subsonic://') ||
         path.startsWith('webdav://') ||
         path.startsWith('smb://') ||
-        path.startsWith('jellyfin://');
+        path.startsWith('jellyfin://') ||
+        path.startsWith('emby://');
   }
 
   /// Parses a remote virtual URI.
@@ -96,13 +97,15 @@ class RemoteMediaResolver {
             trackIdOrPath: trackId,
             queryParameters: queryParams,
           );
-        } else if (scheme == 'jellyfin') {
+        } else if (scheme == 'jellyfin' || scheme == 'emby') {
           var trackId = rawPath.startsWith('/') ? rawPath.substring(1) : rawPath;
           try {
             trackId = Uri.decodeFull(trackId);
           } catch (_) {}
           return RemoteUriInfo(
-            type: RemoteServerType.jellyfin,
+            type: scheme == 'emby'
+                ? RemoteServerType.emby
+                : RemoteServerType.jellyfin,
             serverId: serverId,
             trackIdOrPath: trackId,
             queryParameters: queryParams,
@@ -144,6 +147,11 @@ class RemoteMediaResolver {
   /// Builds a Jellyfin virtual URI.
   static String buildJellyfinUri(String serverId, String trackId) {
     return 'jellyfin://$serverId/$trackId';
+  }
+
+  /// Builds an Emby virtual URI.
+  static String buildEmbyUri(String serverId, String trackId) {
+    return 'emby://$serverId/$trackId';
   }
 
   /// Extracts remote track ID from a [MusicFile] or URI path for any remote server.
@@ -239,6 +247,8 @@ class RemoteMediaResolver {
           return buildWebDavUri(serverId, trackIdOrPath);
         } else if (server.type == RemoteServerType.jellyfin) {
           return buildJellyfinUri(serverId, trackIdOrPath);
+        } else if (server.type == RemoteServerType.emby) {
+          return buildEmbyUri(serverId, trackIdOrPath);
         } else {
           return buildSubsonicUri(serverId, trackIdOrPath);
         }
@@ -292,7 +302,7 @@ class RemoteMediaResolver {
         uri: streamUrl,
         cacheKey: '${server.id}:${info.trackIdOrPath}',
       );
-    } else if (info.type == RemoteServerType.jellyfin) {
+    } else if (info.type.isJellyfinFamily) {
       final client = JellyfinClient(server: server, password: password);
       await client.authenticate();
       final streamUrl = client.buildStreamUrl(
@@ -464,7 +474,9 @@ class RemoteMediaResolver {
         ? coverArt
         : (trackId.isNotEmpty ? trackId : null);
 
-    final uri = buildJellyfinUri(server.id, trackId);
+    final uri = server.type == RemoteServerType.emby
+        ? buildEmbyUri(server.id, trackId)
+        : buildJellyfinUri(server.id, trackId);
     final year = trackJson['ProductionYear'] as int? ?? trackJson['year'] as int?;
     List<String>? genres;
     if (trackJson['Genres'] is List) {
@@ -492,7 +504,7 @@ class RemoteMediaResolver {
       trackNumber: trackNumber,
       durationMillis: durationSeconds * 1000,
       artworkPath: effectiveCoverArt != null
-          ? 'jellyfin-cover://${server.id}/$effectiveCoverArt'
+          ? '${server.type.name}-cover://${server.id}/$effectiveCoverArt'
           : null,
       isMissing: false,
       year: year != null && year > 0 ? year : null,
@@ -579,9 +591,9 @@ class RemoteMediaResolver {
       }
       final client = SubsonicClient(server: server, password: password);
       return client.buildCoverArtUrl(coverId, size: size);
-    } else if (info.type == RemoteServerType.jellyfin) {
+    } else if (info.type.isJellyfinFamily) {
       var coverId = (coverArtId != null && coverArtId.isNotEmpty)
-          ? coverArtId.replaceFirst('jellyfin-cover://', '')
+          ? coverArtId.replaceFirst(RegExp(r'^(jellyfin|emby)-cover://'), '')
           : info.trackIdOrPath;
       if (coverId.startsWith('${server.id}/')) {
         coverId = coverId.substring('${server.id}/'.length);
@@ -611,9 +623,9 @@ class RemoteMediaResolver {
       }
       final client = SubsonicClient(server: server, password: password);
       return client.getCoverArtBytes(resolvedCoverId, size: size);
-    } else if (info.type == RemoteServerType.jellyfin) {
+    } else if (info.type.isJellyfinFamily) {
       var resolvedCoverId = (coverArtId != null && coverArtId.isNotEmpty)
-          ? coverArtId.replaceFirst('jellyfin-cover://', '')
+          ? coverArtId.replaceFirst(RegExp(r'^(jellyfin|emby)-cover://'), '')
           : info.trackIdOrPath;
       if (resolvedCoverId.startsWith('${server.id}/')) {
         resolvedCoverId = resolvedCoverId.substring('${server.id}/'.length);
@@ -695,7 +707,7 @@ class RemoteMediaResolver {
       // 分片读一次文件标签。format=raw 才保证服务端不转码、可 Range。
       final client = SubsonicClient(server: server, password: password);
       url = client.buildRawStreamUrl(info.trackIdOrPath);
-    } else if (info.type == RemoteServerType.jellyfin) {
+    } else if (info.type.isJellyfinFamily) {
       final client = JellyfinClient(server: server, password: password);
       try {
         // 同一 server 的会话是静态缓存的，已认证过时这一步不发请求。
@@ -769,7 +781,7 @@ class RemoteMediaResolver {
         cancelToken: cancelToken,
       );
     }
-    if (info.type == RemoteServerType.jellyfin) {
+    if (info.type.isJellyfinFamily) {
       final client = JellyfinClient(server: server, password: password);
       return client.fetchLyricsResult(
         info.trackIdOrPath,
@@ -844,7 +856,7 @@ class RemoteMediaResolver {
     if (info.type == RemoteServerType.subsonic) {
       final client = SubsonicClient(server: server, password: password);
       downloadUrl = client.buildDownloadUrl(info.trackIdOrPath);
-    } else if (info.type == RemoteServerType.jellyfin) {
+    } else if (info.type.isJellyfinFamily) {
       final client = JellyfinClient(server: server, password: password);
       await client.authenticate();
       // maxBitRate: 0 → static=true，取原文件。转码 / AI 分析要的是源音频，

@@ -88,7 +88,7 @@ abstract class RemoteMediaLibraryClient {
     required RemoteServer server,
     required String password,
   }) {
-    if (server.type == RemoteServerType.jellyfin) {
+    if (server.type.isJellyfinFamily) {
       return JellyfinMediaLibraryClient(
         client: JellyfinClient(server: server, password: password),
         server: server,

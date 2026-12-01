@@ -87,7 +87,7 @@ class RemoteServersNotifier extends AsyncNotifier<List<RemoteServer>> {
     } else if (server.type == RemoteServerType.smb) {
       final client = SmbClient(server: server, password: password);
       return client.testConnection();
-    } else if (server.type == RemoteServerType.jellyfin) {
+    } else if (server.type.isJellyfinFamily) {
       final client = JellyfinClient(server: server, password: password);
       return client.testConnection();
     } else {

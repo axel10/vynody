@@ -344,7 +344,7 @@ class _RemoteLibraryPlaylistsViewState
               } else {
                 if (mounted) {
                   final permHint =
-                      widget.server.type == RemoteServerType.jellyfin
+                      widget.server.type.isJellyfinFamily
                           ? l10n.jellyfinMediaDeletionPermissionHint
                           : '';
                   AppSnackBar.show(

@@ -43,8 +43,10 @@ class MediaServerLyricsProvider implements LyricsSourceProvider {
     if (_remoteLyricsFetcher == null) return false;
     final path = query.filePath;
     // WebDAV 的同目录 `.lrc` 由 SidecarLrcProvider 处理（与本地文件同一层），
-    // 媒体库这里只负责 subsonic / jellyfin 的歌词接口。
-    return path.startsWith('subsonic://') || path.startsWith('jellyfin://');
+    // 媒体库这里只负责 subsonic / jellyfin / emby 的歌词接口。
+    return path.startsWith('subsonic://') ||
+        path.startsWith('jellyfin://') ||
+        path.startsWith('emby://');
   }
 
   @override

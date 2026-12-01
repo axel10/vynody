@@ -222,6 +222,7 @@ class MetadataHelper {
     if (trimmed.startsWith('subsonic://') ||
         trimmed.startsWith('webdav://') ||
         trimmed.startsWith('jellyfin://') ||
+        trimmed.startsWith('emby://') ||
         trimmed.startsWith('smb://')) {
       return true;
     }
@@ -267,6 +268,7 @@ class MetadataHelper {
         resolvedPath.startsWith('subsonic://') ||
         resolvedPath.startsWith('webdav://') ||
         resolvedPath.startsWith('jellyfin://') ||
+        resolvedPath.startsWith('emby://') ||
         resolvedPath.startsWith('smb://')) {
       return resolvedPath;
     }
@@ -866,6 +868,7 @@ class MetadataHelper {
     if (filePath.startsWith('subsonic://') ||
         filePath.startsWith('webdav://') ||
         filePath.startsWith('jellyfin://') ||
+        filePath.startsWith('emby://') ||
         filePath.startsWith('smb://')) {
       return null;
     }
@@ -1226,6 +1229,7 @@ class MetadataHelper {
     if (filePath.startsWith('subsonic://') ||
         filePath.startsWith('webdav://') ||
         filePath.startsWith('jellyfin://') ||
+        filePath.startsWith('emby://') ||
         filePath.startsWith('smb://')) {
       return null;
     }
@@ -1426,6 +1430,7 @@ class MetadataHelper {
     if (filePath.startsWith('subsonic://') ||
         filePath.startsWith('webdav://') ||
         filePath.startsWith('jellyfin://') ||
+        filePath.startsWith('emby://') ||
         filePath.startsWith('smb://')) {
       if (cached != null) {
         return (cached, null);
@@ -1446,6 +1451,7 @@ class MetadataHelper {
     if (filePath.startsWith('subsonic://') ||
         filePath.startsWith('webdav://') ||
         filePath.startsWith('jellyfin://') ||
+        filePath.startsWith('emby://') ||
         filePath.startsWith('smb://')) {
       return null;
     }
@@ -1472,6 +1478,7 @@ class MetadataHelper {
     if (filePath.startsWith('subsonic://') ||
         filePath.startsWith('webdav://') ||
         filePath.startsWith('jellyfin://') ||
+        filePath.startsWith('emby://') ||
         filePath.startsWith('smb://')) {
       return false;
     }

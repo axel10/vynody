@@ -361,6 +361,17 @@ class JellyfinClient {
       }
     }
 
+    final imageTags = item['ImageTags'];
+    final hasOwnPrimaryImage = imageTags is Map &&
+        imageTags['Primary'] != null &&
+        imageTags['Primary'].toString().isNotEmpty;
+    final albumPrimaryImageTag =
+        (item['AlbumPrimaryImageTag'] as String?)?.trim() ?? '';
+    final coverArt = albumId.isNotEmpty &&
+            (albumPrimaryImageTag.isNotEmpty || !hasOwnPrimaryImage)
+        ? albumId
+        : id;
+
     return {
       'id': id,
       'title': name,
@@ -374,7 +385,7 @@ class JellyfinClient {
       'discNumber': discNum,
       'year': year,
       'duration': durationSec,
-      'coverArt': albumId.isNotEmpty ? albumId : id,
+      'coverArt': coverArt,
       'suffix': container,
       'starred': isStarred ? DateTime.now().toIso8601String() : null,
       'isFavorite': isStarred,
@@ -410,6 +421,9 @@ class JellyfinClient {
     final durationSec = (ticks / 10000000).round();
     final isStarred = item['UserData']?['IsFavorite'] == true;
     final created = item['DateCreated'] as String?;
+    final primaryImageItemId =
+        (item['PrimaryImageItemId'] as String?)?.trim() ?? '';
+    final coverArt = primaryImageItemId.isNotEmpty ? primaryImageItemId : id;
 
     return {
       'id': id,
@@ -420,7 +434,7 @@ class JellyfinClient {
       'year': year,
       'songCount': songCount,
       'duration': durationSec,
-      'coverArt': id,
+      'coverArt': coverArt,
       'created': created,
       'starred': isStarred ? DateTime.now().toIso8601String() : null,
       'isFavorite': isStarred,
@@ -1097,28 +1111,59 @@ class JellyfinClient {
     return result;
   }
 
-  /// Creates a playlist on the Jellyfin server.
+  /// Creates a playlist on the Jellyfin / Emby server.
   Future<Map<String, dynamic>?> createPlaylist({
     required String name,
     List<String>? songIds,
   }) async {
     final session = await authenticate();
-    try {
-      final res = await _dio.post<dynamic>(
+
+    Future<Response<dynamic>> postWithQuery() {
+      return _dio.post<dynamic>(
         '$baseUrl/Playlists',
-        data: {
+        queryParameters: {
           'Name': name,
-          'Ids': songIds ?? [],
           'UserId': session.userId,
           'MediaType': 'Audio',
+          if (songIds != null && songIds.isNotEmpty) 'Ids': songIds.join(','),
         },
         options: Options(
-          headers: {
-            ..._authHeaders(session.token),
-            'Content-Type': 'application/json',
-          },
+          headers: _authHeaders(session.token),
         ),
       );
+    }
+
+    try {
+      Response<dynamic> res;
+      if (server.type == RemoteServerType.emby) {
+        res = await postWithQuery();
+      } else {
+        try {
+          res = await _dio.post<dynamic>(
+            '$baseUrl/Playlists',
+            data: {
+              'Name': name,
+              'Ids': songIds ?? [],
+              'UserId': session.userId,
+              'MediaType': 'Audio',
+            },
+            options: Options(
+              headers: {
+                ..._authHeaders(session.token),
+                'Content-Type': 'application/json',
+              },
+            ),
+          );
+        } on DioException catch (e) {
+          final status = e.response?.statusCode;
+          // 兼容用户以 Jellyfin 类型连接 Emby 的情况：JSON body 返回 400/500 时回退 Query Parameters。
+          if (status == 400 || status == 500) {
+            res = await postWithQuery();
+          } else {
+            rethrow;
+          }
+        }
+      }
       final data = res.data;
       if (data is Map<String, dynamic>) {
         final createdId = (data['Id'] ?? data['id'])?.toString() ?? '';
@@ -1128,12 +1173,12 @@ class JellyfinClient {
         };
       }
     } catch (e) {
-      debugPrint('Error creating Jellyfin playlist: $e');
+      debugPrint('Error creating ${server.type.displayName} playlist: $e');
     }
     return null;
   }
 
-  /// Updates a playlist on the Jellyfin server (renaming, adding items).
+  /// Updates a playlist on the Jellyfin / Emby server (renaming, adding items).
   Future<bool> updatePlaylist({
     required String playlistId,
     String? name,
@@ -1143,13 +1188,31 @@ class JellyfinClient {
     final session = await authenticate();
     try {
       if (name != null && name.isNotEmpty) {
-        await _dio.post<dynamic>(
-          '$baseUrl/Items/$playlistId',
-          data: {'Name': name, 'Id': playlistId},
-          options: Options(
-            headers: _authHeaders(session.token),
-          ),
-        );
+        if (server.type == RemoteServerType.emby) {
+          // Emby requires the full item payload when posting to /Items/{id}.
+          final existing =
+              await _get('/Users/${session.userId}/Items/$playlistId');
+          final payload = Map<String, dynamic>.from(existing);
+          payload['Name'] = name;
+          await _dio.post<dynamic>(
+            '$baseUrl/Items/$playlistId',
+            data: payload,
+            options: Options(
+              headers: {
+                ..._authHeaders(session.token),
+                'Content-Type': 'application/json',
+              },
+            ),
+          );
+        } else {
+          await _dio.post<dynamic>(
+            '$baseUrl/Items/$playlistId',
+            data: {'Name': name, 'Id': playlistId},
+            options: Options(
+              headers: _authHeaders(session.token),
+            ),
+          );
+        }
       }
       if (songIdsToAdd != null && songIdsToAdd.isNotEmpty) {
         await _dio.post<dynamic>(

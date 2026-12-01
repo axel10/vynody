@@ -310,7 +310,6 @@ class _DashboardHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final l10n = AppLocalizations.of(context)!;
-    final bool isJellyfin = server.type == RemoteServerType.jellyfin;
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -366,7 +365,7 @@ class _DashboardHeader extends StatelessWidget {
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    isJellyfin ? 'Jellyfin' : 'Navidrome / Subsonic',
+                    server.type.displayName,
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: theme.colorScheme.onSurfaceVariant,
                     ),

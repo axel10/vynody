@@ -170,7 +170,7 @@ class SongLocatorHelper {
         ref.read(songHighlightProvider.notifier).highlight(songPath);
         return true;
       } else if (remoteInfo.type == RemoteServerType.subsonic ||
-                 remoteInfo.type == RemoteServerType.jellyfin) {
+                 remoteInfo.type.isJellyfinFamily) {
         // Subsonic / Jellyfin 只有一个出口：解析曲目所属专辑，打开专辑详情页。
         // 不再先看当前位置能不能滚过去，也不再落到本地扫描目录里找。
         if (!context.mounted) return false;

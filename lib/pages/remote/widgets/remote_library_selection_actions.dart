@@ -328,7 +328,7 @@ class RemoteLibrarySelectionActions {
     required VoidCallback onClearSelection,
   }) async {
     final l10n = AppLocalizations.of(context)!;
-    final isJellyfin = server.type == RemoteServerType.jellyfin;
+    final isJellyfin = server.type.isJellyfinFamily;
     final brandColor = isJellyfin ? const Color(0xFF9D65C9) : Colors.orange;
     try {
       final songs = await _withLoading(
@@ -394,7 +394,7 @@ class RemoteLibrarySelectionActions {
     void Function(List<String> starredArtistIds)? onStarredArtistsChanged,
   }) async {
     final l10n = AppLocalizations.of(context)!;
-    final isJellyfin = server.type == RemoteServerType.jellyfin;
+    final isJellyfin = server.type.isJellyfinFamily;
     final brandColor = isJellyfin ? const Color(0xFF9D65C9) : Colors.orange;
     try {
       final client = RemoteMediaLibraryClient.create(
@@ -571,7 +571,7 @@ class RemoteLibrarySelectionActions {
 
     if (failedCount > 0 && context != null && context.mounted) {
       final l10n = AppLocalizations.of(context)!;
-      final permHint = server.type == RemoteServerType.jellyfin
+      final permHint = server.type.isJellyfinFamily
           ? l10n.jellyfinMediaDeletionPermissionHint
           : '';
       AppSnackBar.show(

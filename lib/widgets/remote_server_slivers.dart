@@ -27,7 +27,7 @@ Future<void> showRemoteServerContextMenu({
   final l10n = AppLocalizations.of(context)!;
   final theme = Theme.of(context);
   final isSubsonic = server.type == RemoteServerType.subsonic;
-  final isJellyfin = server.type == RemoteServerType.jellyfin;
+  final isJellyfin = server.type.isJellyfinFamily;
   final isSmb = server.type == RemoteServerType.smb;
   final isMobile = Platform.isAndroid || Platform.isIOS;
 
@@ -347,7 +347,7 @@ class RemoteServersSliver extends ConsumerWidget {
                 final isBatch = count > 1;
 
                 final isSubsonic = server.type == RemoteServerType.subsonic;
-                final isJellyfin = server.type == RemoteServerType.jellyfin;
+                final isJellyfin = server.type.isJellyfinFamily;
                 final isSmb = server.type == RemoteServerType.smb;
 
                 final serverIcon = isSubsonic
@@ -530,7 +530,7 @@ class RemoteServerZoomItem extends StatelessWidget {
     final gridMorph = metrics.gridMorph;
 
     final isSubsonic = server.type == RemoteServerType.subsonic;
-    final isJellyfin = server.type == RemoteServerType.jellyfin;
+    final isJellyfin = server.type.isJellyfinFamily;
     final isSmb = server.type == RemoteServerType.smb;
 
     final gradientColors = isSubsonic
@@ -822,7 +822,7 @@ class RemoteServerGridCard extends StatelessWidget {
     final theme = Theme.of(context);
     final isPortrait = MediaQuery.orientationOf(context) == Orientation.portrait;
     final isSubsonic = server.type == RemoteServerType.subsonic;
-    final isJellyfin = server.type == RemoteServerType.jellyfin;
+    final isJellyfin = server.type.isJellyfinFamily;
     final isSmb = server.type == RemoteServerType.smb;
 
     final gradientColors = isSubsonic
@@ -1010,7 +1010,7 @@ class RemoteServerListTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isSubsonic = server.type == RemoteServerType.subsonic;
-    final isJellyfin = server.type == RemoteServerType.jellyfin;
+    final isJellyfin = server.type.isJellyfinFamily;
     final isSmb = server.type == RemoteServerType.smb;
     final isPortrait = MediaQuery.orientationOf(context) == Orientation.portrait;
 
