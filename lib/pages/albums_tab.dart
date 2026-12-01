@@ -309,6 +309,21 @@ class _AlbumsTabState extends ConsumerState<AlbumsTab>
                   hasBorder: !_is3DView,
                 );
 
+                final showAlphabetBar = !_is3DView &&
+                    !_isShuffledMode &&
+                    (_sortField == AlbumSortField.title ||
+                        _sortField == AlbumSortField.artist) &&
+                    visibleAlbums.length >= 12;
+                final indexBarExtraRight = (isLandscape && showAlphabetBar)
+                    ? alphabetIndexBarExtraRightPadding(
+                        outerAvailableWidth: availableWidth,
+                        contentWidth: contentWidth,
+                        baseRightPadding: kGridHorizontalPadding,
+                      )
+                    : 0.0;
+                final sliverWidth =
+                    math.max(0.0, contentWidth - indexBarExtraRight);
+
                 final Widget mainContent = AnimatedSwitcher(
                   duration: const Duration(milliseconds: 300),
                   switchInCurve: Curves.easeInOut,
@@ -491,7 +506,8 @@ class _AlbumsTabState extends ConsumerState<AlbumsTab>
                                         ..._albumSectionSlivers(
                                           albums: knownAlbums,
                                           zoomScale: albumZoomScale,
-                                          width: contentWidth,
+                                          width: sliverWidth,
+                                          extraRightPadding: indexBarExtraRight,
                                           isSelectionMode: isSelectionMode,
                                           isHeroEnabled: !_is3DView,
                                         ),
@@ -502,7 +518,8 @@ class _AlbumsTabState extends ConsumerState<AlbumsTab>
                                         ..._albumSectionSlivers(
                                           albums: unknownAlbums,
                                           zoomScale: albumZoomScale,
-                                          width: contentWidth,
+                                          width: sliverWidth,
+                                          extraRightPadding: indexBarExtraRight,
                                           isSelectionMode: isSelectionMode,
                                           isHeroEnabled: !_is3DView,
                                         ),
@@ -553,12 +570,6 @@ class _AlbumsTabState extends ConsumerState<AlbumsTab>
                           ),
                         ),
                   );
-
-                final showAlphabetBar = !_is3DView &&
-                    !_isShuffledMode &&
-                    (_sortField == AlbumSortField.title ||
-                        _sortField == AlbumSortField.artist) &&
-                    visibleAlbums.length >= 12;
 
                 return Stack(
                   children: [
@@ -813,6 +824,7 @@ class _AlbumsTabState extends ConsumerState<AlbumsTab>
     required List<AlbumSummary> albums,
     required double zoomScale,
     required double width,
+    double extraRightPadding = 0.0,
     required bool isSelectionMode,
     bool isHeroEnabled = true,
   }) {
@@ -832,7 +844,10 @@ class _AlbumsTabState extends ConsumerState<AlbumsTab>
           );
 
           return SliverPadding(
-            padding: EdgeInsets.only(left: hPad, right: hPad),
+            padding: EdgeInsets.only(
+              left: hPad,
+              right: hPad + extraRightPadding,
+            ),
             sliver: SliverGrid(
               gridDelegate: SliverAnimatedZoomGridDelegate(metrics: metrics),
               delegate: SliverChildBuilderDelegate(

@@ -1,10 +1,35 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../utils/alphabet_index_utils.dart';
+
+/// 计算页面内容区为避让右侧 [AlphabetIndexBar] 所需的额外右侧内边距。
+///
+/// [outerAvailableWidth] 为索引条所在 `Stack` 分配给内容区的可用宽度，
+/// [contentWidth] 为居中约束后的内容区宽度（通常不超过 `kFolderPageMaxWidth`），
+/// [baseRightPadding] 为内容区自身已有的右侧内边距（如 `kGridHorizontalPadding`）。
+double alphabetIndexBarExtraRightPadding({
+  required double outerAvailableWidth,
+  required double contentWidth,
+  required double baseRightPadding,
+  double gap = 6.0,
+  double? indexBarRightPadding,
+}) {
+  final isDesktop = Platform.isWindows || Platform.isLinux || Platform.isMacOS;
+  final barRight = indexBarRightPadding ?? (isDesktop ? 12.0 : 4.0);
+  const barWidth = 22.0;
+  final requiredClearance = barRight + barWidth + gap;
+  final naturalRightMargin =
+      math.max(0.0, (outerAvailableWidth - contentWidth) / 2);
+  return math.max(
+    0.0,
+    requiredClearance - naturalRightMargin - baseRightPadding,
+  );
+}
 
 /// 右侧 A-Z 快速定位条（全平台常驻）。
 ///

@@ -145,4 +145,31 @@ void main() {
 
     expect(find.text('A'), findsNothing);
   });
+
+  group('alphabetIndexBarExtraRightPadding', () {
+    test('returns extra padding when outer width equals content width', () {
+      final extra = alphabetIndexBarExtraRightPadding(
+        outerAvailableWidth: 1000,
+        contentWidth: 1000,
+        baseRightPadding: 16,
+        indexBarRightPadding: 12,
+        gap: 6,
+      );
+      // 12 (barRight) + 22 (barWidth) + 6 (gap) - 0 (naturalMargin) - 16 (base) = 24
+      expect(extra, 24.0);
+    });
+
+    test('returns 0 when centered content already leaves enough right margin',
+        () {
+      final extra = alphabetIndexBarExtraRightPadding(
+        outerAvailableWidth: 2000,
+        contentWidth: 1700,
+        baseRightPadding: 16,
+        indexBarRightPadding: 12,
+        gap: 6,
+      );
+      // naturalMargin = (2000 - 1700) / 2 = 150 > 40
+      expect(extra, 0.0);
+    });
+  });
 }

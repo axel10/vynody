@@ -268,6 +268,17 @@ class _RemoteLibraryAlbumsViewState
                 constraints.maxWidth,
                 kFolderPageMaxWidth,
               );
+              final indexBarExtraRight = (isLandscape && showAlphabetBar)
+                  ? alphabetIndexBarExtraRightPadding(
+                      outerAvailableWidth: constraints.maxWidth,
+                      contentWidth: contentWidth,
+                      baseRightPadding: kGridHorizontalPadding,
+                    )
+                  : 0.0;
+              final sliverWidth = math.max(
+                0.0,
+                contentWidth - indexBarExtraRight,
+              );
 
               return Center(
                 child: ConstrainedBox(
@@ -302,15 +313,15 @@ class _RemoteLibraryAlbumsViewState
                         : [
                             FolderZoomSliverBuilder(
                               zoomScale: snapFolderZoomScale(albumZoomScale),
-                              width: contentWidth,
+                              width: sliverWidth,
                               builder: (context, metrics) {
                                 _latestMetrics = metrics;
                                 return SliverPadding(
-                                  // 与顶部动作行同源、且不随档位变化。
+                                  // 与顶部动作行同源、且不随档位变化；横屏显示索引条时额外避让右侧。
                                   padding: EdgeInsets.fromLTRB(
                                     kGridHorizontalPadding,
                                     0,
-                                    kGridHorizontalPadding,
+                                    kGridHorizontalPadding + indexBarExtraRight,
                                     widget.bottomOffset,
                                   ),
                                   sliver: SliverGrid(
