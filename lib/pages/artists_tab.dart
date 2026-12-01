@@ -274,11 +274,15 @@ class _ArtistsTabState extends ConsumerState<ArtistsTab>
               visibleArtists,
               (artist) => artist.name,
             );
+            final barTopPadding = widget.contentTopPadding + 12.0;
             return AlphabetIndexBar(
               availableLetters: alphabetIndexMap.keys.toSet(),
               ascending: _sortAscending,
-              topPadding: widget.contentTopPadding + 12.0,
-              bottomPadding: bottomOffset + 8.0,
+              topPadding: barTopPadding,
+              bottomPadding: portraitAlphabetIndexBarBottomPadding(
+                context,
+                topPadding: barTopPadding,
+              ),
               onLetterSelected: (letter) {
                 final metrics = _latestMetrics;
                 final idx = alphabetIndexMap[letter];

@@ -31,6 +31,23 @@ double alphabetIndexBarExtraRightPadding({
   );
 }
 
+/// 计算竖屏模式下 [AlphabetIndexBar] 的底部内边距。
+///
+/// 竖屏下索引条不避让底部浮动 Dock 栏（由 Dock 栏直接覆盖在其上方），
+/// 保持与顶部内边距对称，使索引条在屏幕中垂直居中且保留充足的字母间距。
+double portraitAlphabetIndexBarBottomPadding(
+  BuildContext context, {
+  required double topPadding,
+}) {
+  return math.max(topPadding, MediaQuery.paddingOf(context).bottom + 12.0);
+}
+
+/// 索引条默认字母字号。
+const double kAlphabetIndexBarFontSize = 10.0;
+
+/// 索引条单个字母槽位的默认理想高度（决定字母间纵向间距）。
+const double kAlphabetIndexBarItemHeight = 24.0;
+
 /// 右侧 A-Z 快速定位条（全平台常驻）。
 ///
 /// 支持点击与垂直滑动手势，并在按压/拖拽期间于左侧弹出放大字母气泡提示。
@@ -46,6 +63,8 @@ class AlphabetIndexBar extends StatefulWidget {
     this.bottomPadding = 8.0,
     this.rightPadding,
     this.minItemCountMet = true,
+    this.fontSize = kAlphabetIndexBarFontSize,
+    this.itemHeight = kAlphabetIndexBarItemHeight,
   });
 
   /// 当前列表中实际存在的索引集合（如 `{'0', 'A', 'C', 'Z', '#'}`）。
@@ -71,6 +90,12 @@ class AlphabetIndexBar extends StatefulWidget {
 
   /// 是否满足显示条件（例如条目数达到阈值且为名称排序）。
   final bool minItemCountMet;
+
+  /// 索引字母字号，默认 [kAlphabetIndexBarFontSize]。
+  final double fontSize;
+
+  /// 单个索引字母槽位的理想高度（空间不足时等比缩放），默认 [kAlphabetIndexBarItemHeight]。
+  final double itemHeight;
 
   @override
   State<AlphabetIndexBar> createState() => _AlphabetIndexBarState();
@@ -183,53 +208,74 @@ class _AlphabetIndexBarState extends State<AlphabetIndexBar> {
     final bubbleVisible = _isInteracting && _bubbleLetter != null;
 
     return Positioned(
-      top: widget.topPadding,
-      bottom: widget.bottomPadding,
+      top: 0,
+      bottom: 0,
       right: _effectiveRightPadding,
       child: LayoutBuilder(
         builder: (context, constraints) {
-          final maxBarHeight = constraints.maxHeight;
-          if (maxBarHeight < 120) {
+          final totalHeight = constraints.maxHeight;
+          final availableHeight =
+              totalHeight - widget.topPadding - widget.bottomPadding;
+          if (availableHeight < 120) {
             return const SizedBox.shrink();
           }
 
-          return Row(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              // 左侧悬浮放大字母气泡（带淡入淡出过渡）
-              if (_bubbleLetter != null && _indicatorCenterY != null)
-                IgnorePointer(
-                  child: AnimatedOpacity(
-                    opacity: bubbleVisible ? 1.0 : 0.0,
-                    duration: const Duration(milliseconds: 150),
-                    curve: Curves.easeOut,
-                    child: Padding(
-                      padding: const EdgeInsets.only(right: 10),
-                      child: SizedBox(
-                        height: maxBarHeight,
-                        width: 52,
-                        child: Stack(
-                          clipBehavior: Clip.none,
-                          children: [
-                            Positioned(
-                              top: (_indicatorCenterY! - 26).clamp(
-                                0.0,
-                                (maxBarHeight - 52).clamp(0.0, maxBarHeight),
-                              ),
-                              right: 0,
-                              child: _AlphabetBubble(
-                                letter: _bubbleLetter!,
-                                backgroundColor: colorScheme.primary,
-                                foregroundColor: colorScheme.onPrimary,
+          // 控制单字母槽位上限为 20dp，既避免在长屏下过度拉散，又保持舒适的点按间距，
+          // 并在可用区间内围绕屏幕垂直中线居中。
+          final idealHeight = letters.length * widget.itemHeight + 8.0;
+          final barHeight = math.min(availableHeight, idealHeight);
+          final maxTop = math.max(
+            widget.topPadding,
+            totalHeight - widget.bottomPadding - barHeight,
+          );
+          final barTop = ((totalHeight - barHeight) / 2).clamp(
+            widget.topPadding,
+            maxTop,
+          );
+
+          return Padding(
+            padding: EdgeInsets.only(top: barTop),
+            child: Align(
+              alignment: Alignment.topRight,
+              child: SizedBox(
+                height: barHeight,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    // 左侧悬浮放大字母气泡（带淡入淡出过渡）
+                    if (_bubbleLetter != null && _indicatorCenterY != null)
+                      IgnorePointer(
+                        child: AnimatedOpacity(
+                          opacity: bubbleVisible ? 1.0 : 0.0,
+                          duration: const Duration(milliseconds: 150),
+                          curve: Curves.easeOut,
+                          child: Padding(
+                            padding: const EdgeInsets.only(right: 10),
+                            child: SizedBox(
+                              height: barHeight,
+                              width: 52,
+                              child: Stack(
+                                clipBehavior: Clip.none,
+                                children: [
+                                  Positioned(
+                                    top: (_indicatorCenterY! - 26).clamp(
+                                      0.0,
+                                      (barHeight - 52).clamp(0.0, barHeight),
+                                    ),
+                                    right: 0,
+                                    child: _AlphabetBubble(
+                                      letter: _bubbleLetter!,
+                                      backgroundColor: colorScheme.primary,
+                                      foregroundColor: colorScheme.onPrimary,
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
-                          ],
+                          ),
                         ),
                       ),
-                    ),
-                  ),
-                ),
 
               // 索引条本体
               MouseRegion(
@@ -288,7 +334,7 @@ class _AlphabetIndexBarState extends State<AlphabetIndexBar> {
                                 child: Text(
                                   letter,
                                   style: TextStyle(
-                                    fontSize: 10.5,
+                                    fontSize: widget.fontSize,
                                     height: 1.0,
                                     fontWeight: _activeLetter == letter
                                         ? FontWeight.w800
@@ -312,6 +358,9 @@ class _AlphabetIndexBarState extends State<AlphabetIndexBar> {
                 ),
               ),
             ],
+          ),
+              ),
+            ),
           );
         },
       ),

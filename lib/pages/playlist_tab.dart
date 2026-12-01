@@ -817,7 +817,12 @@ class _PlaylistTabState extends ConsumerState<PlaylistTab>
                         ascending: _sortAscending,
                         topPadding: widget.contentTopPadding +
                             (isLandscape ? 72.0 : 12.0),
-                        bottomPadding: bottomOffset + 8.0,
+                        bottomPadding: isLandscape
+                            ? bottomOffset + 8.0
+                            : portraitAlphabetIndexBarBottomPadding(
+                                context,
+                                topPadding: widget.contentTopPadding + 12.0,
+                              ),
                         onLetterSelected: (letter) {
                           final metrics = _latestMetrics;
                           final idx = alphabetIndexMap[letter];

@@ -580,7 +580,12 @@ class _AlbumsTabState extends ConsumerState<AlbumsTab>
                         ascending: _sortAscending,
                         topPadding: widget.contentTopPadding +
                             (isLandscape ? 72.0 : 12.0),
-                        bottomPadding: bottomOffset + 8.0,
+                        bottomPadding: isLandscape
+                            ? bottomOffset + 8.0
+                            : portraitAlphabetIndexBarBottomPadding(
+                                context,
+                                topPadding: widget.contentTopPadding + 12.0,
+                              ),
                         onLetterSelected: (letter) => _scrollToAlbumLetter(
                           letter,
                           isLandscape: isLandscape,

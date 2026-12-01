@@ -367,11 +367,15 @@ class _GenresTabState extends ConsumerState<GenresTab>
               visibleGenres,
               (genre) => genre.name,
             );
+            final barTopPadding = widget.contentTopPadding + 12.0;
             return AlphabetIndexBar(
               availableLetters: alphabetIndexMap.keys.toSet(),
               ascending: _sortAscending,
-              topPadding: widget.contentTopPadding + 12.0,
-              bottomPadding: bottomOffset + 8.0,
+              topPadding: barTopPadding,
+              bottomPadding: portraitAlphabetIndexBarBottomPadding(
+                context,
+                topPadding: barTopPadding,
+              ),
               onLetterSelected: (letter) {
                 final idx = alphabetIndexMap[letter];
                 if (idx == null || !_scrollController.hasClients) return;

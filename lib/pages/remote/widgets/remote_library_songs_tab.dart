@@ -756,7 +756,12 @@ class _RemoteLibrarySongsViewState
               availableLetters: alphabetIndexMap.keys.toSet(),
               ascending: widget.sortAscending,
               topPadding: topPadding + (isLandscape ? 72.0 : 12.0),
-              bottomPadding: widget.bottomOffset + 8.0,
+              bottomPadding: isLandscape
+                  ? widget.bottomOffset + 8.0
+                  : portraitAlphabetIndexBarBottomPadding(
+                      context,
+                      topPadding: topPadding + 12.0,
+                    ),
               onLetterSelected: (letter) => _scrollToLetter(
                 letter,
                 indexMap: alphabetIndexMap,

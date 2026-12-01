@@ -214,11 +214,15 @@ class _RemoteLibraryGenresViewState
           visible,
           (genre) => genre['name'] as String? ?? '',
         );
+        final barTopPadding = topPadding + 12.0;
         return AlphabetIndexBar(
           availableLetters: alphabetIndexMap.keys.toSet(),
           ascending: _sortAsc,
-          topPadding: topPadding + 12.0,
-          bottomPadding: bottomOffset + 8.0,
+          topPadding: barTopPadding,
+          bottomPadding: portraitAlphabetIndexBarBottomPadding(
+            context,
+            topPadding: barTopPadding,
+          ),
           onLetterSelected: (letter) {
             final idx = alphabetIndexMap[letter];
             if (idx == null || !_scrollController.hasClients) return;

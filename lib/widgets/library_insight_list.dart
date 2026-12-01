@@ -757,7 +757,12 @@ class _LibraryInsightListState extends ConsumerState<LibraryInsightList>
                 ascending: widget.alphabetSortAscending,
                 topPadding:
                     widget.contentTopPadding + (isPortrait ? 12.0 : 72.0),
-                bottomPadding: bottomOffset + 8.0,
+                bottomPadding: isPortrait
+                    ? portraitAlphabetIndexBarBottomPadding(
+                        context,
+                        topPadding: widget.contentTopPadding + 12.0,
+                      )
+                    : bottomOffset + 8.0,
                 onLetterSelected: (letter) {
                   final metrics = _latestMetrics;
                   final idx = alphabetIndexMap[letter];

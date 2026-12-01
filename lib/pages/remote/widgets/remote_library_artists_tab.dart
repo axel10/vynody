@@ -353,11 +353,15 @@ class _RemoteLibraryArtistsViewState
           artists,
           (artist) => artist['name'] as String? ?? '',
         );
+        final barTopPadding = topPadding + 12.0;
         return AlphabetIndexBar(
           availableLetters: alphabetIndexMap.keys.toSet(),
           ascending: sortAsc,
-          topPadding: topPadding + 12.0,
-          bottomPadding: bottomOffset + 8.0,
+          topPadding: barTopPadding,
+          bottomPadding: portraitAlphabetIndexBarBottomPadding(
+            context,
+            topPadding: barTopPadding,
+          ),
           onLetterSelected: (letter) {
             final metrics = _latestMetrics;
             final idx = alphabetIndexMap[letter];

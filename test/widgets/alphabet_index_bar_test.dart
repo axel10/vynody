@@ -146,6 +146,47 @@ void main() {
     expect(find.text('A'), findsNothing);
   });
 
+  testWidgets(
+      'AlphabetIndexBar centers vertically on screen and keeps full spacing in portrait',
+      (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Builder(
+            builder: (context) {
+              const topPadding = 60.0;
+              return Stack(
+                children: [
+                  AlphabetIndexBar(
+                    availableLetters: const {'0', 'A', 'M', 'Z', '#'},
+                    topPadding: topPadding,
+                    bottomPadding: portraitAlphabetIndexBarBottomPadding(
+                      context,
+                      topPadding: topPadding,
+                    ),
+                    onLetterSelected: (_) {},
+                  ),
+                ],
+              );
+            },
+          ),
+        ),
+      ),
+    );
+
+    final topLetterCenter = tester.getCenter(find.text('0')).dy;
+    final bottomLetterCenter = tester.getCenter(find.text('#')).dy;
+    final barCenterY = (topLetterCenter + bottomLetterCenter) / 2;
+
+    // 844 / 2 = 422.0: 索引条中心对齐屏幕垂直中线，且单字母槽位约 20dp（27 * 20 = 540）
+    expect(barCenterY, closeTo(422.0, 1.0));
+    expect(bottomLetterCenter - topLetterCenter, closeTo(540.0, 2.0));
+  });
+
   group('alphabetIndexBarExtraRightPadding', () {
     test('returns extra padding when outer width equals content width', () {
       final extra = alphabetIndexBarExtraRightPadding(
