@@ -414,4 +414,148 @@ void main() {
       expect(client.getRandomSongs, isNotNull);
     });
   });
+
+  group('JellyfinClient pagination & counts tests', () {
+    Dio createMockJellyfinDio({
+      required dynamic Function(RequestOptions options) onRequest,
+    }) {
+      final dio = Dio();
+      dio.interceptors.add(
+        InterceptorsWrapper(
+          onRequest: (options, handler) {
+            if (options.path.endsWith('/Users/AuthenticateByName')) {
+              return handler.resolve(
+                Response(
+                  requestOptions: options,
+                  statusCode: 200,
+                  data: {
+                    'AccessToken': 'mock-token',
+                    'User': {'Id': 'user-1'},
+                  },
+                ),
+              );
+            }
+            return handler.resolve(
+              Response(
+                requestOptions: options,
+                statusCode: 200,
+                data: onRequest(options),
+              ),
+            );
+          },
+        ),
+      );
+      return dio;
+    }
+
+    test('getLibraryCounts returns TotalRecordCount for songs and albums', () async {
+      final dio = createMockJellyfinDio(
+        onRequest: (options) {
+          final types = options.queryParameters['IncludeItemTypes'];
+          expect(options.queryParameters['Limit'], 0);
+          if (types == 'Audio') {
+            return {'Items': const [], 'TotalRecordCount': 2345};
+          }
+          if (types == 'MusicAlbum') {
+            return {'Items': const [], 'TotalRecordCount': 612};
+          }
+          return {'Items': const [], 'TotalRecordCount': 0};
+        },
+      );
+
+      final client = JellyfinClient(
+        server: RemoteServer(
+          id: 'jf-counts',
+          name: 'JF Counts',
+          type: RemoteServerType.jellyfin,
+          url: 'http://localhost:8096',
+          username: 'alice',
+          createdAt: DateTime.fromMillisecondsSinceEpoch(0),
+        ),
+        password: 'pass',
+        customDio: dio,
+      );
+
+      final counts = await client.getLibraryCounts();
+      expect(counts.songCount, 2345);
+      expect(counts.albumCount, 612);
+    });
+
+    test('getArtist paginates when artist has more than 200 songs', () async {
+      final allSongs = List.generate(
+        250,
+        (i) => {
+          'Id': 'song-$i',
+          'Name': 'Song $i',
+          'AlbumId': 'alb-1',
+          'Album': 'Test Album',
+          'Artists': ['Artist A'],
+          'RunTimeTicks': 1800000000,
+        },
+      );
+
+      final recordedOffsets = <int>[];
+      final dio = createMockJellyfinDio(
+        onRequest: (options) {
+          if (options.path.endsWith('/Users/user-1/Items/artist-1')) {
+            return {
+              'Id': 'artist-1',
+              'Name': 'Artist A',
+              'UserData': {'IsFavorite': false},
+            };
+          }
+          final types = options.queryParameters['IncludeItemTypes'];
+          if (types == 'MusicAlbum') {
+            return {'Items': const [], 'TotalRecordCount': 0};
+          }
+          if (types == 'Audio') {
+            final startIndex =
+                options.queryParameters['StartIndex'] as int? ?? 0;
+            final limit = options.queryParameters['Limit'] as int? ?? 200;
+            recordedOffsets.add(startIndex);
+            final page = allSongs.skip(startIndex).take(limit).toList();
+            return {'Items': page, 'TotalRecordCount': allSongs.length};
+          }
+          return {'Items': const []};
+        },
+      );
+
+      final client = JellyfinClient(
+        server: RemoteServer(
+          id: 'jf-artist-page',
+          name: 'JF Artist',
+          type: RemoteServerType.jellyfin,
+          url: 'http://localhost:8096',
+          username: 'alice',
+          createdAt: DateTime.fromMillisecondsSinceEpoch(0),
+        ),
+        password: 'pass',
+        customDio: dio,
+      );
+
+      final artist = await client.getArtist('artist-1');
+      expect(artist, isNotNull);
+      final songs = artist!['song'] as List;
+      expect(songs.length, 250);
+      expect(recordedOffsets, [0, 200]);
+    });
+
+    test('SubsonicMediaLibraryClient.getLibraryCounts returns null counts', () async {
+      final client = RemoteMediaLibraryClient.create(
+        server: RemoteServer(
+          id: 'sub-counts',
+          name: 'Sub Counts',
+          type: RemoteServerType.subsonic,
+          url: 'https://subsonic.example.com',
+          username: 'alice',
+          createdAt: DateTime.fromMillisecondsSinceEpoch(0),
+        ),
+        password: 'pass',
+      );
+
+      final counts = await client.getLibraryCounts();
+      expect(counts.songCount, isNull);
+      expect(counts.albumCount, isNull);
+    });
+  });
 }

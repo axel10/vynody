@@ -311,9 +311,14 @@ class _RemoteLibrarySongsViewState
   Widget _buildHeader(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final totalDurationStr = _formatTotalDuration(widget.songs);
-    final countLabel = totalDurationStr.isNotEmpty
-        ? '${l10n.trackCountShort(widget.songs.length)} · $totalDurationStr'
+    final isUnfiltered = widget.searchQuery.isEmpty && !widget.starredOnly;
+    final countText = isUnfiltered &&
+            widget.totalServerSongsCount > widget.songs.length
+        ? '${l10n.trackCountShort(widget.songs.length)} / ${widget.totalServerSongsCount}'
         : l10n.trackCountShort(widget.songs.length);
+    final countLabel = totalDurationStr.isNotEmpty
+        ? '$countText · $totalDurationStr'
+        : countText;
 
     // 顶部只保留一行：搜索 / 播放 / 其余动作的顺序与折叠全部由
     // LibraryActionBar 决定。播放与下载的回调实现在本 View，注入给外层

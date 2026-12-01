@@ -697,23 +697,41 @@ class JellyfinClient {
         .map(normalizeAlbumItem)
         .toList();
 
-    // 2. Fetch artist songs
-    final songsRes = await _get(
-      '/Users/${session.userId}/Items',
-      {
-        if (resolvedId.isNotEmpty) 'ArtistIds': resolvedId,
-        'IncludeItemTypes': 'Audio',
-        'Recursive': true,
-        'SortBy': 'SortName',
-        'SortOrder': 'Ascending',
-        'Limit': 200,
-      },
-    );
-    final rawSongs = songsRes['Items'] as List? ?? [];
-    final normalizedSongs = rawSongs
-        .whereType<Map<String, dynamic>>()
-        .map(normalizeSongItem)
-        .toList();
+    // 2. Fetch artist songs with pagination to avoid truncating artists with >200 tracks
+    const pageSize = 200;
+    const maxPages = 50;
+    final normalizedSongs = <Map<String, dynamic>>[];
+    final seenSongIds = <String>{};
+    var offset = 0;
+
+    for (var page = 0; page < maxPages; page++) {
+      final songsRes = await _get(
+        '/Users/${session.userId}/Items',
+        {
+          if (resolvedId.isNotEmpty) 'ArtistIds': resolvedId,
+          'IncludeItemTypes': 'Audio',
+          'Recursive': true,
+          'SortBy': 'SortName',
+          'SortOrder': 'Ascending',
+          'StartIndex': offset,
+          'Limit': pageSize,
+        },
+      );
+      final rawSongs = songsRes['Items'] as List? ?? [];
+      if (rawSongs.isEmpty) break;
+
+      var added = 0;
+      for (final item in rawSongs.whereType<Map<String, dynamic>>()) {
+        final normalized = normalizeSongItem(item);
+        final id = normalized['id'] as String? ?? '';
+        if (id.isNotEmpty && !seenSongIds.add(id)) continue;
+        normalizedSongs.add(normalized);
+        added++;
+      }
+
+      offset += rawSongs.length;
+      if (added == 0 || rawSongs.length < pageSize) break;
+    }
 
     return {
       'id': resolvedId,
@@ -749,6 +767,36 @@ class JellyfinClient {
     } catch (_) {
       return null;
     }
+  }
+
+  /// Fetches total song and album counts from Jellyfin using `Limit=0`.
+  Future<({int? songCount, int? albumCount})> getLibraryCounts() async {
+    final session = await authenticate();
+    int? songCount;
+    int? albumCount;
+    try {
+      final results = await Future.wait([
+        _get(
+          '/Users/${session.userId}/Items',
+          {
+            'IncludeItemTypes': 'Audio',
+            'Recursive': true,
+            'Limit': 0,
+          },
+        ),
+        _get(
+          '/Users/${session.userId}/Items',
+          {
+            'IncludeItemTypes': 'MusicAlbum',
+            'Recursive': true,
+            'Limit': 0,
+          },
+        ),
+      ]);
+      songCount = (results[0]['TotalRecordCount'] as num?)?.toInt();
+      albumCount = (results[1]['TotalRecordCount'] as num?)?.toInt();
+    } catch (_) {}
+    return (songCount: songCount, albumCount: albumCount);
   }
 
   /// Fetches songs list with search, pagination, and sorting.

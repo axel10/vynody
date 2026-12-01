@@ -10,6 +10,7 @@ abstract class RemoteMediaLibraryClient {
   String get password;
 
   Future<ConnectionTestResult> testConnection();
+  Future<({int? songCount, int? albumCount})> getLibraryCounts();
   Future<List<Map<String, dynamic>>> getArtists();
   Future<Map<String, dynamic>?> getArtist(String artistId, {String? artistName});
   Future<Map<String, dynamic>?> getArtistInfo(String artistId);
@@ -117,6 +118,10 @@ class SubsonicMediaLibraryClient implements RemoteMediaLibraryClient {
 
   @override
   Future<ConnectionTestResult> testConnection() => client.testConnection();
+
+  @override
+  Future<({int? songCount, int? albumCount})> getLibraryCounts() async =>
+      (songCount: null, albumCount: null);
 
   @override
   Future<List<Map<String, dynamic>>> getArtists() => client.getArtists();
@@ -286,6 +291,10 @@ class JellyfinMediaLibraryClient implements RemoteMediaLibraryClient {
 
   @override
   Future<ConnectionTestResult> testConnection() => client.testConnection();
+
+  @override
+  Future<({int? songCount, int? albumCount})> getLibraryCounts() =>
+      client.getLibraryCounts();
 
   @override
   Future<List<Map<String, dynamic>>> getArtists() => client.getArtists();
