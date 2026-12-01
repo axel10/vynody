@@ -2002,6 +2002,19 @@ class RemoteLibraryPageState extends ConsumerState<RemoteLibraryPage> {
     );
   }
 
+  Route<void> _buildSubHostRoute([RouteSettings? settings]) {
+    final route = _remoteRoute(
+      (context) => _buildSubHost(),
+      settings ?? const RouteSettings(name: _kSubHostRoute),
+    );
+    route.popped.then((_) {
+      if (mounted && ref.read(remoteLibraryActiveTabIndexProvider) != null) {
+        ref.read(remoteLibraryActiveTabIndexProvider.notifier).set(null);
+      }
+    });
+    return route;
+  }
+
   List<Route<void>> _initialRoutes() {
     final routes = <Route<void>>[
       _remoteRoute(
@@ -2013,12 +2026,7 @@ class RemoteLibraryPageState extends ConsumerState<RemoteLibraryPage> {
     // 直接用它决定要不要连同二级宿主一起入栈 —— 这就是深链的落点。
     final index = ref.read(remoteLibraryActiveTabIndexProvider);
     if (index != null && index >= 0 && index < 6) {
-      routes.add(
-        _remoteRoute(
-          (context) => _buildSubHost(),
-          const RouteSettings(name: _kSubHostRoute),
-        ),
-      );
+      routes.add(_buildSubHostRoute());
     }
     return routes;
   }
@@ -2695,7 +2703,7 @@ class RemoteLibraryPageState extends ConsumerState<RemoteLibraryPage> {
     }
     final nav = _navigatorKey.currentState;
     if (nav != null && nav.canPop()) {
-      _closeSubHost();
+      nav.maybePop();
       return true;
     }
     return false;
@@ -2849,12 +2857,7 @@ class RemoteLibraryPageState extends ConsumerState<RemoteLibraryPage> {
         if (nav == null) return;
         if (next != null) {
           if (!nav.canPop()) {
-            nav.push(
-              _remoteRoute(
-                (context) => _buildSubHost(),
-                const RouteSettings(name: _kSubHostRoute),
-              ),
-            );
+            nav.push(_buildSubHostRoute());
           }
         } else if (nav.canPop()) {
           nav.popUntil((route) => route.isFirst);
@@ -2990,15 +2993,18 @@ class RemoteLibraryPageState extends ConsumerState<RemoteLibraryPage> {
             : errorScaffold,
       );
     } else {
-      content = Navigator(
-        key: _navigatorKey,
-        observers: [_dockResetObserver],
-        onGenerateInitialRoutes: (navigator, initialRoute) => _initialRoutes(),
-        onGenerateRoute: (settings) => _remoteRoute(
-          (context) => settings.name == _kSubHostRoute
-              ? _buildSubHost()
-              : _buildDashboard(),
-          settings,
+      content = NotificationListener<NavigationNotification>(
+        onNotification: (notification) {
+          // 阻止嵌套 Navigator 向上冒泡 NavigationNotification 覆盖外层返回控制
+          return true;
+        },
+        child: Navigator(
+          key: _navigatorKey,
+          observers: [_dockResetObserver],
+          onGenerateInitialRoutes: (navigator, initialRoute) => _initialRoutes(),
+          onGenerateRoute: (settings) => settings.name == _kSubHostRoute
+              ? _buildSubHostRoute(settings)
+              : _remoteRoute((context) => _buildDashboard(), settings),
         ),
       );
     }
