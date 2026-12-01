@@ -17,7 +17,9 @@ void main() {
       expect(items, ['Alpha', '安静', 'Beta', '别怕']);
     });
 
-    test('places numbers and symbols before A-Z and obeys natural number order', () {
+    test(
+        'places numbers before A-Z, symbols after A-Z, and obeys natural number order',
+        () {
       final items = [
         '晴天',
         '10. 搁浅.flac',
@@ -32,9 +34,9 @@ void main() {
         '1. 爱在西元前.flac',
         '2. 七里香.flac',
         '10. 搁浅.flac',
-        '[Bonus] 彩蛋.flac',
         'Alpha',
         '晴天',
+        '[Bonus] 彩蛋.flac',
       ]);
     });
 

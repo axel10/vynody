@@ -15,34 +15,40 @@ void main() {
       expect(extractAlphabetIndex('爱'), 'A');
     });
 
-    test('falls back to # for numbers, symbols, and empty strings', () {
-      expect(extractAlphabetIndex('1989'), '#');
+    test('extracts 0 for leading ASCII digits', () {
+      expect(extractAlphabetIndex('1989'), '0');
+      expect(extractAlphabetIndex('007'), '0');
+      expect(extractAlphabetIndex(' 99'), '0');
+    });
+
+    test('falls back to # for symbols and empty strings', () {
       expect(extractAlphabetIndex('!Hello'), '#');
+      expect(extractAlphabetIndex('[Bonus]'), '#');
       expect(extractAlphabetIndex('   '), '#');
       expect(extractAlphabetIndex(''), '#');
     });
   });
 
   group('compareAlphabetically', () {
-    test('sorts Chinese and English together by pinyin/alphabet and puts # last',
-        () {
-      final items = ['周杰伦', '1989', 'Apple', '晴天', 'Bob', '艾伦'];
+    test('sorts numbers first, then A-Z/pinyin, and puts # last', () {
+      final items = ['周杰伦', '!Bonus', '1989', 'Apple', '晴天', 'Bob', '艾伦'];
       items.sort(compareAlphabetically);
 
-      expect(items, ['艾伦', 'Apple', 'Bob', '晴天', '周杰伦', '1989']);
+      expect(items, ['1989', '艾伦', 'Apple', 'Bob', '晴天', '周杰伦', '!Bonus']);
     });
   });
 
   group('buildAlphabetIndexMap', () {
     test('records first index for each extracted initial', () {
-      final items = ['Apple', '爱', 'Bob', '周杰伦', '张学友', '99'];
+      final items = ['99', 'Apple', '爱', 'Bob', '周杰伦', '张学友', '!Bonus'];
       final map = buildAlphabetIndexMap(items, (item) => item);
 
       expect(map, {
-        'A': 0,
-        'B': 2,
-        'Z': 3,
-        '#': 5,
+        '0': 0,
+        'A': 1,
+        'B': 3,
+        'Z': 4,
+        '#': 6,
       });
     });
   });

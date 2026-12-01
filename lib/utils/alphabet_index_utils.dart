@@ -8,8 +8,9 @@ import 'pinyin_sort_utils.dart';
 export 'pinyin_sort_utils.dart'
     show buildAlphabetSortKey, compareAlphabetically, extractAlphabetIndex;
 
-/// 右侧快速定位条展示的标准字母序列（A-Z + #）。
+/// 右侧快速定位条展示的标准索引序列（0 + A-Z + #）。
 const List<String> kAlphabetIndexLetters = <String>[
+  '0',
   'A',
   'B',
   'C',

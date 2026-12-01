@@ -4,11 +4,12 @@ import 'package:lpinyin/lpinyin.dart';
 final Map<String, String> _pinyinKeyCache = <String, String>{};
 final Map<String, String> _firstLetterCache = <String, String>{};
 
-/// 提取文本用于 A-Z 快速定位的首字母（返回 `'A'`-`'Z'` 或 `'#'`）。
+/// 提取文本用于快速定位的索引字符（返回 `'0'`、`'A'`-`'Z'` 或 `'#'`）。
 ///
+/// - 数字 `0-9` 开头归入 `'0'`；
 /// - 英文首字符直接取大写 `A-Z`；
 /// - 汉字首字符通过 `lpinyin` 转换为拼音首字母 `A-Z`；
-/// - 数字、符号、空白及其他字符统一归入 `'#'`。
+/// - 符号、空白及其他字符统一归入 `'#'`。
 String extractAlphabetIndex(String text) {
   final trimmed = text.trimLeft();
   if (trimmed.isEmpty) return '#';
@@ -27,6 +28,9 @@ String extractAlphabetIndex(String text) {
 
 String _computeFirstLetter(String firstChar) {
   final code = firstChar.codeUnitAt(0);
+  if (code >= 48 && code <= 57) {
+    return '0';
+  }
   if (code >= 65 && code <= 90) {
     return firstChar;
   }
@@ -119,14 +123,14 @@ String _computeSortKey(String text) {
 }
 
 int _alphabetBucketWeight(String letter) {
-  if (letter == '#') return 0;
+  if (letter == '0') return 0;
   final code = letter.codeUnitAt(0);
   if (code >= 65 && code <= 90) return code - 64;
-  return 0;
+  return 27;
 }
 
 /// 全应用统一的名称排序单一入口（拼音感知 + 数字自然序）：
-/// 1. 数字/符号分组（`#`）优先于字母/汉字分组（`A-Z`）；
+/// 1. 数字分组（`'0'`）最前，字母/汉字分组（`'A-Z'`）居中，符号/其他分组（`'#'`）末尾；
 /// 2. 同组内按全拼/ASCII 小写排序键做自然序比较（支持 `1 < 2 < 10`）；
 /// 3. 排序键相同时按原小写字符串做自然序比较以保证稳定性。
 int compareAlphabetically(String a, String b) {

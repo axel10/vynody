@@ -22,13 +22,13 @@ class AlphabetIndexBar extends StatefulWidget {
     this.minItemCountMet = true,
   });
 
-  /// 当前列表中实际存在的首字母集合（如 `{'A', 'C', 'Z', '#'}`）。
+  /// 当前列表中实际存在的索引集合（如 `{'0', 'A', 'C', 'Z', '#'}`）。
   final Set<String> availableLetters;
 
-  /// 选中或滑动命中某个可用字母时的回调。
+  /// 选中或滑动命中某个可用索引时的回调。
   final ValueChanged<String> onLetterSelected;
 
-  /// 展示的索引字母序列，默认 `A-Z` + `#`。
+  /// 展示的索引序列，默认 `0` + `A-Z` + `#`。
   final List<String> letters;
 
   /// 顶部避让距离（例如悬浮工具栏高度）。
