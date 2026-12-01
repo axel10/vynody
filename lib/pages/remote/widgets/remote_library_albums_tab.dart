@@ -18,6 +18,8 @@ import '../../../widgets/library_zoom_popover.dart';
 import '../../../widgets/remote_artwork_widget.dart';
 import '../../../widgets/adaptive_pinned_header_scroll_view.dart';
 import '../../../widgets/library_large_title.dart';
+import '../../../utils/alphabet_index_utils.dart';
+import '../../../widgets/alphabet_index_bar.dart';
 import 'remote_library_common_widgets.dart';
 import 'remote_library_toolbar_widgets.dart';
 
@@ -138,7 +140,7 @@ class RemoteLibraryAlbumsToolbar extends StatelessWidget {
   }
 }
 
-class RemoteLibraryAlbumsView extends ConsumerWidget {
+class RemoteLibraryAlbumsView extends ConsumerStatefulWidget {
   final RemoteServer server;
   final String password;
   final List<Map<String, dynamic>> albums;
@@ -146,6 +148,7 @@ class RemoteLibraryAlbumsView extends ConsumerWidget {
   final String? error;
   final Future<void> Function() onRefresh;
   final String searchQuery;
+  final String sortType;
   final double bottomOffset;
   final bool isSelectionMode;
   final Set<String> selectedAlbumIds;
@@ -165,6 +168,7 @@ class RemoteLibraryAlbumsView extends ConsumerWidget {
     required this.error,
     required this.onRefresh,
     required this.searchQuery,
+    this.sortType = 'alphabeticalByName',
     required this.bottomOffset,
     required this.isSelectionMode,
     required this.selectedAlbumIds,
@@ -177,20 +181,63 @@ class RemoteLibraryAlbumsView extends ConsumerWidget {
   });
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<RemoteLibraryAlbumsView> createState() =>
+      _RemoteLibraryAlbumsViewState();
+}
+
+class _RemoteLibraryAlbumsViewState
+    extends ConsumerState<RemoteLibraryAlbumsView> {
+  final ScrollController _scrollController = ScrollController();
+  final GlobalKey _headerKey = GlobalKey();
+  FolderZoomLayoutMetrics? _latestMetrics;
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  String _albumTitle(Map<String, dynamic> album) {
+    return album['title'] as String? ?? album['name'] as String? ?? '';
+  }
+
+  void _scrollToLetter(
+    String letter, {
+    required Map<String, int> indexMap,
+    required bool isLandscape,
+    required double topPadding,
+  }) {
+    final metrics = _latestMetrics;
+    final idx = indexMap[letter];
+    if (metrics == null || idx == null || !_scrollController.hasClients) return;
+
+    final double leadingOffset = isLandscape
+        ? 0.0
+        : topPadding + measureWidgetHeight(_headerKey, fallback: 112.0);
+    final targetOffset = computeZoomGridItemOffset(
+      itemIndex: idx,
+      metrics: metrics,
+      leadingOffset: leadingOffset,
+    );
+    final maxExtent = _scrollController.position.maxScrollExtent;
+    _scrollController.jumpTo(targetOffset.clamp(0.0, maxExtent));
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
 
-    if (isLoading && albums.isEmpty) {
+    if (widget.isLoading && widget.albums.isEmpty) {
       return RemoteLibraryLoadingView(
-        server: server,
+        server: widget.server,
         icon: Icons.album_rounded,
       );
     }
-    if (error != null && albums.isEmpty) {
+    if (widget.error != null && widget.albums.isEmpty) {
       return RemoteLibraryErrorView(
-        error: l10n.errorLoadingAlbums(error!),
-        onRetry: onRefresh,
+        error: l10n.errorLoadingAlbums(widget.error!),
+        onRetry: widget.onRefresh,
       );
     }
 
@@ -202,118 +249,152 @@ class RemoteLibraryAlbumsView extends ConsumerWidget {
       isEffectiveLandscapeProvider(MediaQuery.sizeOf(context)),
     );
 
+    final showAlphabetBar = widget.sortType == 'alphabeticalByName' &&
+        widget.albums.length >= 12;
+    final alphabetIndexMap = showAlphabetBar
+        ? buildAlphabetIndexMap(widget.albums, _albumTitle)
+        : const <String, int>{};
+
     return FolderZoomGestureLayer(
       scope: LibraryZoomScope.album,
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final isPortrait =
-              MediaQuery.orientationOf(context) == Orientation.portrait;
-          final contentWidth = math.min(
-            constraints.maxWidth,
-            kFolderPageMaxWidth,
-          );
+      child: Stack(
+        children: [
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final isPortrait =
+                  MediaQuery.orientationOf(context) == Orientation.portrait;
+              final contentWidth = math.min(
+                constraints.maxWidth,
+                kFolderPageMaxWidth,
+              );
 
-          return Center(
-            child: ConstrainedBox(
-              constraints: BoxConstraints(maxWidth: contentWidth),
-              child: AdaptivePinnedHeaderScrollView(
-                header: toolbar,
-                topPadding: topPadding,
-                isLandscape: isLandscape,
-                headerSlotBuilder: (context, h, isSliver) => isSliver
-                    ? SliverRemotePageHeaderSlot(child: h)
-                    : RemotePageHeaderSlot(child: h),
-                onRefresh: onRefresh,
-                slivers: albums.isEmpty
-                    ? [
-                        SliverFillRemaining(
-                          hasScrollBody: false,
-                          child: Center(
-                            child: Text(
-                              searchQuery.isEmpty
-                                  ? l10n.noAlbumsOnServer
-                                  : l10n.noMatchingAlbums,
-                              style: TextStyle(
-                                color: theme.colorScheme.onSurfaceVariant,
+              return Center(
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(maxWidth: contentWidth),
+                  child: AdaptivePinnedHeaderScrollView(
+                    controller: _scrollController,
+                    header: widget.toolbar,
+                    topPadding: topPadding,
+                    isLandscape: isLandscape,
+                    headerSlotBuilder: (context, h, isSliver) => isSliver
+                        ? SliverRemotePageHeaderSlot(
+                            child: KeyedSubtree(key: _headerKey, child: h),
+                          )
+                        : RemotePageHeaderSlot(child: h),
+                    onRefresh: widget.onRefresh,
+                    slivers: widget.albums.isEmpty
+                        ? [
+                            SliverFillRemaining(
+                              hasScrollBody: false,
+                              child: Center(
+                                child: Text(
+                                  widget.searchQuery.isEmpty
+                                      ? l10n.noAlbumsOnServer
+                                      : l10n.noMatchingAlbums,
+                                  style: TextStyle(
+                                    color: theme.colorScheme.onSurfaceVariant,
+                                  ),
+                                ),
                               ),
                             ),
-                          ),
-                        ),
-                      ]
-                    : [
-                        FolderZoomSliverBuilder(
-                          zoomScale: snapFolderZoomScale(albumZoomScale),
-                          width: contentWidth,
-                          builder: (context, metrics) {
-                            return SliverPadding(
-                              // 与顶部动作行同源、且不随档位变化。
-                              padding: EdgeInsets.fromLTRB(
-                                kGridHorizontalPadding,
-                                0,
-                                kGridHorizontalPadding,
-                                bottomOffset,
-                              ),
-                              sliver: SliverGrid(
-                                gridDelegate:
-                                    SliverAnimatedZoomGridDelegate(
-                                  metrics: metrics,
-                                ),
-                                delegate: SliverChildBuilderDelegate(
-                                  (context, index) {
-                                    final album = albums[index];
-                                    final albumId =
-                                        album['id'] as String? ?? '';
-                                    final isSelected =
-                                        selectedAlbumIds.contains(albumId);
-                                    final title = album['title'] as String? ??
-                                        album['name'] as String? ??
-                                        l10n.unknownAlbum;
-                                    final artist =
-                                        album['artist'] as String? ??
-                                            l10n.unknownArtist;
-                                    final coverId =
-                                        album['coverArt'] as String?;
-                                    final songCount =
-                                        album['songCount'] as int?;
-                                    final year = album['year'] as int?;
-
-                                    return RemoteLibraryAlbumCard(
-                                      server: server,
-                                      password: password,
-                                      album: album,
-                                      albumId: albumId,
-                                      title: title,
-                                      artist: artist,
-                                      coverId: coverId,
-                                      songCount: songCount,
-                                      year: year,
-                                      index: index,
-                                      isSelected: isSelected,
-                                      isSelectionMode: isSelectionMode,
-                                      filteredAlbums: albums,
-                                      selectedAlbumIds: selectedAlbumIds,
-                                      lastAlbumAnchorIndex:
-                                          lastAlbumAnchorIndex,
-                                      isPortrait: isPortrait,
+                          ]
+                        : [
+                            FolderZoomSliverBuilder(
+                              zoomScale: snapFolderZoomScale(albumZoomScale),
+                              width: contentWidth,
+                              builder: (context, metrics) {
+                                _latestMetrics = metrics;
+                                return SliverPadding(
+                                  // 与顶部动作行同源、且不随档位变化。
+                                  padding: EdgeInsets.fromLTRB(
+                                    kGridHorizontalPadding,
+                                    0,
+                                    kGridHorizontalPadding,
+                                    widget.bottomOffset,
+                                  ),
+                                  sliver: SliverGrid(
+                                    gridDelegate:
+                                        SliverAnimatedZoomGridDelegate(
                                       metrics: metrics,
-                                      onSetSelection: onSetSelection,
-                                      onToggleSelection: onToggleSelection,
-                                      onUpdateAnchor: onUpdateAnchor,
-                                      onPlayAlbumDirectly: () =>
-                                          onPlayAlbumDirectly(albumId, title),
-                                    );
-                                  },
-                                  childCount: albums.length,
-                                ),
-                              ),
-                            );
-                          },
-                        ),
-                      ],
+                                    ),
+                                    delegate: SliverChildBuilderDelegate(
+                                      (context, index) {
+                                        final album = widget.albums[index];
+                                        final albumId =
+                                            album['id'] as String? ?? '';
+                                        final isSelected = widget
+                                            .selectedAlbumIds
+                                            .contains(albumId);
+                                        final title =
+                                            album['title'] as String? ??
+                                                album['name'] as String? ??
+                                                l10n.unknownAlbum;
+                                        final artist =
+                                            album['artist'] as String? ??
+                                                l10n.unknownArtist;
+                                        final coverId =
+                                            album['coverArt'] as String?;
+                                        final songCount =
+                                            album['songCount'] as int?;
+                                        final year = album['year'] as int?;
+
+                                        return RemoteLibraryAlbumCard(
+                                          server: widget.server,
+                                          password: widget.password,
+                                          album: album,
+                                          albumId: albumId,
+                                          title: title,
+                                          artist: artist,
+                                          coverId: coverId,
+                                          songCount: songCount,
+                                          year: year,
+                                          index: index,
+                                          isSelected: isSelected,
+                                          isSelectionMode:
+                                              widget.isSelectionMode,
+                                          filteredAlbums: widget.albums,
+                                          selectedAlbumIds:
+                                              widget.selectedAlbumIds,
+                                          lastAlbumAnchorIndex:
+                                              widget.lastAlbumAnchorIndex,
+                                          isPortrait: isPortrait,
+                                          metrics: metrics,
+                                          onSetSelection: widget.onSetSelection,
+                                          onToggleSelection:
+                                              widget.onToggleSelection,
+                                          onUpdateAnchor: widget.onUpdateAnchor,
+                                          onPlayAlbumDirectly: () =>
+                                              widget.onPlayAlbumDirectly(
+                                            albumId,
+                                            title,
+                                          ),
+                                        );
+                                      },
+                                      childCount: widget.albums.length,
+                                    ),
+                                  ),
+                                );
+                              },
+                            ),
+                          ],
+                  ),
+                ),
+              );
+            },
+          ),
+          if (showAlphabetBar)
+            AlphabetIndexBar(
+              availableLetters: alphabetIndexMap.keys.toSet(),
+              topPadding: topPadding + (isLandscape ? 72.0 : 12.0),
+              bottomPadding: widget.bottomOffset + 8.0,
+              onLetterSelected: (letter) => _scrollToLetter(
+                letter,
+                indexMap: alphabetIndexMap,
+                isLandscape: isLandscape,
+                topPadding: topPadding,
               ),
             ),
-          );
-        },
+        ],
       ),
     );
   }

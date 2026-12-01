@@ -1,0 +1,314 @@
+import 'dart:async';
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+
+import '../utils/alphabet_index_utils.dart';
+
+/// 右侧 A-Z 快速定位条（全平台常驻）。
+///
+/// 支持点击与垂直滑动手势，并在按压/拖拽期间于左侧弹出放大字母气泡提示。
+/// 若当前列表高度较紧凑，字母列会自动等比缩放以防止溢出。
+class AlphabetIndexBar extends StatefulWidget {
+  const AlphabetIndexBar({
+    super.key,
+    required this.availableLetters,
+    required this.onLetterSelected,
+    this.letters = kAlphabetIndexLetters,
+    this.topPadding = 8.0,
+    this.bottomPadding = 8.0,
+    this.rightPadding,
+    this.minItemCountMet = true,
+  });
+
+  /// 当前列表中实际存在的首字母集合（如 `{'A', 'C', 'Z', '#'}`）。
+  final Set<String> availableLetters;
+
+  /// 选中或滑动命中某个可用字母时的回调。
+  final ValueChanged<String> onLetterSelected;
+
+  /// 展示的索引字母序列，默认 `A-Z` + `#`。
+  final List<String> letters;
+
+  /// 顶部避让距离（例如悬浮工具栏高度）。
+  final double topPadding;
+
+  /// 底部避让距离（例如 MiniPlayer 或多选面板高度）。
+  final double bottomPadding;
+
+  /// 右侧安全边距；桌面端默认预留原生滚动条厚度。
+  final double? rightPadding;
+
+  /// 是否满足显示条件（例如条目数达到阈值且为名称排序）。
+  final bool minItemCountMet;
+
+  @override
+  State<AlphabetIndexBar> createState() => _AlphabetIndexBarState();
+}
+
+class _AlphabetIndexBarState extends State<AlphabetIndexBar> {
+  final GlobalKey _columnKey = GlobalKey();
+  String? _activeLetter;
+  bool _isInteracting = false;
+  bool _isHovered = false;
+  double? _indicatorCenterY;
+  Timer? _hideBubbleTimer;
+
+  @override
+  void dispose() {
+    _hideBubbleTimer?.cancel();
+    super.dispose();
+  }
+
+  double get _effectiveRightPadding {
+    if (widget.rightPadding != null) return widget.rightPadding!;
+    final isDesktop =
+        Platform.isWindows || Platform.isLinux || Platform.isMacOS;
+    return isDesktop ? 12.0 : 4.0;
+  }
+
+  void _handleTouchAt(Offset localPosition) {
+    final renderBox =
+        _columnKey.currentContext?.findRenderObject() as RenderBox?;
+    if (renderBox == null || !renderBox.hasSize || renderBox.size.height <= 0) {
+      return;
+    }
+
+    final height = renderBox.size.height;
+    final count = widget.letters.length;
+    if (count == 0) return;
+
+    final clampedY = localPosition.dy.clamp(0.0, height - 0.01);
+    final index = ((clampedY / height) * count).floor().clamp(0, count - 1);
+    final rawLetter = widget.letters[index];
+    final targetLetter = _resolveNearestAvailableLetter(index);
+
+    final itemHeight = height / count;
+    final centerY = (index + 0.5) * itemHeight;
+
+    final changed = _activeLetter != rawLetter;
+    setState(() {
+      _isInteracting = true;
+      _activeLetter = rawLetter;
+      _indicatorCenterY = centerY;
+    });
+
+    if (targetLetter != null && changed) {
+      if (!(Platform.isWindows || Platform.isLinux || Platform.isMacOS)) {
+        HapticFeedback.selectionClick();
+      }
+      widget.onLetterSelected(targetLetter);
+    }
+  }
+
+  /// 若目标字母在列表中不存在，按字母表顺序就近吸附到可用字母，保证拖拽跟手不卡顿。
+  String? _resolveNearestAvailableLetter(int rawIndex) {
+    if (widget.availableLetters.isEmpty) return null;
+    final raw = widget.letters[rawIndex];
+    if (widget.availableLetters.contains(raw)) return raw;
+
+    for (var offset = 1; offset < widget.letters.length; offset++) {
+      final forward = rawIndex + offset;
+      if (forward < widget.letters.length &&
+          widget.availableLetters.contains(widget.letters[forward])) {
+        return widget.letters[forward];
+      }
+      final backward = rawIndex - offset;
+      if (backward >= 0 &&
+          widget.availableLetters.contains(widget.letters[backward])) {
+        return widget.letters[backward];
+      }
+    }
+    return null;
+  }
+
+  void _endInteraction() {
+    _hideBubbleTimer?.cancel();
+    _hideBubbleTimer = Timer(const Duration(milliseconds: 280), () {
+      if (!mounted) return;
+      setState(() {
+        _isInteracting = false;
+        _activeLetter = null;
+      });
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!widget.minItemCountMet || widget.availableLetters.isEmpty) {
+      return const SizedBox.shrink();
+    }
+
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final isDark = theme.brightness == Brightness.dark;
+    final bubbleVisible = _isInteracting && _activeLetter != null;
+
+    return Positioned(
+      top: widget.topPadding,
+      bottom: widget.bottomPadding,
+      right: _effectiveRightPadding,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final maxBarHeight = constraints.maxHeight;
+          if (maxBarHeight < 120) {
+            return const SizedBox.shrink();
+          }
+
+          return Row(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              // 左侧悬浮放大字母气泡
+              if (bubbleVisible && _indicatorCenterY != null)
+                Padding(
+                  padding: const EdgeInsets.only(right: 10),
+                  child: SizedBox(
+                    height: maxBarHeight,
+                    width: 52,
+                    child: Stack(
+                      clipBehavior: Clip.none,
+                      children: [
+                        Positioned(
+                          top: (_indicatorCenterY! - 26)
+                              .clamp(0.0, (maxBarHeight - 52).clamp(0.0, maxBarHeight)),
+                          right: 0,
+                          child: _AlphabetBubble(
+                            letter: _activeLetter!,
+                            backgroundColor: colorScheme.primary,
+                            foregroundColor: colorScheme.onPrimary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+
+              // 索引条本体
+              MouseRegion(
+                onEnter: (_) => setState(() => _isHovered = true),
+                onExit: (_) => setState(() => _isHovered = false),
+                cursor: SystemMouseCursors.click,
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTapDown: (details) {
+                    _hideBubbleTimer?.cancel();
+                    _handleTouchAt(details.localPosition);
+                  },
+                  onTapUp: (_) => _endInteraction(),
+                  onTapCancel: _endInteraction,
+                  onVerticalDragStart: (details) {
+                    _hideBubbleTimer?.cancel();
+                    _handleTouchAt(details.localPosition);
+                  },
+                  onVerticalDragUpdate: (details) {
+                    _handleTouchAt(details.localPosition);
+                  },
+                  onVerticalDragEnd: (_) => _endInteraction(),
+                  onVerticalDragCancel: _endInteraction,
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 160),
+                    width: 22,
+                    padding: const EdgeInsets.symmetric(vertical: 4),
+                    decoration: BoxDecoration(
+                      color: (_isInteracting || _isHovered)
+                          ? (isDark
+                              ? colorScheme.surfaceContainerHighest
+                                  .withValues(alpha: 0.78)
+                              : colorScheme.surfaceContainerHighest
+                                  .withValues(alpha: 0.85))
+                          : (isDark
+                              ? colorScheme.surface.withValues(alpha: 0.36)
+                              : colorScheme.surface.withValues(alpha: 0.45)),
+                      borderRadius: BorderRadius.circular(11),
+                      border: Border.all(
+                        color: colorScheme.outlineVariant.withValues(
+                          alpha: (_isInteracting || _isHovered) ? 0.35 : 0.16,
+                        ),
+                        width: 0.6,
+                      ),
+                    ),
+                    child: Column(
+                      key: _columnKey,
+                      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                      mainAxisSize: MainAxisSize.max,
+                      children: [
+                        for (final letter in widget.letters)
+                          Expanded(
+                            child: Center(
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Text(
+                                  letter,
+                                  style: TextStyle(
+                                    fontSize: 10.5,
+                                    height: 1.0,
+                                    fontWeight: _activeLetter == letter
+                                        ? FontWeight.w800
+                                        : FontWeight.w600,
+                                    color: _activeLetter == letter
+                                        ? colorScheme.primary
+                                        : widget.availableLetters
+                                                .contains(letter)
+                                            ? colorScheme.onSurface
+                                                .withValues(alpha: 0.82)
+                                            : colorScheme.onSurface
+                                                .withValues(alpha: 0.25),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _AlphabetBubble extends StatelessWidget {
+  const _AlphabetBubble({
+    required this.letter,
+    required this.backgroundColor,
+    required this.foregroundColor,
+  });
+
+  final String letter;
+  final Color backgroundColor;
+  final Color foregroundColor;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.transparent,
+      elevation: 6,
+      shadowColor: Colors.black26,
+      shape: const CircleBorder(),
+      child: Container(
+        width: 52,
+        height: 52,
+        decoration: BoxDecoration(
+          color: backgroundColor,
+          shape: BoxShape.circle,
+        ),
+        alignment: Alignment.center,
+        child: Text(
+          letter,
+          style: TextStyle(
+            color: foregroundColor,
+            fontSize: 22,
+            fontWeight: FontWeight.w700,
+            height: 1.0,
+          ),
+        ),
+      ),
+    );
+  }
+}

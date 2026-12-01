@@ -37,6 +37,7 @@ import '../../player/audio/playback_source.dart';
 import '../../utils/search_selection_utils.dart';
 import '../../utils/song_locator_helper.dart';
 import '../../utils/remote_library_playback.dart';
+import '../../utils/alphabet_index_utils.dart';
 import '../../player/platform/right_queue_drawer_controller.dart';
 import '../../utils/app_icons.dart';
 import '../../utils/layout_constants.dart';
@@ -584,13 +585,16 @@ class RemoteLibraryPageState extends ConsumerState<RemoteLibraryPage> {
       int cmp = 0;
       switch (_songSortField) {
         case 'artist':
-          cmp = (a.artist ?? '').compareTo(b.artist ?? '');
+          cmp = compareAlphabetically(a.artist ?? '', b.artist ?? '');
           if (cmp == 0) {
-            cmp = (a.title ?? a.name).compareTo(b.title ?? b.name);
+            cmp = compareAlphabetically(
+              a.title ?? a.name,
+              b.title ?? b.name,
+            );
           }
           break;
         case 'album':
-          cmp = (a.album ?? '').compareTo(b.album ?? '');
+          cmp = compareAlphabetically(a.album ?? '', b.album ?? '');
           if (cmp == 0) {
             cmp = (a.trackNumber ?? 0).compareTo(b.trackNumber ?? 0);
           }
@@ -600,7 +604,10 @@ class RemoteLibraryPageState extends ConsumerState<RemoteLibraryPage> {
           break;
         case 'title':
         default:
-          cmp = (a.title ?? a.name).compareTo(b.title ?? b.name);
+          cmp = compareAlphabetically(
+            a.title ?? a.name,
+            b.title ?? b.name,
+          );
           break;
       }
       return _songSortAsc ? cmp : -cmp;
@@ -2307,6 +2314,7 @@ class RemoteLibraryPageState extends ConsumerState<RemoteLibraryPage> {
   Widget _buildAlbumsTab() {
     return RemoteLibraryAlbumsView(
       toolbar: _buildAlbumsToolbar(),
+      sortType: _albumSortType,
       server: widget.server,
       password: widget.password,
       albums: _getFilteredAlbums(),
@@ -2411,6 +2419,7 @@ class RemoteLibraryPageState extends ConsumerState<RemoteLibraryPage> {
   Widget _buildSongsTab() {
     return RemoteLibrarySongsView(
       toolbar: _buildSongsToolbar(),
+      sortField: _songSortField,
       server: widget.server,
       password: widget.password,
       songs: _getFilteredSongs(),

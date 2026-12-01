@@ -21,6 +21,8 @@ import '../../../widgets/folder_zoom_gesture_layer.dart';
 import '../../../widgets/library_action_bar.dart';
 import '../../../widgets/library_large_title.dart';
 import '../../../widgets/library_zoom_popover.dart';
+import '../../../widgets/alphabet_index_bar.dart';
+import '../../../utils/alphabet_index_utils.dart';
 import '../../../widgets/remote_artwork_widget.dart';
 import '../../../widgets/song_zoom_item.dart';
 import '../../../player/remote/remote_library_navigation.dart';
@@ -160,6 +162,7 @@ class RemoteLibrarySongsView extends ConsumerStatefulWidget {
   final void Function(MusicFile song) onToggleStar;
   final void Function(List<MusicFile> newlyLoaded)? onSongsAppended;
   final RemoteLibrarySongsToolbar? toolbar;
+  final String sortField;
 
   const RemoteLibrarySongsView({
     super.key,
@@ -186,6 +189,7 @@ class RemoteLibrarySongsView extends ConsumerStatefulWidget {
     required this.onToggleStar,
     this.onSongsAppended,
     this.toolbar,
+    this.sortField = 'title',
   });
 
   @override
@@ -196,8 +200,52 @@ class RemoteLibrarySongsView extends ConsumerStatefulWidget {
 class _RemoteLibrarySongsViewState
     extends ConsumerState<RemoteLibrarySongsView>
     with AutomaticKeepAliveClientMixin {
+  final ScrollController _scrollController = ScrollController();
+  final GlobalKey _headerKey = GlobalKey();
+  FolderZoomLayoutMetrics? _latestMetrics;
+
   @override
   bool get wantKeepAlive => true;
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  String _songIndexLabel(MusicFile song) {
+    switch (widget.sortField) {
+      case 'artist':
+        return song.artist ?? '';
+      case 'album':
+        return song.album ?? '';
+      case 'title':
+      default:
+        return song.title ?? song.name;
+    }
+  }
+
+  void _scrollToLetter(
+    String letter, {
+    required Map<String, int> indexMap,
+    required bool isLandscape,
+    required double topPadding,
+  }) {
+    final metrics = _latestMetrics;
+    final idx = indexMap[letter];
+    if (metrics == null || idx == null || !_scrollController.hasClients) return;
+
+    final double leadingOffset = isLandscape
+        ? 0.0
+        : topPadding + measureWidgetHeight(_headerKey, fallback: 112.0);
+    final targetOffset = computeZoomGridItemOffset(
+      itemIndex: idx,
+      metrics: metrics,
+      leadingOffset: leadingOffset,
+    );
+    final maxExtent = _scrollController.position.maxScrollExtent;
+    _scrollController.jumpTo(targetOffset.clamp(0.0, maxExtent));
+  }
 
   String _formatTotalDuration(List<MusicFile> songs) {
     int totalMs = 0;
@@ -374,60 +422,73 @@ class _RemoteLibrarySongsViewState
       isEffectiveLandscapeProvider(MediaQuery.sizeOf(context)),
     );
     final header = _buildHeader(context);
+    final showAlphabetBar = (widget.sortField == 'title' ||
+            widget.sortField == 'artist' ||
+            widget.sortField == 'album') &&
+        widget.songs.length >= 12;
+    final alphabetIndexMap = showAlphabetBar
+        ? buildAlphabetIndexMap(widget.songs, _songIndexLabel)
+        : const <String, int>{};
 
     return FolderZoomGestureLayer(
       scope: LibraryZoomScope.song,
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final contentWidth = math.min(
-            constraints.maxWidth,
-            kFolderPageMaxWidth,
-          );
+      child: Stack(
+        children: [
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final contentWidth = math.min(
+                constraints.maxWidth,
+                kFolderPageMaxWidth,
+              );
 
-          return Center(
-            child: ConstrainedBox(
-              constraints: BoxConstraints(maxWidth: contentWidth),
-              child: NotificationListener<ScrollNotification>(
-                onNotification: (scrollInfo) {
-                  if (scrollInfo.metrics.pixels >=
-                      scrollInfo.metrics.maxScrollExtent - 300) {
-                    if (widget.hasMore &&
-                        !widget.isLoadingMore &&
-                        !widget.isLoading) {
-                      widget.onLoadMore?.call();
-                    }
-                  }
-                  return false;
-                },
-                child: AdaptivePinnedHeaderScrollView(
-                  header: header,
-                  topPadding: topPadding,
-                  isLandscape: isLandscape,
-                  headerSlotBuilder: (context, h, isSliver) => isSliver
-                      ? SliverRemotePageHeaderSlot(child: h)
-                      : RemotePageHeaderSlot(child: h),
-                  onRefresh: widget.onRefresh,
-                  slivers: widget.songs.isEmpty
-                      ? [
-                          SliverFillRemaining(
-                            hasScrollBody: false,
-                            child: Center(
-                              child: Text(
-                                widget.searchQuery.isEmpty
-                                    ? l10n.noSongsOnServer
-                                    : l10n.noMatchingSongs,
-                                style: TextStyle(
-                                  color: theme.colorScheme.onSurfaceVariant,
+              return Center(
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(maxWidth: contentWidth),
+                  child: NotificationListener<ScrollNotification>(
+                    onNotification: (scrollInfo) {
+                      if (scrollInfo.metrics.pixels >=
+                          scrollInfo.metrics.maxScrollExtent - 300) {
+                        if (widget.hasMore &&
+                            !widget.isLoadingMore &&
+                            !widget.isLoading) {
+                          widget.onLoadMore?.call();
+                        }
+                      }
+                      return false;
+                    },
+                    child: AdaptivePinnedHeaderScrollView(
+                      controller: _scrollController,
+                      header: header,
+                      topPadding: topPadding,
+                      isLandscape: isLandscape,
+                      headerSlotBuilder: (context, h, isSliver) => isSliver
+                          ? SliverRemotePageHeaderSlot(
+                              child: KeyedSubtree(key: _headerKey, child: h),
+                            )
+                          : RemotePageHeaderSlot(child: h),
+                      onRefresh: widget.onRefresh,
+                      slivers: widget.songs.isEmpty
+                          ? [
+                              SliverFillRemaining(
+                                hasScrollBody: false,
+                                child: Center(
+                                  child: Text(
+                                    widget.searchQuery.isEmpty
+                                        ? l10n.noSongsOnServer
+                                        : l10n.noMatchingSongs,
+                                    style: TextStyle(
+                                      color: theme.colorScheme.onSurfaceVariant,
+                                    ),
+                                  ),
                                 ),
                               ),
-                            ),
-                          ),
-                        ]
-                      : [
-                          FolderZoomSliverBuilder(
-                        zoomScale: snapFolderZoomScale(songZoomScale),
-                        width: contentWidth,
-                        builder: (context, metrics) {
+                            ]
+                          : [
+                              FolderZoomSliverBuilder(
+                            zoomScale: snapFolderZoomScale(songZoomScale),
+                            width: contentWidth,
+                            builder: (context, metrics) {
+                              _latestMetrics = metrics;
                           return SliverPadding(
                             // 与顶部动作行同源、且不随档位变化。
                             padding: const EdgeInsets.symmetric(
@@ -694,6 +755,20 @@ class _RemoteLibrarySongsViewState
             ),
           );
         },
+      ),
+          if (showAlphabetBar)
+            AlphabetIndexBar(
+              availableLetters: alphabetIndexMap.keys.toSet(),
+              topPadding: topPadding + (isLandscape ? 72.0 : 12.0),
+              bottomPadding: widget.bottomOffset + 8.0,
+              onLetterSelected: (letter) => _scrollToLetter(
+                letter,
+                indexMap: alphabetIndexMap,
+                isLandscape: isLandscape,
+                topPadding: topPadding,
+              ),
+            ),
+        ],
       ),
     );
   }

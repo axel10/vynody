@@ -31,6 +31,8 @@ import '../widgets/library_action_bar.dart';
 import '../widgets/library_category_header.dart';
 import '../widgets/library_toolbar_buttons.dart';
 import '../utils/app_orientation_manager.dart';
+import '../utils/alphabet_index_utils.dart';
+import '../widgets/alphabet_index_bar.dart';
 
 class AlbumsTab extends ConsumerStatefulWidget {
   const AlbumsTab({
@@ -66,6 +68,8 @@ class _AlbumsTabState extends ConsumerState<AlbumsTab>
   bool _isShuffledMode = false;
   List<AlbumSummary>? _shuffledAlbums;
   final GlobalKey<Album3DCoverFlowViewState> _coverFlowKey = GlobalKey();
+  final GlobalKey _toolbarKey = GlobalKey();
+  FolderZoomLayoutMetrics? _latestMetrics;
 
   List<AlbumSummary>? _lastRawAlbums;
   String? _lastSearchQuery;
@@ -75,6 +79,9 @@ class _AlbumsTabState extends ConsumerState<AlbumsTab>
   List<AlbumSummary>? _cachedFilteredAlbums;
   List<AlbumSummary>? _cachedKnownAlbums;
   List<AlbumSummary>? _cachedUnknownAlbums;
+  Map<String, int> _cachedKnownAlphabetIndex = const {};
+  Map<String, int> _cachedUnknownAlphabetIndex = const {};
+  Set<String> _cachedAvailableLetters = const {};
   late final IsAlbum3DViewActiveNotifier _isAlbum3DNotifier;
 
   @override
@@ -169,6 +176,7 @@ class _AlbumsTabState extends ConsumerState<AlbumsTab>
           _cachedUnknownAlbums = _cachedFilteredAlbums!
               .where((album) => album.isUnknownAlbum)
               .toList(growable: false);
+          _rebuildAlbumAlphabetIndex();
         }
         final visibleAlbums = _cachedFilteredAlbums!;
         final knownAlbums = _cachedKnownAlbums!;
@@ -233,6 +241,7 @@ class _AlbumsTabState extends ConsumerState<AlbumsTab>
                       );
 
                 final toolbar = LibraryCategoryHeader(
+                  key: _toolbarKey,
                   onBack: widget.onBack,
                   title: l10n.albums,
                   countLabel: l10n.albumCount(visibleAlbums.length),
@@ -545,9 +554,26 @@ class _AlbumsTabState extends ConsumerState<AlbumsTab>
                         ),
                   );
 
+                final showAlphabetBar = !_is3DView &&
+                    !_isShuffledMode &&
+                    (_sortField == AlbumSortField.title ||
+                        _sortField == AlbumSortField.artist) &&
+                    visibleAlbums.length >= 12;
+
                 return Stack(
                   children: [
                     Positioned.fill(child: mainContent),
+                    if (showAlphabetBar)
+                      AlphabetIndexBar(
+                        availableLetters: _cachedAvailableLetters,
+                        topPadding: widget.contentTopPadding +
+                            (isLandscape ? 72.0 : 12.0),
+                        bottomPadding: bottomOffset + 8.0,
+                        onLetterSelected: (letter) => _scrollToAlbumLetter(
+                          letter,
+                          isLandscape: isLandscape,
+                        ),
+                      ),
                     AnimatedSelectionPanel(
                       isVisible: isSelectionMode,
                       child: LibrarySelectionPanel(
@@ -689,12 +715,8 @@ class _AlbumsTabState extends ConsumerState<AlbumsTab>
 
     filtered.sort((a, b) {
       final compare = switch (_sortField) {
-        AlbumSortField.artist => a.artist.toLowerCase().compareTo(
-          b.artist.toLowerCase(),
-        ),
-        AlbumSortField.title => a.title.toLowerCase().compareTo(
-          b.title.toLowerCase(),
-        ),
+        AlbumSortField.artist => compareAlphabetically(a.artist, b.artist),
+        AlbumSortField.title => compareAlphabetically(a.title, b.title),
         AlbumSortField.trackCount => a.trackCount.compareTo(b.trackCount),
         AlbumSortField.duration => a.totalDurationMillis.compareTo(
           b.totalDurationMillis,
@@ -706,10 +728,79 @@ class _AlbumsTabState extends ConsumerState<AlbumsTab>
       if (compare != 0) {
         return _sortAscending ? compare : -compare;
       }
-      final fallback = a.title.toLowerCase().compareTo(b.title.toLowerCase());
+      final fallback = compareAlphabetically(a.title, b.title);
       return _sortAscending ? fallback : -fallback;
     });
     return filtered;
+  }
+
+  String _albumIndexLabel(AlbumSummary album) {
+    return _sortField == AlbumSortField.artist ? album.artist : album.title;
+  }
+
+  void _rebuildAlbumAlphabetIndex() {
+    final known = _cachedKnownAlbums ?? const <AlbumSummary>[];
+    final unknown = _cachedUnknownAlbums ?? const <AlbumSummary>[];
+    _cachedKnownAlphabetIndex = buildAlphabetIndexMap(known, _albumIndexLabel);
+    _cachedUnknownAlphabetIndex =
+        buildAlphabetIndexMap(unknown, _albumIndexLabel);
+    _cachedAvailableLetters = <String>{
+      ..._cachedKnownAlphabetIndex.keys,
+      ..._cachedUnknownAlphabetIndex.keys,
+    };
+  }
+
+  void _scrollToAlbumLetter(String letter, {required bool isLandscape}) {
+    final metrics = _latestMetrics;
+    if (metrics == null || !_scrollController.hasClients) return;
+
+    final known = _cachedKnownAlbums ?? const <AlbumSummary>[];
+    final knownIdx = _cachedKnownAlphabetIndex[letter];
+    final unknownIdx = _cachedUnknownAlphabetIndex[letter];
+
+    // 横屏 FrostedOverlayHeaderStack 顶部占位与悬浮页头高度抵消，
+    // 滚到 16dp（即已知专辑段顶部留白）即可使目标行贴近页头下方。
+    final double baseTopOffset = isLandscape
+        ? 16.0
+        : widget.contentTopPadding +
+            measureWidgetHeight(_toolbarKey, fallback: 112.0) +
+            16.0;
+
+    double? targetOffset;
+    if (knownIdx != null) {
+      targetOffset = computeZoomGridItemOffset(
+        itemIndex: knownIdx,
+        metrics: metrics,
+        leadingOffset: baseTopOffset,
+      );
+    } else if (unknownIdx != null) {
+      double unknownLeading = baseTopOffset;
+      if (known.isNotEmpty) {
+        final cols = metrics.isGridTarget
+            ? metrics.animatedGridCols.round().clamp(1, 20)
+            : 1;
+        final rowExtent = metrics.isGridTarget
+            ? metrics.targetCardWidth + metrics.animatedGridTextHeight
+            : metrics.animatedListExtent;
+        final spacing = metrics.isGridTarget
+            ? kGridMainAxisSpacing
+            : kFolderListRowSpacing;
+        final knownRows = (known.length + cols - 1) ~/ cols;
+        final knownHeight = knownRows <= 0
+            ? 0.0
+            : knownRows * rowExtent + (knownRows - 1) * spacing;
+        unknownLeading += knownHeight + 24.0;
+      }
+      targetOffset = computeZoomGridItemOffset(
+        itemIndex: unknownIdx,
+        metrics: metrics,
+        leadingOffset: unknownLeading,
+      );
+    }
+
+    if (targetOffset == null) return;
+    final maxExtent = _scrollController.position.maxScrollExtent;
+    _scrollController.jumpTo(targetOffset.clamp(0.0, maxExtent));
   }
 
   /// 一屏专辑按当前档位渲染：列表档位是「封面在左 + 标题/艺人」，网格档位按档位
@@ -733,6 +824,7 @@ class _AlbumsTabState extends ConsumerState<AlbumsTab>
         zoomScale: snapFolderZoomScale(zoomScale),
         width: width,
         builder: (context, metrics) {
+          _latestMetrics = metrics;
           final hPad = folderContentHorizontalPadding(
             isPortrait: isPortrait,
             gridMorph: metrics.gridMorph,
