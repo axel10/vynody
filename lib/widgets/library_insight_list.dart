@@ -12,8 +12,10 @@ import 'package:vynody/player/audio/audio_riverpod.dart';
 import 'package:vynody/player/audio/audio_service.dart';
 import 'package:vynody/player/library/library_insights_service.dart';
 import 'package:vynody/player/library/library_overview_providers.dart';
+import 'package:vynody/utils/alphabet_index_utils.dart';
 import 'package:vynody/utils/app_orientation_manager.dart';
 import 'package:vynody/utils/song_context_menu_utils.dart';
+import 'alphabet_index_bar.dart';
 import 'album_context_menu.dart';
 import 'album_zoom_item.dart';
 import 'draggable_album_item.dart';
@@ -70,6 +72,7 @@ class LibraryInsightList extends ConsumerStatefulWidget {
     this.contentLeftPadding = 0.0,
     this.showBackButton = true,
     this.onBack,
+    this.alphabetLabelSelector,
   });
 
   /// 当前展示单曲还是专辑。只影响 body 与计数文案，不影响 Widget 类型。
@@ -132,6 +135,9 @@ class LibraryInsightList extends ConsumerStatefulWidget {
   final bool showBackButton;
   final VoidCallback? onBack;
 
+  /// 非空时在单曲列表满足条数阈值后显示右侧字母索引条。
+  final String Function(LibraryInsightSongEntry)? alphabetLabelSelector;
+
   @override
   ConsumerState<LibraryInsightList> createState() => _LibraryInsightListState();
 }
@@ -142,6 +148,8 @@ class _LibraryInsightListState extends ConsumerState<LibraryInsightList>
   LibrarySelectionScope get selectionScope => widget.selectionScope;
 
   final ScrollController _scrollController = ScrollController();
+  final GlobalKey _headerKey = GlobalKey();
+  FolderZoomLayoutMetrics? _latestMetrics;
   final TextEditingController _searchController = TextEditingController();
   final FocusNode _searchFocusNode = FocusNode();
   String _searchQuery = '';
@@ -586,7 +594,12 @@ class _LibraryInsightListState extends ConsumerState<LibraryInsightList>
                             SliverToBoxAdapter(
                               child: SizedBox(height: widget.contentTopPadding),
                             ),
-                          SliverToBoxAdapter(child: headerWidget),
+                          SliverToBoxAdapter(
+                            child: KeyedSubtree(
+                              key: _headerKey,
+                              child: headerWidget,
+                            ),
+                          ),
                           ...bodySlivers,
                         ],
                       )
@@ -608,6 +621,18 @@ class _LibraryInsightListState extends ConsumerState<LibraryInsightList>
           ),
         );
 
+        final showAlphabetBar = widget.alphabetLabelSelector != null &&
+            !_isAlbums &&
+            visibleSongs.length >= 12;
+        final alphabetIndexMap = showAlphabetBar
+            ? buildAlphabetIndexMap(visibleSongs, widget.alphabetLabelSelector!)
+            : const <String, int>{};
+        final bottomOffset = MiniPlayerUiTuning.getListBottomPadding(
+          context,
+          hasPlayingMusic: currentMusic != null,
+          isSelectionMode: selectionMode,
+        );
+
         return Stack(
           children: [
             NotificationListener<ScrollNotification>(
@@ -621,6 +646,34 @@ class _LibraryInsightListState extends ConsumerState<LibraryInsightList>
               },
               child: mainContent,
             ),
+            if (showAlphabetBar)
+              AlphabetIndexBar(
+                availableLetters: alphabetIndexMap.keys.toSet(),
+                topPadding:
+                    widget.contentTopPadding + (isPortrait ? 12.0 : 72.0),
+                bottomPadding: bottomOffset + 8.0,
+                onLetterSelected: (letter) {
+                  final metrics = _latestMetrics;
+                  final idx = alphabetIndexMap[letter];
+                  if (metrics == null ||
+                      idx == null ||
+                      !_scrollController.hasClients) {
+                    return;
+                  }
+                  final leadingOffset = isPortrait
+                      ? widget.contentTopPadding +
+                          measureWidgetHeight(_headerKey, fallback: 112.0) +
+                          4.0
+                      : 4.0;
+                  final targetOffset = computeZoomGridItemOffset(
+                    itemIndex: idx,
+                    metrics: metrics,
+                    leadingOffset: leadingOffset,
+                  );
+                  final maxExtent = _scrollController.position.maxScrollExtent;
+                  _scrollController.jumpTo(targetOffset.clamp(0.0, maxExtent));
+                },
+              ),
             Positioned(
               left: 0,
               right: 0,
@@ -821,6 +874,7 @@ class _LibraryInsightListState extends ConsumerState<LibraryInsightList>
         zoomScale: snapFolderZoomScale(zoomScale),
         width: contentWidth,
         builder: (context, metrics) {
+          _latestMetrics = metrics;
           final hPad = folderContentHorizontalPadding(
             isPortrait: isPortrait,
             gridMorph: metrics.gridMorph,
@@ -932,6 +986,7 @@ class _LibraryInsightListState extends ConsumerState<LibraryInsightList>
         zoomScale: snapFolderZoomScale(zoomScale),
         width: contentWidth,
         builder: (context, metrics) {
+          _latestMetrics = metrics;
           final hPad = folderContentHorizontalPadding(
             isPortrait: isPortrait,
             gridMorph: metrics.gridMorph,

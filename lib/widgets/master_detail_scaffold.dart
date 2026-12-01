@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show ProviderListenable;
+import '../utils/alphabet_index_utils.dart';
 import 'frosted_header_bar.dart';
 import 'library_selection_scope.dart';
 import 'playback_ui_tuning.dart';
@@ -58,6 +59,7 @@ class MasterDetailScaffold<T> extends ConsumerStatefulWidget {
     this.wrapWithInkWell = false,
     this.portraitScrollWrapper,
     this.portraitSliverBuilder,
+    this.portraitOverlayBuilder,
     this.onRefresh,
   });
 
@@ -149,6 +151,15 @@ class MasterDetailScaffold<T> extends ConsumerStatefulWidget {
     double bottomOffset,
   )? portraitSliverBuilder;
 
+  /// 竖屏模式下叠加在主列表之上的浮层构建器（如右侧字母索引条）。
+  ///
+  /// [bottomOffset] 为竖屏底部避让高度；[measurePortraitToolbarHeight] 用于按需测量竖屏工具栏高度。
+  final Widget Function(
+    BuildContext context,
+    double bottomOffset,
+    double Function() measurePortraitToolbarHeight,
+  )? portraitOverlayBuilder;
+
   /// 下拉刷新回调；提供后会在竖屏主视图与横屏左栏包裹 [RefreshIndicator]。
   final Future<void> Function()? onRefresh;
 
@@ -159,6 +170,7 @@ class MasterDetailScaffold<T> extends ConsumerStatefulWidget {
 
 class _MasterDetailScaffoldState<T>
     extends ConsumerState<MasterDetailScaffold<T>> {
+  final GlobalKey _portraitToolbarKey = GlobalKey();
   bool _isDetailPushed = false;
   late ScrollController _internalScrollController;
   String? _internalSelectedKey;
@@ -379,6 +391,7 @@ class _MasterDetailScaffoldState<T>
 
         final selectedItem = _resolveSelectedItem(items);
         final showBottomPanel = widget.isSelectionMode || widget.selectionPanel != null;
+        double portraitBottomOffset = 0.0;
 
         Widget mainContent;
 
@@ -590,6 +603,7 @@ class _MasterDetailScaffoldState<T>
             hasPlayingMusic: widget.hasPlayingMusic,
             isSelectionMode: widget.isSelectionMode,
           );
+          portraitBottomOffset = bottomOffset;
 
           Widget portraitScrollView = CustomScrollView(
             controller: _effectiveScrollController,
@@ -603,7 +617,10 @@ class _MasterDetailScaffoldState<T>
                   ),
                 if (widget.masterToolbarBuilder != null)
                   SliverToBoxAdapter(
-                    child: widget.masterToolbarBuilder!(context, false),
+                    child: KeyedSubtree(
+                      key: _portraitToolbarKey,
+                      child: widget.masterToolbarBuilder!(context, false),
+                    ),
                   ),
                 if (items.isEmpty)
                   SliverFillRemaining(
@@ -680,6 +697,12 @@ class _MasterDetailScaffoldState<T>
         return Stack(
           children: [
             Positioned.fill(child: mainContent),
+            if (!isLandscape && widget.portraitOverlayBuilder != null)
+              widget.portraitOverlayBuilder!(
+                context,
+                portraitBottomOffset,
+                () => measureWidgetHeight(_portraitToolbarKey, fallback: 112.0),
+              ),
             if (widget.selectionPanel != null)
               AnimatedSelectionPanel(
                 isVisible: widget.isSelectionMode,

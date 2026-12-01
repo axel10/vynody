@@ -176,6 +176,13 @@ class _RatedSongsTabState extends ConsumerState<RatedSongsTab> {
           title: l10n.ratedSongs,
           songs: processedItems,
           showTimeRange: false,
+          alphabetLabelSelector: switch (_sortField) {
+            RatedSongSortField.title => (entry) => entry.song.displayName,
+            RatedSongSortField.artist => (entry) => entry.song.artist ?? '',
+            RatedSongSortField.rating ||
+            RatedSongSortField.recentAdded =>
+              null,
+          },
           customFilterBar: _buildFilterBar(theme, l10n),
           headerAction: IconButton(
             tooltip: l10n.sort,

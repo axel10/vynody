@@ -705,11 +705,11 @@ class RemoteLibraryPageState extends ConsumerState<RemoteLibraryPage> {
         cmp = ((a['albumCount'] as num?)?.toInt() ?? 0)
             .compareTo((b['albumCount'] as num?)?.toInt() ?? 0);
       } else {
-        cmp = _artistSortName(a).compareTo(_artistSortName(b));
+        cmp = compareAlphabetically(_artistSortName(a), _artistSortName(b));
       }
       // 同专辑数时按名字升序兜底，保证顺序稳定
       if (cmp == 0) {
-        cmp = _artistSortName(a).compareTo(_artistSortName(b));
+        cmp = compareAlphabetically(_artistSortName(a), _artistSortName(b));
       }
       return _artistSortAsc ? cmp : -cmp;
     });

@@ -5,7 +5,9 @@ import '../../../dialogs/sort_options_dialog.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../player/audio/audio_riverpod.dart';
 import '../../../player/remote/remote_server_models.dart';
+import '../../../utils/alphabet_index_utils.dart';
 import '../../../utils/remote_library_playback.dart';
+import '../../../widgets/alphabet_index_bar.dart';
 import '../../../widgets/library_action_bar.dart';
 import '../../../widgets/library_large_title.dart';
 import '../../../widgets/library_master_pane_header.dart';
@@ -56,7 +58,9 @@ class RemoteLibraryGenresView extends ConsumerStatefulWidget {
 
 class _RemoteLibraryGenresViewState
     extends ConsumerState<RemoteLibraryGenresView> {
+  final ScrollController _scrollController = ScrollController();
   final TextEditingController _searchController = TextEditingController();
+  final GlobalKey _firstItemKey = GlobalKey();
   String _searchQuery = '';
   String _sortField = 'name'; // 'name' | 'songCount'
   bool _sortAsc = true;
@@ -64,6 +68,7 @@ class _RemoteLibraryGenresViewState
 
   @override
   void dispose() {
+    _scrollController.dispose();
     _searchController.dispose();
     super.dispose();
   }
@@ -85,15 +90,17 @@ class _RemoteLibraryGenresViewState
         cmp = ((a['songCount'] as num?)?.toInt() ?? 0)
             .compareTo((b['songCount'] as num?)?.toInt() ?? 0);
       } else {
-        cmp = (a['name'] as String? ?? '')
-            .toLowerCase()
-            .compareTo((b['name'] as String? ?? '').toLowerCase());
+        cmp = compareAlphabetically(
+          a['name'] as String? ?? '',
+          b['name'] as String? ?? '',
+        );
       }
       // 次级排序固定按名字升序，保证列表顺序稳定。
       if (cmp == 0) {
-        cmp = (a['name'] as String? ?? '')
-            .toLowerCase()
-            .compareTo((b['name'] as String? ?? '').toLowerCase());
+        cmp = compareAlphabetically(
+          a['name'] as String? ?? '',
+          b['name'] as String? ?? '',
+        );
       }
       return _sortAsc ? cmp : -cmp;
     });
@@ -170,6 +177,7 @@ class _RemoteLibraryGenresViewState
       },
       routeName: 'remote_genre_detail',
       contentTopPadding: LibrarySubHostScope.maybeOf(context)?.topPadding ?? 0.0,
+      masterScrollController: _scrollController,
       hasPlayingMusic: hasPlayingMusic,
       onRefresh: widget.onRefresh,
       masterPaneHeaderBuilder: (headerContext) => LibraryMasterPaneHeader(
@@ -185,14 +193,45 @@ class _RemoteLibraryGenresViewState
       ),
       masterToolbarBuilder: (context, isWide) =>
           _buildToolbar(context, l10n, isWide: isWide, countLabel: countLabel),
-      masterItemBuilder: (context, genre, index, isSelected, isWide, onTap) =>
-          _RemoteGenreItem(
-        server: widget.server,
-        password: widget.password,
-        genre: genre,
-        selected: isWide && isSelected,
-        onTap: onTap,
-      ),
+      masterItemBuilder: (context, genre, index, isSelected, isWide, onTap) {
+        final item = _RemoteGenreItem(
+          server: widget.server,
+          password: widget.password,
+          genre: genre,
+          selected: isWide && isSelected,
+          onTap: onTap,
+        );
+        if (!isWide && index == 0) {
+          return KeyedSubtree(key: _firstItemKey, child: item);
+        }
+        return item;
+      },
+      portraitOverlayBuilder: (context, bottomOffset, measureToolbar) {
+        final showAlphabetBar = _sortField == 'name' && visible.length >= 12;
+        if (!showAlphabetBar) return const SizedBox.shrink();
+        final topPadding = LibrarySubHostScope.maybeOf(context)?.topPadding ?? 0.0;
+        final alphabetIndexMap = buildAlphabetIndexMap(
+          visible,
+          (genre) => genre['name'] as String? ?? '',
+        );
+        return AlphabetIndexBar(
+          availableLetters: alphabetIndexMap.keys.toSet(),
+          topPadding: topPadding + 12.0,
+          bottomPadding: bottomOffset + 8.0,
+          onLetterSelected: (letter) {
+            final idx = alphabetIndexMap[letter];
+            if (idx == null || !_scrollController.hasClients) return;
+            final itemHeight = measureWidgetHeight(
+              _firstItemKey,
+              fallback: 52.0,
+            );
+            final leadingOffset = topPadding + measureToolbar() + 16.0;
+            final targetOffset = leadingOffset + idx * (itemHeight + 8.0);
+            final maxExtent = _scrollController.position.maxScrollExtent;
+            _scrollController.jumpTo(targetOffset.clamp(0.0, maxExtent));
+          },
+        );
+      },
       detailBuilder: (context, genre) => RemoteGenreDetailContent(
         key: ValueKey('remote-genre-${_genreId(genre)}'),
         server: widget.server,

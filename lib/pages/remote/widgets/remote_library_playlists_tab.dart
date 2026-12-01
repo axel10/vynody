@@ -9,11 +9,12 @@ import '../../../player/remote/clients/remote_media_library_client.dart';
 import '../../../player/remote/remote_library_navigation.dart';
 import '../../../player/remote/remote_server_models.dart';
 import '../../../player/remote/remote_server_riverpod.dart';
+import '../../../utils/alphabet_index_utils.dart';
 import '../../../utils/app_snack_bar.dart';
-import '../../../utils/pinyin_sort_utils.dart';
 import 'remote_library_common_widgets.dart';
 import '../../../utils/remote_context_menu_utils.dart';
 import '../../../utils/selection_utils.dart';
+import '../../../widgets/alphabet_index_bar.dart';
 import '../../../widgets/draggable_remote_playlist_item.dart';
 import '../../../widgets/folder_layout_utils.dart';
 import '../../../widgets/folder_zoom_gesture_layer.dart';
@@ -188,6 +189,16 @@ class RemoteLibraryPlaylistsView extends ConsumerStatefulWidget {
 
 class _RemoteLibraryPlaylistsViewState
     extends ConsumerState<RemoteLibraryPlaylistsView> {
+  final ScrollController _scrollController = ScrollController();
+  final GlobalKey _headerKey = GlobalKey();
+  FolderZoomLayoutMetrics? _latestMetrics;
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
+
   bool _isPinned(Map<String, dynamic> playlist) {
     final id = playlist['id'] as String? ?? '';
     return id == RemoteLibraryPlaylistsView.starredPlaylistId ||
@@ -477,43 +488,59 @@ class _RemoteLibraryPlaylistsViewState
       isEffectiveLandscapeProvider(MediaQuery.sizeOf(context)),
     );
 
+    final showAlphabetBar =
+        widget.sortField == RemotePlaylistSortField.name && entries.length >= 12;
+    final alphabetIndexMap = <String, int>{};
+    if (showAlphabetBar) {
+      for (var i = 0; i < entries.length; i++) {
+        final entry = entries[i];
+        if (entry.isPinned) continue;
+        final letter = extractAlphabetIndex(entry.name);
+        alphabetIndexMap.putIfAbsent(letter, () => i);
+      }
+    }
+
     return FolderZoomGestureLayer(
       zoomGesturesEnabled: !widget.isSelectionMode,
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final width = constraints.maxWidth;
-          return AdaptivePinnedHeaderScrollView(
-            header: widget.toolbar,
-            topPadding: topPadding,
-            isLandscape: isLandscape,
-            headerSlotBuilder: (context, h, isSliver) => isSliver
-                ? SliverRemotePageHeaderSlot(child: h)
-                : RemotePageHeaderSlot(child: h),
-            onRefresh: widget.onRefresh,
-            slivers: [
-              if (entries.isEmpty)
-                SliverFillRemaining(
-                  hasScrollBody: false,
-                  child: Center(
-                    child: Text(
-                      widget.searchQuery.isEmpty
-                          ? l10n.noPlaylistsFound
-                          : l10n.noMatchingPlaylists,
-                      style: TextStyle(
-                        color: theme.colorScheme.onSurfaceVariant,
+      child: Stack(
+        children: [
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final width = constraints.maxWidth;
+              return AdaptivePinnedHeaderScrollView(
+                controller: _scrollController,
+                header: KeyedSubtree(
+                  key: _headerKey,
+                  child: widget.toolbar ?? const SizedBox.shrink(),
+                ),
+                topPadding: topPadding,
+                isLandscape: isLandscape,
+                headerSlotBuilder: (context, h, isSliver) => isSliver
+                    ? SliverRemotePageHeaderSlot(child: h)
+                    : RemotePageHeaderSlot(child: h),
+                onRefresh: widget.onRefresh,
+                slivers: [
+                  if (entries.isEmpty)
+                    SliverFillRemaining(
+                      hasScrollBody: false,
+                      child: Center(
+                        child: Text(
+                          widget.searchQuery.isEmpty
+                              ? l10n.noPlaylistsFound
+                              : l10n.noMatchingPlaylists,
+                          style: TextStyle(
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
+                        ),
                       ),
-                    ),
-                  ),
-                )
-              else
-                FolderZoomSliverBuilder(
-                  zoomScale: zoomScale,
-                  width: width,
-                  // 本页 loading/error 是裸 view、有内容才套 RefreshIndicator，
-                  // 即 ScrollView 的祖先结构会切换 —— 这种页面禁传 controller
-                  // （切分支那帧会炸在 sliver 布局里，整页空白）。
-                  builder: (context, metrics) {
-                    return SliverPadding(
+                    )
+                  else
+                    FolderZoomSliverBuilder(
+                      zoomScale: zoomScale,
+                      width: width,
+                      builder: (context, metrics) {
+                        _latestMetrics = metrics;
+                        return SliverPadding(
                       // 左右与顶部动作行同源、且不随档位变化。
                       padding: EdgeInsets.only(
                         left: kGridHorizontalPadding,
@@ -592,6 +619,35 @@ class _RemoteLibraryPlaylistsViewState
             ],
           );
         },
+      ),
+          if (showAlphabetBar)
+            AlphabetIndexBar(
+              availableLetters: alphabetIndexMap.keys.toSet(),
+              topPadding: topPadding + (isLandscape ? 72.0 : 12.0),
+              bottomPadding: widget.bottomOffset + 8.0,
+              onLetterSelected: (letter) {
+                final metrics = _latestMetrics;
+                final idx = alphabetIndexMap[letter];
+                if (metrics == null ||
+                    idx == null ||
+                    !_scrollController.hasClients) {
+                  return;
+                }
+                final leadingOffset = (isPortrait ? 8.0 : 16.0) +
+                    (isLandscape
+                        ? 0.0
+                        : topPadding +
+                            measureWidgetHeight(_headerKey, fallback: 112.0));
+                final targetOffset = computeZoomGridItemOffset(
+                  itemIndex: idx,
+                  metrics: metrics,
+                  leadingOffset: leadingOffset,
+                );
+                final maxExtent = _scrollController.position.maxScrollExtent;
+                _scrollController.jumpTo(targetOffset.clamp(0.0, maxExtent));
+              },
+            ),
+        ],
       ),
     );
   }

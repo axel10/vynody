@@ -11,11 +11,13 @@ import '../player/audio/audio_riverpod.dart';
 import '../player/audio/playback_source.dart';
 import '../player/library/playlist_service.dart';
 import '../player/platform/right_queue_drawer_controller.dart';
+import '../utils/alphabet_index_utils.dart';
 import '../utils/app_log.dart';
 import '../utils/app_snack_bar.dart';
 import '../utils/drop_data_utils.dart';
 import '../utils/file_selector_helper.dart';
 import '../utils/playlist_name.dart';
+import '../widgets/alphabet_index_bar.dart';
 import '../widgets/drag/drag_cover.dart';
 import '../widgets/drag/drag_payload.dart';
 import '../widgets/drag/drag_preview_card.dart';
@@ -61,6 +63,8 @@ class _PlaylistTabState extends ConsumerState<PlaylistTab>
   LibrarySelectionScope get selectionScope => LibrarySelectionScope.playlist;
 
   final ScrollController _scrollController = ScrollController();
+  final GlobalKey _headerKey = GlobalKey();
+  FolderZoomLayoutMetrics? _latestMetrics;
   final TextEditingController _searchController = TextEditingController();
   final ZoomReorderController _reorderController = ZoomReorderController();
   String _searchQuery = '';
@@ -471,6 +475,7 @@ class _PlaylistTabState extends ConsumerState<PlaylistTab>
                         zoomScale: snapFolderZoomScale(zoomScale),
                         width: width,
                         builder: (context, metrics) {
+                          _latestMetrics = metrics;
                           final hPad = folderContentHorizontalPadding(
                             isPortrait: isPortrait,
                             gridMorph: metrics.gridMorph,
@@ -774,14 +779,73 @@ class _PlaylistTabState extends ConsumerState<PlaylistTab>
                       ),
                 ];
 
-                return AdaptivePinnedHeaderScrollView(
-                  controller: _scrollController,
-                  header: header,
-                  topPadding: widget.contentTopPadding,
-                  isLandscape: ref.watch(
-                    isEffectiveLandscapeProvider(MediaQuery.sizeOf(context)),
-                  ),
-                  slivers: playlistSlivers,
+                final isLandscape = ref.watch(
+                  isEffectiveLandscapeProvider(MediaQuery.sizeOf(context)),
+                );
+                final showAlphabetBar =
+                    _sortField == PlaylistSortField.name &&
+                        playlists.length >= 12;
+                final alphabetIndexMap = <String, int>{};
+                if (showAlphabetBar) {
+                  for (var i = 0; i < playlists.length; i++) {
+                    final pl = playlists[i];
+                    if (pl.id == PlaylistService.favoritePlaylistId) continue;
+                    final letter = extractAlphabetIndex(
+                      localizedPlaylistName(context, pl),
+                    );
+                    alphabetIndexMap.putIfAbsent(letter, () => i);
+                  }
+                }
+                final bottomOffset = MiniPlayerUiTuning.getListBottomPadding(
+                  context,
+                  hasPlayingMusic: currentMusic != null,
+                  isSelectionMode: isSelectionMode,
+                );
+
+                return Stack(
+                  children: [
+                    AdaptivePinnedHeaderScrollView(
+                      controller: _scrollController,
+                      header: KeyedSubtree(key: _headerKey, child: header),
+                      topPadding: widget.contentTopPadding,
+                      isLandscape: isLandscape,
+                      slivers: playlistSlivers,
+                    ),
+                    if (showAlphabetBar)
+                      AlphabetIndexBar(
+                        availableLetters: alphabetIndexMap.keys.toSet(),
+                        topPadding: widget.contentTopPadding +
+                            (isLandscape ? 72.0 : 12.0),
+                        bottomPadding: bottomOffset + 8.0,
+                        onLetterSelected: (letter) {
+                          final metrics = _latestMetrics;
+                          final idx = alphabetIndexMap[letter];
+                          if (metrics == null ||
+                              idx == null ||
+                              !_scrollController.hasClients) {
+                            return;
+                          }
+                          final leadingOffset = isLandscape
+                              ? kPlaylistGridTopInset
+                              : widget.contentTopPadding +
+                                  measureWidgetHeight(
+                                    _headerKey,
+                                    fallback: 112.0,
+                                  ) +
+                                  kPlaylistGridTopInset;
+                          final targetOffset = computeZoomGridItemOffset(
+                            itemIndex: idx,
+                            metrics: metrics,
+                            leadingOffset: leadingOffset,
+                          );
+                          final maxExtent =
+                              _scrollController.position.maxScrollExtent;
+                          _scrollController.jumpTo(
+                            targetOffset.clamp(0.0, maxExtent),
+                          );
+                        },
+                      ),
+                  ],
                 );
               },
             ),

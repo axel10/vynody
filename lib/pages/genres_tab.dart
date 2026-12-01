@@ -6,7 +6,8 @@ import 'package:vynody/models/music_file.dart';
 import 'package:vynody/player/audio/audio_riverpod.dart';
 import 'package:vynody/player/audio/playback_source.dart';
 import 'package:vynody/player/library/genre_library.dart';
-import 'package:vynody/utils/pinyin_sort_utils.dart';
+import '../utils/alphabet_index_utils.dart';
+import '../widgets/alphabet_index_bar.dart';
 import '../dialogs/sort_options_dialog.dart';
 import '../widgets/library_category_header.dart';
 import '../widgets/library_master_pane_header.dart';
@@ -41,6 +42,7 @@ class _GenresTabState extends ConsumerState<GenresTab>
 
   final ScrollController _scrollController = ScrollController();
   final TextEditingController _searchController = TextEditingController();
+  final GlobalKey _firstItemKey = GlobalKey();
   String _searchQuery = '';
   GenreSortField _sortField = GenreSortField.genre;
   bool _sortAscending = true;
@@ -319,7 +321,7 @@ class _GenresTabState extends ConsumerState<GenresTab>
           ),
           masterItemBuilder: (context, genre, index, isSelected, isWide, onTap) {
             final isItemSelection = this.isSelected(genre.queryKey);
-            return _GenreListItem(
+            final item = _GenreListItem(
               genre: genre,
               selected: isWide && isSelected,
               isSelectionMode: isSelectionMode,
@@ -351,6 +353,37 @@ class _GenresTabState extends ConsumerState<GenresTab>
               },
               onSelectionToggled: () => toggleSelection(genre.queryKey),
               onMultiSelect: (key) => enterSelectionMode(key),
+            );
+            if (!isWide && index == 0) {
+              return KeyedSubtree(key: _firstItemKey, child: item);
+            }
+            return item;
+          },
+          portraitOverlayBuilder: (context, bottomOffset, measureToolbar) {
+            final showAlphabetBar = _sortField == GenreSortField.genre &&
+                visibleGenres.length >= 12;
+            if (!showAlphabetBar) return const SizedBox.shrink();
+            final alphabetIndexMap = buildAlphabetIndexMap(
+              visibleGenres,
+              (genre) => genre.name,
+            );
+            return AlphabetIndexBar(
+              availableLetters: alphabetIndexMap.keys.toSet(),
+              topPadding: widget.contentTopPadding + 12.0,
+              bottomPadding: bottomOffset + 8.0,
+              onLetterSelected: (letter) {
+                final idx = alphabetIndexMap[letter];
+                if (idx == null || !_scrollController.hasClients) return;
+                final itemHeight = measureWidgetHeight(
+                  _firstItemKey,
+                  fallback: 54.0,
+                );
+                final leadingOffset =
+                    widget.contentTopPadding + measureToolbar() + 16.0;
+                final targetOffset = leadingOffset + idx * (itemHeight + 8.0);
+                final maxExtent = _scrollController.position.maxScrollExtent;
+                _scrollController.jumpTo(targetOffset.clamp(0.0, maxExtent));
+              },
             );
           },
           detailBuilder: (context, genre) => GenreDetailContent(

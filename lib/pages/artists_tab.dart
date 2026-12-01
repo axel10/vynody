@@ -11,7 +11,8 @@ import 'package:vynody/player/library/artist_library.dart';
 import 'package:vynody/player/audio/audio_riverpod.dart';
 import 'package:vynody/player/audio/playback_source.dart';
 import 'package:vynody/player/metadata/theaudiodb_artist_service.dart';
-import 'package:vynody/utils/pinyin_sort_utils.dart';
+import '../utils/alphabet_index_utils.dart';
+import '../widgets/alphabet_index_bar.dart';
 import 'artist_detail_page.dart';
 import '../widgets/artist_avatar.dart';
 import '../widgets/artist_zoom_item.dart';
@@ -76,6 +77,7 @@ class _ArtistsTabState extends ConsumerState<ArtistsTab>
   ArtistSortField? _lastSortField;
   bool? _lastSortAscending;
   List<ArtistSummary>? _cachedFilteredArtists;
+  FolderZoomLayoutMetrics? _latestMetrics;
 
   StreamSubscription<String>? _imageUpdateSub;
   Timer? _debounceInvalidateTimer;
@@ -264,6 +266,39 @@ class _ArtistsTabState extends ConsumerState<ArtistsTab>
             scope: LibraryZoomScope.artist,
             child: child,
           ),
+          portraitOverlayBuilder: (context, bottomOffset, measureToolbar) {
+            final showAlphabetBar = _sortField == ArtistSortField.artist &&
+                visibleArtists.length >= 12;
+            if (!showAlphabetBar) return const SizedBox.shrink();
+            final alphabetIndexMap = buildAlphabetIndexMap(
+              visibleArtists,
+              (artist) => artist.name,
+            );
+            return AlphabetIndexBar(
+              availableLetters: alphabetIndexMap.keys.toSet(),
+              topPadding: widget.contentTopPadding + 12.0,
+              bottomPadding: bottomOffset + 8.0,
+              onLetterSelected: (letter) {
+                final metrics = _latestMetrics;
+                final idx = alphabetIndexMap[letter];
+                if (metrics == null ||
+                    idx == null ||
+                    !_scrollController.hasClients) {
+                  return;
+                }
+                final leadingOffset = widget.contentTopPadding +
+                    measureToolbar() +
+                    kArtistsGridTopInset;
+                final targetOffset = computeZoomGridItemOffset(
+                  itemIndex: idx,
+                  metrics: metrics,
+                  leadingOffset: leadingOffset,
+                );
+                final maxExtent = _scrollController.position.maxScrollExtent;
+                _scrollController.jumpTo(targetOffset.clamp(0.0, maxExtent));
+              },
+            );
+          },
           portraitSliverBuilder: (context, items, constraints, bottomOffset) {
             final availableWidth = math.max(
               0.0,
@@ -278,6 +313,7 @@ class _ArtistsTabState extends ConsumerState<ArtistsTab>
                 zoomScale: snapFolderZoomScale(artistZoomScale),
                 width: contentWidth,
                 builder: (context, metrics) {
+                  _latestMetrics = metrics;
                   final hPad = folderContentHorizontalPadding(
                     isPortrait: isPortrait,
                     gridMorph: metrics.gridMorph,

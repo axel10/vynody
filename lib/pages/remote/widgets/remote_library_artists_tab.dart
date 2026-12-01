@@ -7,8 +7,10 @@ import '../../../widgets/library_action_bar.dart';
 import '../../../widgets/library_large_title.dart';
 import '../../../player/audio/audio_riverpod.dart';
 import '../../../player/remote/remote_server_models.dart';
+import '../../../utils/alphabet_index_utils.dart';
 import '../../../utils/remote_context_menu_utils.dart';
 import '../../../utils/selection_utils.dart';
+import '../../../widgets/alphabet_index_bar.dart';
 import '../../../widgets/artist_avatar.dart';
 import '../../../widgets/detail_content_scaffold.dart';
 import '../../../widgets/draggable_remote_artist_item.dart';
@@ -154,7 +156,7 @@ class RemoteLibraryArtistsToolbar extends StatelessWidget {
   }
 }
 
-class RemoteLibraryArtistsView extends ConsumerWidget {
+class RemoteLibraryArtistsView extends ConsumerStatefulWidget {
   final RemoteServer server;
   final String password;
   final List<Map<String, dynamic>> artists;
@@ -221,7 +223,50 @@ class RemoteLibraryArtistsView extends ConsumerWidget {
   });
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<RemoteLibraryArtistsView> createState() =>
+      _RemoteLibraryArtistsViewState();
+}
+
+class _RemoteLibraryArtistsViewState
+    extends ConsumerState<RemoteLibraryArtistsView> {
+  final ScrollController _scrollController = ScrollController();
+  FolderZoomLayoutMetrics? _latestMetrics;
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final server = widget.server;
+    final password = widget.password;
+    final artists = widget.artists;
+    final starredArtistIds = widget.starredArtistIds;
+    final selectedArtistId = widget.selectedArtistId;
+    final isLoading = widget.isLoading;
+    final error = widget.error;
+    final onRefresh = widget.onRefresh;
+    final searchQuery = widget.searchQuery;
+    final isSelectionMode = widget.isSelectionMode;
+    final selectedArtistIds = widget.selectedArtistIds;
+    final lastArtistAnchorIndex = widget.lastArtistAnchorIndex;
+    final onSelectArtistId = widget.onSelectArtistId;
+    final onSetSelection = widget.onSetSelection;
+    final onToggleSelection = widget.onToggleSelection;
+    final onUpdateAnchor = widget.onUpdateAnchor;
+    final toolbar = widget.toolbar;
+    final toolbarBuilder = widget.toolbarBuilder;
+    final searchController = widget.searchController;
+    final searchFocusNode = widget.searchFocusNode;
+    final onSearchChanged = widget.onSearchChanged;
+    final onClearSearch = widget.onClearSearch;
+    final starredOnly = widget.starredOnly;
+    final onToggleStarredOnly = widget.onToggleStarredOnly;
+    final sortField = widget.sortField;
+    final sortAsc = widget.sortAsc;
+    final onSortChanged = widget.onSortChanged;
     final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
     final artistZoomScale = ref.watch(
@@ -239,7 +284,7 @@ class RemoteLibraryArtistsView extends ConsumerWidget {
     }
     if (error != null) {
       return RemoteLibraryErrorView(
-        error: l10n.errorLoadingArtists(error!),
+        error: l10n.errorLoadingArtists(error),
         onRetry: onRefresh,
       );
     }
@@ -251,6 +296,7 @@ class RemoteLibraryArtistsView extends ConsumerWidget {
       onSelectedKeyChanged: onSelectArtistId,
       routeName: 'remote_artist_detail',
       contentTopPadding: LibrarySubHostScope.maybeOf(context)?.topPadding ?? 0.0,
+      masterScrollController: _scrollController,
       hasPlayingMusic: hasPlayingMusic,
       isSelectionMode: isSelectionMode,
       onRefresh: onRefresh,
@@ -258,18 +304,18 @@ class RemoteLibraryArtistsView extends ConsumerWidget {
               onSearchChanged != null &&
               onClearSearch != null
           ? (headerContext) => LibraryMasterPaneHeader(
-                searchController: searchController!,
+                searchController: searchController,
                 searchFocusNode: searchFocusNode,
                 searchQuery: searchQuery,
                 searchHintText: l10n.filterArtists,
-                onSearchChanged: onSearchChanged!,
-                onSearchCleared: onClearSearch!,
+                onSearchChanged: onSearchChanged,
+                onSearchCleared: onClearSearch,
                 extraActions: [
                   if (onToggleStarredOnly != null)
                     IconButton(
                       style: LibraryMasterPaneHeader.compactIconStyle,
                       tooltip: l10n.starredArtists,
-                      onPressed: () => onToggleStarredOnly!(!starredOnly),
+                      onPressed: () => onToggleStarredOnly(!starredOnly),
                       iconSize: 18,
                       color: starredOnly ? Colors.redAccent : null,
                       icon: Icon(
@@ -285,7 +331,7 @@ class RemoteLibraryArtistsView extends ConsumerWidget {
                           l10n: l10n,
                           sortField: sortField,
                           sortAsc: sortAsc,
-                          onSortChanged: onSortChanged!,
+                          onSortChanged: onSortChanged,
                         )
                     : null,
               )
@@ -298,6 +344,38 @@ class RemoteLibraryArtistsView extends ConsumerWidget {
         scope: LibraryZoomScope.artist,
         child: child,
       ),
+      portraitOverlayBuilder: (context, bottomOffset, measureToolbar) {
+        final showAlphabetBar = sortField == 'name' && artists.length >= 12;
+        if (!showAlphabetBar) return const SizedBox.shrink();
+        final topPadding =
+            LibrarySubHostScope.maybeOf(context)?.topPadding ?? 0.0;
+        final alphabetIndexMap = buildAlphabetIndexMap(
+          artists,
+          (artist) => artist['name'] as String? ?? '',
+        );
+        return AlphabetIndexBar(
+          availableLetters: alphabetIndexMap.keys.toSet(),
+          topPadding: topPadding + 12.0,
+          bottomPadding: bottomOffset + 8.0,
+          onLetterSelected: (letter) {
+            final metrics = _latestMetrics;
+            final idx = alphabetIndexMap[letter];
+            if (metrics == null ||
+                idx == null ||
+                !_scrollController.hasClients) {
+              return;
+            }
+            final leadingOffset = topPadding + measureToolbar();
+            final targetOffset = computeZoomGridItemOffset(
+              itemIndex: idx,
+              metrics: metrics,
+              leadingOffset: leadingOffset,
+            );
+            final maxExtent = _scrollController.position.maxScrollExtent;
+            _scrollController.jumpTo(targetOffset.clamp(0.0, maxExtent));
+          },
+        );
+      },
       portraitSliverBuilder: (context, items, constraints, bottomPadding) {
         final contentWidth = math.min(
           constraints.maxWidth,
@@ -310,6 +388,7 @@ class RemoteLibraryArtistsView extends ConsumerWidget {
             zoomScale: snapFolderZoomScale(artistZoomScale),
             width: contentWidth,
             builder: (context, metrics) {
+              _latestMetrics = metrics;
               return SliverPadding(
                 padding: EdgeInsets.fromLTRB(
                   outerPad + kGridHorizontalPadding,
