@@ -921,38 +921,109 @@ class JellyfinClient {
 
   /// Fetches music genres with song / album counts.
   ///
-  /// 走通用 `/Genres` 端点：`/MusicGenres` 已被 Jellyfin 标记 Obsolete
-  /// （并从 OpenAPI 文档中隐藏），且返回的 `MusicGenre` 实体 ID 与
-  /// `/Items?GenreIds=` 过滤不通用，所以统一用 `/Genres` 这一套。
+  /// - **Jellyfin** 走通用 `/Genres` 端点：`/MusicGenres` 已被 Jellyfin 标记 Obsolete
+  ///   （并从 OpenAPI 文档中隐藏），且返回的 `MusicGenre` 实体 ID 与
+  ///   `/Items?GenreIds=` 过滤不通用，所以 Jellyfin 侧统一用 `/Genres`。
+  /// - **Emby** 将音乐流派独立在 `/MusicGenres` 下（`/Genres` 仅含视频流派，音乐库
+  ///   下会返回空）；当 `server.type == RemoteServerType.emby` 或 `/Genres` 返回空
+  ///   时走 `/MusicGenres`，且若服务端未返回 `SongCount`/`ChildCount`（Emby 常见行为），
+  ///   通过 `Limit=0` 的 `TotalRecordCount` 补齐每个流派的真实歌曲数。
   Future<List<Map<String, dynamic>>> getGenres() async {
     final session = await authenticate();
-    final res = await _get('/Genres', {
-      'userId': session.userId,
-      'includeItemTypes': 'Audio,MusicAlbum',
-      'fields': 'ItemCounts',
-      'sortBy': 'SortName',
-      'sortOrder': 'Ascending',
-    });
 
-    final items = res['Items'] as List? ?? [];
+    List<dynamic> items;
+    if (server.type == RemoteServerType.emby) {
+      items = await _fetchMusicGenreItems(session.userId);
+    } else {
+      final res = await _get('/Genres', {
+        'userId': session.userId,
+        'includeItemTypes': 'Audio,MusicAlbum',
+        'fields': 'ItemCounts',
+        'sortBy': 'SortName',
+        'sortOrder': 'Ascending',
+      });
+      items = res['Items'] as List? ?? [];
+      // 兼容用户以 Jellyfin 类型连接 Emby 服务器的情况
+      if (items.isEmpty) {
+        items = await _fetchMusicGenreItems(session.userId);
+      }
+    }
+
     final genres = <Map<String, dynamic>>[];
+    final missingCountIndices = <int>[];
     for (final item in items.whereType<Map<String, dynamic>>()) {
       final id = item['Id'] as String? ?? '';
       final name = item['Name'] as String? ?? '';
       if (id.isEmpty || name.isEmpty) continue;
-      final childCount = (item['ChildCount'] as num?)?.toInt() ?? 0;
+      final rawSongCount = item['SongCount'] as num?;
+      final rawChildCount = item['ChildCount'] as num?;
+      final hasSongCount = rawSongCount != null || rawChildCount != null;
       final imageTags = item['ImageTags'];
+      if (!hasSongCount) {
+        missingCountIndices.add(genres.length);
+      }
       genres.add({
         'id': id,
         'name': name,
-        // /Genres 在 includeItemTypes 非空时会自动带上 ItemCounts
-        'songCount': (item['SongCount'] as num?)?.toInt() ?? childCount,
+        // Jellyfin /Genres 在 includeItemTypes 非空时会自动带上 ItemCounts；
+        // Emby /MusicGenres 不返回计数，后续补齐 TotalRecordCount。
+        'songCount': (rawSongCount ?? rawChildCount)?.toInt() ?? 0,
         'albumCount': (item['AlbumCount'] as num?)?.toInt() ?? 0,
         'coverArt':
             imageTags is Map && imageTags.containsKey('Primary') ? id : null,
       });
     }
+
+    if (missingCountIndices.isNotEmpty) {
+      await _populateGenreSongCounts(
+        session.userId,
+        genres,
+        missingCountIndices,
+      );
+    }
     return genres;
+  }
+
+  Future<List<dynamic>> _fetchMusicGenreItems(String userId) async {
+    final res = await _get('/MusicGenres', {
+      'userId': userId,
+      'fields': 'ItemCounts',
+      'sortBy': 'SortName',
+      'sortOrder': 'Ascending',
+    });
+    return res['Items'] as List? ?? [];
+  }
+
+  /// 并发补齐服务端未返回 `SongCount`/`ChildCount` 时的流派歌曲数。
+  Future<void> _populateGenreSongCounts(
+    String userId,
+    List<Map<String, dynamic>> genres,
+    List<int> indices,
+  ) async {
+    const batchSize = 6;
+    for (var start = 0; start < indices.length; start += batchSize) {
+      final end = (start + batchSize).clamp(0, indices.length);
+      final batch = indices.sublist(start, end);
+      await Future.wait(
+        batch.map((idx) async {
+          final genreId = genres[idx]['id'] as String;
+          try {
+            final res = await _get('/Users/$userId/Items', {
+              'IncludeItemTypes': 'Audio',
+              'Recursive': true,
+              'GenreIds': genreId,
+              'Limit': 0,
+            });
+            final total = (res['TotalRecordCount'] as num?)?.toInt();
+            if (total != null) {
+              genres[idx]['songCount'] = total;
+            }
+          } catch (_) {
+            // 单个流派计数失败时保留 0，不阻断流派列表展示。
+          }
+        }),
+      );
+    }
   }
 
   /// Fetches songs belonging to a genre, matched by Jellyfin genre id.
