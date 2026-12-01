@@ -15,6 +15,75 @@ import '../player/pro/pro_license_service.dart';
 import '../utils/drop_data_utils.dart';
 import 'drag/drag_preview_card.dart';
 
+/// 远程媒体服务器类型对应的品牌视觉元信息（渐变色、图标、徽章文案等）。
+class _RemoteServerVisuals {
+  final List<Color> gradientColors;
+  final Color shadowColor;
+  final Color badgeBgColor;
+  final Color badgeTextColor;
+  final IconData icon;
+  final IconData badgeIcon;
+  final String typeLabel;
+
+  const _RemoteServerVisuals({
+    required this.gradientColors,
+    required this.shadowColor,
+    required this.badgeBgColor,
+    required this.badgeTextColor,
+    required this.icon,
+    required this.badgeIcon,
+    required this.typeLabel,
+  });
+
+  factory _RemoteServerVisuals.of(RemoteServerType type) => switch (type) {
+        RemoteServerType.subsonic => _RemoteServerVisuals(
+            gradientColors: const [Color(0xFFFF5E3A), Color(0xFFFF2A68)],
+            shadowColor: Colors.orange,
+            badgeBgColor: Colors.orange.withValues(alpha: 0.12),
+            badgeTextColor: Colors.orange.shade800,
+            icon: Icons.library_music_rounded,
+            badgeIcon: Icons.cloud_done_rounded,
+            typeLabel: 'Navidrome',
+          ),
+        RemoteServerType.jellyfin => _RemoteServerVisuals(
+            gradientColors: const [Color(0xFF00A4DC), Color(0xFFAA5CC3)],
+            shadowColor: const Color(0xFF00A4DC),
+            badgeBgColor: Colors.blue.withValues(alpha: 0.12),
+            badgeTextColor: Colors.blue.shade800,
+            icon: Icons.movie_filter_outlined,
+            badgeIcon: Icons.folder_shared_rounded,
+            typeLabel: 'Jellyfin',
+          ),
+        RemoteServerType.emby => _RemoteServerVisuals(
+            gradientColors: const [Color(0xFF52B54B), Color(0xFF2E8B57)],
+            shadowColor: const Color(0xFF52B54B),
+            badgeBgColor: const Color(0xFF52B54B).withValues(alpha: 0.12),
+            badgeTextColor: const Color(0xFF2E7D32),
+            icon: Icons.play_circle_outline_rounded,
+            badgeIcon: Icons.play_circle_outline_rounded,
+            typeLabel: 'Emby',
+          ),
+        RemoteServerType.smb => _RemoteServerVisuals(
+            gradientColors: const [Color(0xFF00B09B), Color(0xFF96C93D)],
+            shadowColor: Colors.blue,
+            badgeBgColor: Colors.blue.withValues(alpha: 0.12),
+            badgeTextColor: Colors.blue.shade800,
+            icon: Icons.dns_outlined,
+            badgeIcon: Icons.folder_shared_rounded,
+            typeLabel: 'SMB',
+          ),
+        RemoteServerType.webdav => _RemoteServerVisuals(
+            gradientColors: const [Color(0xFF0072FF), Color(0xFF00C6FF)],
+            shadowColor: Colors.blue,
+            badgeBgColor: Colors.blue.withValues(alpha: 0.12),
+            badgeTextColor: Colors.blue.shade800,
+            icon: Icons.cloud_queue_rounded,
+            badgeIcon: Icons.folder_shared_rounded,
+            typeLabel: 'WebDAV',
+          ),
+      };
+}
+
 /// Shows a context menu or bottom sheet for a remote media server (Browse, Edit, Delete).
 Future<void> showRemoteServerContextMenu({
   required BuildContext context,
@@ -26,27 +95,13 @@ Future<void> showRemoteServerContextMenu({
 }) async {
   final l10n = AppLocalizations.of(context)!;
   final theme = Theme.of(context);
-  final isSubsonic = server.type == RemoteServerType.subsonic;
-  final isJellyfin = server.type.isJellyfinFamily;
-  final isSmb = server.type == RemoteServerType.smb;
   final isMobile = Platform.isAndroid || Platform.isIOS;
 
   // 面板头部用的品牌色 / 图标 / 类型名：弹窗与面板共用，避免两边图标各挑一个。
-  final gradientColors = isSubsonic
-      ? const [Color(0xFFFF5E3A), Color(0xFFFF2A68)]
-      : (isJellyfin
-          ? const [Color(0xFF00A4DC), Color(0xFFAA5CC3)]
-          : (isSmb
-              ? const [Color(0xFF00B09B), Color(0xFF96C93D)]
-              : const [Color(0xFF0072FF), Color(0xFF00C6FF)]));
-  final serverIcon = isSubsonic
-      ? Icons.library_music_rounded
-      : (isJellyfin
-          ? Icons.movie_filter_outlined
-          : (isSmb ? Icons.dns_outlined : Icons.cloud_queue_rounded));
-  final typeLabel = isSubsonic
-      ? 'Navidrome'
-      : (isJellyfin ? 'Jellyfin' : (isSmb ? 'SMB' : 'WebDAV'));
+  final visuals = _RemoteServerVisuals.of(server.type);
+  final gradientColors = visuals.gradientColors;
+  final serverIcon = visuals.icon;
+  final typeLabel = visuals.typeLabel;
 
   final groups = <List<ContextMenuAction>>[
     [
@@ -346,21 +401,9 @@ class RemoteServersSliver extends ConsumerWidget {
                 final count = selectedIndices.length;
                 final isBatch = count > 1;
 
-                final isSubsonic = server.type == RemoteServerType.subsonic;
-                final isJellyfin = server.type.isJellyfinFamily;
-                final isSmb = server.type == RemoteServerType.smb;
-
-                final serverIcon = isSubsonic
-                    ? Icons.library_music_rounded
-                    : (isJellyfin
-                        ? Icons.movie_filter_outlined
-                        : (isSmb
-                            ? Icons.dns_outlined
-                            : Icons.cloud_queue_rounded));
-
-                final typeLabel = isSubsonic
-                    ? 'Navidrome'
-                    : (isJellyfin ? 'Jellyfin' : (isSmb ? 'SMB' : 'WebDAV'));
+                final visuals = _RemoteServerVisuals.of(server.type);
+                final serverIcon = visuals.icon;
+                final typeLabel = visuals.typeLabel;
 
                 if (isBatch) {
                   return AppDraggablePreviewCard(
@@ -529,27 +572,10 @@ class RemoteServerZoomItem extends StatelessWidget {
     final theme = Theme.of(context);
     final gridMorph = metrics.gridMorph;
 
-    final isSubsonic = server.type == RemoteServerType.subsonic;
-    final isJellyfin = server.type.isJellyfinFamily;
-    final isSmb = server.type == RemoteServerType.smb;
-
-    final gradientColors = isSubsonic
-        ? const [Color(0xFFFF5E3A), Color(0xFFFF2A68)]
-        : (isJellyfin
-            ? const [Color(0xFF00A4DC), Color(0xFFAA5CC3)]
-            : (isSmb
-                ? const [Color(0xFF00B09B), Color(0xFF96C93D)]
-                : const [Color(0xFF0072FF), Color(0xFF00C6FF)]));
-
-    final serverIcon = isSubsonic
-        ? Icons.library_music_rounded
-        : (isJellyfin
-            ? Icons.movie_filter_outlined
-            : (isSmb ? Icons.dns_outlined : Icons.cloud_queue_rounded));
-
-    final typeLabel = isSubsonic
-        ? 'Navidrome'
-        : (isJellyfin ? 'Jellyfin' : (isSmb ? 'SMB' : 'WebDAV'));
+    final visuals = _RemoteServerVisuals.of(server.type);
+    final gradientColors = visuals.gradientColors;
+    final serverIcon = visuals.icon;
+    final typeLabel = visuals.typeLabel;
 
     final coverRadiusValue = lerpDouble(8.0, 14.0, gridMorph)!;
     final coverRadius = BorderRadius.circular(coverRadiusValue);
@@ -598,13 +624,8 @@ class RemoteServerZoomItem extends StatelessWidget {
                   ),
                   boxShadow: [
                     BoxShadow(
-                      color: (isSubsonic
-                              ? Colors.orange
-                              : (isJellyfin
-                                  ? const Color(0xFF00A4DC)
-                                  : Colors.blue))
-                          .withValues(
-                              alpha: lerpDouble(0.2, 0.08, gridMorph)!),
+                      color: visuals.shadowColor.withValues(
+                          alpha: lerpDouble(0.2, 0.08, gridMorph)!),
                       blurRadius: lerpDouble(8.0, 12.0, gridMorph)!,
                       offset: Offset(0, lerpDouble(2.0, 4.0, gridMorph)!),
                     ),
@@ -656,9 +677,7 @@ class RemoteServerZoomItem extends StatelessWidget {
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             Icon(
-                              isSubsonic
-                                  ? Icons.cloud_done_rounded
-                                  : Icons.folder_shared_rounded,
+                              visuals.badgeIcon,
                               size: lerpDouble(9.0, 11.0, gridMorph)!,
                               color: Colors.white,
                             ),
@@ -699,9 +718,7 @@ class RemoteServerZoomItem extends StatelessWidget {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
               decoration: BoxDecoration(
-                color: isSubsonic
-                    ? Colors.orange.withValues(alpha: 0.12)
-                    : Colors.blue.withValues(alpha: 0.12),
+                color: visuals.badgeBgColor,
                 borderRadius: BorderRadius.circular(8),
               ),
               child: Text(
@@ -709,9 +726,7 @@ class RemoteServerZoomItem extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.w600,
-                  color: isSubsonic
-                      ? Colors.orange.shade800
-                      : Colors.blue.shade800,
+                  color: visuals.badgeTextColor,
                 ),
               ),
             ),
@@ -821,27 +836,10 @@ class RemoteServerGridCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isPortrait = MediaQuery.orientationOf(context) == Orientation.portrait;
-    final isSubsonic = server.type == RemoteServerType.subsonic;
-    final isJellyfin = server.type.isJellyfinFamily;
-    final isSmb = server.type == RemoteServerType.smb;
-
-    final gradientColors = isSubsonic
-        ? const [Color(0xFFFF5E3A), Color(0xFFFF2A68)]
-        : (isJellyfin
-            ? const [Color(0xFF00A4DC), Color(0xFFAA5CC3)]
-            : (isSmb
-                ? const [Color(0xFF00B09B), Color(0xFF96C93D)]
-                : const [Color(0xFF0072FF), Color(0xFF00C6FF)]));
-
-    final serverIcon = isSubsonic
-        ? Icons.library_music_rounded
-        : (isJellyfin
-            ? Icons.movie_filter_outlined
-            : (isSmb ? Icons.dns_outlined : Icons.cloud_queue_rounded));
-
-    final typeLabel = isSubsonic
-        ? 'Navidrome'
-        : (isJellyfin ? 'Jellyfin' : (isSmb ? 'SMB' : 'WebDAV'));
+    final visuals = _RemoteServerVisuals.of(server.type);
+    final gradientColors = visuals.gradientColors;
+    final serverIcon = visuals.icon;
+    final typeLabel = visuals.typeLabel;
 
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
@@ -857,9 +855,7 @@ class RemoteServerGridCard extends StatelessWidget {
             borderRadius: BorderRadius.circular(16),
             color: theme.colorScheme.surfaceContainerLow.withValues(alpha: 0.6),
             border: Border.all(
-              color: isSubsonic
-                  ? Colors.orange.withValues(alpha: 0.3)
-                  : Colors.blue.withValues(alpha: 0.3),
+              color: visuals.shadowColor.withValues(alpha: 0.3),
             ),
           ),
           child: ClipRRect(
@@ -918,9 +914,7 @@ class RemoteServerGridCard extends StatelessWidget {
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 Icon(
-                                  isSubsonic
-                                      ? Icons.cloud_done_rounded
-                                      : Icons.folder_shared_rounded,
+                                  visuals.badgeIcon,
                                   size: 11,
                                   color: Colors.white,
                                 ),
@@ -1009,28 +1003,12 @@ class RemoteServerListTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final isSubsonic = server.type == RemoteServerType.subsonic;
-    final isJellyfin = server.type.isJellyfinFamily;
-    final isSmb = server.type == RemoteServerType.smb;
     final isPortrait = MediaQuery.orientationOf(context) == Orientation.portrait;
 
-    final gradientColors = isSubsonic
-        ? const [Color(0xFFFF5E3A), Color(0xFFFF2A68)]
-        : (isJellyfin
-            ? const [Color(0xFF00A4DC), Color(0xFFAA5CC3)]
-            : (isSmb
-                ? const [Color(0xFF00B09B), Color(0xFF96C93D)]
-                : const [Color(0xFF0072FF), Color(0xFF00C6FF)]));
-
-    final serverIcon = isSubsonic
-        ? Icons.library_music_rounded
-        : (isJellyfin
-            ? Icons.movie_filter_outlined
-            : (isSmb ? Icons.dns_outlined : Icons.cloud_queue_rounded));
-
-    final typeLabel = isSubsonic
-        ? 'Navidrome'
-        : (isJellyfin ? 'Jellyfin' : (isSmb ? 'SMB' : 'WebDAV'));
+    final visuals = _RemoteServerVisuals.of(server.type);
+    final gradientColors = visuals.gradientColors;
+    final serverIcon = visuals.icon;
+    final typeLabel = visuals.typeLabel;
 
     final leadingWidget = Container(
       width: 56,
@@ -1044,10 +1022,7 @@ class RemoteServerListTile extends StatelessWidget {
         ),
         boxShadow: [
           BoxShadow(
-            color: (isSubsonic
-                    ? Colors.orange
-                    : (isJellyfin ? const Color(0xFF00A4DC) : Colors.blue))
-                .withValues(alpha: 0.2),
+            color: visuals.shadowColor.withValues(alpha: 0.2),
             blurRadius: 8,
             offset: const Offset(0, 2),
           ),
@@ -1115,9 +1090,7 @@ class RemoteServerListTile extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                   decoration: BoxDecoration(
-                    color: isSubsonic
-                        ? Colors.orange.withValues(alpha: 0.12)
-                        : Colors.blue.withValues(alpha: 0.12),
+                    color: visuals.badgeBgColor,
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Text(
@@ -1125,7 +1098,7 @@ class RemoteServerListTile extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w600,
-                      color: isSubsonic ? Colors.orange.shade800 : Colors.blue.shade800,
+                      color: visuals.badgeTextColor,
                     ),
                   ),
                 ),

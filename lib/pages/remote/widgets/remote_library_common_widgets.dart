@@ -109,9 +109,14 @@ class RemoteLibraryLoadingView extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
-    final isJellyfin = server.type.isJellyfinFamily;
-    final brandColor = isJellyfin ? const Color(0xFF9D65C9) : Colors.orange;
-    final serverName = isJellyfin ? 'Jellyfin' : 'Navidrome';
+    final isEmby = server.type == RemoteServerType.emby;
+    final isJellyfin = server.type == RemoteServerType.jellyfin;
+    final brandColor = isEmby
+        ? const Color(0xFF52B54B)
+        : (isJellyfin ? const Color(0xFF9D65C9) : Colors.orange);
+    final serverName = isEmby
+        ? 'Emby'
+        : (isJellyfin ? 'Jellyfin' : 'Navidrome');
     final isZh = l10n.localeName.startsWith('zh');
 
     return Center(
@@ -168,9 +173,11 @@ class RemoteLibraryLoadingView extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Icon(
-                  isJellyfin
-                      ? Icons.movie_filter_rounded
-                      : Icons.cloud_done_rounded,
+                  isEmby
+                      ? Icons.play_circle_outline_rounded
+                      : (isJellyfin
+                          ? Icons.movie_filter_rounded
+                          : Icons.cloud_done_rounded),
                   size: 13,
                   color: brandColor,
                 ),

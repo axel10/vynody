@@ -1981,13 +1981,20 @@ class _SharingPageState extends ConsumerState<SharingPage>
     RemoteServer server,
   ) {
     final isSubsonic = server.type == RemoteServerType.subsonic;
-    final isJellyfin = server.type.isJellyfinFamily;
-    final themeColor = isJellyfin
-        ? const Color(0xFF00A4DC)
-        : (isSubsonic ? Colors.orange : Colors.blue);
-    final iconData = isJellyfin
-        ? Icons.movie_filter_outlined
-        : (isSubsonic ? Icons.library_music_rounded : Icons.folder_copy_outlined);
+    final isEmby = server.type == RemoteServerType.emby;
+    final isJellyfin = server.type == RemoteServerType.jellyfin;
+    final themeColor = isEmby
+        ? const Color(0xFF52B54B)
+        : (isJellyfin
+            ? const Color(0xFF00A4DC)
+            : (isSubsonic ? Colors.orange : Colors.blue));
+    final iconData = isEmby
+        ? Icons.play_circle_outline_rounded
+        : (isJellyfin
+            ? Icons.movie_filter_outlined
+            : (isSubsonic
+                ? Icons.library_music_rounded
+                : Icons.folder_copy_outlined));
 
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
