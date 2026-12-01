@@ -339,4 +339,46 @@ void main() {
       expect(scrollController.offset, offsetBeforeTap);
     },
   );
+
+  testWidgets(
+    '桌面端宽屏主列表仅渲染一个常驻 Scrollbar',
+    (tester) async {
+      final items = List.generate(30, (i) => 'Item$i');
+
+      await tester.pumpWidget(
+        ProviderScope(
+          child: MediaQuery(
+            data: const MediaQueryData(size: Size(900, 600)),
+            child: MaterialApp(
+              theme: ThemeData(platform: TargetPlatform.macOS),
+              home: Scaffold(
+                body: MasterDetailScaffold<String>(
+                  items: items,
+                  itemKey: (item) => item,
+                  selectedKey: items.first,
+                  onSelectedKeyChanged: (_) {},
+                  routeName: 'test_detail',
+                  masterItemBuilder:
+                      (context, item, index, isSelected, isWide, onTap) {
+                    return SizedBox(
+                      height: 48,
+                      child: Text(item),
+                    );
+                  },
+                  detailBuilder: (context, item) => Text('Detail: $item'),
+                  detailPageBuilder: (context, item) =>
+                      Scaffold(body: Text(item)),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final scrollbars = tester.widgetList<Scrollbar>(find.byType(Scrollbar));
+      expect(scrollbars.length, 1);
+      expect(scrollbars.single.thumbVisibility, isTrue);
+    },
+  );
 }
