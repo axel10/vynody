@@ -1695,7 +1695,13 @@ class JellyfinClient {
         .toList();
   }
 
-  /// Reports playback state to Jellyfin (`/Sessions/Playing` or `/Sessions/Playing/Stopped`).
+  /// Reports playback state to Jellyfin/Emby.
+  ///
+  /// When [submission] is `true`, marks the item as played via
+  /// `POST /Users/{userId}/PlayedItems/{itemId}` so the server immediately
+  /// updates `IsPlayed`, `PlayCount`, and `LastPlayedDate` (`DatePlayed`).
+  /// When [submission] is `false`, reports active playback via
+  /// `POST /Sessions/Playing`.
   Future<bool> reportPlayback({
     required String trackId,
     bool submission = true,
@@ -1703,27 +1709,39 @@ class JellyfinClient {
   }) async {
     if (trackId.trim().isEmpty) return false;
     final session = await authenticate();
-    final positionTicks = positionMillis != null && positionMillis > 0
-        ? positionMillis * 10000
-        : 0;
-    final path = submission ? '/Sessions/Playing/Stopped' : '/Sessions/Playing';
+    final path = submission
+        ? '/Users/${session.userId}/PlayedItems/$trackId'
+        : '/Sessions/Playing';
     try {
-      await _dio.post<dynamic>(
-        '$baseUrl$path',
-        data: {
-          'ItemId': trackId,
-          'PositionTicks': positionTicks,
-          'PlayMethod': 'DirectStream',
-        },
-        options: Options(
-          headers: {
-            ..._authHeaders(session.token),
-            'Content-Type': 'application/json',
+      if (submission) {
+        await _dio.post<dynamic>(
+          '$baseUrl$path',
+          options: Options(
+            headers: _authHeaders(session.token),
+          ),
+        );
+      } else {
+        final positionTicks = positionMillis != null && positionMillis > 0
+            ? positionMillis * 10000
+            : 0;
+        await _dio.post<dynamic>(
+          '$baseUrl$path',
+          data: {
+            'ItemId': trackId,
+            'PositionTicks': positionTicks,
+            'PlayMethod': 'DirectStream',
           },
-        ),
-      );
+          options: Options(
+            headers: {
+              ..._authHeaders(session.token),
+              'Content-Type': 'application/json',
+            },
+          ),
+        );
+      }
       return true;
-    } catch (_) {
+    } catch (e) {
+      debugPrint('JellyfinClient.reportPlayback failed ($path): $e');
       return false;
     }
   }
