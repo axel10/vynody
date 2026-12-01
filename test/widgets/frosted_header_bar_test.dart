@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -105,4 +106,110 @@ void main() {
     final decoration = container.decoration as BoxDecoration;
     expect(decoration.color?.a, closeTo(AppBlur.heavyAlpha(false, isBlurEnabled: false), 0.01));
   });
+
+  testWidgets(
+    'FrostedOverlayHeaderStack offsets desktop Scrollbar top padding below header',
+    (tester) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+      addTearDown(() {
+        debugDefaultTargetPlatformOverride = null;
+      });
+
+      EdgeInsets? scrollbarPadding;
+      EdgeInsets? itemMediaPadding;
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: MediaQuery(
+            data: const MediaQueryData(
+              padding: EdgeInsets.only(top: 8.0, bottom: 16.0),
+            ),
+            child: Scaffold(
+              body: FrostedOverlayHeaderStack(
+                topPadding: 20.0,
+                header: const FrostedHeaderBar(
+                  child: SizedBox(height: 60.0, child: Text('Header')),
+                ),
+                bodyBuilder: (context, headerHeight) {
+                  return CustomScrollView(
+                    slivers: [
+                      SliverToBoxAdapter(child: SizedBox(height: headerHeight)),
+                      SliverList(
+                        delegate: SliverChildBuilderDelegate(
+                          (context, index) {
+                            if (index == 0) {
+                              itemMediaPadding = MediaQuery.paddingOf(context);
+                            }
+                            return SizedBox(
+                              height: 48.0,
+                              child: Text('Item $index'),
+                            );
+                          },
+                          childCount: 40,
+                        ),
+                      ),
+                    ],
+                  );
+                },
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final rawScrollbarElement = tester.element(
+        find.byWidgetPredicate((widget) => widget is RawScrollbar),
+      );
+      scrollbarPadding = MediaQuery.paddingOf(rawScrollbarElement);
+
+      final headerHeight =
+          tester.getSize(find.byType(FrostedHeaderBar)).height;
+      expect(headerHeight, greaterThanOrEqualTo(80.0));
+      expect(scrollbarPadding?.top, closeTo(headerHeight, 0.5));
+      expect(scrollbarPadding?.bottom, 16.0);
+      expect(itemMediaPadding, const EdgeInsets.only(top: 8.0, bottom: 16.0));
+    },
+  );
+
+  testWidgets(
+    'FrostedOverlayHeaderStack does not add Scrollbar on Android',
+    (tester) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      addTearDown(() {
+        debugDefaultTargetPlatformOverride = null;
+      });
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: FrostedOverlayHeaderStack(
+              header: const FrostedHeaderBar(
+                child: SizedBox(height: 50.0, child: Text('Header')),
+              ),
+              bodyBuilder: (context, headerHeight) {
+                return CustomScrollView(
+                  slivers: [
+                    SliverToBoxAdapter(child: SizedBox(height: headerHeight)),
+                    SliverList(
+                      delegate: SliverChildBuilderDelegate(
+                        (context, index) => SizedBox(
+                          height: 48.0,
+                          child: Text('Item $index'),
+                        ),
+                        childCount: 30,
+                      ),
+                    ),
+                  ],
+                );
+              },
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byType(Scrollbar), findsNothing);
+    },
+  );
 }

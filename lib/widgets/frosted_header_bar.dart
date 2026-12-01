@@ -1,5 +1,9 @@
+import 'dart:math' as math;
+
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:vynody/player/audio/audio_riverpod.dart'
@@ -236,7 +240,13 @@ class _FrostedOverlayHeaderStackState extends State<FrostedOverlayHeaderStack> {
         Positioned.fill(
           child: ValueListenableBuilder<double>(
             valueListenable: _headerHeight,
-            builder: (context, height, _) => widget.bodyBuilder(context, height),
+            builder: (context, height, _) => ScrollConfiguration(
+              behavior: _FrostedOverlayScrollBehavior(
+                delegate: ScrollConfiguration.of(context),
+                topPadding: height,
+              ),
+              child: widget.bodyBuilder(context, height),
+            ),
           ),
         ),
         Positioned(
@@ -253,5 +263,106 @@ class _FrostedOverlayHeaderStackState extends State<FrostedOverlayHeaderStack> {
         ),
       ],
     );
+  }
+}
+
+/// 为叠在悬浮毛玻璃页头下方的滚动视图注入顶部滚动条避让高度。
+///
+/// 桌面端默认由 [ScrollBehavior.buildScrollbar] 自动包裹 [Scrollbar]，而其轨道
+/// 起点读取自 `MediaQuery.padding.top`。这里仅在渲染滚动条时将顶部避让提升至
+/// 页头高度，并在 [Scrollbar] 子树内恢复原始 [MediaQuery]，避免影响列表项布局。
+class _FrostedOverlayScrollBehavior extends ScrollBehavior {
+  const _FrostedOverlayScrollBehavior({
+    required this.delegate,
+    required this.topPadding,
+  });
+
+  final ScrollBehavior delegate;
+  final double topPadding;
+
+  @override
+  TargetPlatform getPlatform(BuildContext context) =>
+      delegate.getPlatform(context);
+
+  @override
+  Set<PointerDeviceKind> get dragDevices => delegate.dragDevices;
+
+  @override
+  MultitouchDragStrategy getMultitouchDragStrategy(BuildContext context) =>
+      delegate.getMultitouchDragStrategy(context);
+
+  @override
+  Set<LogicalKeyboardKey> get pointerAxisModifiers =>
+      delegate.pointerAxisModifiers;
+
+  @override
+  Widget buildOverscrollIndicator(
+    BuildContext context,
+    Widget child,
+    ScrollableDetails details,
+  ) {
+    return delegate.buildOverscrollIndicator(context, child, details);
+  }
+
+  @override
+  GestureVelocityTrackerBuilder velocityTrackerBuilder(BuildContext context) =>
+      delegate.velocityTrackerBuilder(context);
+
+  @override
+  ScrollPhysics getScrollPhysics(BuildContext context) =>
+      delegate.getScrollPhysics(context);
+
+  @override
+  Widget buildScrollbar(
+    BuildContext context,
+    Widget child,
+    ScrollableDetails details,
+  ) {
+    final built = delegate.buildScrollbar(context, child, details);
+    if (identical(built, child) || topPadding <= 0) {
+      return built;
+    }
+
+    final mediaQuery = MediaQuery.maybeOf(context);
+    if (mediaQuery == null) {
+      return built;
+    }
+
+    final currentPadding = mediaQuery.padding;
+    final nextTop = math.max(currentPadding.top, topPadding);
+    if (nextTop == currentPadding.top) {
+      return built;
+    }
+
+    final scrollbarChild = built is Scrollbar
+        ? Scrollbar(
+            key: built.key,
+            controller: built.controller,
+            thumbVisibility: built.thumbVisibility,
+            trackVisibility: built.trackVisibility,
+            thickness: built.thickness,
+            radius: built.radius,
+            notificationPredicate: built.notificationPredicate,
+            interactive: built.interactive,
+            scrollbarOrientation: built.scrollbarOrientation,
+            child: MediaQuery(
+              data: mediaQuery,
+              child: built.child,
+            ),
+          )
+        : built;
+
+    return MediaQuery(
+      data: mediaQuery.copyWith(
+        padding: currentPadding.copyWith(top: nextTop),
+      ),
+      child: scrollbarChild,
+    );
+  }
+
+  @override
+  bool shouldNotify(covariant _FrostedOverlayScrollBehavior oldDelegate) {
+    return topPadding != oldDelegate.topPadding ||
+        delegate.shouldNotify(oldDelegate.delegate);
   }
 }
