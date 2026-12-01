@@ -296,9 +296,7 @@ class RemoteGenreDetailContentState
         final trackB = b.trackNumber ?? 1 << 20;
         final cmp = trackA.compareTo(trackB);
         if (cmp != 0) return cmp;
-        return (a.title ?? a.name)
-            .toLowerCase()
-            .compareTo((b.title ?? b.name).toLowerCase());
+        return compareAlphabetically(a.title ?? a.name, b.title ?? b.name);
       });
     }
 

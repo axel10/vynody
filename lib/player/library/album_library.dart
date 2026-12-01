@@ -189,11 +189,12 @@ int _compareAlbumMusicFiles(MusicFile a, MusicFile b) {
   if (leftTrack != null && rightTrack == null) return -1;
   if (leftTrack == null && rightTrack != null) return 1;
 
-  final titleCompare = (a.title ?? p.basenameWithoutExtension(a.path))
-      .toLowerCase()
-      .compareTo((b.title ?? p.basenameWithoutExtension(b.path)).toLowerCase());
+  final titleCompare = compareAlphabetically(
+    a.title ?? p.basenameWithoutExtension(a.path),
+    b.title ?? p.basenameWithoutExtension(b.path),
+  );
   if (titleCompare != 0) return titleCompare;
-  return a.path.toLowerCase().compareTo(b.path.toLowerCase());
+  return compareAlphabetically(a.path, b.path);
 }
 
 String _cleanMetadataText(String? value, {required String fallback}) {

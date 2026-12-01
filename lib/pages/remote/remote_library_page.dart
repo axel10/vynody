@@ -620,6 +620,7 @@ class RemoteLibraryPageState extends ConsumerState<RemoteLibraryPage> {
     final sig = Object.hash(
       identityHashCode(_albums),
       _albums.length,
+      _albumSortType,
       _albumSearchQuery,
       _albumStarredOnly,
       _albumStarredOnly ? Object.hashAll(_starredAlbumIds) : 0,
@@ -647,6 +648,20 @@ class RemoteLibraryPageState extends ConsumerState<RemoteLibraryPage> {
       result = result
           .where((a) => _starredAlbumIds.contains(a['id']?.toString()))
           .toList();
+    }
+
+    // 服务端 alphabeticalByName 排序规则（符号前置等）与客户端索引条不一致，
+    // 按名称排序时统一用本地 compareAlphabetically 重排，确保 0 -> A-Z -> # 一致。
+    if (_albumSortType == 'alphabeticalByName') {
+      result.sort((a, b) {
+        final titleA = a['title'] as String? ?? a['name'] as String? ?? '';
+        final titleB = b['title'] as String? ?? b['name'] as String? ?? '';
+        final cmp = compareAlphabetically(titleA, titleB);
+        if (cmp != 0) return cmp;
+        final artistA = a['artist'] as String? ?? '';
+        final artistB = b['artist'] as String? ?? '';
+        return compareAlphabetically(artistA, artistB);
+      });
     }
     return result;
   }

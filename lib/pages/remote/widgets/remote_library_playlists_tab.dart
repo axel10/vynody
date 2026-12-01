@@ -286,7 +286,7 @@ class _RemoteLibraryPlaylistsViewState
       final cmp = compare(a, b);
       if (cmp != 0) return widget.sortAscending ? cmp : -cmp;
       // 同值时按名称收敛，避免刷新后顺序跳动。
-      final fallback = a.name.toLowerCase().compareTo(b.name.toLowerCase());
+      final fallback = compareAlphabetically(a.name, b.name);
       return widget.sortAscending ? fallback : -fallback;
     });
     return <_RemotePlaylistEntry>[...pinned, ...rest];
