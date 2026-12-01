@@ -174,9 +174,15 @@ class LibraryInsightList extends ConsumerStatefulWidget {
   final String Function(BuildContext, TimeMachineAlbumEntry)?
       albumSubtitleBuilder;
 
-  /// 覆盖默认「播放全部 / 随机播放」。
-  final VoidCallback? onPlayAllOverride;
-  final VoidCallback? onShufflePlayOverride;
+  /// 覆盖默认「播放全部 / 随机播放」，参数为当前筛选后的可见单曲与专辑列表。
+  final void Function(
+    List<LibraryInsightSongEntry> visibleSongs,
+    List<TimeMachineAlbumEntry> visibleAlbums,
+  )? onPlayAllOverride;
+  final void Function(
+    List<LibraryInsightSongEntry> visibleSongs,
+    List<TimeMachineAlbumEntry> visibleAlbums,
+  )? onShufflePlayOverride;
 
   /// 下拉刷新与滚动加载更多（远程列表分页）。
   final Future<void> Function()? onRefresh;
@@ -303,11 +309,11 @@ class _LibraryInsightListState extends ConsumerState<LibraryInsightList>
     bool shuffle = false,
   }) {
     if (shuffle && widget.onShufflePlayOverride != null) {
-      widget.onShufflePlayOverride!();
+      widget.onShufflePlayOverride!(songs, albums);
       return;
     }
     if (!shuffle && widget.onPlayAllOverride != null) {
-      widget.onPlayAllOverride!();
+      widget.onPlayAllOverride!(songs, albums);
       return;
     }
     final playable = _isAlbums
@@ -415,7 +421,8 @@ class _LibraryInsightListState extends ConsumerState<LibraryInsightList>
         );
 
         final canPlayAll = _isAlbums
-            ? (widget.onPlayAllOverride != null
+            ? (widget.onPlayAllOverride != null ||
+                      widget.onShufflePlayOverride != null
                   ? visibleCount > 0
                   : visibleAlbums.any((e) => e.songs.isNotEmpty))
             : visibleCount > 0;

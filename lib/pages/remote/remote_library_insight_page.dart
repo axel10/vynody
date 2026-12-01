@@ -11,6 +11,7 @@ import '../../player/remote/proxy/remote_media_resolver.dart';
 import '../../player/remote/remote_library_navigation.dart';
 import '../../player/remote/remote_server_models.dart';
 import '../../utils/remote_context_menu_utils.dart';
+import '../../utils/remote_library_playback.dart';
 import '../../widgets/insight_metric_text.dart';
 import '../../widgets/library_action_bar.dart';
 import '../../widgets/library_insight_list.dart';
@@ -315,6 +316,34 @@ class _RemoteLibraryInsightPageState
     );
   }
 
+  Future<void> _playVisibleAlbums(
+    List<TimeMachineAlbumEntry> visibleAlbums, {
+    required bool shuffle,
+  }) async {
+    final entities = <Map<String, dynamic>>[
+      for (final entry in visibleAlbums) ?_albumRawByKey[entry.stableId],
+    ];
+    if (entities.isEmpty) return;
+
+    final l10n = AppLocalizations.of(context)!;
+    final suffix = switch (widget.insightType) {
+      RemoteInsightType.recentlyPlayed => 'insight-recently-played-albums',
+      RemoteInsightType.mostPlayed => 'insight-most-played-albums',
+      RemoteInsightType.recentlyAdded => 'insight-recently-added-albums',
+    };
+    await playRemoteLibraryEntities(
+      context: context,
+      ref: ref,
+      server: widget.server,
+      password: widget.password,
+      kind: RemoteLibraryEntityKind.album,
+      entities: entities,
+      sourceId: 'remote-${widget.server.id}-$suffix',
+      sourceName: _pageTitle(l10n),
+      shuffle: shuffle,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -353,6 +382,14 @@ class _RemoteLibraryInsightPageState
         onRefresh: () => _ensureCurrentTypeLoaded(forceRefresh: true),
         onLoadMore: _loadMoreCurrent,
         isLoadingMore: isLoadingMore,
+        onPlayAllOverride: isAlbums
+            ? (_, visibleAlbums) =>
+                  _playVisibleAlbums(visibleAlbums, shuffle: false)
+            : null,
+        onShufflePlayOverride: isAlbums
+            ? (_, visibleAlbums) =>
+                  _playVisibleAlbums(visibleAlbums, shuffle: true)
+            : null,
         centerAction: _supportsSongInsights
             ? SectionTypeToggle(
                 selected: _itemType,
