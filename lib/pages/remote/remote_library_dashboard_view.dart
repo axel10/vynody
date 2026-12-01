@@ -410,6 +410,13 @@ List<_LibraryQuickItem> _buildQuickItems({
   int? playlistCount,
 }) => [
   _LibraryQuickItem(
+    tab: RemoteLibraryDashboardView.tabSearch,
+    title: l10n.search,
+    icon: Icons.search_rounded,
+    gradient: const [Color(0xFF8E8E93), Color(0xFF6D6D72)],
+    badgeText: null,
+  ),
+  _LibraryQuickItem(
     tab: RemoteLibraryDashboardView.tabAlbums,
     title: l10n.albums,
     icon: Icons.album_rounded,
@@ -444,13 +451,6 @@ List<_LibraryQuickItem> _buildQuickItems({
     gradient: const [Color(0xFFFA243C), Color(0xFFE01E37)],
     badgeText:
         playlistCount != null && playlistCount > 0 ? '$playlistCount' : null,
-  ),
-  _LibraryQuickItem(
-    tab: RemoteLibraryDashboardView.tabSearch,
-    title: l10n.search,
-    icon: Icons.search_rounded,
-    gradient: const [Color(0xFF30B0C7), Color(0xFF258C9E)],
-    badgeText: null,
   ),
 ];
 
