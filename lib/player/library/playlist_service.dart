@@ -10,6 +10,7 @@ import 'package:vynody/player/metadata/metadata_database.dart';
 import 'package:vynody/player/scanner/scanner_path_utils.dart';
 import 'package:vynody/utils/m3u_utils.dart';
 import 'package:vynody/utils/list_reorder_utils.dart';
+import 'package:vynody/utils/pinyin_sort_utils.dart';
 
 /// 播放列表排序字段
 enum PlaylistSortField {
@@ -669,8 +670,7 @@ class PlaylistService extends ChangeNotifier {
     int Function(Playlist, Playlist) comparator;
     switch (field) {
       case PlaylistSortField.name:
-        comparator = (a, b) =>
-            compareNatural(a.name.toLowerCase(), b.name.toLowerCase());
+        comparator = (a, b) => compareAlphabetically(a.name, b.name);
         break;
       case PlaylistSortField.trackCount:
         comparator = (a, b) => a.songs.length.compareTo(b.songs.length);

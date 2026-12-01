@@ -11,6 +11,7 @@ import 'package:vynody/player/library/artist_library.dart';
 import 'package:vynody/player/audio/audio_riverpod.dart';
 import 'package:vynody/player/audio/playback_source.dart';
 import 'package:vynody/player/metadata/theaudiodb_artist_service.dart';
+import 'package:vynody/utils/pinyin_sort_utils.dart';
 import 'artist_detail_page.dart';
 import '../widgets/artist_avatar.dart';
 import '../widgets/artist_zoom_item.dart';
@@ -480,16 +481,14 @@ class _ArtistsTabState extends ConsumerState<ArtistsTab>
 
     filtered.sort((a, b) {
       final compare = switch (_sortField) {
-        ArtistSortField.artist => a.name.toLowerCase().compareTo(
-          b.name.toLowerCase(),
-        ),
+        ArtistSortField.artist => compareAlphabetically(a.name, b.name),
         ArtistSortField.songCount => a.songCount.compareTo(b.songCount),
       };
       if (compare != 0) {
         return _sortAscending ? compare : -compare;
       }
 
-      final fallback = a.name.toLowerCase().compareTo(b.name.toLowerCase());
+      final fallback = compareAlphabetically(a.name, b.name);
       return _sortAscending ? fallback : -fallback;
     });
 

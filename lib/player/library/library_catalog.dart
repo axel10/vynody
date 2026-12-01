@@ -14,6 +14,7 @@ import 'package:vynody/player/library/album_library.dart';
 import 'package:vynody/player/library/artist_library.dart';
 import 'package:vynody/player/library/library_source_filter.dart';
 import 'package:vynody/player/metadata/metadata_database.dart';
+import 'package:vynody/utils/pinyin_sort_utils.dart';
 import 'package:vynody/utils/stream_utils.dart';
 
 /// 曲库快照：songs 表在一次节流窗口内只查询一次、只反序列化一次，
@@ -264,7 +265,7 @@ List<GenreSummary> _buildGenreSummaries(List<SongMetadata> songs) {
 
   list.sort((a, b) {
     final byCount = b.songCount.compareTo(a.songCount);
-    return byCount != 0 ? byCount : a.name.compareTo(b.name);
+    return byCount != 0 ? byCount : compareAlphabetically(a.name, b.name);
   });
   return list;
 }

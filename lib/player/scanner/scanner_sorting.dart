@@ -1,7 +1,6 @@
-import 'package:collection/collection.dart';
-
 import 'package:vynody/models/music_file.dart';
 import 'package:vynody/models/music_folder.dart';
+import 'package:vynody/utils/pinyin_sort_utils.dart';
 
 enum SortCriteria { title, filename, trackNumber }
 
@@ -159,7 +158,6 @@ class ScannerFolderSorter {
   }
 
   int _compareNaturally(String left, String right) {
-    if (identical(left, right) || left == right) return 0;
-    return compareNatural(left.toLowerCase(), right.toLowerCase());
+    return compareAlphabetically(left, right);
   }
 }

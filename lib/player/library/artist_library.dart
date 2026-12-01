@@ -9,6 +9,7 @@ import 'package:vynody/models/artist_summary.dart';
 import 'package:vynody/models/music_file.dart';
 import 'package:vynody/player/library/library_catalog.dart';
 import 'package:vynody/player/metadata/metadata_database.dart';
+import 'package:vynody/utils/pinyin_sort_utils.dart';
 import 'package:vynody/utils/stream_utils.dart';
 
 /// 艺术家列表 Provider：从 [libraryCatalogProvider] 派生，
@@ -188,12 +189,12 @@ class ArtistLibraryRepository {
       final rightCache = caches[right.queryKey];
       final leftLabel = _groupSortLabel(left, leftCache);
       final rightLabel = _groupSortLabel(right, rightCache);
-      final compare = leftLabel.compareTo(rightLabel);
+      final compare = compareAlphabetically(leftLabel, rightLabel);
       if (compare != 0) return compare;
-      return _artistDisplayName(
-        left,
-        leftCache,
-      ).compareTo(_artistDisplayName(right, rightCache));
+      return compareAlphabetically(
+        _artistDisplayName(left, leftCache),
+        _artistDisplayName(right, rightCache),
+      );
     });
     return sorted;
   }

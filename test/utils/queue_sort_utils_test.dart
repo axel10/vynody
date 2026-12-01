@@ -157,5 +157,20 @@ void main() {
         ['NoTrack B', 'NoTrack A', 'Ten', 'Two'],
       );
     });
+
+    test('title sorting obeys Chinese pinyin and natural number order', () {
+      final songs = [
+        buildSong(path: '/music/q.mp3', title: '晴天'),
+        buildSong(path: '/music/10.mp3', title: '10. 搁浅'),
+        buildSong(path: '/music/2.mp3', title: '2. 七里香'),
+        buildSong(path: '/music/a.mp3', title: '安静'),
+      ];
+
+      final asc = QueueSortUtils.sortQueue(songs, QueueSortField.title, true);
+      expect(
+        asc.map((s) => s.title).toList(),
+        ['2. 七里香', '10. 搁浅', '安静', '晴天'],
+      );
+    });
   });
 }

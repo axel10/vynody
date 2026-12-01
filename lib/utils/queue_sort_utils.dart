@@ -1,8 +1,8 @@
-import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
 import '../dialogs/sort_options_dialog.dart';
 import '../l10n/app_localizations.dart';
 import '../models/music_file.dart';
+import 'pinyin_sort_utils.dart';
 
 enum QueueSortField {
   title,
@@ -25,37 +25,22 @@ class QueueSortUtils {
       int cmp = 0;
       switch (field) {
         case QueueSortField.title:
-          cmp = compareNatural(
-            a.displayName.toLowerCase(),
-            b.displayName.toLowerCase(),
-          );
+          cmp = compareAlphabetically(a.displayName, b.displayName);
           break;
         case QueueSortField.artist:
-          cmp = compareNatural(
-            (a.artist ?? '').toLowerCase(),
-            (b.artist ?? '').toLowerCase(),
-          );
+          cmp = compareAlphabetically(a.artist ?? '', b.artist ?? '');
           if (cmp == 0) {
-            cmp = compareNatural(
-              a.displayName.toLowerCase(),
-              b.displayName.toLowerCase(),
-            );
+            cmp = compareAlphabetically(a.displayName, b.displayName);
           }
           break;
         case QueueSortField.album:
-          cmp = compareNatural(
-            (a.album ?? '').toLowerCase(),
-            (b.album ?? '').toLowerCase(),
-          );
+          cmp = compareAlphabetically(a.album ?? '', b.album ?? '');
           if (cmp == 0) {
             final aTrack = a.trackNumber ?? 0;
             final bTrack = b.trackNumber ?? 0;
             cmp = aTrack.compareTo(bTrack);
             if (cmp == 0) {
-              cmp = compareNatural(
-                a.displayName.toLowerCase(),
-                b.displayName.toLowerCase(),
-              );
+              cmp = compareAlphabetically(a.displayName, b.displayName);
             }
           }
           break;
@@ -64,14 +49,11 @@ class QueueSortUtils {
           final bDur = b.durationMillis ?? 0;
           cmp = aDur.compareTo(bDur);
           if (cmp == 0) {
-            cmp = compareNatural(
-              a.displayName.toLowerCase(),
-              b.displayName.toLowerCase(),
-            );
+            cmp = compareAlphabetically(a.displayName, b.displayName);
           }
           break;
         case QueueSortField.filename:
-          cmp = compareNatural(a.name.toLowerCase(), b.name.toLowerCase());
+          cmp = compareAlphabetically(a.name, b.name);
           break;
         case QueueSortField.trackNumber:
           if (a.trackNumber != null && b.trackNumber != null) {
@@ -81,10 +63,7 @@ class QueueSortUtils {
           } else if (b.trackNumber != null) {
             cmp = 1;
           } else {
-            cmp = compareNatural(
-              a.displayName.toLowerCase(),
-              b.displayName.toLowerCase(),
-            );
+            cmp = compareAlphabetically(a.displayName, b.displayName);
           }
           break;
       }

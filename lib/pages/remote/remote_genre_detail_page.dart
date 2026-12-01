@@ -10,6 +10,7 @@ import '../../player/audio/playback_source.dart';
 import '../../player/remote/clients/remote_media_library_client.dart';
 import '../../player/remote/remote_library_navigation.dart';
 import '../../player/remote/remote_server_models.dart';
+import '../../utils/pinyin_sort_utils.dart';
 import '../../utils/remote_context_menu_utils.dart';
 import '../../widgets/album_sections.dart'
     show AlbumSection, AlbumSectionSliver, formatDurationClock;
@@ -303,7 +304,7 @@ class RemoteGenreDetailContentState
 
     final albums = [for (final key in order) metaByKey[key]!];
     albums.sort(
-      (a, b) => a.title.toLowerCase().compareTo(b.title.toLowerCase()),
+      (a, b) => compareAlphabetically(a.title, b.title),
     );
     return albums;
   }

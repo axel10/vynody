@@ -10,6 +10,7 @@ import '../../../player/remote/remote_library_navigation.dart';
 import '../../../player/remote/remote_server_models.dart';
 import '../../../player/remote/remote_server_riverpod.dart';
 import '../../../utils/app_snack_bar.dart';
+import '../../../utils/pinyin_sort_utils.dart';
 import 'remote_library_common_widgets.dart';
 import '../../../utils/remote_context_menu_utils.dart';
 import '../../../utils/selection_utils.dart';
@@ -262,7 +263,7 @@ class _RemoteLibraryPlaylistsViewState
     int compare(_RemotePlaylistEntry a, _RemotePlaylistEntry b) =>
         switch (widget.sortField) {
           RemotePlaylistSortField.name =>
-            a.name.toLowerCase().compareTo(b.name.toLowerCase()),
+            compareAlphabetically(a.name, b.name),
           RemotePlaylistSortField.songCount =>
             a.songCount.compareTo(b.songCount),
           RemotePlaylistSortField.duration =>

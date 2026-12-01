@@ -3,7 +3,6 @@ import 'dart:io';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:collection/collection.dart';
 import 'package:oktoast/oktoast.dart';
 import 'package:path/path.dart' as p;
 import '../../models/music_file.dart';
@@ -15,6 +14,7 @@ import '../../player/remote/clients/webdav_client.dart';
 import '../../player/remote/clients/smb_client.dart';
 import '../../player/remote/proxy/remote_media_resolver.dart';
 import '../../l10n/app_localizations.dart';
+import '../../utils/pinyin_sort_utils.dart';
 import '../../player/remote/services/remote_download_service.dart';
 import '../../player/remote/services/remote_folder_cover_service.dart';
 import '../../player/remote/services/webdav_metadata_helper.dart';
@@ -1002,7 +1002,7 @@ class _RemoteFolderBrowserPageState
       if (a.isDirectory && !b.isDirectory) return -1;
       if (!a.isDirectory && b.isDirectory) return 1;
       if (a.isDirectory && b.isDirectory) {
-        final res = compareNatural(a.name.toLowerCase(), b.name.toLowerCase());
+        final res = compareAlphabetically(a.name, b.name);
         return effectiveOrder == SortOrder.descending ? -res : res;
       }
 
@@ -1023,13 +1023,13 @@ class _RemoteFolderBrowserPageState
               (metaA?.title.isNotEmpty == true) ? metaA!.title : a.name;
           final titleB =
               (metaB?.title.isNotEmpty == true) ? metaB!.title : b.name;
-          comp = compareNatural(titleA.toLowerCase(), titleB.toLowerCase());
+          comp = compareAlphabetically(titleA, titleB);
           if (comp == 0) {
-            comp = compareNatural(a.name.toLowerCase(), b.name.toLowerCase());
+            comp = compareAlphabetically(a.name, b.name);
           }
           break;
         case SortCriteria.filename:
-          comp = compareNatural(a.name.toLowerCase(), b.name.toLowerCase());
+          comp = compareAlphabetically(a.name, b.name);
           break;
         case SortCriteria.trackNumber:
           final trackA = metaA?.trackNumber;
@@ -1042,7 +1042,7 @@ class _RemoteFolderBrowserPageState
             comp = 1;
           }
           if (comp == 0) {
-            comp = compareNatural(a.name.toLowerCase(), b.name.toLowerCase());
+            comp = compareAlphabetically(a.name, b.name);
           }
           break;
       }

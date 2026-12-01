@@ -7,6 +7,7 @@ import 'package:vynody/player/audio/audio_riverpod.dart';
 import 'package:vynody/player/library/library_insights_service.dart';
 import 'package:vynody/player/library/library_overview_providers.dart';
 import 'package:vynody/player/settings/settings_service.dart';
+import 'package:vynody/utils/pinyin_sort_utils.dart';
 import '../widgets/library_action_bar.dart';
 import '../widgets/library_insight_list.dart';
 import '../widgets/library_selection_scope.dart';
@@ -56,8 +57,8 @@ class _RatedSongsTabState extends ConsumerState<RatedSongsTab> {
     result.sort((a, b) {
       final int cmp = switch (_sortField) {
         RatedSongSortField.rating => a.playCount.compareTo(b.playCount),
-        RatedSongSortField.title => a.song.displayName.toLowerCase().compareTo(b.song.displayName.toLowerCase()),
-        RatedSongSortField.artist => (a.song.artist ?? '').toLowerCase().compareTo((b.song.artist ?? '').toLowerCase()),
+        RatedSongSortField.title => compareAlphabetically(a.song.displayName, b.song.displayName),
+        RatedSongSortField.artist => compareAlphabetically(a.song.artist ?? '', b.song.artist ?? ''),
         RatedSongSortField.recentAdded => (a.createdAt ?? 0).compareTo(b.createdAt ?? 0),
       };
       if (cmp != 0) {

@@ -6,6 +6,7 @@ import 'package:vynody/models/music_file.dart';
 import 'package:vynody/player/audio/audio_riverpod.dart';
 import 'package:vynody/player/audio/playback_source.dart';
 import 'package:vynody/player/library/genre_library.dart';
+import 'package:vynody/utils/pinyin_sort_utils.dart';
 import '../dialogs/sort_options_dialog.dart';
 import '../widgets/library_category_header.dart';
 import '../widgets/library_master_pane_header.dart';
@@ -76,15 +77,13 @@ class _GenresTabState extends ConsumerState<GenresTab>
 
     filtered.sort((a, b) {
       final compare = switch (_sortField) {
-        GenreSortField.genre => a.name.toLowerCase().compareTo(
-              b.name.toLowerCase(),
-            ),
+        GenreSortField.genre => compareAlphabetically(a.name, b.name),
         GenreSortField.songCount => a.songCount.compareTo(b.songCount),
       };
       if (compare != 0) {
         return _sortAscending ? compare : -compare;
       }
-      final fallback = a.name.toLowerCase().compareTo(b.name.toLowerCase());
+      final fallback = compareAlphabetically(a.name, b.name);
       return _sortAscending ? fallback : -fallback;
     });
 

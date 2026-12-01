@@ -5,6 +5,7 @@ import '../l10n/app_localizations.dart';
 import 'package:vynody/models/music_file.dart';
 import 'package:vynody/player/audio/audio_riverpod.dart';
 import 'package:vynody/player/audio/playback_source.dart';
+import 'package:vynody/utils/pinyin_sort_utils.dart';
 import 'package:vynody/utils/song_context_menu_utils.dart';
 import 'draggable_song_item.dart';
 import 'playing_equalizer_icon.dart';
@@ -181,7 +182,7 @@ List<AlbumSection> buildAlbumSections(
       if (leftUnknown != rightUnknown) {
         return leftUnknown ? 1 : -1;
       }
-      return titles[a]!.toLowerCase().compareTo(titles[b]!.toLowerCase());
+      return compareAlphabetically(titles[a]!, titles[b]!);
     });
 
   final sections = <AlbumSection>[];
@@ -264,9 +265,7 @@ int _compareAlbumSongs(MusicFile a, MusicFile b) {
   if (leftTrack != null && rightTrack == null) return -1;
   if (leftTrack == null && rightTrack != null) return 1;
 
-  final titleCompare = a.displayName.toLowerCase().compareTo(
-    b.displayName.toLowerCase(),
-  );
+  final titleCompare = compareAlphabetically(a.displayName, b.displayName);
   if (titleCompare != 0) return titleCompare;
   return a.path.toLowerCase().compareTo(b.path.toLowerCase());
 }

@@ -5,6 +5,7 @@ import 'package:vynody/models/album_summary.dart';
 import 'package:vynody/models/music_file.dart';
 import 'package:vynody/player/library/library_catalog.dart';
 import 'package:vynody/player/metadata/metadata_database.dart';
+import 'package:vynody/utils/pinyin_sort_utils.dart';
 
 /// 专辑列表 Provider：从 [libraryCatalogProvider] 派生，
 /// 自身不再订阅 songs 表，因此不会重复付出全表查询与反序列化。
@@ -165,9 +166,9 @@ List<AlbumSummary> buildAlbumSummaries(Iterable<SongMetadata> songs) {
     );
   }).toList(growable: false)
     ..sort((a, b) {
-      final artistCompare = a.artist.toLowerCase().compareTo(b.artist.toLowerCase());
+      final artistCompare = compareAlphabetically(a.artist, b.artist);
       if (artistCompare != 0) return artistCompare;
-      return a.title.toLowerCase().compareTo(b.title.toLowerCase());
+      return compareAlphabetically(a.title, b.title);
     });
 
   return albums;

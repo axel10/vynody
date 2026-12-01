@@ -254,4 +254,36 @@ void main() {
       expect(restored.order, SortOrder.ascending);
     });
   });
+
+  group('中文拼音与数字自然排序', () {
+    test('按文件名和标题均支持首字拼音与数字自然序且数字优先', () {
+      final folder = MusicFolder(
+        path: '/music',
+        name: 'music',
+        files: [
+          _song('晴天.mp3'),
+          _song('10. 搁浅.mp3'),
+          _song('2. 七里香.mp3'),
+          _song('安静.mp3'),
+          _song('第10章.mp3'),
+          _song('第2章.mp3'),
+        ],
+      );
+
+      sorter.sortFolderRecursiveForTree(
+        folder,
+        resolveSettings: (_) =>
+            settings(SortCriteria.filename, SortOrder.ascending),
+      );
+
+      expect(_names(folder.files), [
+        '2. 七里香.mp3',
+        '10. 搁浅.mp3',
+        '安静.mp3',
+        '第2章.mp3',
+        '第10章.mp3',
+        '晴天.mp3',
+      ]);
+    });
+  });
 }

@@ -36,6 +36,7 @@ import 'package:vynody/player/settings/settings_service.dart';
 import 'package:vynody/player/settings/track_artwork_theme_service.dart';
 import 'package:vynody/utils/localized_text.dart';
 import 'package:vynody/utils/linux_mount_helper.dart';
+import 'package:vynody/utils/pinyin_sort_utils.dart';
 import 'package:vynody/player/scanner/folder_cover_resolver.dart';
 import 'package:linux_directory_access/linux_directory_access.dart';
 import 'package:vynody/player/remote/services/remote_scan_root.dart';
@@ -4549,8 +4550,7 @@ class ScannerService extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   int _compareNaturally(String a, String b) {
-    if (identical(a, b) || a == b) return 0;
-    return compareNatural(a.toLowerCase(), b.toLowerCase());
+    return compareAlphabetically(a, b);
   }
 
   FolderSortSettings getGlobalSortSettings() {
