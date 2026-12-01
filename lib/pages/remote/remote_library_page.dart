@@ -2664,6 +2664,19 @@ class RemoteLibraryPageState extends ConsumerState<RemoteLibraryPage> {
     );
   }
 
+  /// 回到远程媒体库概览页（清空子分类索引并弹出局部 Navigator 上的所有派生页面）。
+  ///
+  /// 与点击 Rail 上已选中的「远程媒体库」主项对应：即使当前停留在未写入
+  /// [remoteLibraryActiveTabIndexProvider] 的概览派生页（如最近播放、最多播放、
+  /// 最近添加或直接从概览打开的详情页），也能一次性退回概览首页。
+  void popToRoot() {
+    ref.read(remoteLibraryActiveTabIndexProvider.notifier).set(null);
+    final nav = _navigatorKey.currentState;
+    if (nav != null && nav.canPop()) {
+      nav.popUntil((route) => route.isFirst);
+    }
+  }
+
   /// 系统返回键的第一站：停在二级分类就先退回概览页。
   ///
   /// 返回 false 表示已经停在概览页，交给宿主继续处理（清会话 / 退一级 tab）。
@@ -2844,7 +2857,7 @@ class RemoteLibraryPageState extends ConsumerState<RemoteLibraryPage> {
             );
           }
         } else if (nav.canPop()) {
-          nav.pop();
+          nav.popUntil((route) => route.isFirst);
         }
       });
     });

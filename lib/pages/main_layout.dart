@@ -1768,6 +1768,10 @@ class _MainLayoutState extends ConsumerState<MainLayout>
                                     )
                                     .set(null);
                               }
+                              if (index == kMainTabRemoteLibrary &&
+                                  _currentIndex == kMainTabRemoteLibrary) {
+                                _remoteLibraryPageKey.currentState?.popToRoot();
+                              }
                               _onDestinationSelected(index);
                             },
                             isLibraryExpanded: true,
@@ -2368,12 +2372,6 @@ class _SlidingNavigationRailState extends ConsumerState<SlidingNavigationRail> {
                   setState(() {
                     _isEditingLibrary = false;
                   });
-                }
-                // 再次点已选中的主项才回概览；从别的栏目切回来保留原分类与栈。
-                if (activeMainIndex == kMainTabRemoteLibrary) {
-                  ref
-                      .read(remoteLibraryActiveTabIndexProvider.notifier)
-                      .set(null);
                 }
                 widget.onDestinationSelected(d.index);
               },
