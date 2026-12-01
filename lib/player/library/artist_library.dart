@@ -141,6 +141,7 @@ class ArtistLibraryRepository {
       songs: List<MusicFile>.unmodifiable(group.songs),
       representativeSong: representativeSong,
       songCount: group.songs.length,
+      albumCount: countArtistAlbums(group.songs),
       artistId: cache?.artistId,
       sortName: cache?.sortName,
       disambiguation: cache?.disambiguation,

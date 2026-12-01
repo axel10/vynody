@@ -509,6 +509,23 @@ class _RemoteLibraryArtistsViewState
   }
 }
 
+/// Builds the subtitle line for a remote artist item from available counts.
+///
+/// Jellyfin / Emby return both `albumCount` and `songCount`; Subsonic / Navidrome
+/// only return `albumCount` in `getArtists.view`.
+String? buildRemoteArtistSubtitle(
+  AppLocalizations l10n,
+  Map<String, dynamic> artist,
+) {
+  final albumCount = (artist['albumCount'] as num?)?.toInt() ?? 0;
+  final songCount = (artist['songCount'] as num?)?.toInt() ?? 0;
+  final parts = <String>[
+    if (albumCount > 0) l10n.albumCount(albumCount),
+    if (songCount > 0) l10n.songCount(songCount),
+  ];
+  return parts.isEmpty ? null : parts.join(' · ');
+}
+
 class RemoteLibraryArtistZoomItem extends ConsumerWidget {
   final RemoteServer server;
   final String password;
@@ -550,7 +567,7 @@ class RemoteLibraryArtistZoomItem extends ConsumerWidget {
     final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
     final name = artist['name'] as String? ?? l10n.unknownArtist;
-    final albumCount = artist['albumCount'] as int? ?? 0;
+    final subtitle = buildRemoteArtistSubtitle(l10n, artist);
     final coverArtId = artist['coverArt'] as String?;
     final artistId = artist['id'] as String? ?? '';
     final gridMorph = metrics.gridMorph;
@@ -620,8 +637,6 @@ class RemoteLibraryArtistZoomItem extends ConsumerWidget {
             ),
           )
         : null;
-
-    final subtitle = albumCount > 0 ? l10n.albumCount(albumCount) : null;
 
     final scaffold = ZoomItemScaffold(
       metrics: metrics,
@@ -734,7 +749,7 @@ class RemoteLibraryArtistItem extends ConsumerWidget {
     final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
     final name = artist['name'] as String? ?? l10n.unknownArtist;
-    final albumCount = artist['albumCount'] as int? ?? 0;
+    final subtitle = buildRemoteArtistSubtitle(l10n, artist);
     final coverArtId = artist['coverArt'] as String?;
     final artistId = artist['id'] as String? ?? '';
 
@@ -845,14 +860,18 @@ class RemoteLibraryArtistItem extends ConsumerWidget {
                             ),
                         ],
                       ),
-                      const SizedBox(height: 2),
-                      Text(
-                        l10n.albumCount(albumCount),
-                        style: TextStyle(
-                          fontSize: 11,
-                          color: theme.colorScheme.onSurfaceVariant,
+                      if (subtitle != null) ...[
+                        const SizedBox(height: 2),
+                        Text(
+                          subtitle,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 11,
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
                         ),
-                      ),
+                      ],
                     ],
                   ),
                 ),

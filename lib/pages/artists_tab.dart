@@ -694,15 +694,7 @@ class _ArtistListItemState extends ConsumerState<_ArtistListItem> {
     final theme = Theme.of(context);
     final l10n = AppLocalizations.of(context)!;
     final artist = widget.artist;
-    final songCountLabel = l10n.songCount(artist.songCount);
-    final subtitleParts = <String>[
-      songCountLabel,
-      if (artist.hasDistinctCanonicalName) artist.canonicalName!.trim(),
-      if ((artist.country?.trim().isNotEmpty ?? false)) artist.country!.trim(),
-    ];
-    if (artist.disambiguation?.trim().isNotEmpty ?? false) {
-      subtitleParts.add(artist.disambiguation!.trim());
-    }
+    final subtitleText = buildLocalArtistSubtitle(l10n, artist);
 
     final isItemHighlighted = widget.isSelectionMode
         ? widget.isSelectedInSelectionMode
@@ -803,7 +795,7 @@ class _ArtistListItemState extends ConsumerState<_ArtistListItem> {
                           ),
                           const SizedBox(height: 2),
                           Text(
-                            subtitleParts.join(' · '),
+                            subtitleText,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: theme.textTheme.bodySmall?.copyWith(

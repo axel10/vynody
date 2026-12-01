@@ -142,6 +142,60 @@ void main() {
       expect(jay.hasDistinctCanonicalName, isTrue);
       expect(jay.alternateNames, containsAll(['周杰倫', '周杰伦']));
     });
+
+    test('computes distinct albumCount per artist including unknown album group', () async {
+      final database = MetadataDatabase();
+      await database.insertOrUpdateSong(
+        const SongMetadata(
+          path: '/music/a1.mp3',
+          title: 'A1',
+          album: 'First Album',
+          artist: 'Tester',
+        ),
+      );
+      await database.insertOrUpdateSong(
+        const SongMetadata(
+          path: '/music/a2.mp3',
+          title: 'A2',
+          album: 'first album',
+          artist: 'Tester',
+        ),
+      );
+      await database.insertOrUpdateSong(
+        const SongMetadata(
+          path: '/music/b1.mp3',
+          title: 'B1',
+          album: 'Second Album',
+          artist: 'Tester',
+        ),
+      );
+      await database.insertOrUpdateSong(
+        const SongMetadata(
+          path: '/music/u1.mp3',
+          title: 'U1',
+          album: '',
+          artist: 'Tester',
+        ),
+      );
+      await database.insertOrUpdateSong(
+        const SongMetadata(
+          path: '/music/u2.mp3',
+          title: 'U2',
+          album: '   ',
+          artist: 'Tester',
+        ),
+      );
+
+      final summaries = await ArtistLibraryRepository()
+          .watchArtistSummaries()
+          .first;
+
+      expect(summaries.length, 1);
+      final tester = summaries.single;
+      expect(tester.songCount, 5);
+      expect(tester.albumCount, 3);
+      expect(tester.resolvedAlbumCount, 3);
+    });
   });
 }
 

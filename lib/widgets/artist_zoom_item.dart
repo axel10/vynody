@@ -14,6 +14,21 @@ import 'cover_flip_route.dart';
 import 'folder_layout_utils.dart';
 import 'remote_media_badge.dart';
 
+/// Builds the subtitle line for a local artist item (album count, song count,
+/// canonical name, country, and disambiguation).
+String buildLocalArtistSubtitle(AppLocalizations l10n, ArtistSummary artist) {
+  final albumCount = artist.resolvedAlbumCount;
+  final subtitleParts = <String>[
+    if (albumCount > 0) l10n.albumCount(albumCount),
+    l10n.songCount(artist.songCount),
+    if (artist.hasDistinctCanonicalName) artist.canonicalName!.trim(),
+    if ((artist.country?.trim().isNotEmpty ?? false)) artist.country!.trim(),
+    if ((artist.disambiguation?.trim().isNotEmpty ?? false))
+      artist.disambiguation!.trim(),
+  ];
+  return subtitleParts.join(' · ');
+}
+
 /// 艺术家条目，随档位在「列表（左侧头像）」与「网格（居中大头像）」之间连续平滑变形。
 class ArtistZoomItem extends ConsumerStatefulWidget {
   const ArtistZoomItem({
@@ -127,15 +142,7 @@ class _ArtistZoomItemState extends ConsumerState<ArtistZoomItem> {
 
     final displayImagePath = _cachedImagePath ?? artist.cachedImagePath;
 
-    final songCountLabel = l10n.songCount(artist.songCount);
-    final subtitleParts = <String>[
-      songCountLabel,
-      if (artist.hasDistinctCanonicalName) artist.canonicalName!.trim(),
-      if ((artist.country?.trim().isNotEmpty ?? false)) artist.country!.trim(),
-    ];
-    if (artist.disambiguation?.trim().isNotEmpty ?? false) {
-      subtitleParts.add(artist.disambiguation!.trim());
-    }
+    final subtitleText = buildLocalArtistSubtitle(l10n, artist);
 
     final avatar = LayoutBuilder(
       builder: (context, constraints) {
@@ -191,7 +198,7 @@ class _ArtistZoomItemState extends ConsumerState<ArtistZoomItem> {
       metrics: metrics,
       cover: cover,
       titleText: artist.name,
-      subtitleText: subtitleParts.join(' · '),
+      subtitleText: subtitleText,
       titleSuffix: RemoteMediaBadge.pillTrailing(
         songs: artist.songs,
         title: artist.name,
