@@ -36,6 +36,10 @@ class JellyfinClient {
   /// In-memory cache for session tokens per serverId
   static final Map<String, JellyfinSession> _sessionCache = {};
 
+  /// Deduplicates concurrent login requests per serverId so parallel calls
+  /// do not issue redundant AuthenticateByName requests and overwrite tokens.
+  static final Map<String, Future<JellyfinSession>> _inFlightAuth = {};
+
   final RemoteServer server;
   final String password;
   late final Dio _dio;
@@ -106,10 +110,29 @@ class JellyfinClient {
 
   /// Authenticates with the Jellyfin server and returns session info.
   Future<JellyfinSession> authenticate({bool forceRefresh = false}) async {
-    if (!forceRefresh && _sessionCache.containsKey(server.id)) {
+    if (forceRefresh) {
+      _sessionCache.remove(server.id);
+    } else if (_sessionCache.containsKey(server.id)) {
       return _sessionCache[server.id]!;
     }
 
+    final existing = _inFlightAuth[server.id];
+    if (existing != null) {
+      return existing;
+    }
+
+    final future = _performAuthenticate();
+    _inFlightAuth[server.id] = future;
+    try {
+      return await future;
+    } finally {
+      if (identical(_inFlightAuth[server.id], future)) {
+        _inFlightAuth.remove(server.id);
+      }
+    }
+  }
+
+  Future<JellyfinSession> _performAuthenticate() async {
     try {
       final authUrl = '$baseUrl/Users/AuthenticateByName';
       final response = await _dio.post<dynamic>(
@@ -120,7 +143,8 @@ class JellyfinClient {
         },
         options: Options(
           headers: {
-            ..._authHeaders(),
+            // 登录请求显式传空 token，避免把失效的缓存 token 带到 AuthenticateByName
+            ..._authHeaders(''),
             'Content-Type': 'application/json',
           },
         ),
@@ -159,6 +183,15 @@ class JellyfinClient {
     }
   }
 
+  Map<String, dynamic> _normalizeResponseData(dynamic data) {
+    if (data is Map<String, dynamic>) {
+      return data;
+    } else if (data is List) {
+      return {'Items': data, 'TotalRecordCount': data.length};
+    }
+    return const {};
+  }
+
   /// Performs an authenticated GET request.
   Future<Map<String, dynamic>> _get(String path, [Map<String, dynamic>? query]) async {
     JellyfinSession session;
@@ -176,29 +209,26 @@ class JellyfinClient {
           headers: _authHeaders(session.token),
         ),
       );
-
-      final data = response.data;
-      if (data is Map<String, dynamic>) {
-        return data;
-      } else if (data is List) {
-        return {'Items': data, 'TotalRecordCount': data.length};
-      }
-      return const {};
+      return _normalizeResponseData(response.data);
     } on DioException catch (e) {
       if (e.response?.statusCode == 401) {
         // Retry once with refreshed authentication
         session = await authenticate(forceRefresh: true);
-        final retryRes = await _dio.get<dynamic>(
-          '$baseUrl$path',
-          queryParameters: query,
-          options: Options(
-            headers: _authHeaders(session.token),
-          ),
-        );
-        if (retryRes.data is Map<String, dynamic>) {
-          return retryRes.data as Map<String, dynamic>;
+        try {
+          final retryRes = await _dio.get<dynamic>(
+            '$baseUrl$path',
+            queryParameters: query,
+            options: Options(
+              headers: _authHeaders(session.token),
+            ),
+          );
+          return _normalizeResponseData(retryRes.data);
+        } on DioException catch (retryError) {
+          throw JellyfinException(
+            retryError.message ?? retryError.toString(),
+            code: retryError.response?.statusCode,
+          );
         }
-        return const {};
       }
       throw JellyfinException(e.message ?? e.toString(), code: e.response?.statusCode);
     }
@@ -921,20 +951,19 @@ class JellyfinClient {
 
   /// Fetches music genres with song / album counts.
   ///
-  /// - **Jellyfin** 走通用 `/Genres` 端点：`/MusicGenres` 已被 Jellyfin 标记 Obsolete
-  ///   （并从 OpenAPI 文档中隐藏），且返回的 `MusicGenre` 实体 ID 与
-  ///   `/Items?GenreIds=` 过滤不通用，所以 Jellyfin 侧统一用 `/Genres`。
-  /// - **Emby** 将音乐流派独立在 `/MusicGenres` 下（`/Genres` 仅含视频流派，音乐库
-  ///   下会返回空）；当 `server.type == RemoteServerType.emby` 或 `/Genres` 返回空
-  ///   时走 `/MusicGenres`，且若服务端未返回 `SongCount`/`ChildCount`（Emby 常见行为），
-  ///   通过 `Limit=0` 的 `TotalRecordCount` 补齐每个流派的真实歌曲数。
+  /// 统一优先请求 `/MusicGenres`：
+  /// - **Emby** 将音乐流派独立在 `/MusicGenres` 下（`/Genres` 仅含视频流派）。
+  /// - **Jellyfin** 若不传音乐库 `parentId` 直接请求 `/Genres`，服务端只查询
+  ///   `BaseItemKind.Genre` 实体，会漏掉仅作为 `BaseItemKind.MusicGenre` 存在的音乐流派；
+  ///   而 `/MusicGenres` 直接调用 `GetMusicGenres` 返回全部音乐流派，且其 `Id` 在
+  ///   `/Users/{userId}/Items?GenreIds=` 过滤中完全通用。
+  /// - 若 `/MusicGenres` 返回空（例如部分兼容服务端），对非 Emby 服务端回退 `/Genres`；
+  ///   若服务端未返回 `SongCount`/`ChildCount`，再通过 `Limit=0` 补齐真实歌曲数。
   Future<List<Map<String, dynamic>>> getGenres() async {
     final session = await authenticate();
 
-    List<dynamic> items;
-    if (server.type == RemoteServerType.emby) {
-      items = await _fetchMusicGenreItems(session.userId);
-    } else {
+    var items = await _fetchMusicGenreItems(session.userId);
+    if (items.isEmpty && server.type != RemoteServerType.emby) {
       final res = await _get('/Genres', {
         'userId': session.userId,
         'includeItemTypes': 'Audio,MusicAlbum',
@@ -943,10 +972,6 @@ class JellyfinClient {
         'sortOrder': 'Ascending',
       });
       items = res['Items'] as List? ?? [];
-      // 兼容用户以 Jellyfin 类型连接 Emby 服务器的情况
-      if (items.isEmpty) {
-        items = await _fetchMusicGenreItems(session.userId);
-      }
     }
 
     final genres = <Map<String, dynamic>>[];
@@ -987,6 +1012,7 @@ class JellyfinClient {
   Future<List<dynamic>> _fetchMusicGenreItems(String userId) async {
     final res = await _get('/MusicGenres', {
       'userId': userId,
+      'includeItemTypes': 'Audio,MusicAlbum',
       'fields': 'ItemCounts',
       'sortBy': 'SortName',
       'sortOrder': 'Ascending',

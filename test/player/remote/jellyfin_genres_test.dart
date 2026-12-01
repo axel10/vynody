@@ -119,7 +119,7 @@ void main() {
       ]);
     });
 
-    test('Jellyfin server uses /Genres counts without extra item queries',
+    test('Jellyfin server uses /MusicGenres counts without extra item queries',
         () async {
       final requestedPaths = <String>[];
       final dio = Dio();
@@ -132,7 +132,7 @@ void main() {
             'User': {'Id': 'user-jf'},
           });
         }
-        if (path.endsWith('/Genres')) {
+        if (path.endsWith('/MusicGenres')) {
           return _jsonResponse({
             'Items': [
               {
@@ -156,8 +156,8 @@ void main() {
 
       final genres = await client.getGenres();
 
-      expect(requestedPaths, contains('/Genres'));
-      expect(requestedPaths, isNot(contains('/MusicGenres')));
+      expect(requestedPaths, contains('/MusicGenres'));
+      expect(requestedPaths, isNot(contains('/Genres')));
       expect(requestedPaths, isNot(contains('/Users/user-jf/Items')));
       expect(genres, [
         {
@@ -170,7 +170,8 @@ void main() {
       ]);
     });
 
-    test('falls back to /MusicGenres when /Genres returns empty', () async {
+    test('Jellyfin falls back to /Genres when /MusicGenres returns empty',
+        () async {
       final requestedPaths = <String>[];
       final dio = Dio();
       dio.httpClientAdapter = _StubHttpClientAdapter((options) async {
@@ -182,18 +183,21 @@ void main() {
             'User': {'Id': 'user-fb'},
           });
         }
-        if (path.endsWith('/Genres')) {
+        if (path.endsWith('/MusicGenres')) {
           return _jsonResponse({'Items': []});
         }
-        if (path.endsWith('/MusicGenres')) {
+        if (path.endsWith('/Genres')) {
           return _jsonResponse({
             'Items': [
-              {'Id': '10', 'Name': 'Soul', 'ImageTags': {}},
+              {
+                'Id': '10',
+                'Name': 'Soul',
+                'SongCount': 7,
+                'AlbumCount': 2,
+                'ImageTags': {},
+              },
             ],
           });
-        }
-        if (path.endsWith('/Users/user-fb/Items')) {
-          return _jsonResponse({'Items': [], 'TotalRecordCount': 7});
         }
         return _jsonResponse({'Items': []});
       });
@@ -206,13 +210,13 @@ void main() {
 
       final genres = await client.getGenres();
 
-      expect(requestedPaths, containsAll(['/Genres', '/MusicGenres']));
+      expect(requestedPaths, containsAll(['/MusicGenres', '/Genres']));
       expect(genres, [
         {
           'id': '10',
           'name': 'Soul',
           'songCount': 7,
-          'albumCount': 0,
+          'albumCount': 2,
           'coverArt': null,
         },
       ]);
@@ -257,6 +261,75 @@ void main() {
           'coverArt': null,
         },
       ]);
+    });
+  });
+
+  group('JellyfinClient authentication concurrency and 401 retry', () {
+    test('deduplicates concurrent authenticate() calls', () async {
+      var authCalls = 0;
+      final dio = Dio();
+      dio.httpClientAdapter = _StubHttpClientAdapter((options) async {
+        if (options.uri.path.endsWith('/Users/AuthenticateByName')) {
+          authCalls++;
+          await Future<void>.delayed(const Duration(milliseconds: 20));
+          return _jsonResponse({
+            'AccessToken': 'tok-shared',
+            'User': {'Id': 'user-concurrent'},
+          });
+        }
+        return _jsonResponse({'Items': []});
+      });
+
+      final client = JellyfinClient(
+        server: _makeServer(RemoteServerType.jellyfin, 'concurrent-1'),
+        password: '123',
+        customDio: dio,
+      );
+
+      final sessions = await Future.wait([
+        client.authenticate(),
+        client.authenticate(),
+        client.authenticate(),
+      ]);
+
+      expect(authCalls, 1);
+      expect(sessions.map((s) => s.token).toSet(), {'tok-shared'});
+    });
+
+    test('401 retry strips stale token on re-auth and converts persistent 401 to JellyfinException',
+        () async {
+      var authCalls = 0;
+      final authHeaderTokens = <String?>[];
+      final dio = Dio();
+      dio.httpClientAdapter = _StubHttpClientAdapter((options) async {
+        final path = options.uri.path;
+        if (path.endsWith('/Users/AuthenticateByName')) {
+          authCalls++;
+          authHeaderTokens.add(options.headers['X-Emby-Token'] as String?);
+          return _jsonResponse({
+            'AccessToken': 'tok-fresh-$authCalls',
+            'User': {'Id': 'user-401'},
+          });
+        }
+        if (path.endsWith('/MusicGenres')) {
+          return _jsonResponse({'error': 'Unauthorized'}, statusCode: 401);
+        }
+        return _jsonResponse({'Items': []});
+      });
+
+      final client = JellyfinClient(
+        server: _makeServer(RemoteServerType.jellyfin, 'retry-401'),
+        password: '123',
+        customDio: dio,
+      );
+
+      await expectLater(
+        client.getGenres(),
+        throwsA(isA<JellyfinException>().having((e) => e.code, 'code', 401)),
+      );
+      expect(authCalls, 2);
+      // Both initial auth and forced re-auth must not carry stale X-Emby-Token
+      expect(authHeaderTokens, [null, null]);
     });
   });
 }
