@@ -355,6 +355,7 @@ class _RemoteLibraryArtistsViewState
         );
         return AlphabetIndexBar(
           availableLetters: alphabetIndexMap.keys.toSet(),
+          ascending: sortAsc,
           topPadding: topPadding + 12.0,
           bottomPadding: bottomOffset + 8.0,
           onLetterSelected: (letter) {

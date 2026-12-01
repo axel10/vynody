@@ -16,6 +16,7 @@ class AlphabetIndexBar extends StatefulWidget {
     required this.availableLetters,
     required this.onLetterSelected,
     this.letters = kAlphabetIndexLetters,
+    this.ascending = true,
     this.topPadding = 8.0,
     this.bottomPadding = 8.0,
     this.rightPadding,
@@ -30,6 +31,9 @@ class AlphabetIndexBar extends StatefulWidget {
 
   /// 展示的索引序列，默认 `0` + `A-Z` + `#`。
   final List<String> letters;
+
+  /// 是否为升序；降序时索引条自动反转为 `#` + `Z-A` + `0`。
+  final bool ascending;
 
   /// 顶部避让距离（例如悬浮工具栏高度）。
   final double topPadding;
@@ -50,10 +54,15 @@ class AlphabetIndexBar extends StatefulWidget {
 class _AlphabetIndexBarState extends State<AlphabetIndexBar> {
   final GlobalKey _columnKey = GlobalKey();
   String? _activeLetter;
+  String? _bubbleLetter;
   bool _isInteracting = false;
   bool _isHovered = false;
   double? _indicatorCenterY;
   Timer? _hideBubbleTimer;
+
+  List<String> get _effectiveLetters => widget.ascending
+      ? widget.letters
+      : widget.letters.reversed.toList(growable: false);
 
   @override
   void dispose() {
@@ -76,21 +85,23 @@ class _AlphabetIndexBarState extends State<AlphabetIndexBar> {
     }
 
     final height = renderBox.size.height;
-    final count = widget.letters.length;
+    final letters = _effectiveLetters;
+    final count = letters.length;
     if (count == 0) return;
 
     final clampedY = localPosition.dy.clamp(0.0, height - 0.01);
     final index = ((clampedY / height) * count).floor().clamp(0, count - 1);
-    final rawLetter = widget.letters[index];
-    final targetLetter = _resolveNearestAvailableLetter(index);
+    final targetLetter = _resolveNearestAvailableLetter(letters, index);
+    final displayLetter = targetLetter ?? letters[index];
 
     final itemHeight = height / count;
     final centerY = (index + 0.5) * itemHeight;
 
-    final changed = _activeLetter != rawLetter;
+    final changed = _activeLetter != displayLetter;
     setState(() {
       _isInteracting = true;
-      _activeLetter = rawLetter;
+      _activeLetter = displayLetter;
+      _bubbleLetter = displayLetter;
       _indicatorCenterY = centerY;
     });
 
@@ -102,22 +113,22 @@ class _AlphabetIndexBarState extends State<AlphabetIndexBar> {
     }
   }
 
-  /// 若目标字母在列表中不存在，按字母表顺序就近吸附到可用字母，保证拖拽跟手不卡顿。
-  String? _resolveNearestAvailableLetter(int rawIndex) {
+  /// 若目标字母在列表中不存在，按当前索引条顺序就近吸附到可用字母，保证拖拽跟手不卡顿。
+  String? _resolveNearestAvailableLetter(List<String> letters, int rawIndex) {
     if (widget.availableLetters.isEmpty) return null;
-    final raw = widget.letters[rawIndex];
+    final raw = letters[rawIndex];
     if (widget.availableLetters.contains(raw)) return raw;
 
-    for (var offset = 1; offset < widget.letters.length; offset++) {
+    for (var offset = 1; offset < letters.length; offset++) {
       final forward = rawIndex + offset;
-      if (forward < widget.letters.length &&
-          widget.availableLetters.contains(widget.letters[forward])) {
-        return widget.letters[forward];
+      if (forward < letters.length &&
+          widget.availableLetters.contains(letters[forward])) {
+        return letters[forward];
       }
       final backward = rawIndex - offset;
       if (backward >= 0 &&
-          widget.availableLetters.contains(widget.letters[backward])) {
-        return widget.letters[backward];
+          widget.availableLetters.contains(letters[backward])) {
+        return letters[backward];
       }
     }
     return null;
@@ -143,7 +154,8 @@ class _AlphabetIndexBarState extends State<AlphabetIndexBar> {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final isDark = theme.brightness == Brightness.dark;
-    final bubbleVisible = _isInteracting && _activeLetter != null;
+    final letters = _effectiveLetters;
+    final bubbleVisible = _isInteracting && _bubbleLetter != null;
 
     return Positioned(
       top: widget.topPadding,
@@ -160,27 +172,36 @@ class _AlphabetIndexBarState extends State<AlphabetIndexBar> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              // 左侧悬浮放大字母气泡
-              if (bubbleVisible && _indicatorCenterY != null)
-                Padding(
-                  padding: const EdgeInsets.only(right: 10),
-                  child: SizedBox(
-                    height: maxBarHeight,
-                    width: 52,
-                    child: Stack(
-                      clipBehavior: Clip.none,
-                      children: [
-                        Positioned(
-                          top: (_indicatorCenterY! - 26)
-                              .clamp(0.0, (maxBarHeight - 52).clamp(0.0, maxBarHeight)),
-                          right: 0,
-                          child: _AlphabetBubble(
-                            letter: _activeLetter!,
-                            backgroundColor: colorScheme.primary,
-                            foregroundColor: colorScheme.onPrimary,
-                          ),
+              // 左侧悬浮放大字母气泡（带淡入淡出过渡）
+              if (_bubbleLetter != null && _indicatorCenterY != null)
+                IgnorePointer(
+                  child: AnimatedOpacity(
+                    opacity: bubbleVisible ? 1.0 : 0.0,
+                    duration: const Duration(milliseconds: 150),
+                    curve: Curves.easeOut,
+                    child: Padding(
+                      padding: const EdgeInsets.only(right: 10),
+                      child: SizedBox(
+                        height: maxBarHeight,
+                        width: 52,
+                        child: Stack(
+                          clipBehavior: Clip.none,
+                          children: [
+                            Positioned(
+                              top: (_indicatorCenterY! - 26).clamp(
+                                0.0,
+                                (maxBarHeight - 52).clamp(0.0, maxBarHeight),
+                              ),
+                              right: 0,
+                              child: _AlphabetBubble(
+                                letter: _bubbleLetter!,
+                                backgroundColor: colorScheme.primary,
+                                foregroundColor: colorScheme.onPrimary,
+                              ),
+                            ),
+                          ],
                         ),
-                      ],
+                      ),
                     ),
                   ),
                 ),
@@ -234,7 +255,7 @@ class _AlphabetIndexBarState extends State<AlphabetIndexBar> {
                       mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                       mainAxisSize: MainAxisSize.max,
                       children: [
-                        for (final letter in widget.letters)
+                        for (final letter in letters)
                           Expanded(
                             child: Center(
                               child: FittedBox(

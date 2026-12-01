@@ -73,6 +73,7 @@ class LibraryInsightList extends ConsumerStatefulWidget {
     this.showBackButton = true,
     this.onBack,
     this.alphabetLabelSelector,
+    this.alphabetSortAscending = true,
   });
 
   /// 当前展示单曲还是专辑。只影响 body 与计数文案，不影响 Widget 类型。
@@ -133,6 +134,7 @@ class LibraryInsightList extends ConsumerStatefulWidget {
   final double contentTopPadding;
   final double contentLeftPadding;
   final bool showBackButton;
+  final bool alphabetSortAscending;
   final VoidCallback? onBack;
 
   /// 非空时在单曲列表满足条数阈值后显示右侧字母索引条。
@@ -649,6 +651,7 @@ class _LibraryInsightListState extends ConsumerState<LibraryInsightList>
             if (showAlphabetBar)
               AlphabetIndexBar(
                 availableLetters: alphabetIndexMap.keys.toSet(),
+                ascending: widget.alphabetSortAscending,
                 topPadding:
                     widget.contentTopPadding + (isPortrait ? 12.0 : 72.0),
                 bottomPadding: bottomOffset + 8.0,

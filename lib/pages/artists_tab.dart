@@ -276,6 +276,7 @@ class _ArtistsTabState extends ConsumerState<ArtistsTab>
             );
             return AlphabetIndexBar(
               availableLetters: alphabetIndexMap.keys.toSet(),
+              ascending: _sortAscending,
               topPadding: widget.contentTopPadding + 12.0,
               bottomPadding: bottomOffset + 8.0,
               onLetterSelected: (letter) {

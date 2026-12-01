@@ -183,6 +183,7 @@ class _RatedSongsTabState extends ConsumerState<RatedSongsTab> {
             RatedSongSortField.recentAdded =>
               null,
           },
+          alphabetSortAscending: _sortAscending,
           customFilterBar: _buildFilterBar(theme, l10n),
           headerAction: IconButton(
             tooltip: l10n.sort,

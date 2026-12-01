@@ -814,6 +814,7 @@ class _PlaylistTabState extends ConsumerState<PlaylistTab>
                     if (showAlphabetBar)
                       AlphabetIndexBar(
                         availableLetters: alphabetIndexMap.keys.toSet(),
+                        ascending: _sortAscending,
                         topPadding: widget.contentTopPadding +
                             (isLandscape ? 72.0 : 12.0),
                         bottomPadding: bottomOffset + 8.0,

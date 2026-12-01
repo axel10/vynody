@@ -163,6 +163,7 @@ class RemoteLibrarySongsView extends ConsumerStatefulWidget {
   final void Function(List<MusicFile> newlyLoaded)? onSongsAppended;
   final RemoteLibrarySongsToolbar? toolbar;
   final String sortField;
+  final bool sortAscending;
 
   const RemoteLibrarySongsView({
     super.key,
@@ -190,6 +191,7 @@ class RemoteLibrarySongsView extends ConsumerStatefulWidget {
     this.onSongsAppended,
     this.toolbar,
     this.sortField = 'title',
+    this.sortAscending = true,
   });
 
   @override
@@ -759,6 +761,7 @@ class _RemoteLibrarySongsViewState
           if (showAlphabetBar)
             AlphabetIndexBar(
               availableLetters: alphabetIndexMap.keys.toSet(),
+              ascending: widget.sortAscending,
               topPadding: topPadding + (isLandscape ? 72.0 : 12.0),
               bottomPadding: widget.bottomOffset + 8.0,
               onLetterSelected: (letter) => _scrollToLetter(

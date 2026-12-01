@@ -566,6 +566,7 @@ class _AlbumsTabState extends ConsumerState<AlbumsTab>
                     if (showAlphabetBar)
                       AlphabetIndexBar(
                         availableLetters: _cachedAvailableLetters,
+                        ascending: _sortAscending,
                         topPadding: widget.contentTopPadding +
                             (isLandscape ? 72.0 : 12.0),
                         bottomPadding: bottomOffset + 8.0,

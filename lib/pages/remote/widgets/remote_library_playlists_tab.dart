@@ -623,6 +623,7 @@ class _RemoteLibraryPlaylistsViewState
           if (showAlphabetBar)
             AlphabetIndexBar(
               availableLetters: alphabetIndexMap.keys.toSet(),
+              ascending: widget.sortAscending,
               topPadding: topPadding + (isLandscape ? 72.0 : 12.0),
               bottomPadding: widget.bottomOffset + 8.0,
               onLetterSelected: (letter) {

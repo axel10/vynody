@@ -2437,6 +2437,7 @@ class RemoteLibraryPageState extends ConsumerState<RemoteLibraryPage> {
     return RemoteLibrarySongsView(
       toolbar: _buildSongsToolbar(),
       sortField: _songSortField,
+      sortAscending: _songSortAsc,
       server: widget.server,
       password: widget.password,
       songs: _getFilteredSongs(),
