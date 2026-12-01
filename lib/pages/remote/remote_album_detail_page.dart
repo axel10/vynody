@@ -614,13 +614,19 @@ class _RemoteAlbumDetailPageState
                                                       ? theme.colorScheme.primaryContainer
                                                           .withValues(alpha: 0.35)
                                                       : Colors.transparent)),
-                                          borderRadius: BorderRadius.circular(8),
+                                          borderRadius: !isPortrait
+                                              ? BorderRadius.circular(8)
+                                              : BorderRadius.zero,
                                         ),
                                         child: Material(
                                           color: Colors.transparent,
-                                          borderRadius: BorderRadius.circular(8),
+                                          borderRadius: !isPortrait
+                                              ? BorderRadius.circular(8)
+                                              : BorderRadius.zero,
                                           child: InkWell(
-                                            borderRadius: BorderRadius.circular(8),
+                                            borderRadius: !isPortrait
+                                                ? BorderRadius.circular(8)
+                                                : BorderRadius.zero,
                                             onTap: () {
                                               handleSongTap(
                                                 index: index,
