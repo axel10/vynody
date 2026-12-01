@@ -1698,14 +1698,16 @@ class JellyfinClient {
   /// Reports playback state to Jellyfin/Emby.
   ///
   /// When [submission] is `true`, marks the item as played via
-  /// `POST /Users/{userId}/PlayedItems/{itemId}` so the server immediately
-  /// updates `IsPlayed`, `PlayCount`, and `LastPlayedDate` (`DatePlayed`).
+  /// `POST /Users/{userId}/PlayedItems/{itemId}` with `datePlayed` so the
+  /// server increments `PlayCount` and updates `LastPlayedDate` (`DatePlayed`)
+  /// even for items that were already marked as played.
   /// When [submission] is `false`, reports active playback via
   /// `POST /Sessions/Playing`.
   Future<bool> reportPlayback({
     required String trackId,
     bool submission = true,
     int? positionMillis,
+    int? playedAtMillis,
   }) async {
     if (trackId.trim().isEmpty) return false;
     final session = await authenticate();
@@ -1714,8 +1716,14 @@ class JellyfinClient {
         : '/Sessions/Playing';
     try {
       if (submission) {
+        final playedAt = (playedAtMillis != null && playedAtMillis > 0)
+            ? DateTime.fromMillisecondsSinceEpoch(playedAtMillis, isUtc: true)
+            : DateTime.now().toUtc();
         await _dio.post<dynamic>(
           '$baseUrl$path',
+          queryParameters: {
+            'datePlayed': playedAt.toIso8601String(),
+          },
           options: Options(
             headers: _authHeaders(session.token),
           ),

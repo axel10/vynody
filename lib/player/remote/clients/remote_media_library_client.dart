@@ -520,6 +520,7 @@ class JellyfinMediaLibraryClient implements RemoteMediaLibraryClient {
         trackId: trackId,
         submission: submission,
         positionMillis: positionMillis,
+        playedAtMillis: playedAtMillis,
       );
 
   @override

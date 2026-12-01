@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vynody/player/remote/clients/jellyfin_client.dart';
+import 'package:vynody/player/remote/clients/remote_media_library_client.dart';
 import 'package:vynody/player/remote/remote_server_models.dart';
 
 class _StubHttpClientAdapter implements HttpClientAdapter {
@@ -46,14 +47,16 @@ RemoteServer _makeServer(RemoteServerType type, String idSuffix) {
 
 void main() {
   group('JellyfinClient.reportPlayback', () {
-    test('submission: true calls POST /Users/{userId}/PlayedItems/{trackId}',
+    test('submission: true calls POST /Users/{userId}/PlayedItems/{trackId} with datePlayed',
         () async {
-      final requests = <({String method, String path, Object? data})>[];
+      final requests =
+          <({String method, String path, Map<String, String> query, Object? data})>[];
       final dio = Dio();
       dio.httpClientAdapter = _StubHttpClientAdapter((options) async {
         requests.add((
           method: options.method,
           path: options.uri.path,
+          query: options.uri.queryParameters,
           data: options.data,
         ));
         if (options.uri.path.endsWith('/Users/AuthenticateByName')) {
@@ -74,25 +77,66 @@ void main() {
         customDio: dio,
       );
 
+      final playedAtMillis = DateTime.utc(2026, 12, 1, 11, 28, 28).millisecondsSinceEpoch;
       final ok = await client.reportPlayback(
         trackId: 'track-123',
         submission: true,
         positionMillis: 5000,
+        playedAtMillis: playedAtMillis,
       );
 
       expect(ok, isTrue);
-      expect(
-        requests.any(
-          (r) =>
-              r.method == 'POST' &&
-              r.path == '/Users/user-1/PlayedItems/track-123',
-        ),
-        isTrue,
+      final playedCall = requests.singleWhere(
+        (r) =>
+            r.method == 'POST' &&
+            r.path == '/Users/user-1/PlayedItems/track-123',
       );
+      expect(playedCall.query['datePlayed'], '2026-12-01T11:28:28.000Z');
       expect(
         requests.any((r) => r.path.contains('/Sessions/Playing')),
         isFalse,
       );
+    });
+
+    test('JellyfinMediaLibraryClient forwards playedAtMillis as datePlayed',
+        () async {
+      final queries = <Map<String, String>>[];
+      final dio = Dio();
+      dio.httpClientAdapter = _StubHttpClientAdapter((options) async {
+        if (options.uri.path.endsWith('/Users/AuthenticateByName')) {
+          return _jsonResponse({
+            'AccessToken': 'tok-adapter',
+            'User': {'Id': 'user-adapter'},
+          });
+        }
+        if (options.uri.path == '/Users/user-adapter/PlayedItems/track-999') {
+          queries.add(options.uri.queryParameters);
+          return _jsonResponse({});
+        }
+        return _jsonResponse({}, statusCode: 404);
+      });
+
+      final server = _makeServer(RemoteServerType.jellyfin, 'adapter');
+      final client = JellyfinClient(
+        server: server,
+        password: 'secret',
+        customDio: dio,
+      );
+      final adapter = JellyfinMediaLibraryClient(
+        client: client,
+        server: server,
+        password: 'secret',
+      );
+
+      final playedAtMillis = DateTime.utc(2026, 12, 1, 12, 0, 0).millisecondsSinceEpoch;
+      final ok = await adapter.reportPlayback(
+        trackId: 'track-999',
+        submission: true,
+        playedAtMillis: playedAtMillis,
+      );
+
+      expect(ok, isTrue);
+      expect(queries.single['datePlayed'], '2026-12-01T12:00:00.000Z');
     });
 
     test('submission: false calls POST /Sessions/Playing with PositionTicks',
