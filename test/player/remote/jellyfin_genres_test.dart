@@ -262,6 +262,71 @@ void main() {
         },
       ]);
     });
+
+    test('requests Audio-only genres and filters out confirmed 0-song genres',
+        () async {
+      final includeItemTypesByPath = <String, Object?>{};
+      final dio = Dio();
+      dio.httpClientAdapter = _StubHttpClientAdapter((options) async {
+        final path = options.uri.path;
+        if (path.endsWith('/Users/AuthenticateByName')) {
+          return _jsonResponse({
+            'AccessToken': 'tok-zero',
+            'User': {'Id': 'user-zero'},
+          });
+        }
+        if (path.endsWith('/MusicGenres')) {
+          includeItemTypesByPath['/MusicGenres'] =
+              options.queryParameters['includeItemTypes'];
+          return _jsonResponse({
+            'Items': [
+              {
+                'Id': 'g-ok',
+                'Name': 'Pop',
+                'SongCount': 12,
+                'AlbumCount': 2,
+                'ImageTags': {},
+              },
+              {
+                'Id': 'g-zero',
+                'Name': 'electronic',
+                'SongCount': 0,
+                'AlbumCount': 7,
+                'ImageTags': {},
+              },
+              {
+                'Id': 'g-missing-zero',
+                'Name': 'trip hop',
+                'ImageTags': {},
+              },
+            ],
+          });
+        }
+        if (path.endsWith('/Users/user-zero/Items')) {
+          return _jsonResponse({'Items': [], 'TotalRecordCount': 0});
+        }
+        return _jsonResponse({'Items': []});
+      });
+
+      final client = JellyfinClient(
+        server: _makeServer(RemoteServerType.jellyfin, 'zero-1'),
+        password: '123',
+        customDio: dio,
+      );
+
+      final genres = await client.getGenres();
+
+      expect(includeItemTypesByPath['/MusicGenres'], 'Audio');
+      expect(genres, [
+        {
+          'id': 'g-ok',
+          'name': 'Pop',
+          'songCount': 12,
+          'albumCount': 2,
+          'coverArt': null,
+        },
+      ]);
+    });
   });
 
   group('JellyfinClient authentication concurrency and 401 retry', () {
