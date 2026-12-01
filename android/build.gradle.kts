@@ -60,6 +60,21 @@ subprojects {
     plugins.withId("com.android.library") {
         val android = project.extensions.findByName("android") as? com.android.build.gradle.BaseExtension
         android?.ndkVersion = "28.2.13676358"
+        if (project.name == "file_picker" && !project.plugins.hasPlugin("org.jetbrains.kotlin.android")) {
+            project.plugins.apply("org.jetbrains.kotlin.android")
+            project.extensions.findByType(org.jetbrains.kotlin.gradle.dsl.KotlinAndroidProjectExtension::class.java)
+                ?.compilerOptions
+                ?.jvmTarget
+                ?.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
+        }
+        val androidComponents = project.extensions.findByType(com.android.build.api.variant.AndroidComponentsExtension::class.java)
+        androidComponents?.finalizeDsl { extension ->
+            if (extension is com.android.build.api.dsl.LibraryExtension) {
+                if ((extension.compileSdk ?: 0) < 36) {
+                    extension.compileSdk = 36
+                }
+            }
+        }
     }
 }
 
