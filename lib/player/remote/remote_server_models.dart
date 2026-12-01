@@ -167,6 +167,7 @@ class ConnectionTestResult {
   final int? albumCount;
   final String? detectedCustomPath;
   final List<String>? availableShares;
+  final RemoteServerType? detectedServerType;
 
   const ConnectionTestResult({
     required this.isSuccess,
@@ -176,6 +177,7 @@ class ConnectionTestResult {
     this.albumCount,
     this.detectedCustomPath,
     this.availableShares,
+    this.detectedServerType,
   });
 
   const ConnectionTestResult.success({
@@ -185,10 +187,13 @@ class ConnectionTestResult {
     this.albumCount,
     this.detectedCustomPath,
     this.availableShares,
+    this.detectedServerType,
   }) : isSuccess = true;
 
-  const ConnectionTestResult.failure(this.message)
-      : isSuccess = false,
+  const ConnectionTestResult.failure(
+    this.message, {
+    this.detectedServerType,
+  })  : isSuccess = false,
         serverVersion = null,
         songCount = null,
         albumCount = null,

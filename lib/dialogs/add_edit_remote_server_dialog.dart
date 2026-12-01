@@ -63,7 +63,11 @@ class _AddEditRemoteServerDialogState
   bool _obscurePassword = true;
 
   bool _isTesting = false;
+  bool _isSaving = false;
   ConnectionTestResult? _testResult;
+  RemoteServerType? _mismatchedServerType;
+  String? _lastVerifiedUrl;
+  RemoteServerType? _lastVerifiedType;
 
   bool get _isEditing => widget.server != null;
 
@@ -210,6 +214,7 @@ class _AddEditRemoteServerDialogState
     setState(() {
       _isTesting = true;
       _testResult = null;
+      _mismatchedServerType = null;
     });
 
     final tempServer = _buildServerModel();
@@ -228,16 +233,50 @@ class _AddEditRemoteServerDialogState
       setState(() {
         _isTesting = false;
         _testResult = result;
+        _mismatchedServerType = result.detectedServerType;
+        _lastVerifiedUrl = tempServer.url;
+        _lastVerifiedType = tempServer.type;
       });
     }
   }
 
   Future<void> _saveServer() async {
-    if (!_formKey.currentState!.validate()) {
+    if (_isSaving || _isTesting || !_formKey.currentState!.validate()) {
       return;
     }
 
     final server = _buildServerModel();
+    if (_serverType.isJellyfinFamily &&
+        (_lastVerifiedUrl != server.url || _lastVerifiedType != _serverType)) {
+      setState(() {
+        _isSaving = true;
+        _mismatchedServerType = null;
+      });
+
+      final detectedType = await ref
+          .read(remoteServersProvider.notifier)
+          .detectMismatchedServerType(server);
+
+      if (!mounted) return;
+
+      _lastVerifiedUrl = server.url;
+      _lastVerifiedType = _serverType;
+
+      if (detectedType != null && detectedType != _serverType) {
+        setState(() {
+          _isSaving = false;
+          _mismatchedServerType = detectedType;
+        });
+        return;
+      }
+    }
+
+    if (mounted && _isSaving) {
+      setState(() {
+        _isSaving = false;
+      });
+    }
+
     final pwd = _passwordController.text;
 
     if (_isEditing) {
@@ -660,7 +699,7 @@ class _AddEditRemoteServerDialogState
                           const SizedBox(width: 10),
                           Expanded(
                             child: ConstrainedBox(
-                              constraints: const BoxConstraints(maxHeight: 130),
+                              constraints: const BoxConstraints(maxHeight: 180),
                               child: SingleChildScrollView(
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -769,12 +808,110 @@ class _AddEditRemoteServerDialogState
                     ),
                   ),
                 ],
+                if (_mismatchedServerType != null &&
+                    _mismatchedServerType != _serverType) ...[
+                  const SizedBox(height: 12),
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: Colors.red.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(
+                        color: Colors.red.withValues(alpha: 0.4),
+                      ),
+                    ),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Icon(
+                          Icons.warning_amber_rounded,
+                          color: Colors.red,
+                          size: 20,
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                l10n.serverTypeMismatchWarning(
+                                  _mismatchedServerType!.displayName,
+                                  _serverType.displayName,
+                                ),
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w500,
+                                  color: Colors.red,
+                                ),
+                              ),
+                              const SizedBox(height: 6),
+                              OutlinedButton.icon(
+                                onPressed: () {
+                                  final targetType = _mismatchedServerType!;
+                                  setState(() {
+                                    _serverType = targetType;
+                                    _mismatchedServerType = null;
+                                    _lastVerifiedUrl =
+                                        _urlController.text.trim();
+                                    _lastVerifiedType = targetType;
+                                  });
+                                },
+                                icon: const Icon(
+                                  Icons.swap_horiz_rounded,
+                                  size: 16,
+                                ),
+                                label: Text(
+                                  l10n.switchToServerType(
+                                    _mismatchedServerType!.displayName,
+                                  ),
+                                ),
+                                style: OutlinedButton.styleFrom(
+                                  foregroundColor: Colors.red,
+                                  side: BorderSide(
+                                    color: Colors.red.withValues(alpha: 0.5),
+                                  ),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 10,
+                                    vertical: 4,
+                                  ),
+                                  minimumSize: Size.zero,
+                                  tapTargetSize:
+                                      MaterialTapTargetSize.shrinkWrap,
+                                  textStyle: const TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        InkWell(
+                          borderRadius: BorderRadius.circular(12),
+                          onTap: () {
+                            setState(() {
+                              _mismatchedServerType = null;
+                            });
+                          },
+                          child: Icon(
+                            Icons.close,
+                            size: 16,
+                            color: theme.colorScheme.onSurfaceVariant
+                                .withValues(alpha: 0.7),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
                 const SizedBox(height: 16),
                 LayoutBuilder(
                   builder: (context, constraints) {
                     final isNarrow = constraints.maxWidth < 360;
                     final testButton = OutlinedButton.icon(
-                      onPressed: _isTesting ? null : _runTestConnection,
+                      onPressed:
+                          (_isTesting || _isSaving) ? null : _runTestConnection,
                       icon: _isTesting
                           ? const SizedBox(
                               width: 16,
@@ -794,13 +931,23 @@ class _AddEditRemoteServerDialogState
                       mainAxisAlignment: isNarrow ? MainAxisAlignment.end : MainAxisAlignment.start,
                       children: [
                         TextButton(
-                          onPressed: () => Navigator.of(context).pop(false),
+                          onPressed: _isSaving
+                              ? null
+                              : () => Navigator.of(context).pop(false),
                           child: Text(l10n.cancel),
                         ),
                         const SizedBox(width: 8),
                         FilledButton(
-                          onPressed: _saveServer,
-                          child: Text(l10n.save),
+                          onPressed: (_isSaving || _isTesting) ? null : _saveServer,
+                          child: _isSaving
+                              ? const SizedBox(
+                                  width: 16,
+                                  height: 16,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                  ),
+                                )
+                              : Text(l10n.save),
                         ),
                       ],
                     );

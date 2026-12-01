@@ -2746,5 +2746,24 @@
     }
   },
   "serverTypeMediaLibrary": "Media Library",
-  "serverTypeRemoteDirectory": "Remote Directory"
+  "serverTypeRemoteDirectory": "Remote Directory",
+  "serverTypeMismatchWarning": "Detected server is {detectedType}, but {selectedType} is currently selected.",
+  "@serverTypeMismatchWarning": {
+    "placeholders": {
+      "detectedType": {
+        "type": "String"
+      },
+      "selectedType": {
+        "type": "String"
+      }
+    }
+  },
+  "switchToServerType": "Switch to {type}",
+  "@switchToServerType": {
+    "placeholders": {
+      "type": {
+        "type": "String"
+      }
+    }
+  }
 }

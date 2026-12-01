@@ -6186,4 +6186,14 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get serverTypeRemoteDirectory => 'リモートディレクトリ';
+
+  @override
+  String serverTypeMismatchWarning(String detectedType, String selectedType) {
+    return '检测到目标服务器实际为 $detectedType，当前选择为 $selectedType。';
+  }
+
+  @override
+  String switchToServerType(String type) {
+    return '切换为 $type';
+  }
 }

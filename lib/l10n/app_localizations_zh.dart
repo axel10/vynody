@@ -6080,6 +6080,16 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get serverTypeRemoteDirectory => '远程目录';
+
+  @override
+  String serverTypeMismatchWarning(String detectedType, String selectedType) {
+    return '检测到目标服务器实际为 $detectedType，当前选择为 $selectedType。';
+  }
+
+  @override
+  String switchToServerType(String type) {
+    return '切换为 $type';
+  }
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).

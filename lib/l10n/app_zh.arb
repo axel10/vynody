@@ -4328,5 +4328,24 @@
     }
   },
   "serverTypeMediaLibrary": "媒体库",
-  "serverTypeRemoteDirectory": "远程目录"
+  "serverTypeRemoteDirectory": "远程目录",
+  "serverTypeMismatchWarning": "检测到目标服务器实际为 {detectedType}，当前选择为 {selectedType}。",
+  "@serverTypeMismatchWarning": {
+    "placeholders": {
+      "detectedType": {
+        "type": "String"
+      },
+      "selectedType": {
+        "type": "String"
+      }
+    }
+  },
+  "switchToServerType": "切换为 {type}",
+  "@switchToServerType": {
+    "placeholders": {
+      "type": {
+        "type": "String"
+      }
+    }
+  }
 }

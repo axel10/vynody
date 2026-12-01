@@ -11252,6 +11252,18 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'远程目录'**
   String get serverTypeRemoteDirectory;
+
+  /// No description provided for @serverTypeMismatchWarning.
+  ///
+  /// In zh, this message translates to:
+  /// **'检测到目标服务器实际为 {detectedType}，当前选择为 {selectedType}。'**
+  String serverTypeMismatchWarning(String detectedType, String selectedType);
+
+  /// No description provided for @switchToServerType.
+  ///
+  /// In zh, this message translates to:
+  /// **'切换为 {type}'**
+  String switchToServerType(String type);
 }
 
 class _AppLocalizationsDelegate

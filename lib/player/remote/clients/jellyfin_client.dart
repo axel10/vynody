@@ -204,27 +204,79 @@ class JellyfinClient {
     }
   }
 
+  /// Infers whether the remote endpoint is Jellyfin or Emby from `/System/Info/Public`.
+  @visibleForTesting
+  static RemoteServerType? detectServerTypeFromPublicInfo(
+    Map<String, dynamic> info,
+  ) {
+    final productName =
+        (info['ProductName'] as String?)?.trim().toLowerCase() ?? '';
+    if (productName.contains('jellyfin')) {
+      return RemoteServerType.jellyfin;
+    }
+    if (productName.contains('emby')) {
+      return RemoteServerType.emby;
+    }
+    // Emby's /System/Info/Public omits ProductName and StartupWizardCompleted,
+    // whereas Jellyfin includes ProductName ("Jellyfin Server").
+    if (info.containsKey('Version') &&
+        info.containsKey('Id') &&
+        !info.containsKey('ProductName') &&
+        !info.containsKey('StartupWizardCompleted')) {
+      return RemoteServerType.emby;
+    }
+    return null;
+  }
+
+  Future<Map<String, dynamic>?> _fetchPublicInfo() async {
+    try {
+      final infoRes = await _dio.get<dynamic>(
+        '$baseUrl/System/Info/Public',
+        options: Options(
+          headers: _authHeaders(),
+          sendTimeout: const Duration(seconds: 4),
+          receiveTimeout: const Duration(seconds: 4),
+        ),
+      );
+      if (infoRes.data is Map<String, dynamic>) {
+        return infoRes.data as Map<String, dynamic>;
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  /// Probes `/System/Info/Public` and returns the detected server type when it
+  /// differs from [server.type], or `null` if consistent or unreachable.
+  Future<RemoteServerType?> detectMismatchedServerType() async {
+    final data = await _fetchPublicInfo();
+    if (data == null) return null;
+    final detected = detectServerTypeFromPublicInfo(data);
+    if (detected != null && detected != server.type) {
+      return detected;
+    }
+    return null;
+  }
+
   /// Tests the connection to the Jellyfin server.
   Future<ConnectionTestResult> testConnection() async {
+    RemoteServerType? detectedType;
     try {
       // 1. Check server public info
-      String serverVer = 'Jellyfin';
-      try {
-        final infoRes = await _dio.get<dynamic>(
-          '$baseUrl/System/Info/Public',
-          options: Options(
-            headers: _authHeaders(),
-          ),
-        );
-        if (infoRes.data is Map<String, dynamic>) {
-          final data = infoRes.data as Map<String, dynamic>;
-          final v = data['Version'] as String?;
-          final name = data['ServerName'] as String?;
-          if (v != null) {
-            serverVer = name != null ? '$name ($v)' : 'v$v';
-          }
+      String serverVer = server.type.displayName;
+      final data = await _fetchPublicInfo();
+      if (data != null) {
+        detectedType = detectServerTypeFromPublicInfo(data);
+        final v = data['Version'] as String?;
+        final name = data['ServerName'] as String?;
+        if (v != null) {
+          serverVer = name != null ? '$name ($v)' : 'v$v';
         }
-      } catch (_) {}
+      }
+
+      final mismatchedType =
+          detectedType != null && detectedType != server.type
+              ? detectedType
+              : null;
 
       // 2. Authenticate
       final session = await authenticate(forceRefresh: true);
@@ -261,11 +313,26 @@ class JellyfinClient {
         serverVersion: serverVer,
         songCount: songCount,
         albumCount: albumCount,
+        detectedServerType: mismatchedType,
       );
     } on JellyfinException catch (e) {
-      return ConnectionTestResult.failure(e.message);
+      final mismatchedType =
+          detectedType != null && detectedType != server.type
+              ? detectedType
+              : null;
+      return ConnectionTestResult.failure(
+        e.message,
+        detectedServerType: mismatchedType,
+      );
     } catch (e) {
-      return ConnectionTestResult.failure('Error: $e');
+      final mismatchedType =
+          detectedType != null && detectedType != server.type
+              ? detectedType
+              : null;
+      return ConnectionTestResult.failure(
+        'Error: $e',
+        detectedServerType: mismatchedType,
+      );
     }
   }
 

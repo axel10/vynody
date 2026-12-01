@@ -6381,4 +6381,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get serverTypeRemoteDirectory => 'Remote Directory';
+
+  @override
+  String serverTypeMismatchWarning(String detectedType, String selectedType) {
+    return 'Detected server is $detectedType, but $selectedType is currently selected.';
+  }
+
+  @override
+  String switchToServerType(String type) {
+    return 'Switch to $type';
+  }
 }

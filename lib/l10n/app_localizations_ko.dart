@@ -6192,4 +6192,14 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get serverTypeRemoteDirectory => '원격 디렉터리';
+
+  @override
+  String serverTypeMismatchWarning(String detectedType, String selectedType) {
+    return '检测到目标服务器实际为 $detectedType，当前选择为 $selectedType。';
+  }
+
+  @override
+  String switchToServerType(String type) {
+    return '切换为 $type';
+  }
 }

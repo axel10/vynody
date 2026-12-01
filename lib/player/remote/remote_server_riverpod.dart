@@ -80,6 +80,14 @@ class RemoteServersNotifier extends AsyncNotifier<List<RemoteServer>> {
     return storage.getPassword(serverId);
   }
 
+  Future<RemoteServerType?> detectMismatchedServerType(
+    RemoteServer server,
+  ) async {
+    if (!server.type.isJellyfinFamily) return null;
+    final client = JellyfinClient(server: server, password: '');
+    return client.detectMismatchedServerType();
+  }
+
   Future<ConnectionTestResult> testConnection(RemoteServer server, String password) async {
     if (server.type == RemoteServerType.subsonic) {
       final client = SubsonicClient(server: server, password: password);
