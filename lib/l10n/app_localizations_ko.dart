@@ -6195,11 +6195,11 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String serverTypeMismatchWarning(String detectedType, String selectedType) {
-    return '检测到目标服务器实际为 $detectedType，当前选择为 $selectedType。';
+    return '감지된 서버는 $detectedType이지만 현재 $selectedType이(가) 선택되어 있습니다.';
   }
 
   @override
   String switchToServerType(String type) {
-    return '切换为 $type';
+    return '$type(으)로 전환';
   }
 }

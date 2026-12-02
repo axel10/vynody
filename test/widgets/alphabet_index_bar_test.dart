@@ -182,9 +182,9 @@ void main() {
     final bottomLetterCenter = tester.getCenter(find.text('#')).dy;
     final barCenterY = (topLetterCenter + bottomLetterCenter) / 2;
 
-    // 844 / 2 = 422.0: 索引条中心对齐屏幕垂直中线，且单字母槽位约 20dp（27 * 20 = 540）
+    // 844 / 2 = 422.0: 索引条中心对齐屏幕垂直中线，且单字母槽位约 24dp（27 * 24 = 648）
     expect(barCenterY, closeTo(422.0, 1.0));
-    expect(bottomLetterCenter - topLetterCenter, closeTo(540.0, 2.0));
+    expect(bottomLetterCenter - topLetterCenter, closeTo(648.0, 2.0));
   });
 
   group('alphabetIndexBarExtraRightPadding', () {

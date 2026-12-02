@@ -2446,5 +2446,7 @@
   "loudnessMultithreadedAnalysisTitle": "Çok İş Parçacıklı Analiz",
   "loudnessMultithreadedAnalysisDescription": "Ses yüksekliği analizini hızlandırmak için CPU çekirdek sayısına göre otomatik olarak birden fazla iş parçacığı kullanır. CPU kullanımını ve disk G/Ç yükünü artırabilir.",
   "serverTypeMediaLibrary": "Medya Kitaplığı",
-  "serverTypeRemoteDirectory": "Uzak Dizin"
+  "serverTypeRemoteDirectory": "Uzak Dizin",
+  "serverTypeMismatchWarning": "Algılanan sunucu {detectedType}, ancak şu anda {selectedType} seçili.",
+  "switchToServerType": "{type} türüne geç"
 }

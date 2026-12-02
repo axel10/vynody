@@ -220,7 +220,7 @@ class _AlphabetIndexBarState extends State<AlphabetIndexBar> {
             return const SizedBox.shrink();
           }
 
-          // 控制单字母槽位上限为 20dp，既避免在长屏下过度拉散，又保持舒适的点按间距，
+          // 控制单字母槽位上限为 24dp，既避免在长屏下过度拉散，又保持舒适的点按间距，
           // 并在可用区间内围绕屏幕垂直中线居中。
           final idealHeight = letters.length * widget.itemHeight + 8.0;
           final barHeight = math.min(availableHeight, idealHeight);

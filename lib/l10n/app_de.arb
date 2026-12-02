@@ -2314,5 +2314,7 @@
   "loudnessMultithreadedAnalysisTitle": "Multithread-Analyse",
   "loudnessMultithreadedAnalysisDescription": "Verwendet automatisch mehrere Worker-Threads basierend auf den CPU-Kernen, um die Lautheitsanalyse zu beschleunigen. Kann die CPU-Auslastung und Festplatten-E/A erhöhen.",
   "serverTypeMediaLibrary": "Medienbibliothek",
-  "serverTypeRemoteDirectory": "Remote-Verzeichnis"
+  "serverTypeRemoteDirectory": "Remote-Verzeichnis",
+  "serverTypeMismatchWarning": "Erkannter Server ist {detectedType}, aktuell ist jedoch {selectedType} ausgewählt.",
+  "switchToServerType": "Zu {type} wechseln"
 }

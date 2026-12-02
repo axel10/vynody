@@ -6189,11 +6189,11 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String serverTypeMismatchWarning(String detectedType, String selectedType) {
-    return '检测到目标服务器实际为 $detectedType，当前选择为 $selectedType。';
+    return '検出されたサーバーは $detectedType ですが、現在は $selectedType が選択されています。';
   }
 
   @override
   String switchToServerType(String type) {
-    return '切换为 $type';
+    return '$type に切り替え';
   }
 }

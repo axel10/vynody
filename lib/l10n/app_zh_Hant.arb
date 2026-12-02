@@ -2029,5 +2029,7 @@
   "loudnessMultithreadedAnalysisTitle": "多執行緒分析",
   "loudnessMultithreadedAnalysisDescription": "根據裝置 CPU 核心數自動啟用多執行緒並行分析響度資料以加快處理速度，可能會提高 CPU 與磁碟負載。",
   "serverTypeMediaLibrary": "媒體庫",
-  "serverTypeRemoteDirectory": "遠端目錄"
+  "serverTypeRemoteDirectory": "遠端目錄",
+  "serverTypeMismatchWarning": "偵測到目標伺服器實際為 {detectedType}，目前選擇為 {selectedType}。",
+  "switchToServerType": "切換為 {type}"
 }

@@ -2314,5 +2314,7 @@
   "loudnessMultithreadedAnalysisTitle": "Análisis multihilo",
   "loudnessMultithreadedAnalysisDescription": "Utiliza automáticamente múltiples hilos de trabajo según los núcleos de la CPU para acelerar el análisis de sonoridad. Puede aumentar el uso de CPU y la E/S de disco.",
   "serverTypeMediaLibrary": "Biblioteca multimedia",
-  "serverTypeRemoteDirectory": "Directorio remoto"
+  "serverTypeRemoteDirectory": "Directorio remoto",
+  "serverTypeMismatchWarning": "El servidor detectado es {detectedType}, pero actualmente está seleccionado {selectedType}.",
+  "switchToServerType": "Cambiar a {type}"
 }

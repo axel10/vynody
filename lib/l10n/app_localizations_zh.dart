@@ -12168,4 +12168,14 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get serverTypeRemoteDirectory => '遠端目錄';
+
+  @override
+  String serverTypeMismatchWarning(String detectedType, String selectedType) {
+    return '偵測到目標伺服器實際為 $detectedType，目前選擇為 $selectedType。';
+  }
+
+  @override
+  String switchToServerType(String type) {
+    return '切換為 $type';
+  }
 }

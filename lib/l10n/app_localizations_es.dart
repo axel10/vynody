@@ -6475,11 +6475,11 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String serverTypeMismatchWarning(String detectedType, String selectedType) {
-    return '检测到目标服务器实际为 $detectedType，当前选择为 $selectedType。';
+    return 'El servidor detectado es $detectedType, pero actualmente está seleccionado $selectedType.';
   }
 
   @override
   String switchToServerType(String type) {
-    return '切换为 $type';
+    return 'Cambiar a $type';
   }
 }

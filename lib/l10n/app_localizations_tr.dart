@@ -6414,11 +6414,11 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String serverTypeMismatchWarning(String detectedType, String selectedType) {
-    return '检测到目标服务器实际为 $detectedType，当前选择为 $selectedType。';
+    return 'Algılanan sunucu $detectedType, ancak şu anda $selectedType seçili.';
   }
 
   @override
   String switchToServerType(String type) {
-    return '切换为 $type';
+    return '$type türüne geç';
   }
 }
