@@ -1781,28 +1781,18 @@ class ScannerService extends ChangeNotifier with WidgetsBindingObserver {
     if (Platform.isLinux && _linuxFlatpak) {
       return _linuxDocumentIds.containsKey(_normalizePath(path));
     }
-    final controller = _playerController;
-    if (controller == null) return true;
-    try {
-      final registered = await controller.registerPersistentAccess(path: path);
-      debugPrint(
-        '[ScannerService] _registerPersistentAccess result=$registered path=$path',
-      );
-      return registered;
-    } catch (e) {
-      debugPrint(
-        '[ScannerService] registerPersistentAccess failed for $path: $e',
-      );
-      return false;
-    }
+    if (!AppleFileAccess.isSupported) return true;
+    final registered = await AppleFileAccess.registerPersistent(path);
+    debugPrint(
+      '[ScannerService] _registerPersistentAccess result=$registered path=$path',
+    );
+    return registered;
   }
 
   /// Resolves external Apple security-scoped bookmarks for configured roots and
   /// migrates any root whose container path changed (e.g. external app update).
   Future<void> _healExternalBookmarkRootPaths() async {
-    if (!Platform.isIOS && !Platform.isMacOS) return;
-    final controller = _playerController;
-    if (controller == null) return;
+    if (!AppleFileAccess.isSupported) return;
 
     final currentRoots = _roots.rootPaths;
     if (currentRoots.isEmpty) return;
@@ -1818,14 +1808,7 @@ class ScannerService extends ChangeNotifier with WidgetsBindingObserver {
         continue;
       }
 
-      String? resolved;
-      try {
-        resolved = await controller.resolveBookmarkPath(path: normalizedRoot);
-      } catch (e) {
-        debugPrint(
-          '[PathMigration] resolveBookmarkPath failed for $normalizedRoot: $e',
-        );
-      }
+      final resolved = await AppleFileAccess.resolveBookmarkPath(normalizedRoot);
 
       if (resolved != null && resolved.trim().isNotEmpty) {
         final normalizedResolved = _normalizePath(resolved);
@@ -1898,15 +1881,8 @@ class ScannerService extends ChangeNotifier with WidgetsBindingObserver {
       }
       return;
     }
-    final controller = _playerController;
-    if (controller == null) return;
-    try {
-      await controller.forgetPersistentAccess(path: path);
-    } catch (e) {
-      debugPrint(
-        '[ScannerService] forgetPersistentAccess failed for $path: $e',
-      );
-    }
+    if (!AppleFileAccess.isSupported) return;
+    await AppleFileAccess.forgetPersistent(path);
   }
 
   void _setupMobileStorageObserver() {
@@ -1929,28 +1905,19 @@ class ScannerService extends ChangeNotifier with WidgetsBindingObserver {
               'path=${event.path ?? "unknown"} affectedRoots=$affectedRoots',
             );
             if (_supportsPersistentAccess) {
-              final controller = _playerController;
-              if (controller != null) {
-                for (final path in affectedRoots) {
-                  final normalized = _normalizePath(path);
-                  _activeScopedRootPaths.remove(normalized);
-                  if (event.type == MobileStorageEventType.unmounted ||
-                      event.type == MobileStorageEventType.removed ||
-                      event.type == MobileStorageEventType.eject ||
-                      event.type == MobileStorageEventType.badRemoval) {
-                    try {
-                      unawaited(
-                        controller.endScopedAccess(
-                          path: normalized,
-                          holder: AppleFileAccessHolder.scanner,
-                        ),
-                      );
-                    } catch (e) {
-                      debugPrint(
-                        '[ScannerService] endScopedAccess failed for $normalized: $e',
-                      );
-                    }
-                  }
+              for (final path in affectedRoots) {
+                final normalized = _normalizePath(path);
+                _activeScopedRootPaths.remove(normalized);
+                if (event.type == MobileStorageEventType.unmounted ||
+                    event.type == MobileStorageEventType.removed ||
+                    event.type == MobileStorageEventType.eject ||
+                    event.type == MobileStorageEventType.badRemoval) {
+                  unawaited(
+                    AppleFileAccess.release(
+                      path: normalized,
+                      holder: AppleFileAccessHolder.scanner,
+                    ),
+                  );
                 }
               }
             }
@@ -2128,14 +2095,8 @@ class ScannerService extends ChangeNotifier with WidgetsBindingObserver {
     if (Platform.isLinux && _linuxFlatpak) {
       return _linuxDocumentIds.containsKey(_normalizePath(path));
     }
-    final controller = _playerController;
-    if (controller == null) return true;
-    try {
-      return await controller.hasPersistentAccess(path: path);
-    } catch (e) {
-      debugPrint('[ScannerService] hasPersistentAccess failed for $path: $e');
-      return false;
-    }
+    if (!AppleFileAccess.isSupported) return true;
+    return AppleFileAccess.hasPersistent(path);
   }
 
   Future<void> _saveLinuxDocumentIds() async {
@@ -2215,51 +2176,34 @@ class ScannerService extends ChangeNotifier with WidgetsBindingObserver {
     if (Platform.isLinux && _linuxFlatpak) return true;
     if (!_supportsPersistentAccess) return true;
 
-    final controller = _playerController;
-    if (controller == null) return true;
-
     final normalizedPath = _normalizePath(path);
     if (normalizedPath.isEmpty) return false;
     if (_activeScopedRootPaths.contains(normalizedPath)) {
       return true;
     }
 
-    try {
-      final started = await controller.beginScopedAccess(
-        path: normalizedPath,
-        holder: AppleFileAccessHolder.scanner,
-      );
-      if (started) {
-        _activeScopedRootPaths.add(normalizedPath);
-        return true;
-      }
-      // `beginScopedAccess` 只有在「真的 start 了系统作用域」时才返回 true。
-      // 路径本来就可用（沙盒容器内、LaunchServices 已授予扩展、或作用域由别的
-      // 持有者打开着）时它也会返回 false，此时不能判定授权失败——否则这个 root
-      // 不会进 _activeScopedRootPaths，既不会被释放，也不会再重试。
-      if (await _isDirectoryReadable(normalizedPath)) {
-        _activeScopedRootPaths.add(normalizedPath);
-        debugPrint(
-          '[ScannerService] beginScopedAccess returned false but '
-          '$normalizedPath is readable; treating as authorized',
-        );
-        return true;
-      }
-      return false;
-    } catch (e) {
-      debugPrint(
-        '[ScannerService] beginScopedAccess failed for $normalizedPath: $e',
-      );
-      return false;
+    final lease = await AppleFileAccess.hold(
+      path: normalizedPath,
+      holder: AppleFileAccessHolder.scanner,
+    );
+    if (lease.granted) {
+      _activeScopedRootPaths.add(normalizedPath);
+      return true;
     }
+    if (await _isDirectoryReadable(normalizedPath)) {
+      _activeScopedRootPaths.add(normalizedPath);
+      debugPrint(
+        '[ScannerService] beginScopedAccess returned false but '
+        '$normalizedPath is readable; treating as authorized',
+      );
+      return true;
+    }
+    return false;
   }
 
   Future<void> _syncActiveScopedRootAccess() async {
     if (Platform.isLinux && _linuxFlatpak) return;
     if (!_supportsPersistentAccess) return;
-
-    final controller = _playerController;
-    if (controller == null) return;
 
     final desiredRoots = _roots.rootPaths
         .map(_normalizePath)
@@ -2271,12 +2215,10 @@ class ScannerService extends ChangeNotifier with WidgetsBindingObserver {
         .toList(growable: false);
     for (final path in staleRoots) {
       try {
-        await controller.endScopedAccess(
+        await AppleFileAccess.release(
           path: path,
           holder: AppleFileAccessHolder.scanner,
         );
-      } catch (e) {
-        debugPrint('[ScannerService] endScopedAccess failed for $path: $e');
       } finally {
         _activeScopedRootPaths.remove(path);
       }
@@ -4998,15 +4940,10 @@ class ScannerService extends ChangeNotifier with WidgetsBindingObserver {
     _scanProgressController.close();
     _scanCoordinator.removeListener(_handleScanStateChanged);
     _scanCoordinator.dispose();
-    if (_supportsPersistentAccess && _playerController != null) {
-      for (final path in _activeScopedRootPaths.toList(growable: false)) {
-        unawaited(
-          _playerController!.endScopedAccess(
-            path: path,
-            holder: AppleFileAccessHolder.scanner,
-          ),
-        );
-      }
+    if (_supportsPersistentAccess) {
+      unawaited(
+        AppleFileAccess.releaseAll(holder: AppleFileAccessHolder.scanner),
+      );
       _activeScopedRootPaths.clear();
     }
     super.dispose();

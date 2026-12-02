@@ -2,6 +2,58 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vynody/player/platform/apple_file_access.dart';
 
+class _FakeGateway implements AppleFileAccessGateway {
+  final List<String> calls = <String>[];
+  final Set<String> persistentPaths = <String>{};
+  bool Function(String path, String holder)? onBegin;
+  String? Function()? onPick;
+  String? resolvedBookmark;
+
+  @override
+  Future<bool> beginScopedAccess({
+    required String path,
+    required String holder,
+  }) async {
+    calls.add('begin:$holder:$path');
+    return onBegin?.call(path, holder) ?? true;
+  }
+
+  @override
+  Future<void> endScopedAccess({
+    required String path,
+    required String holder,
+  }) async {
+    calls.add('end:$holder:$path');
+  }
+
+  @override
+  Future<bool> registerPersistentAccess(String path) async {
+    calls.add('register:$path');
+    persistentPaths.add(path);
+    return true;
+  }
+
+  @override
+  Future<void> forgetPersistentAccess(String path) async {
+    calls.add('forget:$path');
+    persistentPaths.remove(path);
+  }
+
+  @override
+  Future<bool> hasPersistentAccess(String path) async =>
+      persistentPaths.contains(path);
+
+  @override
+  Future<List<String>> listPersistentAccessPaths() async =>
+      persistentPaths.toList()..sort();
+
+  @override
+  Future<String?> resolveBookmarkPath(String path) async => resolvedBookmark;
+
+  @override
+  Future<String?> pickAndAuthorizeDirectory() async => onPick?.call();
+}
+
 /// 记录原生侧收到的调用，用来验证「同一 (路径, holder) 只真正 begin 一次」
 /// 以及「释放只减自己那一份」。
 class _ChannelLog {
@@ -14,7 +66,7 @@ class _ChannelLog {
   void install() {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(
-          const MethodChannel('audio_core.player'),
+          const MethodChannel('audio_core.apple_file_access'),
           (call) async {
             final args = (call.arguments as Map?) ?? const <String, Object?>{};
             final path = args['path'] as String? ?? '';
@@ -38,7 +90,7 @@ class _ChannelLog {
   void uninstall() {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(
-          const MethodChannel('audio_core.player'),
+          const MethodChannel('audio_core.apple_file_access'),
           null,
         );
   }
@@ -141,5 +193,99 @@ void main() {
     );
     expect(log.begins, 1);
     expect(log.ends, 1);
+  });
+
+  group('AppleFileAccessManager with FakeGateway', () {
+    test('首次 begin 失败时会先 registerPersistent 再重试 begin', () async {
+      final gateway = _FakeGateway();
+      var attempts = 0;
+      gateway.onBegin = (path, holder) {
+        attempts++;
+        return attempts > 1;
+      };
+      final manager = AppleFileAccessManager(
+        gateway: gateway,
+        isSupportedOverride: true,
+        isIOSOverride: true,
+      );
+
+      final lease = await manager.hold(path: '/ext/music', holder: 'scanner');
+      expect(lease.granted, isTrue);
+      expect(gateway.calls, [
+        'begin:scanner:/ext/music',
+        'register:/ext/music',
+        'begin:scanner:/ext/music',
+      ]);
+
+      await manager.release(path: '/ext/music', holder: 'scanner');
+      expect(gateway.calls.last, 'end:scanner:/ext/music');
+      expect(manager.isHeld(path: '/ext/music', holder: 'scanner'), isFalse);
+    });
+
+    test('pickAndAuthorizeDirectory 区分取消与 DIRECTORY_ACCESS_DENIED', () async {
+      final gateway = _FakeGateway();
+      final manager = AppleFileAccessManager(
+        gateway: gateway,
+        isSupportedOverride: true,
+        isIOSOverride: true,
+      );
+
+      gateway.onPick = () => null;
+      final cancelled = await manager.pickAndAuthorizeDirectory();
+      expect(cancelled.path, isNull);
+      expect(cancelled.denied, isFalse);
+
+      gateway.onPick = () => throw PlatformException(
+        code: 'DIRECTORY_ACCESS_DENIED',
+        message: '/private/var/unreadable',
+      );
+      final denied = await manager.pickAndAuthorizeDirectory();
+      expect(denied.path, isNull);
+      expect(denied.denied, isTrue);
+
+      gateway.onPick = () => '/ext/Music';
+      final picked = await manager.pickAndAuthorizeDirectory();
+      expect(picked.path, '/ext/Music');
+      expect(picked.denied, isFalse);
+    });
+
+    test('withReadMany 只释放真正 begin 成功的路径', () async {
+      final gateway = _FakeGateway();
+      gateway.onBegin = (path, _) => path != '/sandbox/local.mp3';
+      final manager = AppleFileAccessManager(
+        gateway: gateway,
+        isSupportedOverride: true,
+        isIOSOverride: true,
+      );
+
+      await manager.withReadMany(
+        ['/sandbox/local.mp3', '/ext/remote.flac'],
+        () async {},
+      );
+      expect(gateway.calls, [
+        'begin:reader:/sandbox/local.mp3',
+        'begin:reader:/ext/remote.flac',
+        'end:reader:/ext/remote.flac',
+      ]);
+    });
+
+    test('forgetPersistent 会清理持久授权并移除活跃租约登记', () async {
+      final gateway = _FakeGateway();
+      final manager = AppleFileAccessManager(
+        gateway: gateway,
+        isSupportedOverride: true,
+        isIOSOverride: true,
+      );
+
+      await manager.registerPersistent('/ext/folder');
+      expect(await manager.hasPersistent('/ext/folder'), isTrue);
+
+      await manager.hold(path: '/ext/folder', holder: 'scanner');
+      expect(manager.isHeld(path: '/ext/folder', holder: 'scanner'), isTrue);
+
+      await manager.forgetPersistent('/ext/folder');
+      expect(await manager.hasPersistent('/ext/folder'), isFalse);
+      expect(manager.isHeld(path: '/ext/folder', holder: 'scanner'), isFalse);
+    });
   });
 }

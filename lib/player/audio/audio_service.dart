@@ -878,8 +878,7 @@ class AudioService extends Notifier<AudioSnapshot> {
             .toList(growable: false);
         if ((Platform.isIOS || Platform.isMacOS) &&
             !RemoteMediaResolver.isRemoteUri(currentSong.path)) {
-          await _player.registerPersistentAccess(path: currentSong.path);
-          await _player.beginScopedAccess(
+          await AppleFileAccess.hold(
             path: currentSong.path,
             holder: AppleFileAccessHolder.playback,
           );
@@ -1219,13 +1218,7 @@ class AudioService extends Notifier<AudioSnapshot> {
     if (!Platform.isIOS && !Platform.isMacOS) return;
     for (final path in paths) {
       if (path.isEmpty || RemoteMediaResolver.isRemoteUri(path)) continue;
-      try {
-        await _player.registerPersistentAccess(path: path);
-      } catch (e) {
-        debugPrint(
-          '[AudioService] registerPersistentAccess failed for $path: $e',
-        );
-      }
+      await AppleFileAccess.registerPersistent(path);
     }
     // 拖入的可能是目录，也可能只是文件；授权状态变了就清一次目录封面负缓存。
     MetadataHelper.invalidateDirectoryCoverCache();
@@ -1234,7 +1227,7 @@ class AudioService extends Notifier<AudioSnapshot> {
   Future<bool> _songExists(String path) async {
     if ((Platform.isIOS || Platform.isMacOS) && !RemoteMediaResolver.isRemoteUri(path)) {
       try {
-        await _player.registerPersistentAccess(path: path);
+        await AppleFileAccess.registerPersistent(path);
         // 只判存在性，用瞬态读租约：不需要长期占着播放名下的一份授权。
         return await AppleFileAccess.withRead(
           path,
@@ -3467,8 +3460,7 @@ class AudioService extends Notifier<AudioSnapshot> {
     if (current != null) {
       if (Platform.isIOS || Platform.isMacOS) {
         if (!RemoteMediaResolver.isRemoteUri(current.path)) {
-          await _player.registerPersistentAccess(path: current.path);
-          await _player.beginScopedAccess(
+          await AppleFileAccess.hold(
             path: current.path,
             holder: AppleFileAccessHolder.playback,
           );
@@ -3840,8 +3832,8 @@ class AudioService extends Notifier<AudioSnapshot> {
     // 队列清空后没有任何曲目在播，播放名下累积的 scope 一并归还，
     // 否则一整个会话里听过的每首歌都会一直占着一份系统授权。
     if (Platform.isIOS || Platform.isMacOS) {
-      await _player.releaseScopedAccessHolder(
-        AppleFileAccessHolder.playback,
+      await AppleFileAccess.releaseAll(
+        holder: AppleFileAccessHolder.playback,
       );
     }
     _duration = Duration.zero;
