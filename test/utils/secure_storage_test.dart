@@ -81,6 +81,19 @@ void main() {
       // Legacy item should be cleaned up
       expect(fakeLegacy.store.containsKey('migrated_token'), isFalse);
     });
+
+    test('skips legacy FlutterSecureStorage when skipLegacyStorage is true', () async {
+      final throwingLegacy = _ThrowingFlutterSecureStorage();
+      final skippedStorage = AppSecureStorage(prefs, throwingLegacy, true);
+
+      expect(await skippedStorage.read(key: 'missing_key'), isNull);
+      expect(await skippedStorage.containsKey(key: 'missing_key'), isFalse);
+      await skippedStorage.write(key: 'local_key', value: 'local_val');
+      expect(await skippedStorage.read(key: 'local_key'), equals('local_val'));
+      expect(await skippedStorage.containsKey(key: 'local_key'), isTrue);
+      await skippedStorage.delete(key: 'local_key');
+      await skippedStorage.deleteAll();
+    });
   });
 }
 
@@ -113,5 +126,32 @@ class _FakeFlutterSecureStorage extends FlutterSecureStorage {
   @override
   Future<void> deleteAll({IOSOptions? iOptions, AndroidOptions? aOptions, LinuxOptions? lOptions, WebOptions? webOptions, MacOsOptions? mOptions, WindowsOptions? wOptions}) async {
     store.clear();
+  }
+}
+
+class _ThrowingFlutterSecureStorage extends FlutterSecureStorage {
+  @override
+  Future<String?> read({required String key, IOSOptions? iOptions, AndroidOptions? aOptions, LinuxOptions? lOptions, WebOptions? webOptions, MacOsOptions? mOptions, WindowsOptions? wOptions}) async {
+    throw StateError('legacy read should not be called');
+  }
+
+  @override
+  Future<void> write({required String key, required String? value, IOSOptions? iOptions, AndroidOptions? aOptions, LinuxOptions? lOptions, WebOptions? webOptions, MacOsOptions? mOptions, WindowsOptions? wOptions}) async {
+    throw StateError('legacy write should not be called');
+  }
+
+  @override
+  Future<void> delete({required String key, IOSOptions? iOptions, AndroidOptions? aOptions, LinuxOptions? lOptions, WebOptions? webOptions, MacOsOptions? mOptions, WindowsOptions? wOptions}) async {
+    throw StateError('legacy delete should not be called');
+  }
+
+  @override
+  Future<bool> containsKey({required String key, IOSOptions? iOptions, AndroidOptions? aOptions, LinuxOptions? lOptions, WebOptions? webOptions, MacOsOptions? mOptions, WindowsOptions? wOptions}) async {
+    throw StateError('legacy containsKey should not be called');
+  }
+
+  @override
+  Future<void> deleteAll({IOSOptions? iOptions, AndroidOptions? aOptions, LinuxOptions? lOptions, WebOptions? webOptions, MacOsOptions? mOptions, WindowsOptions? wOptions}) async {
+    throw StateError('legacy deleteAll should not be called');
   }
 }

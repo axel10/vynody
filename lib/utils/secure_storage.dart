@@ -1,4 +1,6 @@
 import 'dart:convert';
+import 'dart:io';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -12,11 +14,13 @@ import 'package:shared_preferences/shared_preferences.dart';
 class AppSecureStorage {
   final SharedPreferences? _prefs;
   final FlutterSecureStorage? _legacyStorage;
+  final bool? _skipLegacyStorage;
 
   const AppSecureStorage([
     this._prefs,
     this._legacyStorage,
-  ]);
+    @visibleForTesting bool? skipLegacyStorage,
+  ]) : _skipLegacyStorage = skipLegacyStorage;
 
   static const FlutterSecureStorage _defaultLegacyStorage = FlutterSecureStorage(
     iOptions: IOSOptions(
@@ -28,8 +32,20 @@ class AppSecureStorage {
     ),
   );
 
-  FlutterSecureStorage get _effectiveLegacyStorage =>
-      _legacyStorage ?? _defaultLegacyStorage;
+  FlutterSecureStorage? get _effectiveLegacyStorage {
+    if (_skipLegacyStorage ?? false) {
+      return null;
+    }
+    if (_legacyStorage != null) {
+      return _legacyStorage;
+    }
+    // Linux 上的 flutter_secure_storage_linux 依赖 D-Bus Secret Service / libsecret，
+    // 在无头 CI 或无 Keyring 桌面环境下可能抛出未捕获的 C++ 异常导致应用闪退。
+    if (!kIsWeb && Platform.isLinux) {
+      return null;
+    }
+    return _defaultLegacyStorage;
+  }
 
   static const String _storageKeyPrefix = 'app_sec:';
   static const String _prefix = 'enc:v1:';
@@ -99,19 +115,22 @@ class AppSecureStorage {
     }
 
     // Attempt transparent migration from legacy flutter_secure_storage
-    try {
-      final legacyValue = await _effectiveLegacyStorage.read(key: key);
-      if (legacyValue != null && legacyValue.isNotEmpty) {
-        // Save to modern encrypted storage
-        await write(key: key, value: legacyValue);
-        // Best-effort cleanup of legacy key to avoid leaving stale items
-        try {
-          await _effectiveLegacyStorage.delete(key: key);
-        } catch (_) {}
-        return legacyValue;
+    final legacyStorage = _effectiveLegacyStorage;
+    if (legacyStorage != null) {
+      try {
+        final legacyValue = await legacyStorage.read(key: key);
+        if (legacyValue != null && legacyValue.isNotEmpty) {
+          // Save to modern encrypted storage
+          await write(key: key, value: legacyValue);
+          // Best-effort cleanup of legacy key to avoid leaving stale items
+          try {
+            await legacyStorage.delete(key: key);
+          } catch (_) {}
+          return legacyValue;
+        }
+      } catch (_) {
+        // Best effort; ignore legacy storage errors
       }
-    } catch (_) {
-      // Best effort; ignore legacy storage errors
     }
 
     return null;
@@ -146,9 +165,12 @@ class AppSecureStorage {
     if (legacyRaw != null) {
       await prefs.remove(key);
     }
-    try {
-      await _effectiveLegacyStorage.delete(key: key);
-    } catch (_) {}
+    final legacyStorage = _effectiveLegacyStorage;
+    if (legacyStorage != null) {
+      try {
+        await legacyStorage.delete(key: key);
+      } catch (_) {}
+    }
   }
 
   /// Checks if [key] exists in either modern or legacy storage.
@@ -157,8 +179,10 @@ class AppSecureStorage {
     if (prefs.containsKey('$_storageKeyPrefix$key')) return true;
     final dynamic legacyRaw = prefs.get(key);
     if (legacyRaw is String) return true;
+    final legacyStorage = _effectiveLegacyStorage;
+    if (legacyStorage == null) return false;
     try {
-      return await _effectiveLegacyStorage.containsKey(key: key);
+      return await legacyStorage.containsKey(key: key);
     } catch (_) {
       return false;
     }
@@ -171,9 +195,12 @@ class AppSecureStorage {
     for (final k in keysToRemove) {
       await prefs.remove(k);
     }
-    try {
-      await _effectiveLegacyStorage.deleteAll();
-    } catch (_) {}
+    final legacyStorage = _effectiveLegacyStorage;
+    if (legacyStorage != null) {
+      try {
+        await legacyStorage.deleteAll();
+      } catch (_) {}
+    }
   }
 }
 
