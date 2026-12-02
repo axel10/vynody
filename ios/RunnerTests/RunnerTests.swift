@@ -336,4 +336,40 @@ class RunnerTests: XCTestCase {
       XCTAssertEqual(ownName, expected)
     }
   }
+
+  /// 场景11（第四轮）：冷启动或 Dart 尚未调用 getPendingOpenedFiles 前，外部打开 URL 必须落盘书签并暂存队列，避免竞态丢消息。
+  func testOpenedFileURLsAreQueuedUntilDartDrainsPendingQueue() {
+    AudioCorePlugin.debugResetPendingOpenedPathsForTest()
+    defer { AudioCorePlugin.debugResetPendingOpenedPathsForTest() }
+
+    let persistence = InMemoryBookmarkPersistence()
+    let scopeProvider = MockSecurityScopeProvider()
+    let coordinator = SecurityScopedFileAccessCoordinator(
+      persistence: persistence,
+      scopeProvider: scopeProvider,
+      sandboxChecker: { _ in false },
+      sandboxPathResolver: { _ in nil },
+      fileExistsChecker: { _ in true }
+    )
+    let plugin = AudioCorePlugin(fileAccess: coordinator)
+
+    let externalURL = URL(fileURLWithPath: "/var/mobile/Containers/Shared/AppGroup/EXT/File Provider Storage/incoming.flac")
+    let handled = plugin.handleOpenedFileURLs([externalURL])
+    XCTAssertEqual(handled.count, 1)
+    XCTAssertTrue(coordinator.hasPersistentAccess(for: externalURL.path))
+
+    // Dart 就绪前再次收到第二个文件，同样必须进队而不是丢弃
+    let secondURL = URL(fileURLWithPath: "/var/mobile/Containers/Shared/AppGroup/EXT/File Provider Storage/incoming2.flac")
+    _ = plugin.handleOpenedFileURLs([secondURL])
+
+    // Dart 执行 AppleOpenedFiles.attach() -> getPendingOpenedFiles 一次性完整取回
+    let drained = plugin.markOpenedFilesChannelReadyAndDrain()
+    XCTAssertEqual(drained.count, 2)
+    XCTAssertTrue(drained.contains(externalURL.standardizedFileURL.resolvingSymlinksInPath().path))
+    XCTAssertTrue(drained.contains(secondURL.standardizedFileURL.resolvingSymlinksInPath().path))
+
+    // 队列已被清空
+    let drainedAgain = plugin.markOpenedFilesChannelReadyAndDrain()
+    XCTAssertTrue(drainedAgain.isEmpty)
+  }
 }

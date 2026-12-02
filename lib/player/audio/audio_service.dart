@@ -3674,19 +3674,6 @@ class AudioService extends Notifier<AudioSnapshot> {
       if (cached != null) return cached;
     }
 
-    int? mtime = lastModifiedTime;
-    int? size = fileSize;
-    if (!RemoteMediaResolver.isRemoteUri(path) && (mtime == null || size == null)) {
-      try {
-        final file = File(path);
-        if (file.existsSync()) {
-          mtime ??= file.lastModifiedSync().millisecondsSinceEpoch;
-          size ??= file.lengthSync();
-        }
-      } catch (_) {}
-    }
-
-    AudioDetails details;
     if (RemoteMediaResolver.isRemoteUri(path)) {
       final info = RemoteMediaResolver.parseUri(path);
       if (info != null) {
@@ -3699,25 +3686,50 @@ class AudioService extends Notifier<AudioSnapshot> {
             cacheKey,
           );
           if (await cacheFile.exists()) {
-            details = await _player.engine.getAudioDetails(
+            final details = await _player.engine.getAudioDetails(
               path: cacheFile.path,
               fallbackMediaUri: fallbackMediaUri ?? path,
             );
             setCachedAudioDetails(
               path,
               details,
-              lastModifiedTime: mtime,
-              fileSize: size,
+              lastModifiedTime: lastModifiedTime,
+              fileSize: fileSize,
             );
             return details;
           }
         }
       }
+      final details = await _player.engine.getAudioDetails(
+        path: path,
+        fallbackMediaUri: fallbackMediaUri,
+      );
+      setCachedAudioDetails(
+        path,
+        details,
+        lastModifiedTime: lastModifiedTime,
+        fileSize: fileSize,
+      );
+      return details;
     }
-    details = await _player.engine.getAudioDetails(
-      path: path,
-      fallbackMediaUri: fallbackMediaUri,
-    );
+
+    int? mtime = lastModifiedTime;
+    int? size = fileSize;
+    final details = await AppleFileAccess.withRead(path, () async {
+      if (mtime == null || size == null) {
+        try {
+          final file = File(path);
+          if (file.existsSync()) {
+            mtime ??= file.lastModifiedSync().millisecondsSinceEpoch;
+            size ??= file.lengthSync();
+          }
+        } catch (_) {}
+      }
+      return _player.engine.getAudioDetails(
+        path: path,
+        fallbackMediaUri: fallbackMediaUri,
+      );
+    });
     setCachedAudioDetails(
       path,
       details,

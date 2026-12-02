@@ -9,9 +9,13 @@ import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:vynody/models/music_file.dart';
 import 'package:vynody/player/library/playlist_service.dart';
+import 'package:vynody/player/lyrics/lyrics_cache_repository.dart';
+import 'package:vynody/player/lyrics/lyrics_service.dart';
+import 'package:vynody/player/lyrics/sources/sidecar_lrc_provider.dart';
 import 'package:vynody/player/scanner/ios_path_manager.dart';
 import 'package:vynody/player/scanner/scanner_path_utils.dart';
 import 'package:vynody/player/settings/settings_service.dart';
+import 'package:vynody/utils/artwork_export_helper.dart';
 
 Uint8List _buildSilentWavBytes({int sampleRate = 44100, int durationMs = 100}) {
   final numSamples = (sampleRate * durationMs) ~/ 1000;
@@ -400,6 +404,67 @@ void main() {
       expect(pl.songs[0].path, missingSongPath);
       expect(pl.songs[1].path, ScannerPathUtils.normalizePath(realExtSong.path));
       expect(pl.songs[1].isMissing, isFalse);
+    },
+  );
+
+  testWidgets(
+    '真机复现6（第四轮）：旁挂 LRC、封面导出与外部 thumbnails 路径分类在真机通道闭环',
+    (tester) async {
+      expect(Platform.isIOS, isTrue);
+
+      final docDir = await getApplicationDocumentsDirectory();
+      final supportDir = await getApplicationSupportDirectory();
+      IosPathManager.configure(docDir: docDir.path, libDir: supportDir.path);
+
+      // 1. 外部容器 Documents 下的 thumbnails 文件夹不应被重写为内部缓存路径
+      const otherAppThumb =
+          '/var/mobile/Containers/Data/Application/OTHER-APP-UUID/Documents/thumbnails/cover.jpg';
+      expect(
+        IosPathManager.classify(otherAppThumb),
+        IosPathKind.externalAppContainer,
+      );
+      expect(
+        IosPathManager.resolveSandboxPath(otherAppThumb),
+        otherAppThumb,
+      );
+
+      // 2. SidecarLrcProvider 与 ArtworkExportHelper 在真机上通过 AppleFileAccess.withRead 正常读取
+      final probeDir = Directory(p.join(docDir.path, '_ios_r4_probe'));
+      await probeDir.create(recursive: true);
+      final songFile = File(p.join(probeDir.path, 'demo.wav'));
+      final lrcFile = File(p.join(probeDir.path, 'demo.lrc'));
+      final coverFile = File(p.join(probeDir.path, 'cover.jpg'));
+      await songFile.writeAsBytes(_buildSilentWavBytes(), flush: true);
+      await lrcFile.writeAsString('[00:00.50]Real iOS Sidecar LRC', flush: true);
+      await coverFile.writeAsBytes(const <int>[0xFF, 0xD8, 0xFF, 0xE0], flush: true);
+      addTearDown(() async {
+        if (await probeDir.exists()) {
+          await probeDir.delete(recursive: true);
+        }
+      });
+
+      final provider = SidecarLrcProvider(
+        cacheRepository: LyricsCacheRepository(),
+      );
+      final lyricResult = await provider.load(
+        LyricsQuery(
+          filePath: songFile.path,
+          fileName: 'demo.wav',
+          title: 'Demo',
+          artist: 'Artist',
+          album: 'Album',
+          duration: const Duration(seconds: 1),
+        ),
+        saveToDb: false,
+      );
+      expect(lyricResult, isNotNull);
+      expect(lyricResult!.lyricsText, contains('Real iOS Sidecar LRC'));
+
+      final coverBytes = await ArtworkExportHelper.resolveCoverBytes(
+        filePath: coverFile.path,
+      );
+      expect(coverBytes, isNotNull);
+      expect(coverBytes!.length, 4);
     },
   );
 }

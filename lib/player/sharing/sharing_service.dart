@@ -714,6 +714,7 @@ class SharingService {
   }
 
   Future<void> resetSharingFolderPathToDefault() async {
+    await AppleFileAccess.releaseAll(holder: AppleFileAccessHolder.sharing);
     _ref.read(settingsServiceProvider).lanSharingFolderPath = '';
     await _resolveSharingPath();
   }
@@ -732,28 +733,46 @@ class SharingService {
     final target = pathToCheck ?? _sharingFolderPath;
     if (target.isEmpty) return false;
 
-    // 常驻占用已覆盖分享目录时这里是 no-op；换了目录（例如用户刚手输路径）
-    // 才真正 begin 一次并把结果留在这份占用上。
-    await _holdSharingFolder(target);
-
-    if (Platform.isAndroid) {
-      final mapping = await AndroidSafStorageHelper.findBestMapping(target);
-      if (mapping != null) {
-        return await AndroidSafStorageHelper.directoryExists(mapping.value);
-      }
+    final isCurrentSharingFolder =
+        _sharingFolderPath.isNotEmpty &&
+        ScannerPathUtils.pathsEqual(target, _sharingFolderPath);
+    if (isCurrentSharingFolder) {
+      // 常驻占用已覆盖当前分享目录时这里是 no-op。
+      await _holdSharingFolder(target);
     }
 
-    try {
-      final dir = Directory(target);
-      if (!dir.existsSync()) {
-        // Probe nearest existing ancestor directory to avoid preemptively creating empty directories.
-        var checkDir = dir;
-        while (!checkDir.existsSync() && checkDir.path != checkDir.parent.path) {
-          checkDir = checkDir.parent;
+    Future<bool> probe() async {
+      if (Platform.isAndroid) {
+        final mapping = await AndroidSafStorageHelper.findBestMapping(target);
+        if (mapping != null) {
+          return await AndroidSafStorageHelper.directoryExists(mapping.value);
+        }
+      }
+
+      try {
+        final dir = Directory(target);
+        if (!dir.existsSync()) {
+          // Probe nearest existing ancestor directory to avoid preemptively creating empty directories.
+          var checkDir = dir;
+          while (!checkDir.existsSync() &&
+              checkDir.path != checkDir.parent.path) {
+            checkDir = checkDir.parent;
+          }
+          final probeFile = File(
+            p.join(
+              checkDir.path,
+              '.probe_write_${DateTime.now().microsecondsSinceEpoch}',
+            ),
+          );
+          probeFile.writeAsStringSync('probe', flush: true);
+          if (probeFile.existsSync()) {
+            probeFile.deleteSync();
+          }
+          return true;
         }
         final probeFile = File(
           p.join(
-            checkDir.path,
+            dir.path,
             '.probe_write_${DateTime.now().microsecondsSinceEpoch}',
           ),
         );
@@ -762,22 +781,17 @@ class SharingService {
           probeFile.deleteSync();
         }
         return true;
+      } catch (e) {
+        debugPrint('[SharingService] Directory $target write test failed: $e');
+        return false;
       }
-      final probeFile = File(
-        p.join(
-          dir.path,
-          '.probe_write_${DateTime.now().microsecondsSinceEpoch}',
-        ),
-      );
-      probeFile.writeAsStringSync('probe', flush: true);
-      if (probeFile.existsSync()) {
-        probeFile.deleteSync();
-      }
-      return true;
-    } catch (e) {
-      debugPrint('[SharingService] Directory $target write test failed: $e');
-      return false;
     }
+
+    // 探测非当前分享目录时只申请瞬态写租约，避免候选目录残留常驻 sharing 占用。
+    if (!isCurrentSharingFolder && (Platform.isIOS || Platform.isMacOS)) {
+      return AppleFileAccess.withWrite(<String>[target], probe);
+    }
+    return probe();
   }
 
   Future<void> _cleanObsoleteIosPaths() async {

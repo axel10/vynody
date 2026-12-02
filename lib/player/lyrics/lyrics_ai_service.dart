@@ -1839,8 +1839,11 @@ class LyricsAiService {
       downloadedTempDirectory = tempFile.parent;
       localInputPath = tempFile.path;
     } else {
-      final originalFile = File(filePath);
-      if (!await originalFile.exists()) {
+      final exists = await AppleFileAccess.withRead(
+        filePath,
+        () => File(filePath).exists(),
+      );
+      if (!exists) {
         throw _LocalFileNotFoundException();
       }
     }
@@ -1879,19 +1882,21 @@ class LyricsAiService {
     bool needsTranscode = true;
     if (filePath.toLowerCase().endsWith('.mp3')) {
       if (taglib.TagLibFile.isSupported) {
-        final tagFile = taglib.TagLibFile.open(filePath);
-        if (tagFile != null) {
-          try {
-            final bitrate = tagFile.bitrate;
-            if (bitrate > 0 && bitrate <= 128) {
-              needsTranscode = false;
+        await AppleFileAccess.withRead(filePath, () async {
+          final tagFile = taglib.TagLibFile.open(filePath);
+          if (tagFile != null) {
+            try {
+              final bitrate = tagFile.bitrate;
+              if (bitrate > 0 && bitrate <= 128) {
+                needsTranscode = false;
+              }
+            } catch (e) {
+              debugPrint('[LyricsAi] Error reading bitrate: $e');
+            } finally {
+              tagFile.close();
             }
-          } catch (e) {
-            debugPrint('[LyricsAi] Error reading bitrate: $e');
-          } finally {
-            tagFile.close();
           }
-        }
+        });
       }
     }
 

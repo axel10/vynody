@@ -191,42 +191,44 @@ class TranscodeService {
     }
 
     try {
-      final file = File(normalizedPath);
-      if (!await file.exists()) {
-        debugPrint(
-          '[Transcode] Metadata probe skipped because output file is missing: '
-          '$normalizedPath',
-        );
-        return;
-      }
+      await AppleFileAccess.withRead(normalizedPath, () async {
+        final file = File(normalizedPath);
+        if (!await file.exists()) {
+          debugPrint(
+            '[Transcode] Metadata probe skipped because output file is missing: '
+            '$normalizedPath',
+          );
+          return;
+        }
 
-      if (taglib.TagLibFile.isSupported) {
-        final tagFile = taglib.TagLibFile.open(normalizedPath);
-        if (tagFile != null) {
-          try {
+        if (taglib.TagLibFile.isSupported) {
+          final tagFile = taglib.TagLibFile.open(normalizedPath);
+          if (tagFile != null) {
+            try {
+              debugPrint(
+                '[Transcode] Output metadata path=$normalizedPath '
+                'title="${tagFile.title}" '
+                'artist="${tagFile.artist}" '
+                'album="${tagFile.album}" '
+                'durationMs=${tagFile.duration.inMilliseconds} '
+                'trackNumber=${tagFile.track} '
+                'hasArtwork=${tagFile.hasCover}',
+              );
+            } finally {
+              tagFile.close();
+            }
+          } else {
             debugPrint(
-              '[Transcode] Output metadata path=$normalizedPath '
-              'title="${tagFile.title}" '
-              'artist="${tagFile.artist}" '
-              'album="${tagFile.album}" '
-              'durationMs=${tagFile.duration.inMilliseconds} '
-              'trackNumber=${tagFile.track} '
-              'hasArtwork=${tagFile.hasCover}',
+              '[Transcode] Failed to open file via TagLib for metadata probe: '
+              '$normalizedPath',
             );
-          } finally {
-            tagFile.close();
           }
         } else {
           debugPrint(
-            '[Transcode] Failed to open file via TagLib for metadata probe: '
-            '$normalizedPath',
+            '[Transcode] TagLib is not supported, skipping metadata probe.',
           );
         }
-      } else {
-        debugPrint(
-          '[Transcode] TagLib is not supported, skipping metadata probe.',
-        );
-      }
+      });
     } catch (error) {
       debugPrint(
         '[Transcode] Failed to read output metadata for $normalizedPath: '
@@ -242,28 +244,33 @@ class TranscodeService {
     if (sourcePath.trim().isEmpty || outputPath.trim().isEmpty) {
       return;
     }
-    if (!File(outputPath).existsSync()) {
-      debugPrint(
-        '[Transcode] Skipping metadata copy because output file is missing: '
-        '$outputPath',
-      );
-      return;
-    }
 
     try {
-      if (!_audioCoreController.isInitialized) {
-        await _audioCoreController.initialize();
-      }
+      await AppleFileAccess.withWrite(<String>[outputPath], () async {
+        await AppleFileAccess.withRead(sourcePath, () async {
+          if (!File(outputPath).existsSync()) {
+            debugPrint(
+              '[Transcode] Skipping metadata copy because output file is missing: '
+              '$outputPath',
+            );
+            return;
+          }
 
-      final copied = await _audioCoreController.copyMetadataPairs(
-        [AudioTrack(id: sourcePath, uri: sourcePath)],
-        [AudioTrack(id: outputPath, uri: outputPath)],
-      );
-      if (copied.isEmpty || !copied.first) {
-        debugPrint(
-          '[Transcode] Metadata copy failed: $sourcePath -> $outputPath',
-        );
-      }
+          if (!_audioCoreController.isInitialized) {
+            await _audioCoreController.initialize();
+          }
+
+          final copied = await _audioCoreController.copyMetadataPairs(
+            [AudioTrack(id: sourcePath, uri: sourcePath)],
+            [AudioTrack(id: outputPath, uri: outputPath)],
+          );
+          if (copied.isEmpty || !copied.first) {
+            debugPrint(
+              '[Transcode] Metadata copy failed: $sourcePath -> $outputPath',
+            );
+          }
+        });
+      });
     } catch (e) {
       debugPrint(
         '[Transcode] Failed to copy metadata from $sourcePath to '

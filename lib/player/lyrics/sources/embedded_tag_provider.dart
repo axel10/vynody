@@ -11,6 +11,7 @@ import 'package:vynody/player/lyrics/lyrics_cache_repository.dart';
 import 'package:vynody/player/lyrics/lyrics_service.dart';
 import 'package:vynody/player/lyrics/sources/lyrics_source_provider.dart';
 import 'package:vynody/player/lyrics/timeline/lyrics_timeline_service.dart';
+import 'package:vynody/player/platform/apple_file_access.dart';
 import 'package:vynody/player/remote/proxy/remote_media_resolver.dart';
 import 'package:vynody/utils/lrc_utils.dart';
 import 'package:vynody/utils/lyrics_id_utils.dart';
@@ -69,37 +70,43 @@ class EmbeddedTagProvider implements LyricsSourceProvider {
       if (!taglib.TagLibFile.isSupported) {
         return null;
       }
-      final file = File(songPath);
-      if (!await file.exists()) {
-        return null;
-      }
-
-      final tagFile = await taglib.TagLibFile.openAsync(songPath);
-      if (tagFile == null) {
-        return null;
-      }
-
-      try {
-        final lyricsList = tagFile.properties[taglib.TagProperties.lyrics];
-        if (lyricsList == null || lyricsList.isEmpty) {
-          debugPrint(
-            '[Lyrics] TagLib metadata check: TagProperties.lyrics is null/empty for "$songPath"',
-          );
+      final rawLyrics = await AppleFileAccess.withRead(songPath, () async {
+        final file = File(songPath);
+        if (!await file.exists()) {
           return null;
         }
 
-        final rawLyrics = lyricsList.first.trim();
-        if (rawLyrics.isEmpty) {
-          debugPrint(
-            '[Lyrics] TagLib metadata check: TagProperties.lyrics content is empty string for "$songPath"',
-          );
+        final tagFile = await taglib.TagLibFile.openAsync(songPath);
+        if (tagFile == null) {
           return null;
         }
 
-        return _commit(query, rawLyrics, saveToDb: saveToDb);
-      } finally {
-        tagFile.close();
+        try {
+          final lyricsList = tagFile.properties[taglib.TagProperties.lyrics];
+          if (lyricsList == null || lyricsList.isEmpty) {
+            debugPrint(
+              '[Lyrics] TagLib metadata check: TagProperties.lyrics is null/empty for "$songPath"',
+            );
+            return null;
+          }
+
+          final trimmed = lyricsList.first.trim();
+          if (trimmed.isEmpty) {
+            debugPrint(
+              '[Lyrics] TagLib metadata check: TagProperties.lyrics content is empty string for "$songPath"',
+            );
+            return null;
+          }
+          return trimmed;
+        } finally {
+          tagFile.close();
+        }
+      });
+
+      if (rawLyrics == null) {
+        return null;
       }
+      return await _commit(query, rawLyrics, saveToDb: saveToDb);
     } catch (e, st) {
       debugPrint(
         '[Lyrics] Error reading embedded lyrics from "$songPath": $e\n$st',

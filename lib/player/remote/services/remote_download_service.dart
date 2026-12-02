@@ -307,8 +307,11 @@ class RemoteDownloadNotifier extends Notifier<List<RemoteDownloadTask>> {
 
   Future<bool> _checkFileExistsLocally(String targetPath) async {
     try {
-      final targetFile = File(targetPath);
-      if (targetFile.existsSync() && targetFile.lengthSync() > 0) {
+      final exists = await AppleFileAccess.withRead(targetPath, () async {
+        final targetFile = File(targetPath);
+        return targetFile.existsSync() && targetFile.lengthSync() > 0;
+      });
+      if (exists) {
         return true;
       }
     } catch (_) {}

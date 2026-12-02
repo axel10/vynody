@@ -20,6 +20,7 @@ import 'package:vynody/utils/localized_text.dart';
 import 'package:vynody/player/lyrics/lyrics_ai_shared.dart';
 import 'package:vynody/player/lyrics/lyrics_ai_stream_parser.dart';
 import 'package:vynody/player/lyrics/lyrics_generation_result.dart';
+import 'package:vynody/player/platform/apple_file_access.dart';
 import 'package:vynody/player/settings/settings_service.dart';
 
 class LyricsAiOpenRouterClient {
@@ -31,6 +32,16 @@ class LyricsAiOpenRouterClient {
 
   final NetworkClient _client;
   final LyricsAiStreamTextParser _streamParser;
+
+  Future<List<int>?> _readLocalAudioBytes(String filePath) {
+    return AppleFileAccess.withRead(filePath, () async {
+      final file = File(filePath);
+      if (!await file.exists()) {
+        return null;
+      }
+      return file.readAsBytes();
+    });
+  }
 
   static const String audioModelId = 'google/gemini-3.1-flash-lite';
   static const String textModelId = 'google/gemini-3.1-flash-lite';
@@ -46,8 +57,8 @@ class LyricsAiOpenRouterClient {
     void Function(String partialText, bool isFinal)? onProgress,
     CancelToken? cancelToken,
   }) async {
-    final file = File(filePath);
-    if (!await file.exists()) {
+    final fileBytes = await _readLocalAudioBytes(filePath);
+    if (fileBytes == null) {
       debugPrint('[OpenRouterLyrics] file not found for generation: $filePath');
       return LyricsGenerationResult.failure(
         _l10n().localSongFileNotFoundForGeneration,
@@ -61,7 +72,6 @@ class LyricsAiOpenRouterClient {
     try {
       onStageChanged?.call('requesting');
       onUploadProgress?.call(1.0);
-      final fileBytes = await file.readAsBytes();
       final audioFormat = _audioFormatForFilePath(filePath);
       final requestData = _buildAudioRequestData(
         modelId: modelId,
@@ -151,8 +161,8 @@ class LyricsAiOpenRouterClient {
     void Function(String partialText, bool isFinal)? onProgress,
     CancelToken? cancelToken,
   }) async {
-    final file = File(filePath);
-    if (!await file.exists()) {
+    final fileBytes = await _readLocalAudioBytes(filePath);
+    if (fileBytes == null) {
       debugPrint('[OpenRouterLyrics] file not found for timeline: $filePath');
       return LyricsGenerationResult.failure(
         _l10n().localSongFileNotFoundForTimeline,
@@ -176,7 +186,6 @@ class LyricsAiOpenRouterClient {
     try {
       onStageChanged?.call('requesting');
       onUploadProgress?.call(1.0);
-      final fileBytes = await file.readAsBytes();
       final audioFormat = _audioFormatForFilePath(filePath);
       final requestData = {
         ..._buildAudioRequestData(
@@ -271,8 +280,8 @@ class LyricsAiOpenRouterClient {
     void Function(String partialText, bool isFinal)? onProgress,
     CancelToken? cancelToken,
   }) async {
-    final file = File(filePath);
-    if (!await file.exists()) {
+    final fileBytes = await _readLocalAudioBytes(filePath);
+    if (fileBytes == null) {
       debugPrint('[OpenRouterLyrics] file not found for karaoke: $filePath');
       return LyricsGenerationResult.failure(
         _l10n().localSongFileNotFoundForTimeline,
@@ -296,7 +305,6 @@ class LyricsAiOpenRouterClient {
     try {
       onStageChanged?.call('requesting');
       onUploadProgress?.call(1.0);
-      final fileBytes = await file.readAsBytes();
       final audioFormat = _audioFormatForFilePath(filePath);
       final requestData = {
         ..._buildAudioRequestData(

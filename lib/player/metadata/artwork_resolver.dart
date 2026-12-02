@@ -118,9 +118,12 @@ class ArtworkResolver {
     if (artworkPath != null && artworkPath.isNotEmpty) {
       final resolvedArtPath =
           ScannerPathUtils.resolveIosSandboxPath(artworkPath);
-      final artFile = File(resolvedArtPath);
-      // 只 stat 不够：沙盒里「存在但打不开」的路径交给 Image.file 就是红叉。
-      if (MetadataHelper.isFileReadable(resolvedArtPath)) {
+      final resolved = await AppleFileAccess.withRead(resolvedArtPath, () async {
+        final artFile = File(resolvedArtPath);
+        // 只 stat 不够：沙盒里「存在但打不开」的路径交给 Image.file 就是红叉。
+        if (!MetadataHelper.isFileReadable(resolvedArtPath)) {
+          return null;
+        }
         Uint8List? fileBytes;
         if (readBytesForFile) {
           try {
@@ -128,6 +131,9 @@ class ArtworkResolver {
           } catch (_) {}
         }
         return RawArtwork(filePath: resolvedArtPath, bytes: fileBytes);
+      });
+      if (resolved != null) {
+        return resolved;
       }
     }
 
@@ -136,14 +142,17 @@ class ArtworkResolver {
     if (!isRemote) {
       // 2. 音频内嵌封面 (decodeEmbeddedArtwork)
       try {
-        final canAccess =
-            await MetadataHelper.canAccessAudioFile(resolvedSongPath);
-        if (canAccess) {
-          final embeddedBytes =
-              await MetadataHelper.decodeEmbeddedArtwork(resolvedSongPath);
-          if (embeddedBytes != null && embeddedBytes.isNotEmpty) {
-            return RawArtwork(bytes: embeddedBytes);
-          }
+        final embeddedBytes = await AppleFileAccess.withRead(
+          resolvedSongPath,
+          () async {
+            final canAccess =
+                await MetadataHelper.canAccessAudioFile(resolvedSongPath);
+            if (!canAccess) return null;
+            return MetadataHelper.decodeEmbeddedArtwork(resolvedSongPath);
+          },
+        );
+        if (embeddedBytes != null && embeddedBytes.isNotEmpty) {
+          return RawArtwork(bytes: embeddedBytes);
         }
       } catch (e) {
         debugPrint('[ArtworkResolver] Error decoding embedded artwork: $e');
@@ -151,11 +160,14 @@ class ArtworkResolver {
 
       // 3. 文件夹封面 (findDirectoryCover，如 cover.jpg / folder.jpg)
       try {
-        final dirCoverPath =
-            MetadataHelper.findDirectoryCover(resolvedSongPath);
-        if (dirCoverPath != null) {
-          final dirFile = File(dirCoverPath);
-          if (MetadataHelper.isFileReadable(dirCoverPath)) {
+        final dirArtwork = await AppleFileAccess.withRead(
+          resolvedSongPath,
+          () async {
+            final dirCoverPath =
+                MetadataHelper.findDirectoryCover(resolvedSongPath);
+            if (dirCoverPath == null) return null;
+            final dirFile = File(dirCoverPath);
+            if (!MetadataHelper.isFileReadable(dirCoverPath)) return null;
             Uint8List? fileBytes;
             if (readBytesForFile) {
               try {
@@ -163,7 +175,10 @@ class ArtworkResolver {
               } catch (_) {}
             }
             return RawArtwork(filePath: dirCoverPath, bytes: fileBytes);
-          }
+          },
+        );
+        if (dirArtwork != null) {
+          return dirArtwork;
         }
       } catch (e) {
         debugPrint('[ArtworkResolver] Error finding directory cover: $e');

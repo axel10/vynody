@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as p;
 
 import 'package:vynody/player/lyrics/lyrics_ai_shared.dart';
+import 'package:vynody/player/platform/apple_file_access.dart';
 import 'package:vynody/utils/network_client.dart';
 
 class GeminiFileUploadResult {
@@ -33,9 +34,12 @@ class GeminiLyricsApiClient {
     void Function(double progress)? onUploadProgress,
     CancelToken? cancelToken,
   }) async {
-    final fileSize = await file.length();
     final fileName = p.basename(file.path);
-    final fileBytes = await file.readAsBytes();
+    final fileBytes = await AppleFileAccess.withRead(
+      file.path,
+      () => file.readAsBytes(),
+    );
+    final fileSize = fileBytes.length;
 
     final initPayload = {
       'file': {'display_name': fileName},

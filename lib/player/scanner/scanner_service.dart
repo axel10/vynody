@@ -1830,6 +1830,7 @@ class ScannerService extends ChangeNotifier with WidgetsBindingObserver {
     _roots.updateRootPathsInMemory(updatedRoots);
     await _roots.saveRootPaths();
     await _roots.refreshRootWatchers();
+    await _syncActiveScopedRootAccess();
     for (final entry in replacements.entries) {
       _rootAvailability.remove(_pathLookupKey(entry.key));
       _rootAvailability[_pathLookupKey(entry.value)] = _isRootPathAvailable(

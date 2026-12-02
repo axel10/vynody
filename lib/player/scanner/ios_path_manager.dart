@@ -46,7 +46,13 @@ class IosPathManager {
   static final Map<String, String> _resolutionCache = {};
   static const int _maxCacheSize = 10000;
 
-  static final RegExp _iosThumbRegex = RegExp(r'(?:^|/)thumbnails/(.+)$');
+  /// Matches app-internal thumbnails cache paths:
+  /// - Relative `thumbnails/<file>`
+  /// - Library cache `.../Library(/Application Support)?/thumbnails/<file>`
+  /// Avoids matching arbitrary external folders named `thumbnails` (e.g. `/Volumes/Music/thumbnails/song.flac`).
+  static final RegExp _iosThumbRegex = RegExp(
+    r'^(?:thumbnails/|.*/Library(?:/Application Support)?/thumbnails/)(.+)$',
+  );
 
   /// Regex matching standard iOS / macOS container patterns:
   /// Group 1: Container root prefix (up to `<UUID>` or `<AppGroup>`)
@@ -112,6 +118,20 @@ class IosPathManager {
     return p.normalize(trimmed);
   }
 
+  static String _canonicalForCompare(String path) {
+    final norm = normalize(path);
+    if (norm.startsWith('/private/var/')) {
+      return norm.substring('/private'.length);
+    }
+    return norm;
+  }
+
+  static bool _isWithinDir(String path, String dir) {
+    final pCanon = _canonicalForCompare(path);
+    final dCanon = _canonicalForCompare(dir);
+    return pCanon == dCanon || pCanon.startsWith('$dCanon/');
+  }
+
   /// Classifies an iOS path into one of [IosPathKind].
   static IosPathKind classify(String rawPath) {
     if (rawPath.isEmpty) return IosPathKind.externalFilesystem;
@@ -127,18 +147,18 @@ class IosPathManager {
       return IosPathKind.fileProviderStorage;
     }
 
-    // 2. Thumbnails cache
-    if (_iosThumbRegex.hasMatch(path)) {
+    // 2. Thumbnails cache (only Library/thumbnails or relative thumbnails/, never external roots)
+    if (!isWithinExternalRoots(path) && _iosThumbRegex.hasMatch(path)) {
       return IosPathKind.internalLibrary;
     }
 
-    // 3. Current active sandbox check
+    // 3. Current active sandbox check (tolerant of /private/var vs /var)
     final doc = _currentDocDir;
     final lib = _currentLibDir;
-    if (doc != null && (path == doc || path.startsWith('$doc/'))) {
+    if (doc != null && _isWithinDir(path, doc)) {
       return IosPathKind.internalDocuments;
     }
-    if (lib != null && (path == lib || path.startsWith('$lib/'))) {
+    if (lib != null && _isWithinDir(path, lib)) {
       return IosPathKind.internalLibrary;
     }
 
@@ -156,8 +176,9 @@ class IosPathManager {
 
       // 4.1 If matches current sandbox root, it's internal
       if (currentRoot != null &&
-          (containerRoot == currentRoot ||
-           containerUuid == p.basename(currentRoot))) {
+          (_canonicalForCompare(containerRoot) ==
+                  _canonicalForCompare(currentRoot) ||
+              containerUuid == p.basename(currentRoot))) {
         final type = match.group(2);
         return type == 'Documents'
             ? IosPathKind.internalDocuments
@@ -188,9 +209,10 @@ class IosPathManager {
   /// Checks if [path] is within any explicitly registered external root directory.
   static bool isWithinExternalRoots(String path) {
     if (path.isEmpty || _externalRoots.isEmpty) return false;
-    final norm = normalize(path);
+    final norm = _canonicalForCompare(path);
     for (final root in _externalRoots) {
-      if (norm == root || norm.startsWith('$root/')) {
+      final rootCanon = _canonicalForCompare(root);
+      if (norm == rootCanon || norm.startsWith('$rootCanon/')) {
         return true;
       }
     }

@@ -1,0 +1,288 @@
+import 'dart:io';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:path/path.dart' as p;
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:vynody/player/audio/audio_riverpod.dart';
+import 'package:vynody/player/lyrics/lyrics_cache_repository.dart';
+import 'package:vynody/player/lyrics/lyrics_service.dart';
+import 'package:vynody/player/lyrics/sources/sidecar_lrc_provider.dart';
+import 'package:vynody/player/platform/apple_file_access.dart';
+import 'package:vynody/player/scanner/ios_path_manager.dart';
+import 'package:vynody/player/settings/settings_service.dart';
+import 'package:vynody/player/sharing/sharing_riverpod.dart';
+import 'package:vynody/utils/artwork_export_helper.dart';
+
+class _RecordingGateway implements AppleFileAccessGateway {
+  final List<String> events = <String>[];
+  final Set<String> activeScopes = <String>{};
+
+  @override
+  Future<bool> beginScopedAccess({
+    required String path,
+    required String holder,
+  }) async {
+    events.add('begin:$holder:$path');
+    activeScopes.add('$holder:$path');
+    return true;
+  }
+
+  @override
+  Future<void> endScopedAccess({
+    required String path,
+    required String holder,
+  }) async {
+    events.add('end:$holder:$path');
+    activeScopes.remove('$holder:$path');
+  }
+
+  @override
+  Future<bool> registerPersistentAccess(String path) async => true;
+
+  @override
+  Future<void> forgetPersistentAccess(String path) async {}
+
+  @override
+  Future<bool> hasPersistentAccess(String path) async => true;
+
+  @override
+  Future<List<String>> listPersistentAccessPaths() async => const <String>[];
+
+  @override
+  Future<String?> resolveBookmarkPath(String path) async => null;
+
+  @override
+  Future<String?> pickAndAuthorizeDirectory() async => null;
+
+  @override
+  Future<List<String>?> pickAndAuthorizeFiles({
+    List<String>? extensions,
+    bool allowMultiple = false,
+  }) async => null;
+}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  late _RecordingGateway gateway;
+
+  setUp(() {
+    gateway = _RecordingGateway();
+    AppleFileAccess.setGatewayForTest(
+      gateway,
+      isSupportedOverride: true,
+      isIOSOverride: true,
+    );
+  });
+
+  tearDown(() {
+    AppleFileAccess.setGatewayForTest(null);
+  });
+
+  group('第四轮 Apple 权限修复回归测试', () {
+    test('SidecarLrcProvider 读取本地 .lrc 时成对申请并释放 reader 租约', () async {
+      final tempDir = await Directory.systemTemp.createTemp('vynody_sidecar_r4_');
+      addTearDown(() async {
+        if (await tempDir.exists()) {
+          await tempDir.delete(recursive: true);
+        }
+      });
+
+      final songPath = p.join(tempDir.path, 'track.flac');
+      final lrcPath = p.join(tempDir.path, 'track.lrc');
+      await File(songPath).writeAsBytes(const <int>[0, 1, 2]);
+      await File(lrcPath).writeAsString('[00:01.00]Hello Apple Scope');
+
+      final provider = SidecarLrcProvider(
+        cacheRepository: LyricsCacheRepository(),
+      );
+      final query = LyricsQuery(
+        filePath: songPath,
+        fileName: 'track.flac',
+        title: 'Track',
+        artist: 'Artist',
+        album: 'Album',
+        duration: const Duration(seconds: 120),
+      );
+
+      final result = await provider.load(query, saveToDb: false);
+      expect(result, isNotNull);
+      expect(result!.lyricsText, contains('Hello Apple Scope'));
+
+      final normalizedLrc = AppleFileAccessManager.normalizePath(lrcPath);
+      expect(
+        gateway.events,
+        containsAllInOrder(<String>[
+          'begin:${AppleFileAccessHolder.reader}:$normalizedLrc',
+          'end:${AppleFileAccessHolder.reader}:$normalizedLrc',
+        ]),
+      );
+      expect(gateway.activeScopes, isEmpty);
+    });
+
+    test('ArtworkExportHelper.resolveCoverBytes 读取本地封面图时成对申请并释放 reader 租约', () async {
+      final tempDir = await Directory.systemTemp.createTemp('vynody_cover_r4_');
+      addTearDown(() async {
+        if (await tempDir.exists()) {
+          await tempDir.delete(recursive: true);
+        }
+      });
+
+      final coverPath = p.join(tempDir.path, 'cover.jpg');
+      await File(coverPath).writeAsBytes(const <int>[0xFF, 0xD8, 0xFF, 0xE0]);
+
+      final bytes = await ArtworkExportHelper.resolveCoverBytes(
+        filePath: coverPath,
+      );
+      expect(bytes, isNotNull);
+      expect(bytes!.length, 4);
+
+      final normalizedCover = AppleFileAccessManager.normalizePath(coverPath);
+      expect(
+        gateway.events,
+        containsAllInOrder(<String>[
+          'begin:${AppleFileAccessHolder.reader}:$normalizedCover',
+          'end:${AppleFileAccessHolder.reader}:$normalizedCover',
+        ]),
+      );
+      expect(gateway.activeScopes, isEmpty);
+    });
+
+    test('IosPathManager 不把外部目录中的 thumbnails 文件夹误判为内部缓存，且 /private/var 等价匹配外部根目录', () {
+      const currentDoc =
+          '/var/mobile/Containers/Data/Application/CURRENT-UUID/Documents';
+      const currentLib =
+          '/var/mobile/Containers/Data/Application/CURRENT-UUID/Library/Application Support';
+      const extRoot =
+          '/var/mobile/Containers/Shared/AppGroup/EXT-GROUP/File Provider Storage/Music';
+
+      IosPathManager.configure(
+        docDir: currentDoc,
+        libDir: currentLib,
+        externalRoots: const <String>[extRoot],
+        historicalSandboxUuids: const <String>['OLD-VYNODY-UUID'],
+      );
+
+      // 1. 外部卷 / 普通目录里恰好有 thumbnails 目录，不应被重写到 internalLibrary
+      const externalDiskThumb = '/Volumes/Music/thumbnails/cover.jpg';
+      expect(
+        IosPathManager.classify(externalDiskThumb),
+        IosPathKind.externalFilesystem,
+      );
+      expect(
+        IosPathManager.resolveSandboxPath(externalDiskThumb),
+        externalDiskThumb,
+      );
+
+      // 2. 其他 App 容器 Documents 下的 thumbnails 目录，不应被误判为自身 internalLibrary
+      const otherAppThumb =
+          '/var/mobile/Containers/Data/Application/OTHER-APP-UUID/Documents/thumbnails/song.flac';
+      expect(
+        IosPathManager.classify(otherAppThumb),
+        IosPathKind.externalAppContainer,
+      );
+      expect(
+        IosPathManager.resolveSandboxPath(otherAppThumb),
+        otherAppThumb,
+      );
+
+      // 3. 真正的 Library/thumbnails 与相对路径 thumbnails/ 仍应正常识别与迁移
+      const validLibThumb =
+          '/private/var/mobile/Containers/Data/Application/OLD-VYNODY-UUID/Library/Application Support/thumbnails/abc.jpg';
+      expect(
+        IosPathManager.classify(validLibThumb),
+        IosPathKind.internalLibrary,
+      );
+      expect(
+        IosPathManager.resolveSandboxPath(validLibThumb),
+        '$currentLib/thumbnails/abc.jpg',
+      );
+      expect(
+        IosPathManager.classify('thumbnails/rel.jpg'),
+        IosPathKind.internalLibrary,
+      );
+
+      // 4. /private/var 与 /var 在 isWithinExternalRoots 下应等价命中
+      expect(
+        IosPathManager.isWithinExternalRoots(
+          '/private/var/mobile/Containers/Shared/AppGroup/EXT-GROUP/File Provider Storage/Music/Album/01.flac',
+        ),
+        isTrue,
+      );
+    });
+
+    test('SharingService.resetSharingFolderPathToDefault 释放旧 sharing 租约，临时目录探测不泄漏常驻租约', () async {
+      SharedPreferences.setMockInitialValues(<String, Object>{});
+      final prefs = await SharedPreferences.getInstance();
+      final settings = SettingsService(prefs);
+
+      final tempRoot = await Directory.systemTemp.createTemp('vynody_share_r4_');
+      addTearDown(() async {
+        if (await tempRoot.exists()) {
+          await tempRoot.delete(recursive: true);
+        }
+      });
+
+      final customShareDir = Directory(p.join(tempRoot.path, 'custom_share'));
+      final probeOtherDir = Directory(p.join(tempRoot.path, 'probe_candidate'));
+      await customShareDir.create(recursive: true);
+      await probeOtherDir.create(recursive: true);
+
+      final container = ProviderContainer(
+        overrides: [settingsServiceProvider.overrideWith((ref) => settings)],
+      );
+      addTearDown(container.dispose);
+
+      final sharing = container.read(sharingServiceProvider);
+      await sharing.updateSharingFolderPath(customShareDir.path);
+      final normalizedCustom = AppleFileAccessManager.normalizePath(
+        customShareDir.path,
+      );
+      expect(
+        AppleFileAccess.heldPaths(holder: AppleFileAccessHolder.sharing),
+        equals(<String>{normalizedCustom}),
+      );
+
+      // 探测非当前共享目录时，必须走瞬态 writer 租约并在结束后释放，不能留在 sharing 常驻列表中
+      gateway.events.clear();
+      final writable = await sharing.checkSharingFolderWritable(
+        probeOtherDir.path,
+      );
+      expect(writable, isTrue);
+      expect(
+        AppleFileAccess.heldPaths(holder: AppleFileAccessHolder.sharing),
+        equals(<String>{normalizedCustom}),
+        reason: '探测候选目录不应污染常驻 sharing 租约表',
+      );
+      if (Platform.isIOS || Platform.isMacOS) {
+        final normalizedProbe = AppleFileAccessManager.normalizePath(
+          probeOtherDir.path,
+        );
+        expect(
+          gateway.events,
+          containsAllInOrder(<String>[
+            'begin:${AppleFileAccessHolder.writer}:$normalizedProbe',
+            'end:${AppleFileAccessHolder.writer}:$normalizedProbe',
+          ]),
+        );
+      }
+
+      // 重置回默认路径时，必须先释放旧自定义目录的 sharing 租约
+      gateway.events.clear();
+      await sharing.resetSharingFolderPathToDefault();
+      expect(
+        AppleFileAccess.isHeld(
+          path: customShareDir.path,
+          holder: AppleFileAccessHolder.sharing,
+        ),
+        isFalse,
+        reason: 'resetSharingFolderPathToDefault 必须释放旧共享目录的 sharing 租约',
+      );
+      expect(
+        gateway.events,
+        contains('end:${AppleFileAccessHolder.sharing}:$normalizedCustom'),
+      );
+    });
+  });
+}

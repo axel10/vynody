@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:vynody/player/platform/apple_file_access.dart';
 import 'package:vynody/utils/file_selector_helper.dart';
 
 typedef ArtworkSaveFileFn = Future<String?> Function({
@@ -66,13 +67,16 @@ class ArtworkExportHelper {
       return bytes;
     }
     if (filePath != null && filePath.isNotEmpty) {
-      final file = File(filePath);
-      if (await file.exists()) {
-        final fileBytes = await file.readAsBytes();
-        if (fileBytes.isNotEmpty) {
-          return fileBytes;
+      return AppleFileAccess.withRead(filePath, () async {
+        final file = File(filePath);
+        if (await file.exists()) {
+          final fileBytes = await file.readAsBytes();
+          if (fileBytes.isNotEmpty) {
+            return fileBytes;
+          }
         }
-      }
+        return null;
+      });
     }
     return null;
   }
