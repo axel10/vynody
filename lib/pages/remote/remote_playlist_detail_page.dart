@@ -27,6 +27,7 @@ import '../../widgets/playback_ui_tuning.dart';
 import '../../widgets/remote_page_shell.dart';
 import 'widgets/remote_library_common_widgets.dart';
 import 'widgets/remote_song_selection_panel.dart';
+import '../../widgets/album_detail_widgets.dart';
 import '../../widgets/app_top_nav_bar.dart';
 import '../../widgets/folder_layout_utils.dart';
 import '../../widgets/folder_zoom_gesture_layer.dart';
@@ -1044,7 +1045,237 @@ class _RemotePlaylistDetailContentState
 
       final double buttonHeight = isPortrait ? 44.0 : 32.0;
       final double iconSize = isPortrait ? 20.0 : 18.0;
-      final double buttonSpacing = isPortrait ? 10.0 : 8.0;
+      final trimmedComment = comment?.trim();
+      final hasComment = trimmedComment != null && trimmedComment.isNotEmpty;
+
+      const double coverSize = 220.0;
+      final Widget coverWidget = coverId != null && coverId.isNotEmpty
+          ? RemoteArtworkWidget(
+              server: widget.server,
+              password: widget.password,
+              coverArtId: coverId,
+              size: coverSize,
+              borderRadius: BorderRadius.circular(isPortrait ? 16 : 12),
+            )
+          : ClipRRect(
+              borderRadius: BorderRadius.circular(isPortrait ? 16 : 12),
+              child: Container(
+                width: coverSize,
+                height: coverSize,
+                color: theme.colorScheme.surfaceContainerHighest,
+                child: Icon(
+                  _isStarredView
+                      ? Icons.favorite_rounded
+                      : Icons.playlist_play_rounded,
+                  size: coverSize * 0.45,
+                  color: _isStarredView
+                      ? Colors.redAccent
+                      : theme.colorScheme.primary,
+                ),
+              ),
+            );
+
+      final Widget metadataWrap = Wrap(
+        alignment: isPortrait ? WrapAlignment.center : WrapAlignment.start,
+        spacing: 8,
+        runSpacing: 4,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          Text(
+            l10n.trackCountShort(count),
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          if (totalDuration > 0) ...[
+            Text(
+              '•',
+              style: TextStyle(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+            Text(
+              _formatDuration(totalDuration),
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ],
+          if (owner != null && owner.isNotEmpty) ...[
+            Text(
+              '•',
+              style: TextStyle(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+            Text(
+              owner,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ],
+        ],
+      );
+
+      final Widget metadataWidget = hasComment
+          ? Column(
+              crossAxisAlignment: isPortrait
+                  ? CrossAxisAlignment.center
+                  : CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                metadataWrap,
+                const SizedBox(height: 6),
+                Text(
+                  trimmedComment,
+                  textAlign: isPortrait ? TextAlign.center : TextAlign.start,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ],
+            )
+          : metadataWrap;
+
+      final List<Widget> actionButtons = [
+        FilledButton.icon(
+          onPressed: _tracks.isNotEmpty ? () => _playAll() : null,
+          icon: Icon(
+            Icons.play_arrow_rounded,
+            size: iconSize + 2,
+          ),
+          label: Text(
+            l10n.playAll,
+            style: TextStyle(
+              fontWeight: isPortrait ? FontWeight.w700 : FontWeight.w500,
+              fontSize: isPortrait ? 15 : 13,
+            ),
+          ),
+          style: FilledButton.styleFrom(
+            shape: const StadiumBorder(),
+            padding: EdgeInsets.symmetric(
+              horizontal: isPortrait ? 18 : 14,
+            ),
+            minimumSize: Size(0, buttonHeight),
+            elevation: 0,
+          ),
+        ),
+        IconButton.filledTonal(
+          tooltip: l10n.shufflePlay,
+          style: IconButton.styleFrom(
+            foregroundColor: theme.colorScheme.onSecondaryContainer,
+            backgroundColor: theme.colorScheme.surfaceContainerHighest,
+            fixedSize: Size(buttonHeight, buttonHeight),
+            minimumSize: Size(buttonHeight, buttonHeight),
+            padding: EdgeInsets.zero,
+            shape: const CircleBorder(),
+            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          ),
+          onPressed:
+              _tracks.isNotEmpty ? () => _playAll(shuffle: true) : null,
+          icon: Icon(
+            Icons.shuffle_rounded,
+            size: iconSize,
+          ),
+        ),
+        IconButton.filledTonal(
+          tooltip: l10n.downloadAllTracks,
+          style: IconButton.styleFrom(
+            foregroundColor: theme.colorScheme.onSecondaryContainer,
+            backgroundColor: theme.colorScheme.surfaceContainerHighest,
+            fixedSize: Size(buttonHeight, buttonHeight),
+            minimumSize: Size(buttonHeight, buttonHeight),
+            padding: EdgeInsets.zero,
+            shape: const CircleBorder(),
+            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          ),
+          onPressed: _tracks.isNotEmpty ? _downloadAll : null,
+          icon: Icon(
+            Icons.download_rounded,
+            size: iconSize,
+          ),
+        ),
+        PopupMenuButton<String>(
+          tooltip: l10n.managePlaylists,
+          iconSize: iconSize,
+          style: IconButton.styleFrom(
+            foregroundColor: theme.colorScheme.onSurfaceVariant,
+            fixedSize: Size(buttonHeight, buttonHeight),
+            minimumSize: Size(buttonHeight, buttonHeight),
+            padding: EdgeInsets.zero,
+            shape: const CircleBorder(),
+            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          ),
+          icon: Icon(
+            Icons.more_vert_rounded,
+            size: iconSize,
+          ),
+          onSelected: (value) {
+            if (value == 'rename') {
+              _showRenameDialog();
+            } else if (value == 'delete') {
+              _showDeleteDialog();
+            } else if (value == 'refresh') {
+              _loadPlaylistDetails();
+            }
+          },
+          itemBuilder: (ctx) => [
+            if (!_isStarredView)
+              PopupMenuItem(
+                value: 'rename',
+                child: Row(
+                  children: [
+                    const Icon(
+                      Icons.edit_rounded,
+                      size: 18,
+                    ),
+                    const SizedBox(width: 12),
+                    Text(l10n.renamePlaylist),
+                  ],
+                ),
+              ),
+            PopupMenuItem(
+              value: 'refresh',
+              child: Row(
+                children: [
+                  const Icon(
+                    Icons.refresh_rounded,
+                    size: 18,
+                  ),
+                  const SizedBox(width: 12),
+                  Text(l10n.refresh),
+                ],
+              ),
+            ),
+            if (!_isStarredView) ...[
+              const PopupMenuDivider(),
+              PopupMenuItem(
+                value: 'delete',
+                child: Row(
+                  children: [
+                    const Icon(
+                      Icons.delete_outline_rounded,
+                      size: 18,
+                      color: Colors.redAccent,
+                    ),
+                    const SizedBox(width: 12),
+                    Text(
+                      l10n.deletePlaylist,
+                      style: const TextStyle(
+                        color: Colors.redAccent,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ],
+        ),
+      ];
 
       scrollBody = RefreshIndicator(
         onRefresh: () => _loadPlaylistDetails(forceRefresh: true),
@@ -1083,387 +1314,28 @@ class _RemotePlaylistDetailContentState
                           SliverToBoxAdapter(child: SizedBox(height: barHeight)),
                         // Header Section
                         SliverToBoxAdapter(
-                          child: Align(
-                            alignment: Alignment.topLeft,
-                            child: ConstrainedBox(
-                              constraints: const BoxConstraints(
-                                maxWidth: kFolderPageMaxWidth,
-                              ),
-                              child: Padding(
-                                // 竖屏顶栏是浮在内容上的，横幅必须自己让位，
-                                // 否则封面会被导航栏压住（横屏已经用占位块让过）。
-                                padding: EdgeInsets.only(
-                                  left: 16,
-                                  right: 16,
-                                  top: isPortrait ? barHeight + 8 : 20,
-                                  bottom: 16,
+                          child: isPortrait
+                              ? AlbumPortraitHeaderBanner(
+                                  title: _currentName,
+                                  tagLabel: _isStarredView
+                                      ? l10n.starredSongs.toUpperCase()
+                                      : l10n.playlist.toUpperCase(),
+                                  metadata: metadataWidget,
+                                  actionButtons: actionButtons,
+                                  coverWidget: coverWidget,
+                                  barHeight: barHeight,
+                                )
+                              : AlbumLandscapeHeaderBanner(
+                                  title: _currentName,
+                                  tagLabel: _isStarredView
+                                      ? l10n.starredSongs.toUpperCase()
+                                      : l10n.playlist.toUpperCase(),
+                                  metadata: metadataWidget,
+                                  actionButtons: actionButtons,
+                                  alignActionsToBottom: true,
+                                  maxWidth: kFolderPageMaxWidth,
+                                  coverWidget: coverWidget,
                                 ),
-                                child: LayoutBuilder(
-                                  builder: (context, constraints) {
-                                    final isNarrow =
-                                        isPortrait || constraints.maxWidth < 460;
-                                    final double imageSize = isPortrait
-                                        ? 220
-                                        : (isNarrow ? 120 : 160);
-
-                                    final coverWidget = ClipRRect(
-                                      borderRadius: BorderRadius.circular(16),
-                                      child: Container(
-                                        width: imageSize,
-                                        height: imageSize,
-                                        decoration: BoxDecoration(
-                                          color: theme.colorScheme
-                                              .surfaceContainerHighest,
-                                          boxShadow: [
-                                            BoxShadow(
-                                              color: Colors.black.withValues(
-                                                alpha: 0.15,
-                                              ),
-                                              blurRadius: 16,
-                                              offset: const Offset(0, 8),
-                                            ),
-                                          ],
-                                        ),
-                                        child: coverId != null &&
-                                                coverId.isNotEmpty
-                                            ? RemoteArtworkWidget(
-                                                server: widget.server,
-                                                password: widget.password,
-                                                coverArtId: coverId,
-                                                size: imageSize,
-                                                borderRadius:
-                                                    BorderRadius.circular(16),
-                                              )
-                                            : Icon(
-                                                _isStarredView
-                                                    ? Icons.favorite_rounded
-                                                    : Icons
-                                                        .playlist_play_rounded,
-                                                size: imageSize * 0.45,
-                                                color: _isStarredView
-                                                    ? Colors.redAccent
-                                                    : theme.colorScheme.primary,
-                                              ),
-                                      ),
-                                    );
-
-                                    final infoContent = Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        Text(
-                                          _isStarredView
-                                              ? l10n.starredSongs.toUpperCase()
-                                              : l10n.playlist.toUpperCase(),
-                                          style: theme.textTheme.labelLarge
-                                              ?.copyWith(
-                                            color: _isStarredView
-                                                ? Colors.redAccent
-                                                : theme.colorScheme.primary,
-                                            fontWeight: FontWeight.w700,
-                                            letterSpacing: 1.2,
-                                          ),
-                                        ),
-                                        const SizedBox(height: 6),
-                                        Text(
-                                          _currentName,
-                                          style: theme
-                                              .textTheme
-                                              .headlineSmall
-                                              ?.copyWith(
-                                            fontWeight: FontWeight.bold,
-                                          ),
-                                          maxLines: 2,
-                                          overflow: TextOverflow.ellipsis,
-                                        ),
-                                        const SizedBox(height: 8),
-                                        Wrap(
-                                          spacing: 8,
-                                          runSpacing: 4,
-                                          crossAxisAlignment:
-                                              WrapCrossAlignment.center,
-                                          children: [
-                                            Text(
-                                              l10n.trackCountShort(count),
-                                              style: theme
-                                                  .textTheme
-                                                  .bodyMedium
-                                                  ?.copyWith(
-                                                color: theme.colorScheme
-                                                    .onSurfaceVariant,
-                                                fontWeight: FontWeight.w600,
-                                              ),
-                                            ),
-                                            if (totalDuration > 0) ...[
-                                              Text(
-                                                '•',
-                                                style: TextStyle(
-                                                  color: theme.colorScheme
-                                                      .onSurfaceVariant,
-                                                ),
-                                              ),
-                                              Text(
-                                                _formatDuration(totalDuration),
-                                                style: theme
-                                                  .textTheme
-                                                  .bodyMedium
-                                                  ?.copyWith(
-                                                  color: theme.colorScheme
-                                                      .onSurfaceVariant,
-                                                ),
-                                              ),
-                                            ],
-                                            if (owner != null &&
-                                                owner.isNotEmpty) ...[
-                                              Text(
-                                                '•',
-                                                style: TextStyle(
-                                                  color: theme.colorScheme
-                                                      .onSurfaceVariant,
-                                                ),
-                                              ),
-                                              Text(
-                                                owner,
-                                                style: theme
-                                                  .textTheme
-                                                  .bodyMedium
-                                                  ?.copyWith(
-                                                  color: theme.colorScheme
-                                                      .onSurfaceVariant,
-                                                ),
-                                              ),
-                                            ],
-                                          ],
-                                        ),
-                                        if (comment != null &&
-                                            comment.trim().isNotEmpty) ...[
-                                          const SizedBox(height: 6),
-                                          Text(
-                                            comment.trim(),
-                                            style: theme
-                                                .textTheme
-                                                .bodySmall
-                                                ?.copyWith(
-                                              color: theme.colorScheme
-                                                  .onSurfaceVariant,
-                                            ),
-                                            maxLines: 2,
-                                            overflow: TextOverflow.ellipsis,
-                                          ),
-                                        ],
-                                      ],
-                                    );
-
-                                    if (isPortrait) {
-                                      // 竖屏与横屏统一左对齐：封面靠左、信息列靠左，
-                                      // 不再走「整块居中但文字左对齐」那种歪着的排版。
-                                      return Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                          coverWidget,
-                                          const SizedBox(height: 16),
-                                          SizedBox(
-                                            width: double.infinity,
-                                            child: infoContent,
-                                          ),
-                                        ],
-                                      );
-                                    }
-
-                                    return Row(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        coverWidget,
-                                        const SizedBox(width: 20),
-                                        Expanded(child: infoContent),
-                                      ],
-                                    );
-                                  },
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-
-                        // Action Buttons Bar
-                        SliverToBoxAdapter(
-                          child: Align(
-                            alignment: Alignment.topLeft,
-                            child: ConstrainedBox(
-                              constraints: const BoxConstraints(
-                                maxWidth: kFolderPageMaxWidth,
-                              ),
-                              child: Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 16,
-                                  vertical: 4,
-                                ),
-                                child: Row(
-                                  children: [
-                                    FilledButton.icon(
-                                      onPressed: _tracks.isNotEmpty
-                                          ? () => _playAll()
-                                          : null,
-                                      icon: Icon(
-                                        Icons.play_arrow_rounded,
-                                        size: iconSize + 2,
-                                      ),
-                                      label: Text(
-                                        l10n.playAll,
-                                        style: TextStyle(
-                                          fontWeight: isPortrait
-                                              ? FontWeight.w700
-                                              : FontWeight.w500,
-                                          fontSize: isPortrait ? 15 : 13,
-                                        ),
-                                      ),
-                                      style: FilledButton.styleFrom(
-                                        shape: const StadiumBorder(),
-                                        padding: EdgeInsets.symmetric(
-                                          horizontal: isPortrait ? 18 : 14,
-                                        ),
-                                        minimumSize: Size(0, buttonHeight),
-                                        elevation: 0,
-                                      ),
-                                    ),
-                                    SizedBox(width: buttonSpacing),
-                                    IconButton.filledTonal(
-                                      tooltip: l10n.shufflePlay,
-                                      style: IconButton.styleFrom(
-                                        foregroundColor: theme.colorScheme
-                                            .onSecondaryContainer,
-                                        backgroundColor: theme.colorScheme
-                                            .surfaceContainerHighest,
-                                        fixedSize:
-                                            Size(buttonHeight, buttonHeight),
-                                        minimumSize:
-                                            Size(buttonHeight, buttonHeight),
-                                        padding: EdgeInsets.zero,
-                                        shape: const CircleBorder(),
-                                        tapTargetSize:
-                                            MaterialTapTargetSize.shrinkWrap,
-                                      ),
-                                      onPressed: _tracks.isNotEmpty
-                                          ? () => _playAll(shuffle: true)
-                                          : null,
-                                      icon: Icon(
-                                        Icons.shuffle_rounded,
-                                        size: iconSize,
-                                      ),
-                                    ),
-                                    SizedBox(width: buttonSpacing),
-                                    IconButton.filledTonal(
-                                      tooltip: l10n.downloadAllTracks,
-                                      style: IconButton.styleFrom(
-                                        foregroundColor: theme.colorScheme
-                                            .onSecondaryContainer,
-                                        backgroundColor: theme.colorScheme
-                                            .surfaceContainerHighest,
-                                        fixedSize:
-                                            Size(buttonHeight, buttonHeight),
-                                        minimumSize:
-                                            Size(buttonHeight, buttonHeight),
-                                        padding: EdgeInsets.zero,
-                                        shape: const CircleBorder(),
-                                        tapTargetSize:
-                                            MaterialTapTargetSize.shrinkWrap,
-                                      ),
-                                      onPressed:
-                                          _tracks.isNotEmpty ? _downloadAll : null,
-                                      icon: Icon(
-                                        Icons.download_rounded,
-                                        size: iconSize,
-                                      ),
-                                    ),
-                                    SizedBox(width: buttonSpacing),
-                                    PopupMenuButton<String>(
-                                      tooltip: l10n.managePlaylists,
-                                      iconSize: iconSize,
-                                      style: IconButton.styleFrom(
-                                        foregroundColor:
-                                            theme.colorScheme.onSurfaceVariant,
-                                        fixedSize:
-                                            Size(buttonHeight, buttonHeight),
-                                        minimumSize:
-                                            Size(buttonHeight, buttonHeight),
-                                        padding: EdgeInsets.zero,
-                                        shape: const CircleBorder(),
-                                        tapTargetSize:
-                                            MaterialTapTargetSize.shrinkWrap,
-                                      ),
-                                      icon: Icon(
-                                        Icons.more_vert_rounded,
-                                        size: iconSize,
-                                      ),
-                                      onSelected: (value) {
-                                        if (value == 'rename') {
-                                          _showRenameDialog();
-                                        } else if (value == 'delete') {
-                                          _showDeleteDialog();
-                                        } else if (value == 'refresh') {
-                                          _loadPlaylistDetails();
-                                        }
-                                      },
-                                      itemBuilder: (ctx) => [
-                                        if (!_isStarredView)
-                                          PopupMenuItem(
-                                            value: 'rename',
-                                            child: Row(
-                                              children: [
-                                                const Icon(
-                                                  Icons.edit_rounded,
-                                                  size: 18,
-                                                ),
-                                                const SizedBox(width: 12),
-                                                Text(l10n.renamePlaylist),
-                                              ],
-                                            ),
-                                          ),
-                                        PopupMenuItem(
-                                          value: 'refresh',
-                                          child: Row(
-                                            children: [
-                                              const Icon(
-                                                Icons.refresh_rounded,
-                                                size: 18,
-                                              ),
-                                              const SizedBox(width: 12),
-                                              Text(l10n.refresh),
-                                            ],
-                                          ),
-                                        ),
-                                        if (!_isStarredView) ...[
-                                          const PopupMenuDivider(),
-                                          PopupMenuItem(
-                                            value: 'delete',
-                                            child: Row(
-                                              children: [
-                                                const Icon(
-                                                  Icons.delete_outline_rounded,
-                                                  size: 18,
-                                                  color: Colors.redAccent,
-                                                ),
-                                                const SizedBox(width: 12),
-                                                Text(
-                                                  l10n.deletePlaylist,
-                                                  style: const TextStyle(
-                                                    color: Colors.redAccent,
-                                                  ),
-                                                ),
-                                              ],
-                                            ),
-                                          ),
-                                        ],
-                                      ],
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          ),
                         ),
 
                         const SliverToBoxAdapter(
@@ -1665,6 +1537,7 @@ class _RemotePlaylistDetailContentState
                                   selectedPaths: selectedSongPaths,
                                   isHighlighted: isHighlighted,
                                   enableDrag: false,
+                                  showRemoteBadge: false,
                                   onTap: () {
                                     if (isSelectionMode) {
                                       handleSongTap(
