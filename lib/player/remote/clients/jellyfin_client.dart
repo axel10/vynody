@@ -646,88 +646,20 @@ class JellyfinClient {
         break;
       case 'recent':
         // 尝试通过最近播放的单曲归纳出专辑列表，保持播放时间倒序
-        try {
-          final songsRes = await _get('/Users/${session.userId}/Items', {
-            'IncludeItemTypes': 'Audio',
-            'Recursive': true,
-            'SortBy': 'DatePlayed',
-            'SortOrder': 'Descending',
-            'Filters': 'IsPlayed',
-            'StartIndex': offset,
-            'Limit': size * 3,
-            'Fields': 'AlbumId',
-          });
-          final songItems = songsRes['Items'] as List? ?? [];
-          final seenAlbumIds = <String>{};
-          final albumIds = <String>[];
-          for (final s in songItems) {
-            if (s is Map) {
-              final aid = s['AlbumId'] as String?;
-              if (aid != null && aid.isNotEmpty && seenAlbumIds.add(aid)) {
-                albumIds.add(aid);
-                if (albumIds.length >= size) break;
-              }
-            }
-          }
-          if (albumIds.isEmpty) return const [];
-          final albumsRes = await _get('/Users/${session.userId}/Items', {
-            'Ids': albumIds.join(','),
-            'Fields': _albumFields,
-          });
-          final rawAlbums = (albumsRes['Items'] as List? ?? [])
-              .whereType<Map<String, dynamic>>()
-              .map(normalizeAlbumItem)
-              .toList();
-          final albumMap = {for (final a in rawAlbums) a['id']: a};
-          return [
-            for (final id in albumIds)
-              if (albumMap.containsKey(id)) albumMap[id]!,
-          ];
-        } catch (_) {
-          return const [];
-        }
+        return _getInsightAlbumsBySongs(
+          userId: session.userId,
+          sortBy: 'DatePlayed',
+          size: size,
+          offset: offset,
+        );
       case 'frequent':
         // 尝试通过最多播放的单曲归纳出专辑列表，保持播放频次倒序
-        try {
-          final songsRes = await _get('/Users/${session.userId}/Items', {
-            'IncludeItemTypes': 'Audio',
-            'Recursive': true,
-            'SortBy': 'PlayCount',
-            'SortOrder': 'Descending',
-            'Filters': 'IsPlayed',
-            'StartIndex': offset,
-            'Limit': size * 3,
-            'Fields': 'AlbumId',
-          });
-          final songItems = songsRes['Items'] as List? ?? [];
-          final seenAlbumIds = <String>{};
-          final albumIds = <String>[];
-          for (final s in songItems) {
-            if (s is Map) {
-              final aid = s['AlbumId'] as String?;
-              if (aid != null && aid.isNotEmpty && seenAlbumIds.add(aid)) {
-                albumIds.add(aid);
-                if (albumIds.length >= size) break;
-              }
-            }
-          }
-          if (albumIds.isEmpty) return const [];
-          final albumsRes = await _get('/Users/${session.userId}/Items', {
-            'Ids': albumIds.join(','),
-            'Fields': _albumFields,
-          });
-          final rawAlbums = (albumsRes['Items'] as List? ?? [])
-              .whereType<Map<String, dynamic>>()
-              .map(normalizeAlbumItem)
-              .toList();
-          final albumMap = {for (final a in rawAlbums) a['id']: a};
-          return [
-            for (final id in albumIds)
-              if (albumMap.containsKey(id)) albumMap[id]!,
-          ];
-        } catch (_) {
-          return const [];
-        }
+        return _getInsightAlbumsBySongs(
+          userId: session.userId,
+          sortBy: 'PlayCount',
+          size: size,
+          offset: offset,
+        );
       case 'starred':
         extra['Filters'] = 'IsFavorite';
         sortBy = 'SortName';
@@ -759,6 +691,90 @@ class JellyfinClient {
         .whereType<Map<String, dynamic>>()
         .map(normalizeAlbumItem)
         .toList();
+  }
+
+  /// Derives recently/most played albums from played audio tracks in order.
+  Future<List<Map<String, dynamic>>> _getInsightAlbumsBySongs({
+    required String userId,
+    required String sortBy,
+    required int size,
+    required int offset,
+  }) async {
+    final songsRes = await _get('/Users/$userId/Items', {
+      'IncludeItemTypes': 'Audio',
+      'Recursive': true,
+      'SortBy': sortBy,
+      'SortOrder': 'Descending',
+      'Filters': 'IsPlayed',
+      'StartIndex': offset,
+      'Limit': size * 3,
+      // Emby rejects unknown ItemFields such as 'AlbumId' (HTTP 400); AlbumId is
+      // returned by default on Audio items. Request UserData fields instead so we
+      // can also populate album playCount and lastPlayed.
+      'Fields': 'UserData,UserDataPlayCount,UserDataLastPlayedDate',
+    });
+
+    final songItems = songsRes['Items'] as List? ?? [];
+    final seenAlbumIds = <String>{};
+    final albumIds = <String>[];
+    final playCountByAlbumId = <String, int>{};
+    final lastPlayedByAlbumId = <String, String>{};
+
+    for (final s in songItems) {
+      if (s is! Map) continue;
+      final aid = (s['AlbumId'] as String?)?.trim() ?? '';
+      if (aid.isEmpty) continue;
+
+      final userData = s['UserData'];
+      if (userData is Map) {
+        final playCount = (userData['PlayCount'] as num?)?.toInt() ?? 0;
+        if (playCount > 0) {
+          playCountByAlbumId[aid] = (playCountByAlbumId[aid] ?? 0) + playCount;
+        }
+        final lastPlayed = userData['LastPlayedDate'] as String?;
+        if (lastPlayed != null && lastPlayed.isNotEmpty) {
+          final prev = lastPlayedByAlbumId[aid];
+          if (prev == null || lastPlayed.compareTo(prev) > 0) {
+            lastPlayedByAlbumId[aid] = lastPlayed;
+          }
+        }
+      }
+
+      if (seenAlbumIds.add(aid)) {
+        albumIds.add(aid);
+        if (albumIds.length >= size) break;
+      }
+    }
+
+    if (albumIds.isEmpty) return const [];
+
+    final albumsRes = await _get('/Users/$userId/Items', {
+      'Ids': albumIds.join(','),
+      'Recursive': true,
+      'IncludeItemTypes': 'MusicAlbum',
+      'Fields': _albumFields,
+    });
+    final rawAlbums = (albumsRes['Items'] as List? ?? [])
+        .whereType<Map<String, dynamic>>()
+        .map(normalizeAlbumItem)
+        .toList();
+    final albumMap = <String, Map<String, dynamic>>{};
+    for (final a in rawAlbums) {
+      final id = a['id'] as String? ?? '';
+      if (id.isEmpty) continue;
+      final aggregatedPlayCount = playCountByAlbumId[id];
+      final aggregatedLastPlayed = lastPlayedByAlbumId[id];
+      albumMap[id] = {
+        ...a,
+        if (aggregatedPlayCount != null && aggregatedPlayCount > 0)
+          'playCount': aggregatedPlayCount,
+        'lastPlayed': ?aggregatedLastPlayed,
+      };
+    }
+    return [
+      for (final id in albumIds)
+        if (albumMap.containsKey(id)) albumMap[id]!,
+    ];
   }
 
   /// Fetches details for an album including its songs.

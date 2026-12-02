@@ -8,6 +8,7 @@ class AlbumSummary {
     required this.songs,
     required this.representativeSong,
     required this.totalDurationMillis,
+    this.trackCountOverride,
     this.genres,
     this.minYear,
     this.maxYear,
@@ -19,11 +20,14 @@ class AlbumSummary {
   final List<MusicFile> songs;
   final MusicFile representativeSong;
   final int totalDurationMillis;
+
+  /// Optional track count override when [songs] is not loaded (e.g. remote albums).
+  final int? trackCountOverride;
   final List<String>? genres;
   final int? minYear;
   final int? maxYear;
 
-  int get trackCount => songs.length;
+  int get trackCount => trackCountOverride ?? songs.length;
   bool get isUnknownAlbum => title.trim().toLowerCase() == 'unknown album';
 
   int get latestTimestampMillis => songs.fold<int>(

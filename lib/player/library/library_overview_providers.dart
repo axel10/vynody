@@ -21,6 +21,9 @@ class TimeMachineAlbumEntry {
     this.artworkPath,
     this.thumbnailPath,
     required this.songs,
+    this.songCount,
+    this.genres,
+    this.year,
     this.totalPlayCount = 0,
     this.maxRating = 0,
     this.lastPlayedAt,
@@ -32,6 +35,11 @@ class TimeMachineAlbumEntry {
   final String? artworkPath;
   final String? thumbnailPath;
   final List<MusicFile> songs;
+
+  /// Optional metadata overrides when [songs] is empty (e.g. remote albums).
+  final int? songCount;
+  final List<String>? genres;
+  final int? year;
   final int totalPlayCount;
   final int maxRating;
   final int? lastPlayedAt;
@@ -465,6 +473,10 @@ extension TimeMachineAlbumEntryX on TimeMachineAlbumEntry {
         0,
         (sum, s) => sum + (s.durationMillis ?? 0),
       ),
+      trackCountOverride: songCount,
+      genres: genres,
+      minYear: year,
+      maxYear: year,
     );
   }
 }

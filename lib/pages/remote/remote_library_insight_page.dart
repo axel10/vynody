@@ -253,10 +253,17 @@ class _RemoteLibraryInsightPageState
   }
 
   TimeMachineAlbumEntry _mapAlbumEntry(Map<String, dynamic> raw) {
+    final rawGenres = raw['genres'];
+    final genres = rawGenres is List
+        ? rawGenres.whereType<String>().toList()
+        : null;
     final entry = TimeMachineAlbumEntry(
       album: raw['title'] as String? ?? raw['name'] as String? ?? '',
       artist: raw['artist'] as String? ?? '',
       songs: const [],
+      songCount: (raw['songCount'] as num?)?.toInt(),
+      genres: (genres != null && genres.isNotEmpty) ? genres : null,
+      year: (raw['year'] as num?)?.toInt(),
       totalPlayCount: (raw['playCount'] as num?)?.toInt() ?? 0,
       lastPlayedAt: _parseIsoMillis(
         raw['played'] as String? ?? raw['lastPlayed'] as String?,
