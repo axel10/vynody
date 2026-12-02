@@ -878,7 +878,7 @@ class AudioService extends Notifier<AudioSnapshot> {
             .toList(growable: false);
         if ((Platform.isIOS || Platform.isMacOS) &&
             !RemoteMediaResolver.isRemoteUri(currentSong.path)) {
-          await AppleFileAccess.hold(
+          await AppleFileAccess.holdExclusive(
             path: currentSong.path,
             holder: AppleFileAccessHolder.playback,
           );
@@ -3460,7 +3460,7 @@ class AudioService extends Notifier<AudioSnapshot> {
     if (current != null) {
       if (Platform.isIOS || Platform.isMacOS) {
         if (!RemoteMediaResolver.isRemoteUri(current.path)) {
-          await AppleFileAccess.hold(
+          await AppleFileAccess.holdExclusive(
             path: current.path,
             holder: AppleFileAccessHolder.playback,
           );

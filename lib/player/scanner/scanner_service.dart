@@ -83,7 +83,6 @@ class ScannerService extends ChangeNotifier with WidgetsBindingObserver {
   bool _pendingRootAvailabilityRescan = false;
   bool _directoryRescanInProgress = false;
   bool _isDisposed = false;
-  final Set<String> _activeScopedRootPaths = <String>{};
   final Map<String, _DirectoryRescanMode> _pendingDirectoryRescanPaths = {};
   final Set<String> _failedThumbnailPaths = <String>{};
   final Map<String, int> _watchedFileMtimes = {};
@@ -1907,7 +1906,6 @@ class ScannerService extends ChangeNotifier with WidgetsBindingObserver {
             if (_supportsPersistentAccess) {
               for (final path in affectedRoots) {
                 final normalized = _normalizePath(path);
-                _activeScopedRootPaths.remove(normalized);
                 if (event.type == MobileStorageEventType.unmounted ||
                     event.type == MobileStorageEventType.removed ||
                     event.type == MobileStorageEventType.eject ||
@@ -2178,7 +2176,10 @@ class ScannerService extends ChangeNotifier with WidgetsBindingObserver {
 
     final normalizedPath = _normalizePath(path);
     if (normalizedPath.isEmpty) return false;
-    if (_activeScopedRootPaths.contains(normalizedPath)) {
+    if (AppleFileAccess.isHeld(
+      path: normalizedPath,
+      holder: AppleFileAccessHolder.scanner,
+    )) {
       return true;
     }
 
@@ -2187,11 +2188,9 @@ class ScannerService extends ChangeNotifier with WidgetsBindingObserver {
       holder: AppleFileAccessHolder.scanner,
     );
     if (lease.granted) {
-      _activeScopedRootPaths.add(normalizedPath);
       return true;
     }
     if (await _isDirectoryReadable(normalizedPath)) {
-      _activeScopedRootPaths.add(normalizedPath);
       debugPrint(
         '[ScannerService] beginScopedAccess returned false but '
         '$normalizedPath is readable; treating as authorized',
@@ -2210,22 +2209,26 @@ class ScannerService extends ChangeNotifier with WidgetsBindingObserver {
         .where((path) => path.isNotEmpty)
         .toSet();
 
-    final staleRoots = _activeScopedRootPaths
+    final activeRoots = AppleFileAccess.heldPaths(
+      holder: AppleFileAccessHolder.scanner,
+    );
+    final staleRoots = activeRoots
         .where((path) => !desiredRoots.contains(path))
         .toList(growable: false);
     for (final path in staleRoots) {
-      try {
-        await AppleFileAccess.release(
-          path: path,
-          holder: AppleFileAccessHolder.scanner,
-        );
-      } finally {
-        _activeScopedRootPaths.remove(path);
-      }
+      await AppleFileAccess.release(
+        path: path,
+        holder: AppleFileAccessHolder.scanner,
+      );
     }
 
     final missingRoots = desiredRoots
-        .where((path) => !_activeScopedRootPaths.contains(path))
+        .where(
+          (path) => !AppleFileAccess.isHeld(
+            path: path,
+            holder: AppleFileAccessHolder.scanner,
+          ),
+        )
         .toList(growable: false);
     for (final path in missingRoots) {
       final started = await _ensureScopedRootAccess(path);
@@ -4944,7 +4947,6 @@ class ScannerService extends ChangeNotifier with WidgetsBindingObserver {
       unawaited(
         AppleFileAccess.releaseAll(holder: AppleFileAccessHolder.scanner),
       );
-      _activeScopedRootPaths.clear();
     }
     super.dispose();
   }

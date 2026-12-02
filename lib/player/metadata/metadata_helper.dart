@@ -2248,11 +2248,16 @@ class MetadataHelper {
         }
       }
     } else {
-      // Desktop / iOS: standard file write
+      // Desktop / iOS: standard file write (guarded by AppleFileAccess on Apple platforms)
       try {
-        final file = File(lrcFilePath);
-        await file.writeAsString(lyricsText);
-        return true;
+        return await AppleFileAccess.withWrite(
+          <String>[lrcFilePath, songPath],
+          () async {
+            final file = File(lrcFilePath);
+            await file.writeAsString(lyricsText);
+            return true;
+          },
+        );
       } catch (e) {
         debugPrint('[MetadataHelper] Failed to save external LRC: $e');
         lastWriteError = e.toString();
