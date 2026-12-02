@@ -583,6 +583,7 @@ class FolderSongsSliver extends StatelessWidget {
           isSelectionMode: isSelectionMode,
           selectedPaths: selectedSongPaths,
           isHighlighted: highlightedSongPath == file.path,
+          showRemoteBadge: true,
           showSystemMediaBadge: showSystemMediaBadge,
           onTap: () => onSongTap(file, fileIndex),
           onLongPress: () => onSongLongPress?.call(file),

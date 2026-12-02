@@ -433,6 +433,7 @@ class _PlaylistDetailPageState extends ConsumerState<PlaylistDetailPage>
               isSelected: isSelected,
               isSelectionMode: isSelectionMode,
               selectedPaths: selectedSongPaths,
+              showRemoteBadge: true,
               enableDrag: false,
               onTap: () {
                 if (isSelectionMode) {

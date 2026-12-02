@@ -638,6 +638,7 @@ class _QueuePageState extends ConsumerState<QueuePage>
                                               .toSet()
                                           : const <String>{},
                                       isHighlighted: _highlightedIndex == index,
+                                      showRemoteBadge: true,
                                       dragHandle:
                                           (isSelectionMode && _viewIndex == 0)
                                               ? ReorderableDragStartListener(

@@ -1537,7 +1537,6 @@ class _RemotePlaylistDetailContentState
                                   selectedPaths: selectedSongPaths,
                                   isHighlighted: isHighlighted,
                                   enableDrag: false,
-                                  showRemoteBadge: false,
                                   onTap: () {
                                     if (isSelectionMode) {
                                       handleSongTap(

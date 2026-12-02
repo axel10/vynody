@@ -33,7 +33,7 @@ class SongZoomItem extends ConsumerWidget {
     this.selectedPaths,
     this.isHighlighted = false,
     this.customCover,
-    this.showRemoteBadge = true,
+    this.showRemoteBadge = false,
     this.showSystemMediaBadge = false,
     this.trailing,
     this.trailingWidth,

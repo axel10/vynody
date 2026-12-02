@@ -630,7 +630,6 @@ class _RemoteLibrarySongsViewState
                                     selectedPaths: widget.selectedSongPaths,
                                     isHighlighted: isHighlighted,
                                     customCover: customCover,
-                                    showRemoteBadge: false,
                                     trailing: trailing,
                                     trailingWidth: 72.0,
                                     onTap: () {
