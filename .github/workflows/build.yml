@@ -10,6 +10,9 @@ on:
         required: false
         default: ''
 
+env:
+  CARGO_NET_GIT_FETCH_WITH_CLI: "true"
+
 jobs:
   check-version:
     name: Check Version Assertion
