@@ -1806,7 +1806,10 @@ class VisualizerOptionsDialog extends ConsumerWidget {
         final newPath = p.join(targetDir.path, newFileName);
         
         final originalFile = File(originalPath);
-        await originalFile.copy(newPath);
+        await AppleFileAccess.withRead(
+          originalPath,
+          () => originalFile.copy(newPath),
+        );
         
         settings.playbackBackgroundCustomImagePath = newPath;
         setDialogState(() {});

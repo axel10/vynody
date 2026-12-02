@@ -876,13 +876,6 @@ class AudioService extends Notifier<AudioSnapshot> {
         final tracks = session.queue
             .map(_audioTrackForSong)
             .toList(growable: false);
-        if ((Platform.isIOS || Platform.isMacOS) &&
-            !RemoteMediaResolver.isRemoteUri(currentSong.path)) {
-          await AppleFileAccess.holdExclusive(
-            path: currentSong.path,
-            holder: AppleFileAccessHolder.playback,
-          );
-        }
         try {
           await _player.playlist.replaceActiveTracksAndSelect(
             _player.playlist.queuePlaylistId,
@@ -1216,9 +1209,11 @@ class AudioService extends Notifier<AudioSnapshot> {
     Iterable<String> paths,
   ) async {
     if (!Platform.isIOS && !Platform.isMacOS) return;
-    for (final path in paths) {
-      if (path.isEmpty || RemoteMediaResolver.isRemoteUri(path)) continue;
-      await AppleFileAccess.registerPersistent(path);
+    if (Platform.isMacOS) {
+      for (final path in paths) {
+        if (path.isEmpty || RemoteMediaResolver.isRemoteUri(path)) continue;
+        await AppleFileAccess.registerPersistent(path);
+      }
     }
     // 拖入的可能是目录，也可能只是文件；授权状态变了就清一次目录封面负缓存。
     MetadataHelper.invalidateDirectoryCoverCache();
@@ -1227,7 +1222,9 @@ class AudioService extends Notifier<AudioSnapshot> {
   Future<bool> _songExists(String path) async {
     if ((Platform.isIOS || Platform.isMacOS) && !RemoteMediaResolver.isRemoteUri(path)) {
       try {
-        await AppleFileAccess.registerPersistent(path);
+        if (Platform.isMacOS) {
+          await AppleFileAccess.registerPersistent(path);
+        }
         // 只判存在性，用瞬态读租约：不需要长期占着播放名下的一份授权。
         return await AppleFileAccess.withRead(
           path,
@@ -3458,14 +3455,6 @@ class AudioService extends Notifier<AudioSnapshot> {
 
     final current = currentMusic;
     if (current != null) {
-      if (Platform.isIOS || Platform.isMacOS) {
-        if (!RemoteMediaResolver.isRemoteUri(current.path)) {
-          await AppleFileAccess.holdExclusive(
-            path: current.path,
-            holder: AppleFileAccessHolder.playback,
-          );
-        }
-      }
       await _syncCurrentPlaybackSong(current);
       if (startBackgroundProcessing) {
         _startQueueBackgroundProcessing(priorityPath: current.path);

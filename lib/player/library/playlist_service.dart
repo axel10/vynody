@@ -7,6 +7,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:vynody/models/music_file.dart';
 import 'package:vynody/player/metadata/metadata_database.dart';
+import 'package:vynody/player/platform/apple_file_access.dart';
 import 'package:vynody/player/scanner/scanner_path_utils.dart';
 import 'package:vynody/utils/m3u_utils.dart';
 import 'package:vynody/utils/list_reorder_utils.dart';
@@ -295,13 +296,19 @@ class PlaylistService extends ChangeNotifier {
               for (final extRoot in externalRoots) {
                 final candidatePath =
                     ScannerPathUtils.normalizePath(p.join(extRoot, rel));
-                // 匹配外部根目录下的真实路径，成功恢复
-                playlist.songs[i] = song.copyWith(
-                  path: candidatePath,
-                  isMissing: false,
+                final existsInExt = await AppleFileAccess.withRead(
+                  extRoot,
+                  () async => File(candidatePath).existsSync(),
                 );
-                anyChanged = true;
-                break;
+                if (existsInExt) {
+                  // 匹配外部根目录下的真实路径，成功恢复
+                  playlist.songs[i] = song.copyWith(
+                    path: candidatePath,
+                    isMissing: false,
+                  );
+                  anyChanged = true;
+                  break;
+                }
               }
             }
           }
@@ -508,7 +515,10 @@ class PlaylistService extends ChangeNotifier {
     final imported = <Playlist>[];
     for (final path in filePaths) {
       try {
-        final playlist = await importPlaylistFromM3u(path, rootPaths: rootPaths);
+        final playlist = await AppleFileAccess.withRead(
+          path,
+          () => importPlaylistFromM3u(path, rootPaths: rootPaths),
+        );
         imported.add(playlist);
       } catch (e) {
         debugPrint('Error importing playlist from $path: $e');

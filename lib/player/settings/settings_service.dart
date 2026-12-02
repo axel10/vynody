@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 import 'package:audio_core/audio_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -12,6 +13,7 @@ import 'package:vynody/player/settings/shortcut_bindings.dart';
 import 'package:vynody/transcode/transcode_models.dart';
 import 'package:vynody/utils/language_code_utils.dart';
 
+import 'package:vynody/player/scanner/scanner_path_utils.dart';
 import 'package:vynody/player/scanner/scanner_sorting.dart';
 import 'package:vynody/player/library/playlist_service.dart';
 import 'package:vynody/player/library/genre_library.dart';
@@ -3476,8 +3478,13 @@ class SettingsService extends ChangeNotifier {
   set playbackBackgroundColor(int value) =>
       _playbackBackgroundColorProperty.value = value;
 
-  String get playbackBackgroundCustomImagePath =>
-      _playbackBackgroundCustomImagePathProperty.value;
+  String get playbackBackgroundCustomImagePath {
+    final raw = _playbackBackgroundCustomImagePathProperty.value;
+    if (raw.isNotEmpty && (Platform.isIOS || Platform.isMacOS)) {
+      return ScannerPathUtils.resolveIosSandboxPath(raw);
+    }
+    return raw;
+  }
   set playbackBackgroundCustomImagePath(String value) =>
       _playbackBackgroundCustomImagePathProperty.value = value;
 

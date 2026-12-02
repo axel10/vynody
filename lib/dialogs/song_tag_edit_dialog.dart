@@ -379,8 +379,10 @@ class _SongTagEditSheetState extends State<SongTagEditSheet> {
       );
 
       if (path != null) {
-        final file = File(path);
-        final bytes = await file.readAsBytes();
+        final bytes = await AppleFileAccess.withRead(
+          path,
+          () => File(path).readAsBytes(),
+        );
         setState(() {
           _artworkPath = path;
           _artworkBytes = bytes;

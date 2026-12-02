@@ -51,6 +51,12 @@ class _RecordingGateway implements AppleFileAccessGateway {
 
   @override
   Future<String?> pickAndAuthorizeDirectory() async => null;
+
+  @override
+  Future<List<String>?> pickAndAuthorizeFiles({
+    List<String>? extensions,
+    bool allowMultiple = false,
+  }) async => null;
 }
 
 void main() {
@@ -101,7 +107,9 @@ void main() {
       );
       expect(
         gateway.calls,
-        contains('begin:${AppleFileAccessHolder.scanner}:$externalFolder'),
+        contains(
+          'begin:${AppleFileAccessHolder.scanner}:${AppleFileAccessManager.normalizePath(externalFolder)}',
+        ),
         reason: '重新授权后必须重新下发 beginScopedAccess，而不是命中失败去重视图',
       );
     });

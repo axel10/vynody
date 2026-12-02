@@ -7,6 +7,8 @@ class _FakeGateway implements AppleFileAccessGateway {
   final Set<String> persistentPaths = <String>{};
   bool Function(String path, String holder)? onBegin;
   String? Function()? onPick;
+  List<String>? Function(List<String>? extensions, bool allowMultiple)?
+  onPickFiles;
   String? resolvedBookmark;
 
   @override
@@ -52,6 +54,12 @@ class _FakeGateway implements AppleFileAccessGateway {
 
   @override
   Future<String?> pickAndAuthorizeDirectory() async => onPick?.call();
+
+  @override
+  Future<List<String>?> pickAndAuthorizeFiles({
+    List<String>? extensions,
+    bool allowMultiple = false,
+  }) async => onPickFiles?.call(extensions, allowMultiple);
 }
 
 /// 记录原生侧收到的调用，用来验证「同一 (路径, holder) 只真正 begin 一次」
@@ -286,6 +294,130 @@ void main() {
       await manager.forgetPersistent('/ext/folder');
       expect(await manager.hasPersistent('/ext/folder'), isFalse);
       expect(manager.isHeld(path: '/ext/folder', holder: 'scanner'), isFalse);
+    });
+
+    test('/private/var 与 /var 路径规范化后命中同一租约并可互换释放', () async {
+      final gateway = _FakeGateway();
+      final manager = AppleFileAccessManager(
+        gateway: gateway,
+        isSupportedOverride: true,
+        isIOSOverride: true,
+      );
+
+      await manager.hold(
+        path: '/private/var/mobile/Containers/Shared/AppGroup/TEST/Music/a.flac',
+        holder: AppleFileAccessHolder.playback,
+      );
+      await manager.hold(
+        path: '/var/mobile/Containers/Shared/AppGroup/TEST/Music/a.flac',
+        holder: AppleFileAccessHolder.playback,
+      );
+
+      expect(
+        gateway.calls.where((c) => c.startsWith('begin:')).length,
+        1,
+        reason: '/private/var 与 /var 应规范化为同一键，去重命中不重复 begin',
+      );
+      expect(
+        manager.isHeld(
+          path: '/var/mobile/Containers/Shared/AppGroup/TEST/Music/a.flac',
+          holder: AppleFileAccessHolder.playback,
+        ),
+        isTrue,
+      );
+
+      await manager.release(
+        path: '/var/mobile/Containers/Shared/AppGroup/TEST/Music/a.flac',
+        holder: AppleFileAccessHolder.playback,
+      );
+      expect(
+        manager.isHeld(
+          path: '/private/var/mobile/Containers/Shared/AppGroup/TEST/Music/a.flac',
+          holder: AppleFileAccessHolder.playback,
+        ),
+        isFalse,
+      );
+      expect(
+        gateway.calls.last,
+        'end:playback:/var/mobile/Containers/Shared/AppGroup/TEST/Music/a.flac',
+      );
+    });
+
+    test('forgetPersistent 会级联释放目录下全部子文件租约', () async {
+      final gateway = _FakeGateway();
+      final manager = AppleFileAccessManager(
+        gateway: gateway,
+        isSupportedOverride: true,
+        isIOSOverride: true,
+      );
+
+      await manager.hold(
+        path: '/var/mobile/Music',
+        holder: AppleFileAccessHolder.scanner,
+      );
+      await manager.hold(
+        path: '/private/var/mobile/Music/sub/a.flac',
+        holder: AppleFileAccessHolder.playback,
+      );
+
+      await manager.forgetPersistent('/var/mobile/Music');
+
+      expect(
+        manager.isHeld(
+          path: '/var/mobile/Music',
+          holder: AppleFileAccessHolder.scanner,
+        ),
+        isFalse,
+      );
+      expect(
+        manager.isHeld(
+          path: '/var/mobile/Music/sub/a.flac',
+          holder: AppleFileAccessHolder.playback,
+        ),
+        isFalse,
+      );
+      expect(
+        gateway.calls,
+        containsAll(<String>[
+          'end:scanner:/var/mobile/Music',
+          'end:playback:/var/mobile/Music/sub/a.flac',
+          'forget:/var/mobile/Music',
+        ]),
+      );
+    });
+
+    test('pickAndAuthorizeFiles 仅在 iOS 转发并传递扩展名与多选参数', () async {
+      final gateway = _FakeGateway();
+      List<String>? capturedExt;
+      bool? capturedMulti;
+      gateway.onPickFiles = (ext, multi) {
+        capturedExt = ext;
+        capturedMulti = multi;
+        return <String>['/ext/a.flac', '/ext/b.mp3'];
+      };
+
+      final iosManager = AppleFileAccessManager(
+        gateway: gateway,
+        isSupportedOverride: true,
+        isIOSOverride: true,
+      );
+      final picked = await iosManager.pickAndAuthorizeFiles(
+        extensions: const ['flac', 'mp3'],
+        allowMultiple: true,
+      );
+      expect(picked, <String>['/ext/a.flac', '/ext/b.mp3']);
+      expect(capturedExt, const <String>['flac', 'mp3']);
+      expect(capturedMulti, isTrue);
+
+      final macManager = AppleFileAccessManager(
+        gateway: gateway,
+        isSupportedOverride: true,
+        isIOSOverride: false,
+      );
+      expect(
+        await macManager.pickAndAuthorizeFiles(allowMultiple: true),
+        isNull,
+      );
     });
   });
 }

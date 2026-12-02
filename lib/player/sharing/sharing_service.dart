@@ -14,6 +14,7 @@ import 'package:vynody/player/metadata/metadata_database.dart';
 import 'package:vynody/player/metadata/metadata_helper.dart';
 import 'package:vynody/player/metadata/remote_song_matcher.dart';
 import 'package:vynody/player/platform/apple_file_access.dart';
+import 'package:vynody/player/scanner/scanner_path_utils.dart';
 import 'package:flutter/services.dart';
 import 'package:vynody/player/lyrics/lyrics_service.dart';
 import 'package:device_info_plus/device_info_plus.dart';
@@ -642,7 +643,22 @@ class SharingService {
     final savedPath = settings.lanSharingFolderPath;
 
     if (savedPath.isNotEmpty) {
-      basePath = savedPath;
+      var resolved = savedPath;
+      if (Platform.isIOS || Platform.isMacOS) {
+        resolved = ScannerPathUtils.resolveIosSandboxPath(resolved);
+        if (!ScannerPathUtils.isSandboxInternalPath(resolved)) {
+          final bookmarkResolved = await AppleFileAccess.resolveBookmarkPath(
+            resolved,
+          );
+          if (bookmarkResolved != null && bookmarkResolved.trim().isNotEmpty) {
+            resolved = ScannerPathUtils.normalizePath(bookmarkResolved);
+          }
+        }
+        if (resolved != savedPath) {
+          settings.lanSharingFolderPath = resolved;
+        }
+      }
+      basePath = resolved;
     } else {
       if (Platform.isIOS || Platform.isAndroid) {
         final docDir = await getApplicationDocumentsDirectory();
@@ -2337,7 +2353,26 @@ class SharingService {
     return sendFiles(targetDevice: targetDevice, filePaths: [filePath]);
   }
 
+  /// 仅用于测试：触发共享目录路径解析与 UUID 自愈。
+  @visibleForTesting
+  Future<void> resolveSharingPathForTest() => _resolveSharingPath();
+
   Future<bool> sendFiles({
+    required LanDevice targetDevice,
+    required List<String> filePaths,
+    String? baseSourcePath,
+  }) {
+    return AppleFileAccess.withReadMany(
+      filePaths,
+      () => _sendFilesWithAccess(
+        targetDevice: targetDevice,
+        filePaths: filePaths,
+        baseSourcePath: baseSourcePath,
+      ),
+    );
+  }
+
+  Future<bool> _sendFilesWithAccess({
     required LanDevice targetDevice,
     required List<String> filePaths,
     String? baseSourcePath,

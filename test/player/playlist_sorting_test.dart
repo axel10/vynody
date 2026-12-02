@@ -1,4 +1,7 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
+import 'package:path/path.dart' as p;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:vynody/models/music_file.dart';
 import 'package:vynody/player/library/playlist_service.dart';
@@ -190,18 +193,32 @@ void main() {
     });
 
     test('PlaylistService heals corrupted sandbox paths for songs in external roots', () async {
+      final tempRoot = await Directory.systemTemp.createTemp('vynody_heal_test_');
+      addTearDown(() async {
+        if (await tempRoot.exists()) {
+          await tempRoot.delete(recursive: true);
+        }
+      });
+
+      final docDir = p.join(tempRoot.path, 'app', 'Documents');
+      final libDir = p.join(tempRoot.path, 'app', 'Library', 'Application Support');
+      final extRoot = p.join(tempRoot.path, 'external', 'Documents');
+      await Directory(docDir).create(recursive: true);
+      await Directory(libDir).create(recursive: true);
+      final targetFile = File(p.join(extRoot, 'human', 'song.flac'));
+      await targetFile.create(recursive: true);
+
       ScannerPathUtils.setIosSandboxDirs(
-        docDir: '/var/mobile/Containers/Data/Application/CURRENT-VYNODY-UUID/Documents',
-        libDir: '/var/mobile/Containers/Data/Application/CURRENT-VYNODY-UUID/Library/Application Support',
+        docDir: docDir,
+        libDir: libDir,
       );
-      const extRoot = '/var/mobile/Containers/Data/Application/EXTERNAL-APP-UUID/Documents';
       final prefs = await SharedPreferences.getInstance();
       await prefs.setStringList('root_paths', [extRoot]);
 
       final service = PlaylistService();
       // Add playlist with corrupted song path pointing to current sandbox docDir
-      const corruptedSong = MusicFile(
-        path: '/var/mobile/Containers/Data/Application/CURRENT-VYNODY-UUID/Documents/human/song.flac',
+      final corruptedSong = MusicFile(
+        path: p.join(docDir, 'human', 'song.flac'),
         name: 'song.flac',
         isMissing: true,
       );
@@ -211,7 +228,10 @@ void main() {
       await service.refreshRootPaths();
 
       final healedPlaylist = service.playlists.firstWhere((p) => p.id == 'pl-corrupted');
-      expect(healedPlaylist.songs.first.path, '$extRoot/human/song.flac');
+      expect(
+        healedPlaylist.songs.first.path,
+        ScannerPathUtils.normalizePath(targetFile.path),
+      );
       expect(healedPlaylist.songs.first.isMissing, isFalse);
     });
   });

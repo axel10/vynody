@@ -1,11 +1,17 @@
 import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:audio_core/audio_core.dart';
+import 'package:audio_core/audio_core.dart' hide Playlist;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:vynody/models/music_file.dart';
+import 'package:vynody/player/library/playlist_service.dart';
+import 'package:vynody/player/scanner/ios_path_manager.dart';
+import 'package:vynody/player/scanner/scanner_path_utils.dart';
+import 'package:vynody/player/settings/settings_service.dart';
 
 Uint8List _buildSilentWavBytes({int sampleRate = 44100, int durationMs = 100}) {
   final numSamples = (sampleRate * durationMs) ~/ 1000;
@@ -185,6 +191,215 @@ void main() {
         isFalse,
         reason: '切歌后上一首曲目（track2）的 playback 租约应释放，不能无限累积',
       );
+    },
+  );
+
+  testWidgets(
+    '真机复现3：APFS .minimalBookmark 内核往返与 /private/var 路径去重等价性',
+    (tester) async {
+      expect(Platform.isIOS, isTrue);
+
+      final docDir = await getApplicationDocumentsDirectory();
+      final probeFile = File(p.join(docDir.path, '_ios_bookmark_roundtrip.wav'));
+      await probeFile.writeAsBytes(_buildSilentWavBytes(), flush: true);
+      addTearDown(() async {
+        await AppleFileAccess.releaseAll(holder: AppleFileAccessHolder.playback);
+        if (await probeFile.exists()) {
+          await probeFile.delete();
+        }
+      });
+
+      final roundtripPath = await MethodChannelAppleFileAccessGateway.channel
+          .invokeMethod<String>(
+            'debugVerifyMinimalBookmarkRoundtrip',
+            <String, Object?>{'path': probeFile.path},
+          );
+      expect(
+        roundtripPath,
+        isNotNull,
+        reason: '真机 APFS 上创建并解析 .minimalBookmark 必须成功',
+      );
+
+      final rawPath = probeFile.path;
+      final varPath = rawPath.startsWith('/private/var/')
+          ? rawPath.substring('/private'.length)
+          : rawPath;
+      final privateVarPath = varPath.startsWith('/var/')
+          ? '/private$varPath'
+          : varPath;
+
+      await AppleFileAccess.hold(
+        path: privateVarPath,
+        holder: AppleFileAccessHolder.playback,
+      );
+      await AppleFileAccess.hold(
+        path: varPath,
+        holder: AppleFileAccessHolder.playback,
+      );
+
+      expect(
+        AppleFileAccess.heldPaths(holder: AppleFileAccessHolder.playback),
+        equals(<String>{AppleFileAccessManager.normalizePath(varPath)}),
+        reason: '/private/var 与 /var 必须去重为同一规范租约键',
+      );
+    },
+  );
+
+  testWidgets(
+    '真机复现4：Crossfade 交叉淡入期间双曲目同时保有 playback 租约，过渡结束后旧曲目自动释放',
+    (tester) async {
+      expect(Platform.isIOS, isTrue);
+
+      final docDir = await getApplicationDocumentsDirectory();
+      final wavBytes = _buildSilentWavBytes(durationMs: 2000);
+      final track1 = File(p.join(docDir.path, '_ios_crossfade_1.wav'));
+      final track2 = File(p.join(docDir.path, '_ios_crossfade_2.wav'));
+      await track1.writeAsBytes(wavBytes, flush: true);
+      await track2.writeAsBytes(wavBytes, flush: true);
+      addTearDown(() async {
+        await AppleFileAccess.releaseAll(holder: AppleFileAccessHolder.playback);
+        for (final f in [track1, track2]) {
+          if (await f.exists()) await f.delete();
+        }
+      });
+
+      final controller = AudioCoreController();
+      await controller.initialize();
+      await AppleFileAccess.releaseAll(holder: AppleFileAccessHolder.playback);
+
+      // 先正常开始播放 track1，确保满足 NativeCrossfadeTransition 的 isActivelyPlaying 条件
+      await controller.playTrackUri(track1.path, autoPlay: true);
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+
+      await controller.crossfadeToUri(
+        track2.path,
+        duration: const Duration(milliseconds: 400),
+      );
+
+      expect(
+        AppleFileAccess.isHeld(
+          path: track1.path,
+          holder: AppleFileAccessHolder.playback,
+        ),
+        isTrue,
+        reason: 'Crossfade 刚开始时，正在淡出的 track1 不能被提前释放',
+      );
+      expect(
+        AppleFileAccess.isHeld(
+          path: track2.path,
+          holder: AppleFileAccessHolder.playback,
+        ),
+        isTrue,
+        reason: 'Crossfade 目标曲目 track2 必须持有 playback 租约',
+      );
+
+      // 等待 duration(400ms) + 150ms 缓冲后，旧曲目租约应自动回收
+      await Future<void>.delayed(const Duration(milliseconds: 750));
+      expect(
+        AppleFileAccess.isHeld(
+          path: track1.path,
+          holder: AppleFileAccessHolder.playback,
+        ),
+        isFalse,
+        reason: 'Crossfade 淡出完成后旧曲目 track1 的租约应自动释放',
+      );
+      expect(
+        AppleFileAccess.isHeld(
+          path: track2.path,
+          holder: AppleFileAccessHolder.playback,
+        ),
+        isTrue,
+      );
+
+      await controller.clearPlayback();
+    },
+  );
+
+  testWidgets(
+    '真机复现5：真机沙盒 UUID 迁移与歌单防误改端到端验证',
+    (tester) async {
+      expect(Platform.isIOS, isTrue);
+
+      final docDir = await getApplicationDocumentsDirectory();
+      final libDir = await getApplicationSupportDirectory();
+      final tempDir = await getTemporaryDirectory();
+      final prefs = await SharedPreferences.getInstance();
+
+      const fakeOldUuid = '11111111-2222-3333-4444-555555555555';
+      final oldContainerPrefix =
+          '/var/mobile/Containers/Data/Application/$fakeOldUuid';
+
+      ScannerPathUtils.setIosSandboxDirs(
+        docDir: docDir.path,
+        libDir: libDir.path,
+        historicalSandboxUuids: const [fakeOldUuid],
+      );
+
+      // 1. 验证自定义背景图在真机沙盒 UUID 升级后自动映射到当前 Application Support
+      final bgDir = Directory(p.join(libDir.path, 'custom_backgrounds'));
+      await bgDir.create(recursive: true);
+      final bgFile = File(p.join(bgDir.path, '_ios_bg_probe.png'));
+      await bgFile.writeAsBytes(const <int>[1, 2, 3, 4], flush: true);
+
+      // externalRoot 不能位于 docDir 内，否则会被 externalRoots 过滤掉
+      final extRootDir = Directory(p.join(tempDir.path, '_ios_ext_root_probe'));
+      await extRootDir.create(recursive: true);
+      final realExtSong = File(p.join(extRootDir.path, 'sub', 'real.wav'));
+      await realExtSong.create(recursive: true);
+      await realExtSong.writeAsBytes(_buildSilentWavBytes(), flush: true);
+
+      final prevBg = prefs.getString('playback_background_custom_image_path');
+      final prevRoots = prefs.getStringList('root_paths');
+      addTearDown(() async {
+        if (prevBg != null) {
+          await prefs.setString('playback_background_custom_image_path', prevBg);
+        } else {
+          await prefs.remove('playback_background_custom_image_path');
+        }
+        if (prevRoots != null) {
+          await prefs.setStringList('root_paths', prevRoots);
+        } else {
+          await prefs.remove('root_paths');
+        }
+        if (await bgFile.exists()) await bgFile.delete();
+        if (await extRootDir.exists()) await extRootDir.delete(recursive: true);
+      });
+
+      final settings = SettingsService(prefs);
+      settings.playbackBackgroundCustomImagePath =
+          '$oldContainerPrefix/Library/Application Support/custom_backgrounds/_ios_bg_probe.png';
+      expect(
+        IosPathManager.resolveSandboxPath(settings.playbackBackgroundCustomImagePath),
+        IosPathManager.normalize(bgFile.path),
+      );
+      expect(File(settings.playbackBackgroundCustomImagePath).existsSync(), isTrue);
+
+      // 2. 验证歌单自愈在真机上不会把不存在的歌曲误改写到外部目录，存在时可正常恢复
+      await prefs.setStringList('root_paths', [extRootDir.path]);
+      final playlistService = PlaylistService();
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+
+      final missingSongPath = p.join(docDir.path, 'deleted', 'missing.wav');
+      final movableSongPath = p.join(docDir.path, 'sub', 'real.wav');
+      await playlistService.addPlaylist(
+        Playlist(
+          id: '_ios_integration_heal_pl',
+          name: 'iOS Integration Heal',
+          songs: [
+            MusicFile(path: missingSongPath, name: 'missing.wav', isMissing: true),
+            MusicFile(path: movableSongPath, name: 'real.wav', isMissing: true),
+          ],
+        ),
+      );
+      addTearDown(() => playlistService.deletePlaylist('_ios_integration_heal_pl'));
+
+      await playlistService.refreshRootPaths();
+      final pl = playlistService.playlists.firstWhere(
+        (item) => item.id == '_ios_integration_heal_pl',
+      );
+      expect(pl.songs[0].path, missingSongPath);
+      expect(pl.songs[1].path, ScannerPathUtils.normalizePath(realExtSong.path));
+      expect(pl.songs[1].isMissing, isFalse);
     },
   );
 }

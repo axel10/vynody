@@ -14,6 +14,8 @@ import '../../../utils/localized_text.dart';
 import '../../audio/audio_riverpod.dart';
 import '../../library/music_file_utils.dart';
 import '../../metadata/metadata_helper.dart';
+import '../../platform/apple_file_access.dart';
+import '../../scanner/scanner_path_utils.dart';
 import '../../sharing/sharing_riverpod.dart';
 import '../clients/subsonic_client.dart';
 import '../clients/webdav_client.dart';
@@ -178,10 +180,50 @@ class RemoteDownloadNotifier extends Notifier<List<RemoteDownloadTask>> {
   Future<String> getDownloadFolderPath() async {
     final settings = ref.read(settingsServiceProvider);
     if (settings.hasLanSharingFolderPath) {
-      return settings.lanSharingFolderPath;
+      final raw = settings.lanSharingFolderPath;
+      if (Platform.isIOS || Platform.isMacOS) {
+        final resolved = ScannerPathUtils.resolveIosSandboxPath(raw);
+        if (!ScannerPathUtils.isSandboxInternalPath(resolved)) {
+          final bookmarkResolved = await AppleFileAccess.resolveBookmarkPath(
+            resolved,
+          );
+          if (bookmarkResolved != null && bookmarkResolved.trim().isNotEmpty) {
+            return ScannerPathUtils.normalizePath(bookmarkResolved);
+          }
+        }
+        return resolved;
+      }
+      return raw;
     }
     final sharingService = ref.read(sharingServiceProvider);
     return await sharingService.getDefaultSharingFolderPath();
+  }
+
+  /// 将下载好的临时文件原子/安全写入目标路径（在 Apple 平台自动申请 `writer` 安全作用域）。
+  @visibleForTesting
+  static Future<void> saveTempFileToTargetPath(
+    File tempFile,
+    String targetPath,
+  ) {
+    return AppleFileAccess.withWrite(<String>[targetPath], () async {
+      final targetFile = File(targetPath);
+      final dir = targetFile.parent;
+      if (!dir.existsSync()) {
+        dir.createSync(recursive: true);
+      }
+      if (targetFile.existsSync()) {
+        targetFile.deleteSync();
+      }
+      try {
+        tempFile.renameSync(targetPath);
+      } on FileSystemException {
+        // Handle cross-device link (errno 18 / EXDEV) when moving between different drives/volumes
+        tempFile.copySync(targetPath);
+        try {
+          tempFile.deleteSync();
+        } catch (_) {}
+      }
+    });
   }
 
   /// Ensures the destination download directory is writable.
@@ -916,23 +958,7 @@ class RemoteDownloadNotifier extends Notifier<List<RemoteDownloadTask>> {
 
         // 1. Try standard file write first (desktop, iOS, app-internal directories)
         try {
-          final targetFile = File(task.targetPath);
-          final dir = targetFile.parent;
-          if (!dir.existsSync()) {
-            dir.createSync(recursive: true);
-          }
-          if (targetFile.existsSync()) {
-            targetFile.deleteSync();
-          }
-          try {
-            tempFile.renameSync(task.targetPath);
-          } on FileSystemException {
-            // Handle cross-device link (errno 18 / EXDEV) when moving between different drives/volumes
-            tempFile.copySync(task.targetPath);
-            try {
-              tempFile.deleteSync();
-            } catch (_) {}
-          }
+          await saveTempFileToTargetPath(tempFile, task.targetPath);
           savedSuccessfully = true;
         } catch (e) {
           savedSuccessfully = false;

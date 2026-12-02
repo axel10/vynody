@@ -109,3 +109,8 @@ image
 /window_backdrop/
 /window_manager/
 /zoomable_sliver_grid/
+
+# Xcode Archive export artifacts
+ios/Runner [0-9][0-9][0-9][0-9]-*/
+**/DistributionSummary.plist
+**/ExportOptions.plist

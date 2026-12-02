@@ -9,6 +9,7 @@ import 'package:vynody/player/lyrics/lyrics_cache_models.dart';
 import 'package:vynody/player/lyrics/lyrics_cache_repository.dart';
 import 'package:vynody/player/lyrics/lyrics_import_export_service.dart';
 import 'package:vynody/player/pro/app_channel.dart';
+import 'package:vynody/player/platform/apple_file_access.dart';
 import 'package:vynody/player/settings/settings_service.dart';
 import 'package:vynody/utils/file_selector_helper.dart';
 import 'package:vynody/utils/language_code_utils.dart';
@@ -280,8 +281,10 @@ class LyricsSection extends ConsumerWidget {
       final path = await _pickOpenJsonPath();
       if (path == null) return;
 
-      final file = File(path);
-      final jsonStr = await file.readAsString();
+      final jsonStr = await AppleFileAccess.withRead(
+        path,
+        () => File(path).readAsString(),
+      );
 
       final parsed = jsonDecode(jsonStr);
       if (parsed is! Map || !parsed.containsKey('lyricsCaches')) {

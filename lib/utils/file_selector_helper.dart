@@ -84,6 +84,16 @@ class FileSelectorHelper {
     List<String>? extensions,
     FileType fileType = FileType.any,
   }) async {
+    if (Platform.isIOS &&
+        fileType != FileType.image &&
+        fileType != FileType.video &&
+        fileType != FileType.media) {
+      final picked = await AppleFileAccess.pickAndAuthorizeFiles(
+        extensions: extensions,
+        allowMultiple: false,
+      );
+      return (picked == null || picked.isEmpty) ? null : picked.first;
+    }
     if (_useFileSelector) {
       final typeGroup = file_selector.XTypeGroup(
         label: label,
@@ -116,6 +126,15 @@ class FileSelectorHelper {
     List<String>? extensions,
     FileType fileType = FileType.any,
   }) async {
+    if (Platform.isIOS &&
+        fileType != FileType.image &&
+        fileType != FileType.video &&
+        fileType != FileType.media) {
+      return AppleFileAccess.pickAndAuthorizeFiles(
+        extensions: extensions,
+        allowMultiple: true,
+      );
+    }
     if (_useFileSelector) {
       final typeGroup = file_selector.XTypeGroup(
         label: label,

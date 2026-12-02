@@ -20,6 +20,7 @@ import 'package:vynody/player/lyrics/lyrics_riverpod.dart';
 import 'package:vynody/player/lyrics/lyrics_service.dart';
 import 'package:vynody/player/lyrics/lyrics_cache_models.dart';
 import 'package:vynody/player/metadata/metadata_helper.dart';
+import 'package:vynody/player/platform/apple_file_access.dart';
 import 'package:vynody/player/remote/proxy/remote_media_resolver.dart';
 import 'package:vynody/player/settings/settings_service.dart';
 import 'package:vynody/utils/file_selector_helper.dart';
@@ -135,8 +136,23 @@ Future<void> importLyricsForSongWithContainer(
     if (filePath == null || filePath.trim().isEmpty) return;
     if (!context.mounted) return;
 
-    final file = File(filePath);
-    if (!await file.exists()) {
+    final content = await AppleFileAccess.withRead(filePath, () async {
+      final file = File(filePath);
+      if (!await file.exists()) {
+        return null;
+      }
+      try {
+        return await file.readAsString();
+      } catch (_) {
+        try {
+          final bytes = await file.readAsBytes();
+          return utf8.decode(bytes, allowMalformed: true);
+        } catch (_) {
+          return '';
+        }
+      }
+    });
+    if (content == null || content.isEmpty) {
       if (!context.mounted) return;
       AppSnackBar.show(
         context,
@@ -144,24 +160,6 @@ Future<void> importLyricsForSongWithContainer(
         SnackBar(content: Text(l10n.importLyricsFailed)),
       );
       return;
-    }
-
-    String content;
-    try {
-      content = await file.readAsString();
-    } catch (_) {
-      try {
-        final bytes = await file.readAsBytes();
-        content = utf8.decode(bytes, allowMalformed: true);
-      } catch (_) {
-        if (!context.mounted) return;
-        AppSnackBar.show(
-          context,
-          null,
-          SnackBar(content: Text(l10n.importLyricsFailed)),
-        );
-        return;
-      }
     }
 
     final normalizedText = content.replaceAll('\r\n', '\n').trim();

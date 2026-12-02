@@ -5,6 +5,8 @@ import XCTest
 
 private final class InMemoryBookmarkPersistence: BookmarkPersisting {
   var storage: [String: Data] = [:]
+  var fileOrder: [String] = []
+  var aliases: [String: String] = [:]
   var saveCallCount = 0
 
   func loadBookmarks() -> [String: Data] {
@@ -14,6 +16,22 @@ private final class InMemoryBookmarkPersistence: BookmarkPersisting {
   func saveBookmarks(_ bookmarks: [String: Data]) {
     saveCallCount += 1
     storage = bookmarks
+  }
+
+  func loadFileBookmarkOrder() -> [String] {
+    fileOrder
+  }
+
+  func saveFileBookmarkOrder(_ order: [String]) {
+    fileOrder = order
+  }
+
+  func loadMigratedAliases() -> [String: String] {
+    aliases
+  }
+
+  func saveMigratedAliases(_ aliases: [String: String]) {
+    self.aliases = aliases
   }
 }
 
@@ -237,5 +255,85 @@ class RunnerTests: XCTestCase {
       firstCallbackInvoked || secondCallbackInvoked,
       "重入调用 pickAndAuthorizeDirectory 时必须立即向其中一个调用方返回结果，不能静默覆盖 pendingPickerResult"
     )
+  }
+
+  /// 场景8：多模块先后迁移同一外部容器书签时，第一个模块删掉旧 Key 后，第二个模块拿旧路径仍能命中迁移别名。
+  func testMultiConsumerBookmarkMigrationPreservesAliasForSecondCaller() {
+    let persistence = InMemoryBookmarkPersistence()
+    let scopeProvider = MockSecurityScopeProvider()
+    let oldRoot = "/var/mobile/Containers/Data/Application/OLD-UUID/Documents/Music"
+    let newRoot = "/var/mobile/Containers/Data/Application/NEW-UUID/Documents/Music"
+    let oldSubFolder = oldRoot + "/Vynody Music"
+    let newSubFolder = newRoot + "/Vynody Music"
+
+    let oldBookmarkData = Data("old-root-bookmark".utf8)
+    persistence.storage[oldRoot] = oldBookmarkData
+    scopeProvider.resolvedURLByData[oldBookmarkData] = (URL(fileURLWithPath: newRoot), false)
+
+    let coordinator = SecurityScopedFileAccessCoordinator(
+      persistence: persistence,
+      scopeProvider: scopeProvider,
+      sandboxChecker: { _ in false },
+      sandboxPathResolver: { _ in nil },
+      fileExistsChecker: { _ in true }
+    )
+
+    // 第一个模块（如 ScannerService）率先解析并迁移，清掉了 oldRoot 主键
+    let firstResolved = coordinator.resolveBookmarkPath(for: oldRoot)
+    XCTAssertEqual(firstResolved, newRoot)
+    XCTAssertFalse(coordinator.listPersistentAccessPaths().contains(oldRoot))
+
+    // 第二个模块（如 SharingService）随后拿保存的旧根路径及子目录来解析与开启作用域，依然必须成功
+    let secondResolvedRoot = coordinator.resolveBookmarkPath(for: oldRoot)
+    XCTAssertEqual(secondResolvedRoot, newRoot)
+
+    let secondResolvedSub = coordinator.resolveBookmarkPath(for: oldSubFolder)
+    XCTAssertEqual(secondResolvedSub, newSubFolder)
+
+    XCTAssertTrue(coordinator.beginScopedAccess(for: oldSubFolder, holder: "sharing"))
+    XCTAssertGreaterThanOrEqual(scopeProvider.startCount, 1)
+  }
+
+  /// 场景9：移除父目录持久授权时，应先停掉子文件持有的活跃作用域再删除书签。
+  func testForgetPersistentAccessStopsChildFileScopeBeforeDeletingBookmark() {
+    let persistence = InMemoryBookmarkPersistence()
+    let scopeProvider = MockSecurityScopeProvider()
+    let folderPath = "/var/mobile/Containers/Shared/AppGroup/TEST/File Provider Storage/Music"
+    let childPath = folderPath + "/Album/track.flac"
+
+    persistence.storage[folderPath] = Data(folderPath.utf8)
+
+    let coordinator = SecurityScopedFileAccessCoordinator(
+      persistence: persistence,
+      scopeProvider: scopeProvider,
+      sandboxChecker: { _ in false },
+      sandboxPathResolver: { _ in nil },
+      fileExistsChecker: { _ in true }
+    )
+
+    XCTAssertTrue(coordinator.beginScopedAccess(for: childPath, holder: "playback"))
+    XCTAssertEqual(scopeProvider.startCount, 1)
+    XCTAssertEqual(scopeProvider.stopCount, 0)
+
+    coordinator.forgetPersistentAccess(for: folderPath)
+
+    XCTAssertEqual(scopeProvider.stopCount, 1, "forgetPersistentAccess 必须级联 stopAccessing 子路径/父作用域")
+    XCTAssertFalse(coordinator.hasPersistentAccess(for: folderPath))
+    XCTAssertFalse(coordinator.hasPersistentAccess(for: childPath))
+  }
+
+  /// 场景10：外部 App Documents 目录显示名固定返回 "Documents"，当前应用自身返回应用名。
+  func testExternalAppDocumentsDisplayNameReturnsDocuments() {
+    let otherAppDocs = URL(fileURLWithPath: "/var/mobile/Containers/Data/Application/OTHER-APP-UUID/Documents")
+    let name = AudioCorePlugin.resolveDisplayName(for: otherAppDocs)
+    XCTAssertEqual(name, "Documents")
+
+    if let ownDocs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first {
+      let ownName = AudioCorePlugin.resolveDisplayName(for: ownDocs)
+      let expected = Bundle.main.infoDictionary?["CFBundleDisplayName"] as? String
+        ?? Bundle.main.infoDictionary?["CFBundleName"] as? String
+        ?? "Vynody"
+      XCTAssertEqual(ownName, expected)
+    }
   }
 }
