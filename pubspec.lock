@@ -1669,8 +1669,8 @@ packages:
     dependency: "direct overridden"
     description:
       path: super_clipboard
-      ref: a6b1fe1471e8f7af354bedcfb0c89f42bcf24d16
-      resolved-ref: a6b1fe1471e8f7af354bedcfb0c89f42bcf24d16
+      ref: main
+      resolved-ref: "38486a9c2dd712f63d63e6e49ccf1f08b5baf5ff"
       url: "https://github.com/axel10/super_native_extensions"
     source: git
     version: "0.10.0-dev.2"
@@ -1687,8 +1687,8 @@ packages:
     dependency: "direct overridden"
     description:
       path: super_native_extensions
-      ref: a6b1fe1471e8f7af354bedcfb0c89f42bcf24d16
-      resolved-ref: a6b1fe1471e8f7af354bedcfb0c89f42bcf24d16
+      ref: main
+      resolved-ref: "38486a9c2dd712f63d63e6e49ccf1f08b5baf5ff"
       url: "https://github.com/axel10/super_native_extensions"
     source: git
     version: "0.10.0-dev.2"
