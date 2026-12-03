@@ -11,14 +11,17 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   group('splitArtistNames', () {
-    test('splits on comma and semicolon', () {
-      expect(splitArtistNames('aaa,bbb'), ['aaa', 'bbb']);
+    test('splits on semicolon and preserves commas in artist names', () {
+      expect(
+        splitArtistNames('Crosby, Stills, Nash & Young'),
+        ['Crosby, Stills, Nash & Young'],
+      );
       expect(splitArtistNames('aaa ; bbb'), ['aaa', 'bbb']);
     });
 
     test('trims surrounding whitespace and ignores empty segments', () {
-      expect(splitArtistNames('  aaa ,   ; ccc  '), [
-        'aaa',
+      expect(splitArtistNames('  aaa, bbb ;   ; ccc  '), [
+        'aaa, bbb',
         'ccc',
       ]);
     });
@@ -59,7 +62,7 @@ void main() {
           path: '/music/song1.mp3',
           title: 'Song 1',
           album: 'Album 1',
-          artist: 'aaa, bbb',
+          artist: 'aaa ; bbb',
         ),
       );
       await database.insertOrUpdateSong(
