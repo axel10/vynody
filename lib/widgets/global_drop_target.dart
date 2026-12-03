@@ -1,7 +1,7 @@
-import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
+import 'package:scoped_file_access/scoped_file_access.dart';
 import 'package:super_drag_and_drop/super_drag_and_drop.dart';
 import '../l10n/app_localizations.dart';
 import 'package:vynody/player/audio/audio_riverpod.dart';
@@ -37,26 +37,22 @@ class _GlobalDropTargetState extends ConsumerState<GlobalDropTarget> {
 
   Future<List<MusicFile>> _getFilesFromPath(String path) async {
     final List<MusicFile> results = [];
-    final entityType = FileSystemEntity.typeSync(path);
+    final stat = await ScopedFileAccess.stat(path);
+    if (stat == null || !stat.exists) return results;
 
-    if (entityType == FileSystemEntityType.file) {
+    if (!stat.isDirectory) {
       if (MusicFileUtils.isMusicFilePath(path)) {
         results.add(MusicFile(path: path, name: p.basename(path)));
       }
-    } else if (entityType == FileSystemEntityType.directory) {
-      final dir = Directory(path);
+    } else {
       try {
-        await for (final item in dir.list(
-          recursive: true,
-          followLinks: false,
-        )) {
-          if (item is File) {
-            if (!ScannerPathUtils.isHiddenOrExcludedPath(item.path, rootPath: dir.path) &&
-                MusicFileUtils.isMusicFilePath(item.path)) {
-              results.add(
-                MusicFile(path: item.path, name: p.basename(item.path)),
-              );
-            }
+        final files = await ScopedFileAccess.listFiles(path, recursive: true);
+        for (final filePath in files) {
+          if (!ScannerPathUtils.isHiddenOrExcludedPath(filePath, rootPath: path) &&
+              MusicFileUtils.isMusicFilePath(filePath)) {
+            results.add(
+              MusicFile(path: filePath, name: p.basename(filePath)),
+            );
           }
         }
       } catch (e) {

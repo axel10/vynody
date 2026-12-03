@@ -705,10 +705,14 @@ class SharingService {
   }
 
   Future<void> updateSharingFolderPath(String newPath) async {
-    // 先放掉旧目录，再占用新目录：否则旧目录那份 scope 会一直开到这个进程结束。
-    await ScopedFileAccess.releaseHolder(ScopedAccessHolder.sharing);
     if (newPath.isNotEmpty) {
-      await _holdSharingFolder(newPath);
+      // 独占切换分享目录租约，自动释放旧目录，避免旧 scope 泄漏到进程结束。
+      await ScopedFileAccess.holdExclusive(
+        newPath,
+        holder: ScopedAccessHolder.sharing,
+      );
+    } else {
+      await ScopedFileAccess.releaseHolder(ScopedAccessHolder.sharing);
     }
     _ref.read(settingsServiceProvider).lanSharingFolderPath = newPath;
     _sharingFolderPath = newPath;

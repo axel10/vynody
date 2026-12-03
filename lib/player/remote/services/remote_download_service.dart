@@ -242,15 +242,18 @@ class RemoteDownloadNotifier extends Notifier<List<RemoteDownloadTask>> {
     return false;
   }
 
-  Future<bool> _checkFileExistsLocally(String targetPath) async {
+  Future<ScopedFileStat?> _statLocalFile(String targetPath) async {
     try {
       final fileStat = await ScopedFileAccess.stat(targetPath);
-      return fileStat != null &&
+      if (fileStat != null &&
           fileStat.exists &&
           !fileStat.isDirectory &&
-          fileStat.size > 0;
+          fileStat.size > 0) {
+        return fileStat;
+      }
+      return null;
     } catch (_) {
-      return false;
+      return null;
     }
   }
 
@@ -464,14 +467,9 @@ class RemoteDownloadNotifier extends Notifier<List<RemoteDownloadTask>> {
     final downloadUrl = source.buildDownloadUrl(trackId);
 
     // Check if target file already exists locally
-    if (await _checkFileExistsLocally(targetPath)) {
-      int fileSize = 0;
-      try {
-        final targetFile = File(targetPath);
-        if (targetFile.existsSync()) {
-          fileSize = targetFile.lengthSync();
-        }
-      } catch (_) {}
+    final existingStat = await _statLocalFile(targetPath);
+    if (existingStat != null) {
+      final fileSize = existingStat.size;
 
       final skipped = RemoteDownloadTask(
         id: taskId,
@@ -581,15 +579,10 @@ class RemoteDownloadNotifier extends Notifier<List<RemoteDownloadTask>> {
     }
 
     // Check if target file already exists locally
-    final exists = await _checkFileExistsLocally(targetPath);
-    if (exists) {
-      int fileSize = file.contentLength;
-      try {
-        final targetFile = File(targetPath);
-        if (targetFile.existsSync()) {
-          fileSize = targetFile.lengthSync();
-        }
-      } catch (_) {}
+    final existingStat = await _statLocalFile(targetPath);
+    if (existingStat != null) {
+      final fileSize =
+          existingStat.size > 0 ? existingStat.size : file.contentLength;
 
       final task = RemoteDownloadTask(
         id: taskId,
@@ -700,15 +693,10 @@ class RemoteDownloadNotifier extends Notifier<List<RemoteDownloadTask>> {
       return existing;
     }
 
-    final exists = await _checkFileExistsLocally(targetPath);
-    if (exists) {
-      int fileSize = file.contentLength;
-      try {
-        final targetFile = File(targetPath);
-        if (targetFile.existsSync()) {
-          fileSize = targetFile.lengthSync();
-        }
-      } catch (_) {}
+    final existingStat = await _statLocalFile(targetPath);
+    if (existingStat != null) {
+      final fileSize =
+          existingStat.size > 0 ? existingStat.size : file.contentLength;
 
       final downloadUrl = await LocalStreamProxy.instance.buildSmbStreamUrl(
         serverId: server.id,
@@ -999,14 +987,6 @@ class RemoteDownloadNotifier extends Notifier<List<RemoteDownloadTask>> {
     }
     _cancelTokens.remove(id);
 
-    final task = state.firstWhere((t) => t.id == id, orElse: () => state.first);
-    final tempFile = File('${task.targetPath}.part');
-    if (tempFile.existsSync()) {
-      try {
-        tempFile.deleteSync();
-      } catch (_) {}
-    }
-
     state = state.where((t) => t.id != id).toList();
     _processQueue();
   }
@@ -1093,13 +1073,6 @@ class RemoteDownloadNotifier extends Notifier<List<RemoteDownloadTask>> {
           token.cancel('User cancelled all');
         }
         _cancelTokens.remove(task.id);
-
-        final tempFile = File('${task.targetPath}.part');
-        if (tempFile.existsSync()) {
-          try {
-            tempFile.deleteSync();
-          } catch (_) {}
-        }
       }
     }
     state = state.where((t) => t.status == RemoteDownloadStatus.completed).toList();

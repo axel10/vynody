@@ -114,9 +114,8 @@ Future<void> _handleFileOpenArgs(
     }
 
     // 检查文件是否存在
-    final exists = path.startsWith('content://') ||
-        path.startsWith('ipod-library://') ||
-        File(path).existsSync();
+    final exists = path.startsWith('ipod-library://') ||
+        await ScopedFileAccess.fileExists(path);
     final isMusic = path.startsWith('content://') ||
         path.startsWith('ipod-library://') ||
         MusicFileUtils.isMusicFilePath(path);

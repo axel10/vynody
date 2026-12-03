@@ -205,17 +205,6 @@ class MetadataHelper {
   /// 将音频路径转换为底层最适合读取的路径（统一委托给 [ScopedFileAccess.resolveReadableUri]）。
   static Future<String> resolveReadTargetPath(String filePath) async {
     final resolvedPath = ScopedFileAccess.resolvePathSync(filePath);
-    if (resolvedPath.startsWith('content://') ||
-        resolvedPath.startsWith('ipod-library://') ||
-        resolvedPath.startsWith('http://') ||
-        resolvedPath.startsWith('https://') ||
-        resolvedPath.startsWith('subsonic://') ||
-        resolvedPath.startsWith('webdav://') ||
-        resolvedPath.startsWith('jellyfin://') ||
-        resolvedPath.startsWith('emby://') ||
-        resolvedPath.startsWith('smb://')) {
-      return resolvedPath;
-    }
     try {
       return await ScopedFileAccess.resolveReadableUri(resolvedPath);
     } catch (_) {

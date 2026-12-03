@@ -1,4 +1,3 @@
-import 'dart:io';
 import 'package:audio_core/audio_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as p;
@@ -210,10 +209,15 @@ class TrackArtworkThemeService {
         );
 
     final isRemote = RemoteMediaResolver.isRemoteUri(path);
-    final lastModified = baseMetadata.lastModifiedTime ??
-        (!isRemote && File(path).existsSync()
-            ? File(path).lastModifiedSync().millisecondsSinceEpoch
-            : DateTime.now().millisecondsSinceEpoch);
+    int? resolvedLastModified = baseMetadata.lastModifiedTime;
+    if (resolvedLastModified == null && !isRemote) {
+      final stat = await ScopedFileAccess.stat(path);
+      if (stat != null && stat.exists && !stat.isDirectory) {
+        resolvedLastModified = stat.lastModified?.millisecondsSinceEpoch;
+      }
+    }
+    final lastModified =
+        resolvedLastModified ?? DateTime.now().millisecondsSinceEpoch;
 
     Uint8List? artworkBytes;
     // 诊断用：记录封面字节的来源，解码失败时能直接区分「服务端返回」与「本地缓存内嵌」。

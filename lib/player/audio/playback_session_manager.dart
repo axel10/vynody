@@ -197,7 +197,7 @@ class PlaybackSessionManager {
           final hasGrant = await ScopedFileAccess.hasPersistentGrant(path);
           if (!hasGrant) {
             // Android 外部存储路径在既无系统媒体权限、又无 SAF 授权时，
-            // File(path).exists() 会因权限限制直接返回 false。
+            // 探测存在性会因权限限制返回 false。
             // 为防止将无权限误判为文件物理丢失而误清空队列或删除歌曲，此处保守返回 true。
             return true;
           }
@@ -205,17 +205,8 @@ class PlaybackSessionManager {
       }
     }
 
-    if (Platform.isIOS || Platform.isMacOS) {
-      final resolved = ScannerPathUtils.resolveIosSandboxPath(path);
-      try {
-        if (File(resolved).existsSync()) {
-          return true;
-        }
-      } catch (_) {}
-    }
-
     try {
-      return File(path).exists();
+      return await ScopedFileAccess.fileExists(path);
     } catch (_) {
       return false;
     }

@@ -1,8 +1,8 @@
-import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:audio_core/audio_core.dart';
 import 'package:path/path.dart' as p;
+import 'package:scoped_file_access/scoped_file_access.dart';
 import 'package:vynody/models/music_file.dart';
 import 'package:vynody/player/audio/audio_riverpod.dart';
 import 'package:vynody/player/audio/audio_service.dart';
@@ -103,9 +103,9 @@ class _SongDetailsDialogState extends ConsumerState<_SongDetailsDialog> {
 
       int fileSize = 0;
       try {
-        final localFile = File(widget.song.path);
-        if (localFile.existsSync()) {
-          fileSize = localFile.lengthSync();
+        final stat = await ScopedFileAccess.stat(widget.song.path);
+        if (stat != null && stat.exists && !stat.isDirectory) {
+          fileSize = stat.size;
         }
       } catch (_) {}
 

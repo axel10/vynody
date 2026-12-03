@@ -1,9 +1,9 @@
 import 'dart:async';
 import 'dart:collection';
-import 'dart:io';
 import 'dart:ui' as ui;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:scoped_file_access/scoped_file_access.dart';
 import 'package:vynody/utils/artwork_signature.dart';
 
 /// 负责离屏将封面图光栅化渲染为模糊好的 [ui.Image] 静态位图，并进行 LRU 缓存管理。
@@ -94,10 +94,11 @@ class BlurredArtworkRasterizer {
     try {
       Uint8List? bytes = artworkBytes;
       if ((bytes == null || bytes.isEmpty) && artworkPath != null) {
-        final file = File(artworkPath);
-        if (await file.exists()) {
-          bytes = await file.readAsBytes();
-        }
+        try {
+          if (await ScopedFileAccess.fileExists(artworkPath)) {
+            bytes = await ScopedFileAccess.readBytes(artworkPath);
+          }
+        } catch (_) {}
       }
 
       if (bytes == null || bytes.isEmpty) {

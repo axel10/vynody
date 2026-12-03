@@ -40,8 +40,6 @@ dependencies:
       ref: 83a6c7026e6d95d675d9fc379780e4e59a5cb228
   media_scanner: ^2.2.0
   # (metadata_god removed)
-  file_picker: ^11.0.2
-  file_selector: ^1.0.3
 
   # The following adds the Cupertino Icons font to your application.
   # Use with the CupertinoIcons class for iOS style icons.
@@ -162,10 +160,6 @@ dependencies:
       url: https://github.com/axel10/flutter_desktop_lyrics
       ref: master
   dbus: ^0.7.14
-  linux_directory_access:
-    git:
-      url: https://github.com/axel10/linux_directory_access
-      ref: 00e56143332934dead82e9b4667832a376030246
   scoped_file_access:
     path: ./scoped_file_access
   flutter_reorderable_grid_view: ^5.7.0

@@ -166,7 +166,7 @@ class TranscodeService {
         }
 
         if (taglib.TagLibFile.isSupported) {
-          final tagFile = taglib.TagLibFile.open(readablePath);
+          final tagFile = await taglib.TagLibFile.openAsync(readablePath);
           if (tagFile != null) {
             try {
               debugPrint(

@@ -1,10 +1,12 @@
-import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
 import 'package:scoped_file_access/scoped_file_access.dart';
 
-export 'package:file_picker/file_picker.dart' show FileType;
 export 'package:scoped_file_access/scoped_file_access.dart'
     show DirectoryPickResult;
+
+/// File category filter used by [FileSelectorHelper] to choose between the
+/// system media picker and the generic file picker.
+enum FileType { any, media, image, video, audio, custom }
 
 class FileSelectorHelper {
   FileSelectorHelper._();

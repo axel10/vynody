@@ -438,7 +438,7 @@ packages:
     source: hosted
     version: "7.0.1"
   file_picker:
-    dependency: "direct main"
+    dependency: transitive
     description:
       name: file_picker
       sha256: "29cc1fdb20613876cc7afc529738c1c0f11a9ca159b010edad0c566ac330847e"
@@ -446,7 +446,7 @@ packages:
     source: hosted
     version: "11.0.3"
   file_selector:
-    dependency: "direct main"
+    dependency: transitive
     description:
       name: file_selector
       sha256: bd15e43e9268db636b53eeaca9f56324d1622af30e5c34d6e267649758c84d9a
@@ -939,7 +939,7 @@ packages:
     source: hosted
     version: "6.1.0"
   linux_directory_access:
-    dependency: "direct main"
+    dependency: transitive
     description:
       path: "."
       ref: "00e56143332934dead82e9b4667832a376030246"

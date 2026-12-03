@@ -1840,17 +1840,12 @@ class ScannerService extends ChangeNotifier with WidgetsBindingObserver {
   Future<bool> _isDirectoryReadable(String path) async {
     if (path.isEmpty) return false;
     try {
-      final dir = Directory(path);
-      if (!await dir.exists()) {
+      if (!await ScopedFileAccess.directoryExists(path)) {
         // Missing / unmounted volumes are the availability logic's business;
         // do not report them as a permission problem.
         return true;
       }
-      await dir.list(followLinks: false).take(1).toList();
-      return true;
-    } on FileSystemException catch (e) {
-      debugPrint('[ScannerService] directory not readable: $path ($e)');
-      return false;
+      return await ScopedFileAccess.canAccess(path);
     } catch (e) {
       debugPrint('[ScannerService] directory probe failed: $path ($e)');
       return false;
@@ -2145,30 +2140,17 @@ class ScannerService extends ChangeNotifier with WidgetsBindingObserver {
         .where((path) => path.isNotEmpty)
         .toSet();
 
-    final activeRoots = ScopedFileAccess.heldPaths(
+    final failedRoots = await ScopedFileAccess.syncHeldPaths(
+      desiredRoots,
       holder: ScopedAccessHolder.scanner,
     );
-    final staleRoots = activeRoots
-        .where((path) => !desiredRoots.contains(path))
-        .toList(growable: false);
-    for (final path in staleRoots) {
-      await ScopedFileAccess.release(
-        path,
-        holder: ScopedAccessHolder.scanner,
-      );
-    }
-
-    final missingRoots = desiredRoots
-        .where(
-          (path) => !ScopedFileAccess.isHeld(
-            path,
-            holder: ScopedAccessHolder.scanner,
-          ),
-        )
-        .toList(growable: false);
-    for (final path in missingRoots) {
-      final started = await _ensureScopedRootAccess(path);
-      if (!started) {
+    for (final path in failedRoots) {
+      if (await _isDirectoryReadable(path)) {
+        debugPrint(
+          '[ScannerService] beginScopedAccess returned false but '
+          '$path is readable; treating as authorized',
+        );
+      } else {
         debugPrint(
           '[ScannerService] beginScopedAccess returned false for $path',
         );

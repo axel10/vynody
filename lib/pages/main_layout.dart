@@ -10,6 +10,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
 import 'package:oktoast/oktoast.dart';
+import 'package:scoped_file_access/scoped_file_access.dart';
 import 'package:window_manager/window_manager.dart';
 
 import '../l10n/app_localizations.dart';
@@ -830,9 +831,8 @@ class _MainLayoutState extends ConsumerState<MainLayout>
       }
 
       // 文件存在性校验
-      final exists = path.startsWith('content://') ||
-          path.startsWith('ipod-library://') ||
-          File(path).existsSync();
+      final exists = path.startsWith('ipod-library://') ||
+          await ScopedFileAccess.fileExists(path);
       final isMusic =
           path.startsWith('content://') ||
           path.startsWith('ipod-library://') ||

@@ -1208,32 +1208,16 @@ class AudioService extends Notifier<AudioSnapshot> {
   Future<void> registerPersistentAccessForPaths(
     Iterable<String> paths,
   ) async {
-    if (!Platform.isIOS && !Platform.isMacOS) return;
-    if (Platform.isMacOS) {
-      for (final path in paths) {
-        if (path.isEmpty || RemoteMediaResolver.isRemoteUri(path)) continue;
-        await ScopedFileAccess.registerPersistentGrant(path);
-      }
+    for (final path in paths) {
+      if (path.isEmpty || RemoteMediaResolver.isRemoteUri(path)) continue;
+      await ScopedFileAccess.registerPersistentGrant(path);
     }
     // 拖入的可能是目录，也可能只是文件；授权状态变了就清一次目录封面负缓存。
     MetadataHelper.invalidateDirectoryCoverCache();
   }
 
-  Future<bool> _songExists(String path) async {
-    if ((Platform.isIOS || Platform.isMacOS) && !RemoteMediaResolver.isRemoteUri(path)) {
-      try {
-        if (Platform.isMacOS) {
-          await ScopedFileAccess.registerPersistentGrant(path);
-        }
-        // 只判存在性，用瞬态读租约：不需要长期占着播放名下的一份授权。
-        return await ScopedFileAccess.withReadAccess(
-          path,
-          (_) => PlaybackSessionManager.songExists(path),
-        );
-      } catch (_) {}
-    }
-    return PlaybackSessionManager.songExists(path);
-  }
+  Future<bool> _songExists(String path) =>
+      PlaybackSessionManager.songExists(path);
 
   Future<void> _skipMissingCurrentTrack() async {
     if (_isTransitioning || _player.playlist.items.isEmpty) return;
