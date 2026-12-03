@@ -8,6 +8,7 @@ import 'package:vynody/player/metadata/metadata_helper.dart';
 
 class _RecordingScopedAppleHostApi extends AppleFileAccessHostApi {
   final List<String> calls = <String>[];
+  final Map<String, Set<String>> activeByHolder = <String, Set<String>>{};
   bool Function(String path, String holder)? onBegin;
 
   @override
@@ -38,13 +39,48 @@ class _RecordingScopedAppleHostApi extends AppleFileAccessHostApi {
   @override
   Future<bool> beginScopedAccess(String path, String holder) async {
     calls.add('begin:$holder:$path');
-    return onBegin?.call(path, holder) ?? true;
+    final ok = onBegin?.call(path, holder) ?? true;
+    if (ok) {
+      activeByHolder.putIfAbsent(holder, () => <String>{}).add(path);
+    }
+    return ok;
   }
 
   @override
   Future<void> endScopedAccess(String path, String holder) async {
     calls.add('end:$holder:$path');
+    activeByHolder[holder]?.remove(path);
   }
+
+  @override
+  Future<List<String>> syncHolderPaths(
+    String holder,
+    List<String> paths,
+    int generation,
+  ) async {
+    final current = activeByHolder.putIfAbsent(holder, () => <String>{});
+    final desired = paths.toSet();
+    final failed = <String>[];
+    for (final p in desired.difference(current)) {
+      calls.add('begin:$holder:$p');
+      if (onBegin?.call(p, holder) ?? true) {
+        current.add(p);
+      } else {
+        failed.add(p);
+      }
+    }
+    for (final stale in current.difference(desired).toList()) {
+      calls.add('end:$holder:$stale');
+      current.remove(stale);
+    }
+    return failed;
+  }
+
+  @override
+  Future<List<String>> refreshActiveScopes() async => const <String>[];
+
+  @override
+  Future<bool> forceRefreshScope(String path) async => true;
 
   @override
   Future<String?> getDirectoryDisplayName(String path) async => null;

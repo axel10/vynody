@@ -58,6 +58,35 @@ class _RecordingHostApi extends AppleFileAccessHostApi {
   }
 
   @override
+  Future<List<String>> syncHolderPaths(
+    String holder,
+    List<String> paths,
+    int generation,
+  ) async {
+    final desired = paths.toSet();
+    final prefix = '$holder:';
+    final current = activeScopes
+        .where((e) => e.startsWith(prefix))
+        .map((e) => e.substring(prefix.length))
+        .toSet();
+    for (final p in desired.difference(current)) {
+      events.add('begin:$holder:$p');
+      activeScopes.add('$holder:$p');
+    }
+    for (final stale in current.difference(desired)) {
+      events.add('end:$holder:$stale');
+      activeScopes.remove('$holder:$stale');
+    }
+    return const <String>[];
+  }
+
+  @override
+  Future<List<String>> refreshActiveScopes() async => const <String>[];
+
+  @override
+  Future<bool> forceRefreshScope(String path) async => true;
+
+  @override
   Future<String?> getDirectoryDisplayName(String path) async => null;
 
   @override

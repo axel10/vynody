@@ -486,6 +486,9 @@ class _MyAppState extends ConsumerState<MyApp>
     super.didChangeAppLifecycleState(state);
     if (state == AppLifecycleState.resumed) {
       MetadataHelper.invalidatePermissionCache();
+      if (Platform.isIOS || Platform.isMacOS) {
+        unawaited(ScopedFileAccess.refreshActiveScopes());
+      }
       final license = ref.read(proLicenseServiceProvider).state;
       if (!license.isPermanentlyUnlocked && !AppChannel.isGitHubRelease) {
         ref.read(iapServiceProvider).syncPurchasesSilently();

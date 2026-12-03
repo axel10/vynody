@@ -420,4 +420,108 @@ class RunnerTests: XCTestCase {
     XCTAssertEqual(scopeProvider.startCount, 0)
     XCTAssertEqual(scopeProvider.stopCount, 0, "未成功 startAccessing 时不应触发 stopAccessing")
   }
+
+  /// 场景15：syncHolderPaths 原子切换先获取新曲目作用域再释放旧曲目，且自动丢弃过期 generation。
+  func testSyncHolderPathsAtomicSwapAndStaleGenerationDrop() {
+    let persistence = InMemoryBookmarkPersistence()
+    let scopeProvider = MockSecurityScopeProvider()
+    let dirA = "/var/mobile/Containers/Shared/AppGroup/TEST/File Provider Storage/AlbumA"
+    let dirB = "/var/mobile/Containers/Shared/AppGroup/TEST/File Provider Storage/AlbumB"
+    let dirC = "/var/mobile/Containers/Shared/AppGroup/TEST/File Provider Storage/AlbumC"
+    persistence.storage[dirA] = Data(dirA.utf8)
+    persistence.storage[dirB] = Data(dirB.utf8)
+    persistence.storage[dirC] = Data(dirC.utf8)
+
+    let coordinator = SecurityScopedFileAccessCoordinator(
+      persistence: persistence,
+      scopeProvider: scopeProvider,
+      sandboxChecker: { _ in false },
+      sandboxPathResolver: { _ in nil },
+      fileExistsChecker: { _ in true }
+    )
+
+    // gen=1: 持有 A
+    XCTAssertTrue(coordinator.syncHolderPaths(holder: "playback", paths: [dirA + "/1.flac"], generation: 1).isEmpty)
+    XCTAssertEqual(scopeProvider.startCount, 1)
+    XCTAssertEqual(scopeProvider.stopCount, 0)
+
+    // gen=2: crossfade 同时持有 A 和 B（不停止 A）
+    XCTAssertTrue(coordinator.syncHolderPaths(holder: "playback", paths: [dirA + "/1.flac", dirB + "/2.flac"], generation: 2).isEmpty)
+    XCTAssertEqual(scopeProvider.startCount, 2)
+    XCTAssertEqual(scopeProvider.stopCount, 0)
+
+    // gen=3: 快速切到 C（停止 A、B，保留 C）
+    XCTAssertTrue(coordinator.syncHolderPaths(holder: "playback", paths: [dirC + "/3.flac"], generation: 3).isEmpty)
+    XCTAssertEqual(scopeProvider.startCount, 3)
+    XCTAssertEqual(scopeProvider.stopCount, 2)
+
+    // 迟到的过期请求 gen=2（crossfade cleanup）必须被忽略，不得误释放 C
+    XCTAssertTrue(coordinator.syncHolderPaths(holder: "playback", paths: [dirB + "/2.flac"], generation: 2).isEmpty)
+    XCTAssertEqual(scopeProvider.startCount, 3, "过期 generation 不应触发 startAccessing")
+    XCTAssertEqual(scopeProvider.stopCount, 2, "过期 generation 不得误释放当前 C")
+
+    // 清空 playback 后 C 才被释放
+    XCTAssertTrue(coordinator.syncHolderPaths(holder: "playback", paths: [], generation: 4).isEmpty)
+    XCTAssertEqual(scopeProvider.stopCount, 3)
+  }
+
+  /// 场景16：refreshActiveScopes 与 forceRefreshScope 刷新活跃作用域并保持引用计数平衡。
+  func testRefreshActiveScopesAndForceRefreshScopeKeepRefcountBalanced() {
+    let persistence = InMemoryBookmarkPersistence()
+    let scopeProvider = MockSecurityScopeProvider()
+    let dir = "/var/mobile/Containers/Shared/AppGroup/TEST/File Provider Storage/RefreshDir"
+    let song = dir + "/track.flac"
+    persistence.storage[dir] = Data(dir.utf8)
+
+    let coordinator = SecurityScopedFileAccessCoordinator(
+      persistence: persistence,
+      scopeProvider: scopeProvider,
+      sandboxChecker: { _ in false },
+      sandboxPathResolver: { _ in nil },
+      fileExistsChecker: { _ in true }
+    )
+
+    XCTAssertTrue(coordinator.syncHolderPaths(holder: "playback", paths: [song], generation: 1).isEmpty)
+    XCTAssertEqual(scopeProvider.startCount, 1)
+    XCTAssertEqual(scopeProvider.stopCount, 0)
+
+    let failed = coordinator.refreshActiveScopes()
+    XCTAssertTrue(failed.isEmpty)
+    XCTAssertEqual(scopeProvider.startCount, 2)
+    XCTAssertEqual(scopeProvider.stopCount, 1, "刷新活跃作用域应停止旧 URL 句柄保持净计数为 1")
+
+    XCTAssertTrue(coordinator.forceRefreshScope(for: song))
+    XCTAssertEqual(scopeProvider.startCount, 3)
+    XCTAssertEqual(scopeProvider.stopCount, 2)
+
+    // 释放时无需重复解析或残留计数
+    coordinator.releaseAccess(for: song, holder: "playback")
+    XCTAssertEqual(scopeProvider.stopCount, 3)
+  }
+
+  /// 场景17：releaseAccess 使用 activeRequestScopeKeys 缓存定位父目录 scopeKey，
+  /// 即使书签临时不可解析也能准确释放父目录作用域。
+  func testReleaseAccessUsesCachedScopeKeyWithoutReResolvingBookmark() {
+    let persistence = InMemoryBookmarkPersistence()
+    let scopeProvider = MockSecurityScopeProvider()
+    let folder = "/var/mobile/Containers/Shared/AppGroup/TEST/File Provider Storage/CachedFolder"
+    let child = folder + "/sub/01.flac"
+    persistence.storage[folder] = Data(folder.utf8)
+
+    let coordinator = SecurityScopedFileAccessCoordinator(
+      persistence: persistence,
+      scopeProvider: scopeProvider,
+      sandboxChecker: { _ in false },
+      sandboxPathResolver: { _ in nil },
+      fileExistsChecker: { _ in true }
+    )
+
+    XCTAssertTrue(coordinator.beginScopedAccess(for: child, holder: "reader"))
+    XCTAssertEqual(scopeProvider.startCount, 1)
+
+    // 模拟书签被移除/暂不可解析，releaseAccess 仍应凭借 activeRequestScopeKeys 正确归还父作用域
+    persistence.storage.removeAll()
+    coordinator.releaseAccess(for: child, holder: "reader")
+    XCTAssertEqual(scopeProvider.stopCount, 1)
+  }
 }

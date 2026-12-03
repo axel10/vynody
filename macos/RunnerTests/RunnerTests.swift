@@ -187,4 +187,40 @@ class RunnerTests: XCTestCase {
     mainWindowPlugin.fileAccess.releaseAccess(for: libraryDir, holder: "scanner")
     XCTAssertEqual(scopeProvider.stopCount, stopsBeforeSubWindow + 1)
   }
+
+  /// 场景6：macOS 下 syncHolderPaths 原子切换与过期 generation 丢弃。
+  func testMacOSSyncHolderPathsAtomicSwapAndStaleGenerationDrop() {
+    let persistence = MacInMemoryBookmarkPersistence()
+    let scopeProvider = MacSandboxScopeProvider()
+    let dirA = "/Users/tester/Music/AlbumA"
+    let dirB = "/Users/tester/Music/AlbumB"
+    scopeProvider.allowedBookmarkCreationPaths.insert(dirA)
+    scopeProvider.allowedBookmarkCreationPaths.insert(dirB)
+
+    let coordinator = SecurityScopedFileAccessCoordinator(
+      persistence: persistence,
+      scopeProvider: scopeProvider,
+      sandboxChecker: { _ in false },
+      sandboxPathResolver: { _ in nil },
+      fileExistsChecker: { _ in true }
+    )
+    XCTAssertTrue(coordinator.registerPersistentAccess(for: dirA))
+    XCTAssertTrue(coordinator.registerPersistentAccess(for: dirB))
+
+    let startsBase = scopeProvider.startCount
+    let stopsBase = scopeProvider.stopCount
+
+    XCTAssertTrue(coordinator.syncHolderPaths(holder: "playback", paths: [dirA + "/1.flac"], generation: 1).isEmpty)
+    XCTAssertEqual(scopeProvider.startCount, startsBase + 1)
+    XCTAssertEqual(scopeProvider.stopCount, stopsBase)
+
+    XCTAssertTrue(coordinator.syncHolderPaths(holder: "playback", paths: [dirB + "/2.flac"], generation: 2).isEmpty)
+    XCTAssertEqual(scopeProvider.startCount, startsBase + 2)
+    XCTAssertEqual(scopeProvider.stopCount, stopsBase + 1)
+
+    // 过期 generation=1 不得触发切换
+    XCTAssertTrue(coordinator.syncHolderPaths(holder: "playback", paths: [dirA + "/1.flac"], generation: 1).isEmpty)
+    XCTAssertEqual(scopeProvider.startCount, startsBase + 2)
+    XCTAssertEqual(scopeProvider.stopCount, stopsBase + 1)
+  }
 }

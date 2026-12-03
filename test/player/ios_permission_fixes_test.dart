@@ -18,6 +18,7 @@ import 'package:vynody/player/sharing/sharing_riverpod.dart';
 class _RecordingHostApi extends AppleFileAccessHostApi {
   final List<String> calls = <String>[];
   final Map<String, String> bookmarkResolutions = <String, String>{};
+  final Map<String, Set<String>> activeByHolder = <String, Set<String>>{};
 
   @override
   Future<AppleDirectoryPickResult> pickAndAuthorizeDirectory() async =>
@@ -55,13 +56,40 @@ class _RecordingHostApi extends AppleFileAccessHostApi {
   @override
   Future<bool> beginScopedAccess(String path, String holder) async {
     calls.add('begin:$holder:$path');
+    activeByHolder.putIfAbsent(holder, () => <String>{}).add(path);
     return true;
   }
 
   @override
   Future<void> endScopedAccess(String path, String holder) async {
     calls.add('end:$holder:$path');
+    activeByHolder[holder]?.remove(path);
   }
+
+  @override
+  Future<List<String>> syncHolderPaths(
+    String holder,
+    List<String> paths,
+    int generation,
+  ) async {
+    final current = activeByHolder.putIfAbsent(holder, () => <String>{});
+    final desired = paths.toSet();
+    for (final p in desired.difference(current)) {
+      calls.add('begin:$holder:$p');
+      current.add(p);
+    }
+    for (final stale in current.difference(desired).toList()) {
+      calls.add('end:$holder:$stale');
+      current.remove(stale);
+    }
+    return const <String>[];
+  }
+
+  @override
+  Future<List<String>> refreshActiveScopes() async => const <String>[];
+
+  @override
+  Future<bool> forceRefreshScope(String path) async => true;
 
   @override
   Future<String?> getDirectoryDisplayName(String path) async => null;
@@ -287,13 +315,15 @@ void main() {
       final normalizedTarget = AppleScopedFileAccessBackend.normalizeApplePath(
         targetPath,
       );
-      // 目录租约来自 withWritableFile（Apple 的 bookmark 是按目录授权的，
-      // 必须持目录）；文件租约来自内部的 commitTempFile。两者都成对释放。
+      // withWritableFile 同时为目标文件与父目录申请写租约（兼容单文件与目录书签），
+      // stagedWrite 内部 commitTempFile 还会为目标文件申请一次瞬态写租约，全部成对释放。
       expect(
         gateway.calls,
         equals(<String>[
+          'begin:${ScopedAccessHolder.writer}:$normalizedTarget',
           'begin:${ScopedAccessHolder.writer}:$normalizedDir',
           'begin:${ScopedAccessHolder.writer}:$normalizedTarget',
+          'end:${ScopedAccessHolder.writer}:$normalizedTarget',
           'end:${ScopedAccessHolder.writer}:$normalizedTarget',
           'end:${ScopedAccessHolder.writer}:$normalizedDir',
         ]),
@@ -324,8 +354,10 @@ void main() {
       expect(
         gateway.calls,
         equals(<String>[
+          'begin:${ScopedAccessHolder.writer}:$normalizedBlocked',
           'begin:${ScopedAccessHolder.writer}:$normalizedBlockedParent',
           'begin:${ScopedAccessHolder.writer}:$normalizedBlocked',
+          'end:${ScopedAccessHolder.writer}:$normalizedBlocked',
           'end:${ScopedAccessHolder.writer}:$normalizedBlocked',
           'end:${ScopedAccessHolder.writer}:$normalizedBlockedParent',
         ]),
