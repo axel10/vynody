@@ -904,3 +904,69 @@ commit 序列建议（各自独立、互不污染 diff，按依赖排序）：
 - 底层细节集中消化：做到 90%，剩余 10% 为有意保留
 
 如果只做第一批，能拿到 70% 收益、承担 30% 风险；全做完收益到 90%，但验证成本翻倍。
+
+---
+
+## 八、集成测试覆盖边界（单元测试够不到的部分）
+
+单元测试跑在 VM 上、用假后端，能验证控制流但验证不了「真实平台通道 + 真实租约 + 真实文件系统」。
+这一层由 `integration_test/` 承担，现有资产：
+
+| 文件 | 平台 | 覆盖 |
+|---|---|---|
+| `apple_file_access_ios_test.dart` | iOS 真机 | 通道闭环、沙盒识别、bookmark 注册、`/private/var` 去重、crossfade 租约、UUID 迁移、旁挂 LRC/封面 |
+| `apple_file_access_macos_test.dart` | macOS | 沙盒容器识别、entitlement 目录 bookmark、未授权路径拒登记 |
+| `folder_playback_test.dart` | 任意 | 文件夹播放队列（用 fake AudioService） |
+| `scoped_file_access/example/integration_test/plugin_integration_test.dart` | 任意 | 插件通道 smoke |
+
+### 8.1 第三批（P0-2）最关键的一条已经有覆盖
+
+`_isApple` 的 9 处里风险最高的是 crossfade 之后「旧曲目租约靠 Timer 回收」。
+`apple_file_access_ios_test.dart` 的「真机复现4」已在验：
+
+- crossfade 刚开始：两首同时持有 `playback` 租约
+- 400ms 淡出 + 150ms 缓冲后：旧曲目释放、新曲目仍持有
+
+本次补了两条断言，把「不泄漏」也钉住：
+
+- 同一用例末尾 `clearPlayback()` 后 `heldPaths(playback)` 必须为空
+- 新增「真机复现7」：连续切 3 首后 `heldPaths` 只能剩 1 条，`clearPlayback` 后归零
+
+**这就是删除 `_isApple` 分支后的验收手段**——平台判断删掉后如果哪里漏了回收，`heldPaths`
+会残留，用例直接失败。
+
+### 8.2 本次新补的集成测试
+
+| 用例 | 为什么单测测不了 |
+|---|---|
+| macOS `withWritableFile` 直写 / 原子写 / 失败不留半截 | 需要真实文件系统验证「action 抛异常时目标保留旧内容、staging 临时文件被清掉」；mock 后端的 `stagedWrite` 用的是内存假文件，看不出真实覆盖语义 |
+| macOS `directoryExists` / `exists` 与真实文件系统一致 | P0-3 把根判断改成走插件后，需要确认真实沙盒下返回值与 `Directory.existsSync` 口径一致（含「目录也 exists=true」） |
+| iOS「切歌不累积租约」 | 需要真实引擎的生命周期与真实 security-scoped 通道 |
+
+### 8.3 集成测试也测不了的（只能人工）
+
+| 场景 | 原因 | 人工怎么做 |
+|---|---|---|
+| `requestMediaReadPermission` 首次授权 | 系统权限弹窗必须人点「允许/拒绝」，测试代码无法代劳 | Android 12 / 13 / 14 各一台（或三个 API level 的模拟器），首次启动走一遍；再测一次「拒绝后重启」确认根不塌陷 |
+| SAF 目录选择 `pickDirectory` | 系统文件选择器是原生 UI | 手动选一个外部目录，然后在里面扫描、转码、下载各一次 |
+| Bookmark 在真机重启后仍有效 | 需要杀进程再启动，测试进程无法自证 | iPhone 上选外部目录 → 杀 app → 重开 → 确认目录仍可读 |
+| macOS 集成测试 `flutter test -d macos` | **这台机器跑不了**：app 在 `libsystem_secinit` 的 `_libsecinit_appsandbox` 阶段就 SIGTRAP，早于 Dart 入口。属于启动环境的 sandbox 初始化冲突，不是代码问题 | 在正常桌面会话里执行（见下方命令）；或直接 `flutter run -d macos` 手动点一遍 |
+
+### 8.4 怎么跑
+
+```bash
+export PATH="$HOME/flutter/bin:$PATH"
+
+# iOS 真机（先确认设备已连接：flutter devices）
+env -u HTTP_PROXY -u HTTPS_PROXY -u http_proxy -u https_proxy \
+  flutter test integration_test/apple_file_access_ios_test.dart -d <ios-device-id>
+
+# macOS
+env -u HTTP_PROXY -u HTTPS_PROXY -u http_proxy -u https_proxy \
+  flutter test integration_test/apple_file_access_macos_test.dart -d macos
+
+# 插件侧 smoke（在 example 目录下）
+cd scoped_file_access/example && flutter test integration_test -d <device-id>
+```
+
+判断标准：**P0-2 落地后，iOS 真机上「真机复现4」与「真机复现7」必须全绿**，其余用例不允许由绿转红。

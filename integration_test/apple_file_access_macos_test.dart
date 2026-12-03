@@ -80,4 +80,112 @@ void main() {
     expect(await ScopedFileAccess.registerPersistentGrant(deniedPath), isFalse);
     expect(await ScopedFileAccess.hasPersistentGrant(deniedPath), isFalse);
   });
+
+  // 第一批把转码与下载统一到 withWritableFile 后，「staging → commit → 失败清理」
+  // 这条链路只有真实文件系统 + 真实租约通道才能验证，单测里的 mock 后端测不到。
+  testWidgets('macOS withWritableFile 直写 / 原子写 / 失败不留半截', (tester) async {
+    expect(Platform.isMacOS, isTrue);
+
+    final docDir = await getApplicationDocumentsDirectory();
+    final target = p.join(docDir.path, '_macos_writable_probe.txt');
+    final targetFile = File(target);
+    addTearDown(() async {
+      if (await targetFile.exists()) {
+        await targetFile.delete();
+      }
+    });
+
+    // 1. atomic: false —— 非 SAF 环境能直写，不应白跑一次 staging
+    final directPath = await ScopedFileAccess.withWritableFile<String>(
+      target,
+      (writablePath) async {
+        await File(writablePath).writeAsString('direct');
+        return writablePath;
+      },
+    );
+    expect(
+      p.equals(directPath, target),
+      isTrue,
+      reason: '能直写时必须给出目标路径本身，否则调用方会在临时路径上做无谓的 metadata 操作',
+    );
+    expect(await targetFile.readAsString(), 'direct');
+
+    // 2. atomic: true —— 无论平台都走 staging，commit 后目标是新内容
+    final stagedPath = await ScopedFileAccess.withWritableFile<String>(
+      target,
+      (writablePath) async {
+        expect(
+          p.equals(writablePath, target),
+          isFalse,
+          reason: 'atomic 模式必须给出 staging 路径',
+        );
+        await File(writablePath).writeAsString('staged');
+        return writablePath;
+      },
+      atomic: true,
+    );
+    // 返回的是 action 自己的返回值（staging 路径），落盘结果要看目标文件
+    expect(p.equals(stagedPath, target), isFalse);
+    expect(await targetFile.readAsString(), 'staged');
+
+    // 3. action 抛异常 —— 模板不被覆盖，临时文件不留
+    await expectLater(
+      ScopedFileAccess.withWritableFile<void>(
+        target,
+        (writablePath) async {
+          await File(writablePath).writeAsString('half-written');
+          throw StateError('convert failed');
+        },
+        atomic: true,
+      ),
+      throwsA(isA<StateError>()),
+    );
+    expect(
+      await targetFile.readAsString(),
+      'staged',
+      reason: 'staging 失败时目标必须保留旧内容，绝不能出现半截文件',
+    );
+
+    // 4. 失败路径的 staging 临时文件必须被清掉
+    final tempDir = await getTemporaryDirectory();
+    final leftovers = await tempDir
+        .list()
+        .where((e) => p.basename(e.path).startsWith('write_'))
+        .toList();
+    expect(
+      leftovers,
+      isEmpty,
+      reason: 'staging 临时文件在成功与失败路径上都应被删除',
+    );
+  });
+
+  testWidgets('macOS directoryExists / exists 走插件后与真实文件系统一致', (
+    tester,
+  ) async {
+    expect(Platform.isMacOS, isTrue);
+
+    final docDir = await getApplicationDocumentsDirectory();
+    final probeDir = Directory(p.join(docDir.path, '_macos_exists_probe'));
+    await probeDir.create(recursive: true);
+    final probeFile = File(p.join(probeDir.path, 'inside.txt'));
+    await probeFile.writeAsString('x', flush: true);
+    addTearDown(() async {
+      if (await probeDir.exists()) {
+        await probeDir.delete(recursive: true);
+      }
+    });
+
+    expect(await ScopedFileAccess.directoryExists(probeDir.path), isTrue);
+    expect(await ScopedFileAccess.exists(probeFile.path), isTrue);
+    expect(
+      await ScopedFileAccess.directoryExists('${probeDir.path}_not_created'),
+      isFalse,
+    );
+    expect(
+      await ScopedFileAccess.exists(p.join(probeDir.path, 'missing.txt')),
+      isFalse,
+    );
+    // 目录不是文件：exists 语义对目录也应为 true（扫描器根判断依赖这个口径）
+    expect(await ScopedFileAccess.exists(probeDir.path), isTrue);
+  });
 }

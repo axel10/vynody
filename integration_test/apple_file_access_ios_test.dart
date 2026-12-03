@@ -13,7 +13,6 @@ import 'package:vynody/player/library/playlist_service.dart';
 import 'package:vynody/player/lyrics/lyrics_cache_repository.dart';
 import 'package:vynody/player/lyrics/lyrics_service.dart';
 import 'package:vynody/player/lyrics/sources/sidecar_lrc_provider.dart';
-import 'package:vynody/player/scanner/ios_path_manager.dart';
 import 'package:vynody/player/scanner/scanner_path_utils.dart';
 import 'package:vynody/player/settings/settings_service.dart';
 import 'package:vynody/utils/artwork_export_helper.dart';
@@ -240,7 +239,7 @@ void main() {
 
       expect(
         ScopedFileAccess.heldPaths(holder: ScopedAccessHolder.playback),
-        equals(<String>{AppleScopedFileAccessBackend.normalizePath(varPath)}),
+        equals(<String>{AppleScopedFileAccessBackend.normalizeApplePath(varPath)}),
         reason: '/private/var 与 /var 必须去重为同一规范租约键',
       );
     },
@@ -313,6 +312,69 @@ void main() {
       );
 
       await controller.clearPlayback();
+
+      // 交叉淡入结束后必须一条不剩：这是删除 _isApple 分支后最容易回归的点
+      //（旧实现靠平台判断决定要不要在 Timer 里回收租约，现在无条件回收）。
+      expect(
+        ScopedFileAccess.heldPaths(holder: ScopedAccessHolder.playback),
+        isEmpty,
+        reason: '停止播放后 playback 租约必须全部释放，任何残留都会让文件被独占',
+      );
+    },
+  );
+
+  testWidgets(
+    '真机复现7：连续切歌不累积 playback 租约，clearPlayback 后归零',
+    (tester) async {
+      expect(Platform.isIOS, isTrue);
+
+      final docDir = await getApplicationDocumentsDirectory();
+      final wavBytes = _buildSilentWavBytes(durationMs: 1500);
+      final tracks = <File>[];
+      for (var i = 0; i < 3; i++) {
+        final file = File(p.join(docDir.path, '_ios_lease_cycle_$i.wav'));
+        await file.writeAsBytes(wavBytes, flush: true);
+        tracks.add(file);
+      }
+      addTearDown(() async {
+        await ScopedFileAccess.releaseHolder(ScopedAccessHolder.playback);
+        for (final file in tracks) {
+          if (await file.exists()) await file.delete();
+        }
+      });
+
+      final controller = AudioCoreController();
+      await controller.initialize();
+      await ScopedFileAccess.releaseHolder(ScopedAccessHolder.playback);
+
+      for (final track in tracks) {
+        await controller.playTrackUri(track.path, autoPlay: true);
+        await Future<void>.delayed(const Duration(milliseconds: 300));
+        expect(
+          ScopedFileAccess.isHeld(
+            track.path,
+            holder: ScopedAccessHolder.playback,
+          ),
+          isTrue,
+          reason: '正在播放的曲目必须持有 playback 租约',
+        );
+      }
+
+      final heldAfterSwitch =
+          ScopedFileAccess.heldPaths(holder: ScopedAccessHolder.playback);
+      expect(
+        heldAfterSwitch,
+        hasLength(1),
+        reason:
+            '切歌只应保留当前曲目的租约，历史曲目必须已释放（实际持有：$heldAfterSwitch）',
+      );
+
+      await controller.clearPlayback();
+      expect(
+        ScopedFileAccess.heldPaths(holder: ScopedAccessHolder.playback),
+        isEmpty,
+        reason: 'clearPlayback 之后不应残留任何 playback 租约',
+      );
     },
   );
 
@@ -370,8 +432,10 @@ void main() {
       settings.playbackBackgroundCustomImagePath =
           '$oldContainerPrefix/Library/Application Support/custom_backgrounds/_ios_bg_probe.png';
       expect(
-        IosPathManager.resolveSandboxPath(settings.playbackBackgroundCustomImagePath),
-        IosPathManager.normalize(bgFile.path),
+        ScopedFileAccess.resolvePathSync(
+          settings.playbackBackgroundCustomImagePath,
+        ),
+        ScopedFileAccess.normalizePath(bgFile.path),
       );
       expect(File(settings.playbackBackgroundCustomImagePath).existsSync(), isTrue);
 
@@ -411,17 +475,16 @@ void main() {
 
       final docDir = await getApplicationDocumentsDirectory();
       final supportDir = await getApplicationSupportDirectory();
-      IosPathManager.configure(docDir: docDir.path, libDir: supportDir.path);
+      ScopedFileAccess.configureSandbox(
+        docDir: docDir.path,
+        libDir: supportDir.path,
+      );
 
       // 1. 外部容器 Documents 下的 thumbnails 文件夹不应被重写为内部缓存路径
       const otherAppThumb =
           '/var/mobile/Containers/Data/Application/OTHER-APP-UUID/Documents/thumbnails/cover.jpg';
       expect(
-        IosPathManager.classify(otherAppThumb),
-        IosPathKind.externalAppContainer,
-      );
-      expect(
-        IosPathManager.resolveSandboxPath(otherAppThumb),
+        ScopedFileAccess.resolvePathSync(otherAppThumb),
         otherAppThumb,
       );
 
