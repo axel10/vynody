@@ -637,20 +637,11 @@ class SharingService {
     final savedPath = settings.lanSharingFolderPath;
 
     if (savedPath.isNotEmpty) {
-      var resolved = savedPath;
-      if (Platform.isIOS || Platform.isMacOS) {
-        resolved = ScannerPathUtils.resolveIosSandboxPath(resolved);
-        if (!ScannerPathUtils.isSandboxInternalPath(resolved)) {
-          final bookmarkResolved = await ScopedFileAccess.resolveBookmarkPath(
-            resolved,
-          );
-          if (bookmarkResolved != null && bookmarkResolved.trim().isNotEmpty) {
-            resolved = ScannerPathUtils.normalizePath(bookmarkResolved);
-          }
-        }
-        if (resolved != savedPath) {
-          settings.lanSharingFolderPath = resolved;
-        }
+      final resolved = ScannerPathUtils.normalizePath(
+        await ScopedFileAccess.resolvePath(savedPath),
+      );
+      if (resolved != savedPath) {
+        settings.lanSharingFolderPath = resolved;
       }
       basePath = resolved;
     } else {

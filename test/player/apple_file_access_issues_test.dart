@@ -103,7 +103,7 @@ void main() {
       expect(
         hostApi.calls,
         contains(
-          'begin:${ScopedAccessHolder.scanner}:${AppleScopedFileAccessBackend.normalizePath(externalFolder)}',
+          'begin:${ScopedAccessHolder.scanner}:${AppleScopedFileAccessBackend.normalizeApplePath(externalFolder)}',
         ),
         reason: '重新授权后必须重新下发 beginScopedAccess，而不是命中失败去重视图',
       );

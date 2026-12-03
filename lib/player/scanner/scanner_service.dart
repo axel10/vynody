@@ -2058,7 +2058,6 @@ class ScannerService extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   Future<void> _restoreLinuxPortalRoots() async {
-    if (!Platform.isLinux) return;
     final migrated = await ScopedFileAccess.restoreAllGrants();
     if (migrated.isEmpty) return;
 

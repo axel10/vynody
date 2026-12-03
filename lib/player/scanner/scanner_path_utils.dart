@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:path/path.dart' as p;
+import 'package:scoped_file_access/scoped_file_access.dart';
 import 'package:vynody/player/scanner/ios_path_manager.dart';
 
 class ScannerPathUtils {
@@ -245,6 +246,7 @@ class ScannerPathUtils {
     _externalRoots
       ..clear()
       ..addAll(roots.map(normalizePath).where((r) => r.isNotEmpty));
+    ScopedFileAccess.configureSandbox(externalRoots: roots);
     IosPathManager.configure(externalRoots: roots);
   }
 
@@ -267,6 +269,12 @@ class ScannerPathUtils {
   }) {
     if (docDir != null) _currentIosDocDir = normalizePath(docDir);
     if (libDir != null) _currentIosLibDir = normalizePath(libDir);
+    ScopedFileAccess.configureSandbox(
+      docDir: docDir,
+      libDir: libDir,
+      externalRoots: externalRoots,
+      historicalSandboxUuids: historicalSandboxUuids,
+    );
     IosPathManager.configure(
       docDir: docDir,
       libDir: libDir,
@@ -278,14 +286,14 @@ class ScannerPathUtils {
   /// Resolves an iOS / macOS sandbox path that may contain a stale container UUID
   /// to the current application container directory.
   static String resolveIosSandboxPath(String path) {
-    return IosPathManager.resolveSandboxPath(path);
+    if (!Platform.isIOS && !Platform.isMacOS) return path;
+    return ScopedFileAccess.resolvePathSync(path);
   }
 
   /// Checks if a path belongs to the current iOS/macOS application sandbox.
   static bool isSandboxInternalPath(String path) {
     if (!Platform.isIOS && !Platform.isMacOS) return false;
-    final kind = IosPathManager.classify(path);
-    return kind == IosPathKind.internalDocuments || kind == IosPathKind.internalLibrary;
+    return ScopedFileAccess.isAppPrivatePath(path);
   }
 
   static const Set<String> _windowsProtectedDirectoryNames = {

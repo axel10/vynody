@@ -6,8 +6,6 @@ import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:scoped_file_access/scoped_file_access.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:device_info_plus/device_info_plus.dart';
-import 'package:permission_handler/permission_handler.dart';
 import 'package:vynody/player/audio/loudness_normalization.dart';
 import 'package:vynody/player/metadata/metadata_database.dart';
 import 'package:vynody/player/scanner/scanner_path_utils.dart';
@@ -160,88 +158,40 @@ class MetadataHelper {
   /// Stores the last error message during metadata saving.
   static String? lastWriteError;
 
-  /// Cached Android SDK version. Unlikely to change during app runtime.
-  static int? _cachedAndroidSdkInt;
-
-  /// Cached Android audio permission result.
-  static bool? _cachedAndroidAudioPermission;
-  static DateTime? _permissionCacheTimestamp;
-  static const Duration _permissionCacheTtl = Duration(seconds: 30);
-
   /// Invalidate cached permission status (e.g. when app resumes or user grants permission)
   static void invalidatePermissionCache() {
-    _cachedAndroidAudioPermission = null;
-    _permissionCacheTimestamp = null;
+    ScopedFileAccess.hasMediaReadPermission(forceRefresh: true);
   }
 
-  /// 统一检查 Android 音频媒体权限（带内存缓存与自动失效机制，避免启动遍历时成千上万次 IPC 通信）
-  static Future<bool> hasAndroidAudioPermission({bool forceRefresh = false}) async {
-    if (!Platform.isAndroid) return true;
-    final now = DateTime.now();
-    if (!forceRefresh &&
-        _cachedAndroidAudioPermission != null &&
-        _permissionCacheTimestamp != null &&
-        now.difference(_permissionCacheTimestamp!) < _permissionCacheTtl) {
-      return _cachedAndroidAudioPermission!;
-    }
-    try {
-      _cachedAndroidSdkInt ??= (await DeviceInfoPlugin().androidInfo).version.sdkInt;
-      final bool granted;
-      if (_cachedAndroidSdkInt! >= 33) {
-        granted = await Permission.audio.isGranted;
-      } else {
-        granted = await Permission.storage.isGranted;
-      }
-      _cachedAndroidAudioPermission = granted;
-      _permissionCacheTimestamp = now;
-      return granted;
-    } catch (e) {
-      debugPrint('[MetadataHelper] hasAndroidAudioPermission check failed: $e');
-      return false;
-    }
+  /// 统一检查音频媒体权限（底层由 [ScopedFileAccess] 缓存与路由）
+  static Future<bool> hasAndroidAudioPermission({bool forceRefresh = false}) {
+    return ScopedFileAccess.hasMediaReadPermission(forceRefresh: forceRefresh);
   }
 
   /// 统一检查当前环境是否有权访问指定的音频文件。
-  ///
-  /// - 非 Android 平台直接返回 true；
-  /// - 远程 URL（如 subsonic://, webdav://, http://, https://）或 content:// 协议直接返回 true；
-  /// - Android 平台下，应用私有目录（如 /data/...）直接返回 true；
-  /// - Android 外部存储下，若拥有媒体库权限则返回 true；
-  /// - 若无媒体库权限，则检查该路径是否处于已授权的 SAF 目录树中；
-  /// - 若两者皆无，则返回 false，避免未授权直接访问文件系统导致崩溃或多余报错。
   static Future<bool> canAccessAudioFile(
     String filePath, {
     bool? hasPermission,
   }) async {
-    if (!Platform.isAndroid) return true;
-    final resolved = ScannerPathUtils.resolveIosSandboxPath(filePath);
+    final resolved = ScopedFileAccess.resolvePathSync(filePath);
     final trimmed = resolved.trim();
     if (trimmed.isEmpty) return false;
     if (trimmed.startsWith('subsonic://') ||
         trimmed.startsWith('webdav://') ||
         trimmed.startsWith('jellyfin://') ||
         trimmed.startsWith('emby://') ||
-        trimmed.startsWith('smb://')) {
+        trimmed.startsWith('smb://') ||
+        trimmed.startsWith('http://') ||
+        trimmed.startsWith('https://') ||
+        trimmed.startsWith('ipod-library://')) {
       return true;
     }
-    if (trimmed.startsWith('http://') ||
-        trimmed.startsWith('https://') ||
-        trimmed.startsWith('content://') ||
-        trimmed.startsWith('ipod-library://')) {
+    if (hasPermission == true && !trimmed.startsWith('content://')) {
       return true;
     }
 
     try {
-      final isExternal =
-          trimmed.startsWith('/storage/') || trimmed.startsWith('/sdcard/');
-      if (!isExternal) {
-        return true;
-      }
-
-      final permitted = hasPermission ?? await hasAndroidAudioPermission();
-      if (permitted) return true;
-
-      return await ScopedFileAccess.hasPersistentGrant(trimmed);
+      return await ScopedFileAccess.canAccess(trimmed);
     } catch (e) {
       debugPrint('[MetadataHelper] canAccessAudioFile check failed for $filePath: $e');
       return false;
@@ -252,13 +202,10 @@ class MetadataHelper {
   static bool isPlatformMediaUri(String path) =>
       path.startsWith('ipod-library://') || path.startsWith('content://');
 
-  /// 将音频路径转换为底层最适合读取的路径。
-  /// 若处于 Android 平台且无媒体库权限，自动通过已持久化的 SAF 映射转换为 content:// URI，
-  /// 避免底层 C++ 盲目使用 fopen 尝试打开物理路径而触发 fileRef is null 报错及回退。
+  /// 将音频路径转换为底层最适合读取的路径（统一委托给 [ScopedFileAccess.resolveReadableUri]）。
   static Future<String> resolveReadTargetPath(String filePath) async {
-    final resolvedPath = ScannerPathUtils.resolveIosSandboxPath(filePath);
-    if (!Platform.isAndroid ||
-        resolvedPath.startsWith('content://') ||
+    final resolvedPath = ScopedFileAccess.resolvePathSync(filePath);
+    if (resolvedPath.startsWith('content://') ||
         resolvedPath.startsWith('ipod-library://') ||
         resolvedPath.startsWith('http://') ||
         resolvedPath.startsWith('https://') ||
@@ -269,15 +216,7 @@ class MetadataHelper {
         resolvedPath.startsWith('smb://')) {
       return resolvedPath;
     }
-    final isExternal =
-        resolvedPath.startsWith('/storage/') || resolvedPath.startsWith('/sdcard/');
-    if (!isExternal) {
-      return resolvedPath;
-    }
     try {
-      final permitted = await hasAndroidAudioPermission();
-      if (permitted) return resolvedPath;
-
       return await ScopedFileAccess.resolveReadableUri(resolvedPath);
     } catch (_) {
       return resolvedPath;
@@ -319,9 +258,7 @@ class MetadataHelper {
   static Future<Map<String, String?>> requestBatchWritePermissions(
     List<({String filePath, String? fallbackMediaUri})> targets,
   ) async {
-    if (!Platform.isAndroid ||
-        !taglib.TagLibFile.isSupported ||
-        targets.isEmpty) {
+    if (targets.isEmpty) {
       return const <String, String?>{};
     }
     final uris = <String>{
@@ -333,13 +270,13 @@ class MetadataHelper {
       ],
     }.toList(growable: false);
     if (uris.isEmpty) return const <String, String?>{};
-    final result = await taglib.TagLibFile.requestWritePermissions(uris);
+    final result = await ScopedFileAccess.prepareWriteAccess(uris);
     final grantedCount = result.values.where((v) => v != null).length;
     final nullCount = result.values.where((v) => v == null).length;
     app_log.AppLog.log(
       '[MetadataHelper] requestBatchWritePermissions targets=${targets.length} '
       'uris=${uris.length} resultEntries=${result.length} '
-      'granted=$grantedCount null=$nullCount lastError=${taglib.TagLibFile.lastError}',
+      'granted=$grantedCount null=$nullCount',
       mirrorToConsole: true,
     );
     return result;

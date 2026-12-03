@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
+import 'package:scoped_file_access/scoped_file_access.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:watcher/watcher.dart';
 
@@ -36,12 +37,10 @@ class ScannerServiceRoots {
 
     var migratedAny = false;
     final resolvedPaths = paths.map((p) {
-      if (Platform.isIOS || Platform.isMacOS) {
-        final resolved = ScannerPathUtils.resolveIosSandboxPath(p);
-        if (resolved != p) {
-          migratedAny = true;
-          return resolved;
-        }
+      final resolved = ScopedFileAccess.resolvePathSync(p);
+      if (resolved != p) {
+        migratedAny = true;
+        return resolved;
       }
       return p;
     }).toList();
@@ -64,11 +63,9 @@ class ScannerServiceRoots {
         }
       }
 
-      // Safeguard: Never drop an application sandbox internal directory on iOS/macOS!
-      if (!keepPath && (Platform.isIOS || Platform.isMacOS)) {
-        if (ScannerPathUtils.isSandboxInternalPath(path)) {
-          keepPath = true;
-        }
+      // Safeguard: Never drop an application sandbox internal directory!
+      if (!keepPath && ScopedFileAccess.isAppPrivatePath(path)) {
+        keepPath = true;
       }
 
       if (keepPath) {

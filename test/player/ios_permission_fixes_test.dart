@@ -185,13 +185,13 @@ void main() {
       expect(
         gateway.calls,
         contains(
-          'begin:${ScopedAccessHolder.reader}:${AppleScopedFileAccessBackend.normalizePath(extRoot2)}',
+          'begin:${ScopedAccessHolder.reader}:${AppleScopedFileAccessBackend.normalizeApplePath(extRoot2)}',
         ),
       );
       expect(
         gateway.calls,
         contains(
-          'end:${ScopedAccessHolder.reader}:${AppleScopedFileAccessBackend.normalizePath(extRoot2)}',
+          'end:${ScopedAccessHolder.reader}:${AppleScopedFileAccessBackend.normalizeApplePath(extRoot2)}',
         ),
       );
     });
@@ -279,7 +279,7 @@ void main() {
       );
 
       expect(await File(targetPath).readAsString(), 'audio-bytes');
-      final normalizedTarget = AppleScopedFileAccessBackend.normalizePath(
+      final normalizedTarget = AppleScopedFileAccessBackend.normalizeApplePath(
         targetPath,
       );
       expect(
@@ -304,7 +304,7 @@ void main() {
         ),
         throwsA(isA<FileSystemException>()),
       );
-      final normalizedBlocked = AppleScopedFileAccessBackend.normalizePath(
+      final normalizedBlocked = AppleScopedFileAccessBackend.normalizeApplePath(
         blockingDir.path,
       );
       expect(

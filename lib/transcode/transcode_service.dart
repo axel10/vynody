@@ -238,9 +238,9 @@ class TranscodeService {
             await _audioCoreController.initialize();
           }
 
-          final targetUri = Platform.isAndroid
-              ? await ScopedFileAccess.resolveReadableUri(outputPath)
-              : outputPath;
+          final targetUri = await ScopedFileAccess.resolveReadableUri(
+            outputPath,
+          );
           final copied = await _audioCoreController.copyMetadataPairs(
             [AudioTrack(id: sourcePath, uri: readableSource)],
             [AudioTrack(id: outputPath, uri: targetUri)],

@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
 import 'package:scoped_file_access/scoped_file_access.dart';
@@ -11,12 +9,10 @@ export 'package:scoped_file_access/scoped_file_access.dart'
 class FileSelectorHelper {
   FileSelectorHelper._();
 
-  static bool _isIosMediaLibraryPick(FileType fileType) {
-    return Platform.isIOS &&
-        (fileType == FileType.image ||
-            fileType == FileType.video ||
-            fileType == FileType.media);
-  }
+  static bool _isMediaLibraryType(FileType fileType) =>
+      fileType == FileType.image ||
+      fileType == FileType.video ||
+      fileType == FileType.media;
 
   /// Picks and authorizes a directory path across all platforms
   /// (Apple security-scoped bookmarks, Android SAF, Linux Flatpak Portal,
@@ -41,19 +37,19 @@ class FileSelectorHelper {
     List<String>? extensions,
     FileType fileType = FileType.any,
   }) async {
-    if (_isIosMediaLibraryPick(fileType)) {
-      final result = await FilePicker.pickFiles(
-        type: fileType,
+    final List<String>? picked;
+    if (_isMediaLibraryType(fileType)) {
+      picked = await ScopedFileAccess.pickMedia(
+        allowMultiple: false,
+        includeImages: fileType == FileType.image || fileType == FileType.media,
+        includeVideos: fileType == FileType.video || fileType == FileType.media,
+      );
+    } else {
+      picked = await ScopedFileAccess.pickFiles(
+        extensions: extensions,
         allowMultiple: false,
       );
-      if (result == null || result.files.isEmpty) return null;
-      return result.files.first.path;
     }
-
-    final picked = await ScopedFileAccess.pickFiles(
-      extensions: extensions,
-      allowMultiple: false,
-    );
     return (picked == null || picked.isEmpty) ? null : picked.first;
   }
 
@@ -63,13 +59,12 @@ class FileSelectorHelper {
     List<String>? extensions,
     FileType fileType = FileType.any,
   }) async {
-    if (_isIosMediaLibraryPick(fileType)) {
-      final result = await FilePicker.pickFiles(
-        type: fileType,
+    if (_isMediaLibraryType(fileType)) {
+      return ScopedFileAccess.pickMedia(
         allowMultiple: true,
+        includeImages: fileType == FileType.image || fileType == FileType.media,
+        includeVideos: fileType == FileType.video || fileType == FileType.media,
       );
-      if (result == null) return null;
-      return result.files.map((f) => f.path).whereType<String>().toList();
     }
 
     return ScopedFileAccess.pickFiles(

@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'package:path/path.dart' as p;
+import 'package:scoped_file_access/scoped_file_access.dart';
 
 /// Represents the classification of an iOS file/directory path.
 enum IosPathKind {
@@ -88,6 +89,12 @@ class IosPathManager {
         ..clear()
         ..addAll(historicalSandboxUuids.map((u) => u.trim()).where((u) => u.isNotEmpty));
     }
+    ScopedFileAccess.configureSandbox(
+      docDir: docDir,
+      libDir: libDir,
+      externalRoots: externalRoots,
+      historicalSandboxUuids: historicalSandboxUuids,
+    );
   }
 
   /// Adds historical sandbox UUIDs to the known historical set.
@@ -96,6 +103,7 @@ class IosPathManager {
     _historicalSandboxUuids.addAll(
       uuids.map((u) => u.trim()).where((u) => u.isNotEmpty),
     );
+    ScopedFileAccess.addHistoricalSandboxUuids(uuids);
   }
 
   static Set<String> get historicalSandboxUuids =>

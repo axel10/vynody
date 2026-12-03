@@ -178,19 +178,9 @@ class RemoteDownloadNotifier extends Notifier<List<RemoteDownloadTask>> {
     final settings = ref.read(settingsServiceProvider);
     if (settings.hasLanSharingFolderPath) {
       final raw = settings.lanSharingFolderPath;
-      if (Platform.isIOS || Platform.isMacOS) {
-        final resolved = ScannerPathUtils.resolveIosSandboxPath(raw);
-        if (!ScannerPathUtils.isSandboxInternalPath(resolved)) {
-          final bookmarkResolved = await ScopedFileAccess.resolveBookmarkPath(
-            resolved,
-          );
-          if (bookmarkResolved != null && bookmarkResolved.trim().isNotEmpty) {
-            return ScannerPathUtils.normalizePath(bookmarkResolved);
-          }
-        }
-        return resolved;
-      }
-      return raw;
+      return ScannerPathUtils.normalizePath(
+        await ScopedFileAccess.resolvePath(raw),
+      );
     }
     final sharingService = ref.read(sharingServiceProvider);
     return await sharingService.getDefaultSharingFolderPath();
@@ -222,8 +212,7 @@ class RemoteDownloadNotifier extends Notifier<List<RemoteDownloadTask>> {
           final docDir = await getApplicationDocumentsDirectory();
           if (p.isWithin(docDir.path, currentPath) ||
               p.equals(docDir.path, currentPath) ||
-              currentPath.startsWith('/data/user/') ||
-              currentPath.startsWith('/data/data/')) {
+              ScopedFileAccess.isAppPrivatePath(currentPath)) {
             needsPicker = true;
           }
         } catch (_) {}
