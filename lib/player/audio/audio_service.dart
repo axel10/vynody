@@ -3715,20 +3715,20 @@ class AudioService extends Notifier<AudioSnapshot> {
 
     int? mtime = lastModifiedTime;
     int? size = fileSize;
-    final details = await ScopedFileAccess.withReadAccess(path, (
-      readablePath,
-    ) async {
-      if (mtime == null || size == null) {
-        try {
-          final file = File(readablePath);
-          if (file.existsSync()) {
-            mtime ??= file.lastModifiedSync().millisecondsSinceEpoch;
-            size ??= file.lengthSync();
-          }
-        } catch (_) {}
-      }
+    if (mtime == null || size == null) {
+      try {
+        final fileStat = await ScopedFileAccess.stat(path);
+        if (fileStat != null && fileStat.exists) {
+          mtime ??= fileStat.lastModified?.millisecondsSinceEpoch;
+          size ??= fileStat.size;
+        }
+      } catch (_) {}
+    }
+    final details = await ScopedFileAccess.withNativeTarget(path, (
+      nativeTarget,
+    ) {
       return _player.engine.getAudioDetails(
-        path: readablePath,
+        path: nativeTarget.target,
         fallbackMediaUri: fallbackMediaUri,
       );
     });

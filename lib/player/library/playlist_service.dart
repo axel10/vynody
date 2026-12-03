@@ -474,12 +474,12 @@ class PlaylistService extends ChangeNotifier {
     String filePath, {
     Iterable<String>? rootPaths,
   }) async {
-    final file = File(filePath);
+    final bytes = await ScopedFileAccess.readBytes(filePath);
     String content;
     try {
-      content = await file.readAsString(encoding: utf8);
+      content = utf8.decode(bytes);
     } catch (_) {
-      content = await file.readAsString(encoding: latin1);
+      content = latin1.decode(bytes);
     }
 
     final data = M3uUtils.parse(content, baseDir: p.dirname(filePath));
@@ -515,12 +515,9 @@ class PlaylistService extends ChangeNotifier {
     final imported = <Playlist>[];
     for (final path in filePaths) {
       try {
-        final playlist = await ScopedFileAccess.withReadAccess(
+        final playlist = await importPlaylistFromM3u(
           path,
-          (readablePath) => importPlaylistFromM3u(
-            readablePath,
-            rootPaths: rootPaths,
-          ),
+          rootPaths: rootPaths,
         );
         imported.add(playlist);
       } catch (e) {

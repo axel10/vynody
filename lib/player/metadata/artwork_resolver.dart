@@ -119,25 +119,14 @@ class ArtworkResolver {
     if (artworkPath != null && artworkPath.isNotEmpty) {
       final resolvedArtPath =
           ScannerPathUtils.resolveIosSandboxPath(artworkPath);
-      final resolved = await ScopedFileAccess.withReadAccess(
-        resolvedArtPath,
-        (targetPath) async {
-          final artFile = File(targetPath);
-          // 只 stat 不够：沙盒里「存在但打不开」的路径交给 Image.file 就是红叉。
-          if (!MetadataHelper.isFileReadable(targetPath)) {
-            return null;
-          }
-          Uint8List? fileBytes;
-          if (readBytesForFile) {
-            try {
-              fileBytes = await artFile.readAsBytes();
-            } catch (_) {}
-          }
-          return RawArtwork(filePath: targetPath, bytes: fileBytes);
-        },
-      );
-      if (resolved != null) {
-        return resolved;
+      if (await ScopedFileAccess.exists(resolvedArtPath)) {
+        Uint8List? fileBytes;
+        if (readBytesForFile) {
+          try {
+            fileBytes = await ScopedFileAccess.readBytes(resolvedArtPath);
+          } catch (_) {}
+        }
+        return RawArtwork(filePath: resolvedArtPath, bytes: fileBytes);
       }
     }
 
@@ -146,43 +135,33 @@ class ArtworkResolver {
     if (!isRemote) {
       // 2. 音频内嵌封面 (decodeEmbeddedArtwork)
       try {
-        final embeddedBytes = await ScopedFileAccess.withReadAccess(
-          resolvedSongPath,
-          (targetPath) async {
-            final canAccess =
-                await MetadataHelper.canAccessAudioFile(resolvedSongPath);
-            if (!canAccess) return null;
-            return MetadataHelper.decodeEmbeddedArtwork(targetPath);
-          },
-        );
-        if (embeddedBytes != null && embeddedBytes.isNotEmpty) {
-          return RawArtwork(bytes: embeddedBytes);
+        final canAccess =
+            await MetadataHelper.canAccessAudioFile(resolvedSongPath);
+        if (canAccess) {
+          final embeddedBytes = await ScopedFileAccess.withNativeTarget(
+            resolvedSongPath,
+            (nativeTarget) => MetadataHelper.decodeEmbeddedArtwork(nativeTarget.target),
+          );
+          if (embeddedBytes != null && embeddedBytes.isNotEmpty) {
+            return RawArtwork(bytes: embeddedBytes);
+          }
         }
       } catch (e) {
         debugPrint('[ArtworkResolver] Error decoding embedded artwork: $e');
       }
 
-      // 3. 文件夹封面 (findDirectoryCover，如 cover.jpg / folder.jpg)
+      // 3. 文件夹封面 (findDirectoryCoverAsync，如 cover.jpg / folder.jpg)
       try {
-        final dirArtwork = await ScopedFileAccess.withReadAccess(
-          resolvedSongPath,
-          (_) async {
-            final dirCoverPath =
-                MetadataHelper.findDirectoryCover(resolvedSongPath);
-            if (dirCoverPath == null) return null;
-            final dirFile = File(dirCoverPath);
-            if (!MetadataHelper.isFileReadable(dirCoverPath)) return null;
-            Uint8List? fileBytes;
-            if (readBytesForFile) {
-              try {
-                fileBytes = await dirFile.readAsBytes();
-              } catch (_) {}
-            }
-            return RawArtwork(filePath: dirCoverPath, bytes: fileBytes);
-          },
-        );
-        if (dirArtwork != null) {
-          return dirArtwork;
+        final dirCoverPath =
+            await MetadataHelper.findDirectoryCoverAsync(resolvedSongPath);
+        if (dirCoverPath != null) {
+          Uint8List? fileBytes;
+          if (readBytesForFile) {
+            try {
+              fileBytes = await ScopedFileAccess.readBytes(dirCoverPath);
+            } catch (_) {}
+          }
+          return RawArtwork(filePath: dirCoverPath, bytes: fileBytes);
         }
       } catch (e) {
         debugPrint('[ArtworkResolver] Error finding directory cover: $e');

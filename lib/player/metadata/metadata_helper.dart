@@ -606,9 +606,10 @@ class MetadataHelper {
             ? now
             : base.metadataImgScanned,
         createdAt: base.createdAt ??
-            (File(filePath).existsSync()
-                ? File(filePath).lastModifiedSync().millisecondsSinceEpoch
-                : now),
+            ((await ScopedFileAccess.stat(filePath))
+                    ?.lastModified
+                    ?.millisecondsSinceEpoch ??
+                now),
         genres: clearGenres
             ? null
             : (genres == null
@@ -639,9 +640,14 @@ class MetadataHelper {
 
         if (fileUpdated) {
           wroteToFile = true;
-          final mtime = File(filePath).lastModifiedSync().millisecondsSinceEpoch;
+          int mtime = now;
+          try {
+            final postStat = await ScopedFileAccess.stat(filePath);
+            mtime = postStat?.lastModified?.millisecondsSinceEpoch ?? now;
+          } catch (_) {}
           updated = updated.copyWith(
             lastModifiedTime: mtime,
+            metadataTextScanned: mtime,
             createdAt: mtime,
             isAppModified: false,
           );
@@ -707,9 +713,14 @@ class MetadataHelper {
       );
 
       if (success) {
-        final mtime = File(filePath).lastModifiedSync().millisecondsSinceEpoch;
+        int mtime = DateTime.now().millisecondsSinceEpoch;
+        try {
+          final postStat = await ScopedFileAccess.stat(filePath);
+          mtime = postStat?.lastModified?.millisecondsSinceEpoch ?? mtime;
+        } catch (_) {}
         var updated = metadata.copyWith(
           lastModifiedTime: mtime,
+          metadataTextScanned: mtime,
           createdAt: mtime,
           isAppModified: false,
         );
@@ -846,6 +857,68 @@ class MetadataHelper {
     return result;
   }
 
+  /// Async version of [findDirectoryCover] using [ScopedFileAccess] so it works
+  /// uniformly across Apple security-scoped sandboxes and Android SAF folders.
+  static Future<String?> findDirectoryCoverAsync(
+    String songPath, {
+    Map<String, String?>? dirCache,
+  }) async {
+    final resolvedSongPath = ScannerPathUtils.resolveIosSandboxPath(songPath);
+    final dirPath = p.dirname(resolvedSongPath);
+    if (dirCache != null && dirCache.containsKey(dirPath)) {
+      return dirCache[dirPath];
+    }
+    if (_globalDirCoverCache.containsKey(dirPath)) {
+      final cachedResult = _globalDirCoverCache[dirPath];
+      if (dirCache != null) {
+        dirCache[dirPath] = cachedResult;
+      }
+      return cachedResult;
+    }
+
+    String? result;
+    try {
+      const candidateNames = [
+        'cover.jpg',
+        'cover.png',
+        'cover.jpeg',
+        'cover.webp',
+        'folder.jpg',
+        'folder.png',
+      ];
+      for (final name in candidateNames) {
+        final candidate = p.join(dirPath, name);
+        if (await ScopedFileAccess.exists(candidate)) {
+          result = candidate;
+          break;
+        }
+      }
+
+      if (result == null && await ScopedFileAccess.directoryExists(dirPath)) {
+        final files = await ScopedFileAccess.listFiles(
+          dirPath,
+          recursive: false,
+          extensions: validCoverExtensions
+              .map((e) => e.replaceFirst('.', ''))
+              .toList(growable: false),
+        );
+        for (final entryPath in files) {
+          final baseName = p.basenameWithoutExtension(entryPath).toLowerCase();
+          if (baseName == 'cover' || baseName == 'folder') {
+            result = entryPath;
+            break;
+          }
+        }
+      }
+    } catch (_) {}
+
+    _globalDirCoverCache[dirPath] = result;
+    if (dirCache != null) {
+      dirCache[dirPath] = result;
+    }
+    return result;
+  }
+
   /// 深度解析音频文件的元数据和封面信息
   ///
   /// 该方法耗时较长，通常在后台线程（Isolate）中执行，结果会存入数据库以便下次秒开。
@@ -869,26 +942,12 @@ class MetadataHelper {
       return null;
     }
 
-    final file = File(filePath);
-    final isExternalAndroid = Platform.isAndroid &&
-        (filePath.startsWith('/storage/') || filePath.startsWith('/sdcard/'));
-    final hasPerm = isExternalAndroid ? await hasAndroidAudioPermission() : true;
-
-    // 仅在拥有直接文件系统访问权限时执行 File.exists 检查，
-    // 避免在 Android 仅有 SAF 权限时被原生 stat() 误判为文件不存在
-    if (!isExternalAndroid || hasPerm) {
-      try {
-        if (!await file.exists()) {
-          debugPrint('processMetadata skipped, file missing: $filePath');
-          return null;
-        }
-      } catch (_) {}
+    final fileStat = await ScopedFileAccess.stat(filePath);
+    if (fileStat == null || !fileStat.exists) {
+      debugPrint('processMetadata skipped, file missing: $filePath');
+      return null;
     }
-
-    int lastModified = 0;
-    try {
-      lastModified = (await file.lastModified()).millisecondsSinceEpoch;
-    } catch (_) {}
+    final lastModified = fileStat.lastModified?.millisecondsSinceEpoch ?? 0;
 
     final db = MetadataDatabase();
 
@@ -905,7 +964,7 @@ class MetadataHelper {
           (existing.artworkPath?.isNotEmpty ?? false) ||
           (existing.thumbnailPath?.isNotEmpty ?? false);
       final hasImageScanned = existing.metadataImgScanned == lastModified;
-      final dirCover = findDirectoryCover(filePath, dirCache: dirCache);
+      final dirCover = await findDirectoryCoverAsync(filePath, dirCache: dirCache);
       final hasDirCover = dirCover != null;
       if (!generateThumbnail || hasArtwork || (hasImageScanned && !hasDirCover)) {
         return (existing, null);
@@ -993,10 +1052,10 @@ class MetadataHelper {
         artworkHeight = artworkInfo?['height'] as int?;
         themeColorsBlob = artworkInfo?['themeColorsBlob'] as Uint8List?;
       } else if (generateThumbnail) {
-        final coverPath = findDirectoryCover(filePath, dirCache: dirCache);
+        final coverPath = await findDirectoryCoverAsync(filePath, dirCache: dirCache);
         if (coverPath != null) {
           try {
-            final coverBytes = await File(coverPath).readAsBytes();
+            final coverBytes = await ScopedFileAccess.readBytes(coverPath);
             if (coverBytes.isNotEmpty) {
               final artworkInfo = await saveArtworkAndThumbnail(
                 filePath,

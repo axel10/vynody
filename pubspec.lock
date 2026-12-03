@@ -681,11 +681,9 @@ packages:
   flutter_taglib:
     dependency: "direct main"
     description:
-      path: "."
-      ref: master
-      resolved-ref: "85c47c6ec5c04fcf13757120b4d1163e2d8826db"
-      url: "https://github.com/axel10/flutter_taglib"
-    source: git
+      path: "audio_core/flutter_taglib"
+      relative: true
+    source: path
     version: "1.7.0"
   flutter_test:
     dependency: "direct dev"

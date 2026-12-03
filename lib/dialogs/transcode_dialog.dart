@@ -352,9 +352,7 @@ class _TranscodeDialogState extends ConsumerState<TranscodeDialog> {
       return;
     }
 
-    if (Platform.isAndroid &&
-        !AudioConverter.isAppPrivateAndroidDirectory(outputDir) &&
-        !await ScopedFileAccess.hasPersistentGrant(outputDir)) {
+    if (!await ScopedFileAccess.canWrite(outputDir)) {
       if (!mounted) return;
       setState(() {
         _errorText = l10n.chooseAndroidOutputDirectoryFirst;

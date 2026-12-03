@@ -3,6 +3,7 @@ import 'package:audio_core/audio_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
+import 'package:scoped_file_access/scoped_file_access.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:vynody/player/metadata/metadata_database.dart';
@@ -145,7 +146,7 @@ class TrackArtworkThemeService {
           (cached.artworkPath?.isNotEmpty ?? false) ||
           (cached.thumbnailPath?.isNotEmpty ?? false);
       if (!RemoteMediaResolver.isRemoteUri(normalizedPath)) {
-        final dirCover = MetadataHelper.findDirectoryCover(normalizedPath);
+        final dirCover = await MetadataHelper.findDirectoryCoverAsync(normalizedPath);
         final hasDirCover = dirCover != null;
         if (cached.metadataImgScanned != null &&
             cached.metadataImgScanned == lastModified &&
@@ -258,10 +259,10 @@ class TrackArtworkThemeService {
           artworkSource = 'file-embedded';
         }
         if (artworkBytes == null || artworkBytes.isEmpty) {
-          final dirCoverPath = MetadataHelper.findDirectoryCover(path);
+          final dirCoverPath = await MetadataHelper.findDirectoryCoverAsync(path);
           if (dirCoverPath != null) {
             try {
-              artworkBytes = await File(dirCoverPath).readAsBytes();
+              artworkBytes = await ScopedFileAccess.readBytes(dirCoverPath);
               if (artworkBytes.isNotEmpty) {
                 artworkSource = 'directory-cover';
               }

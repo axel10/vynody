@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
 import 'package:permission_handler/permission_handler.dart';
 import 'package:device_info_plus/device_info_plus.dart';
+import 'package:scoped_file_access/scoped_file_access.dart';
 import 'package:vynody/dialogs/add_edit_remote_server_dialog.dart';
 import 'package:vynody/l10n/app_localizations.dart';
 import 'package:vynody/models/music_folder.dart';
@@ -98,7 +99,7 @@ class _MusicFoldersDialogState extends ConsumerState<MusicFoldersDialog> {
       if (selectedDirectory != null) {
         if (!mounted) return;
 
-        if (FileSystemEntity.isFileSync(selectedDirectory)) {
+        if (await ScopedFileAccess.exists(selectedDirectory)) {
           final l10n = AppLocalizations.of(context);
           AppSnackBar.show(
             context,

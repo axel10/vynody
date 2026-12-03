@@ -727,52 +727,11 @@ class SharingService {
     final target = pathToCheck ?? _sharingFolderPath;
     if (target.isEmpty) return false;
 
-    final isCurrentSharingFolder =
-        _sharingFolderPath.isNotEmpty &&
-        ScannerPathUtils.pathsEqual(target, _sharingFolderPath);
-    if (isCurrentSharingFolder) {
-      // 常驻占用已覆盖当前分享目录时这里是 no-op。
+    if (_sharingFolderPath.isNotEmpty &&
+        ScannerPathUtils.pathsEqual(target, _sharingFolderPath)) {
       await _holdSharingFolder(target);
     }
-
-    if (Platform.isAndroid &&
-        await ScopedFileAccess.hasPersistentGrant(target)) {
-      return ScopedFileAccess.directoryExists(target);
-    }
-
-    Future<bool> probe() async {
-      try {
-        final dir = Directory(target);
-        var checkDir = dir;
-        if (!dir.existsSync()) {
-          // Probe nearest existing ancestor directory to avoid preemptively creating empty directories.
-          while (!checkDir.existsSync() &&
-              checkDir.path != checkDir.parent.path) {
-            checkDir = checkDir.parent;
-          }
-        }
-        final probeFile = File(
-          p.join(
-            checkDir.path,
-            '.probe_write_${DateTime.now().microsecondsSinceEpoch}',
-          ),
-        );
-        probeFile.writeAsStringSync('probe', flush: true);
-        if (probeFile.existsSync()) {
-          probeFile.deleteSync();
-        }
-        return true;
-      } catch (e) {
-        debugPrint('[SharingService] Directory $target write test failed: $e');
-        return false;
-      }
-    }
-
-    // 探测非当前分享目录时只申请瞬态写租约，避免候选目录残留常驻 sharing 占用。
-    if (!isCurrentSharingFolder) {
-      return ScopedFileAccess.withWriteAccess(<String>[target], probe);
-    }
-    return probe();
+    return ScopedFileAccess.canWrite(target);
   }
 
   Future<void> _cleanObsoleteIosPaths() async {
@@ -2015,37 +1974,9 @@ class SharingService {
       return;
     }
 
-    final useScratchTemp =
-        Platform.isAndroid &&
-        await ScopedFileAccess.hasPersistentGrant(targetPath);
-    final tempDir = await getTemporaryDirectory();
-    final stagingFile = useScratchTemp
-        ? File(
-            p.join(
-              tempDir.path,
-              'temp_transfer_${DateTime.now().millisecondsSinceEpoch}_${Random().nextInt(10000)}',
-            ),
-          )
-        : File('$targetPath.vynody_tmp');
-
-    if (!useScratchTemp) {
-      // Ensure parent directories exist for normal file writes across all platforms
-      final parentDir = Directory(p.dirname(targetPath));
-      if (!parentDir.existsSync()) {
-        parentDir.createSync(recursive: true);
-      }
-      if (stagingFile.existsSync()) {
-        try {
-          stagingFile.deleteSync();
-        } catch (_) {}
-      }
-    }
-
-    final ioSink = stagingFile.openWrite();
-
     try {
       debugPrint(
-        '[SharingService] Receiver: Starting to write to file: ${stagingFile.path}',
+        '[SharingService] Receiver: Starting to write to file: $targetPath',
       );
       int fileBytesReceived = 0;
       DateTime lastLogTime = DateTime.now();
@@ -2113,19 +2044,9 @@ class SharingService {
         return chunk;
       });
 
-      // Use addStream to pipe chunk data to ioSink.
-      // This handles all underlying write/open errors on the main thread inside the try-catch block!
-      await ioSink.addStream(progressStream);
-
-      debugPrint(
-        '[SharingService] Receiver: Finished reading request stream for $relativePath. Flushing and closing file...',
-      );
-      await ioSink.flush();
-      await ioSink.close();
-
-      await ScopedFileAccess.commitTempFile(
-        stagingFile.path,
+      await ScopedFileAccess.writeStream(
         targetPath,
+        progressStream,
         overwrite: true,
       );
       debugPrint(
@@ -2219,14 +2140,6 @@ class SharingService {
       debugPrint(
         '[SharingService] Receiver: Error uploading file $relativePath: $e\n$st',
       );
-      try {
-        await ioSink.close();
-      } catch (_) {}
-      if (stagingFile.existsSync()) {
-        try {
-          stagingFile.deleteSync();
-        } catch (_) {}
-      }
       final currentSessionsInner = _ref.read(activeTransfersProvider);
       final currentSessionInner = currentSessionsInner.firstWhere(
         (s) => s.id == sessionId,
@@ -2266,11 +2179,6 @@ class SharingService {
         }
       }
       metadata.activeFilesMap.remove(relativePath);
-      if (stagingFile.existsSync()) {
-        try {
-          stagingFile.deleteSync();
-        } catch (_) {}
-      }
     }
     await request.response.close();
   }
@@ -2290,13 +2198,10 @@ class SharingService {
     required List<String> filePaths,
     String? baseSourcePath,
   }) {
-    return ScopedFileAccess.withReadAccessMany(
-      filePaths,
-      (_) => _sendFilesWithAccess(
-        targetDevice: targetDevice,
-        filePaths: filePaths,
-        baseSourcePath: baseSourcePath,
-      ),
+    return _sendFilesWithAccess(
+      targetDevice: targetDevice,
+      filePaths: filePaths,
+      baseSourcePath: baseSourcePath,
     );
   }
 
@@ -2652,7 +2557,7 @@ class SharingService {
                   activeFiles: localActiveFiles.values.toList(),
                 );
 
-            final fileStream = File(fileInfo.path).openRead();
+            final fileStream = ScopedFileAccess.openRead(fileInfo.path);
 
             int lastProgressUpdateMs = 0;
 

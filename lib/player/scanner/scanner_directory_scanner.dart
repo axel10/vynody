@@ -44,13 +44,13 @@ class ScannerDirectoryScanner {
     if (Platform.isAndroid) {
       // 1. SAF mapping has absolute priority for custom folders on Android
       if (await ScopedFileAccess.hasPersistentGrant(path)) {
-        final listedFiles = await ScopedFileAccess.listFiles(
+        final listedEntries = await ScopedFileAccess.listEntries(
           path,
           recursive: true,
           extensions: MusicFileUtils.supportedExtensionsWithoutDot,
         );
-        final filtered = listedFiles
-            .where((file) => !_shouldSkipFile(file, rootPath: path))
+        final filtered = listedEntries
+            .where((entry) => !_shouldSkipFile(entry.path, rootPath: path))
             .toList(growable: false);
         debugPrint(
           '[ScannerDirectoryScanner] SAF discovery completed. Found ${filtered.length} music files',
@@ -58,9 +58,14 @@ class ScannerDirectoryScanner {
 
         scanState.discoveredCount += filtered.length;
         final discoveredFiles = <ScanDiscoveredFile>[];
-        for (final file in filtered) {
-          _emitScanProgress(scanState, file);
-          discoveredFiles.add(ScanDiscoveredFile(path: file));
+        for (final entry in filtered) {
+          _emitScanProgress(scanState, entry.path);
+          discoveredFiles.add(
+            ScanDiscoveredFile(
+              path: entry.path,
+              lastModifiedTime: entry.lastModified?.millisecondsSinceEpoch,
+            ),
+          );
         }
         return discoveredFiles;
       }
@@ -127,17 +132,22 @@ class ScannerDirectoryScanner {
     );
     if (Platform.isAndroid) {
       if (await ScopedFileAccess.hasPersistentGrant(path)) {
-        final listedFiles = await ScopedFileAccess.listFiles(
+        final listedEntries = await ScopedFileAccess.listEntries(
           path,
           recursive: false,
           extensions: MusicFileUtils.supportedExtensionsWithoutDot,
         );
         final discoveredFiles = <ScanDiscoveredFile>[];
-        for (final file in listedFiles) {
-          if (_shouldSkipFile(file, rootPath: path)) continue;
-          discoveredFiles.add(ScanDiscoveredFile(path: file));
+        for (final entry in listedEntries) {
+          if (_shouldSkipFile(entry.path, rootPath: path)) continue;
+          discoveredFiles.add(
+            ScanDiscoveredFile(
+              path: entry.path,
+              lastModifiedTime: entry.lastModified?.millisecondsSinceEpoch,
+            ),
+          );
           scanState.discoveredCount++;
-          _emitScanProgress(scanState, file);
+          _emitScanProgress(scanState, entry.path);
         }
         return discoveredFiles;
       }

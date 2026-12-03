@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:scoped_file_access/scoped_file_access.dart';
 import 'package:dio/dio.dart'
     show
         FormData,
@@ -58,11 +59,16 @@ class LyricsAiDoubaoClient {
     void Function(double progress)? onUploadProgress,
     CancelToken? cancelToken,
   }) async {
-    final fileSize = await file.length();
+    final fileStat = await ScopedFileAccess.stat(file.path);
+    final fileSize = fileStat?.size ?? 0;
     final fileName = p.basename(file.path);
     final formData = FormData.fromMap({
       'purpose': 'user_data',
-      'file': await MultipartFile.fromFile(file.path, filename: fileName),
+      'file': MultipartFile.fromStream(
+        () => ScopedFileAccess.openRead(file.path),
+        fileSize,
+        filename: fileName,
+      ),
     });
 
     LyricsAiLogger.logRequest(
@@ -172,7 +178,7 @@ class LyricsAiDoubaoClient {
     CancelToken? cancelToken,
   }) async {
     final file = File(filePath);
-    if (!await file.exists()) {
+    if (!await ScopedFileAccess.exists(filePath)) {
       debugPrint('[DoubaoLyrics] file not found for generation: $filePath');
       return LyricsGenerationResult.failure(
         _l10n().localSongFileNotFoundForGeneration,
@@ -218,7 +224,7 @@ class LyricsAiDoubaoClient {
     CancelToken? cancelToken,
   }) async {
     final file = File(filePath);
-    if (!await file.exists()) {
+    if (!await ScopedFileAccess.exists(filePath)) {
       debugPrint('[DoubaoLyrics] file not found for timeline: $filePath');
       return LyricsGenerationResult.failure(
         _l10n().localSongFileNotFoundForTimeline,
@@ -261,7 +267,7 @@ class LyricsAiDoubaoClient {
     CancelToken? cancelToken,
   }) async {
     final file = File(filePath);
-    if (!await file.exists()) {
+    if (!await ScopedFileAccess.exists(filePath)) {
       debugPrint('[DoubaoLyrics] file not found for karaoke: $filePath');
       return LyricsGenerationResult.failure(
         _l10n().localSongFileNotFoundForTimeline,

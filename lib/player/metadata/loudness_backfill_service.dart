@@ -475,11 +475,7 @@ class LoudnessBackfillNotifier extends Notifier<LoudnessBackfillState> {
     final accessibleSongs = <SongMetadata>[];
     for (final song in group) {
       if (_cancelRequested) return;
-      final exists = await _withReadablePath(
-        song.path,
-        (resolvedPath) async => File(resolvedPath).exists(),
-      );
-      if (exists == true) {
+      if (await ScopedFileAccess.exists(song.path)) {
         accessibleSongs.add(song);
       } else {
         await _markSongFailed(
@@ -543,16 +539,11 @@ class LoudnessBackfillNotifier extends Notifier<LoudnessBackfillState> {
     Future<T> Function(String resolvedPath) action,
   ) async {
     try {
-      if (ScopedFileAccess.usesScopedLeases) {
-        return await ScopedFileAccess.withReadAccess(rawPath, (
-          resolvedPath,
-        ) async {
-          if (!await ScopedFileAccess.exists(resolvedPath)) return null;
-          return await action(resolvedPath);
-        });
-      }
       if (!await ScopedFileAccess.exists(rawPath)) return null;
-      return await action(rawPath);
+      return await ScopedFileAccess.withNativeTarget(
+        rawPath,
+        (nativeTarget) => action(nativeTarget.target),
+      );
     } catch (_) {
       return null;
     }
@@ -563,16 +554,11 @@ class LoudnessBackfillNotifier extends Notifier<LoudnessBackfillState> {
     Future<T> Function(List<String> resolvedPaths) action,
   ) async {
     try {
-      if (ScopedFileAccess.usesScopedLeases) {
-        return await ScopedFileAccess.withReadAccessMany(rawPaths, (
-          resolvedMap,
-        ) async {
-          return await action(
-            rawPaths.map((path) => resolvedMap[path] ?? path).toList(),
-          );
-        });
-      }
-      return await action(rawPaths);
+      return await ScopedFileAccess.withNativeTargets(rawPaths, (targets) {
+        return action(
+          rawPaths.map((path) => targets[path]?.target ?? path).toList(),
+        );
+      });
     } catch (_) {
       return null;
     }

@@ -11,6 +11,7 @@ import 'package:vynody/player/metadata/artwork_resolver.dart';
 import 'package:vynody/player/remote/proxy/remote_media_resolver.dart';
 import 'package:vynody/player/remote/remote_service_providers.dart';
 import 'package:vynody/player/scanner/scanner_path_utils.dart';
+import 'package:vynody/utils/scoped_file_image_provider.dart';
 import 'package:vynody/utils/layout_constants.dart';
 import 'folder_scan_widgets.dart';
 import 'song_thumbnail.dart';
@@ -859,7 +860,7 @@ class _FolderPortraitHeaderBanner extends StatelessWidget {
         return ResizeImage.resizeIfNeeded(
           cacheWidth,
           cacheHeight,
-          FileImage(File(raw.filePath!)),
+          ScopedFileImageProvider(raw.filePath!),
         );
       }
       if (raw.remoteUrl != null && raw.remoteUrl!.isNotEmpty) {

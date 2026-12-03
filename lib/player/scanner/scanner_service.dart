@@ -1565,15 +1565,12 @@ class ScannerService extends ChangeNotifier with WidgetsBindingObserver {
     return updatedPaths;
   }
 
-  Future<RootPathAddResult> addRootPath(
-    String path, {
-    String? persistentDocumentId,
-  }) async {
+  Future<RootPathAddResult> addRootPath(String path) async {
     final normalizedPath = _normalizePath(path);
     debugPrint(
       '[ScannerService] addRootPath: path=$path, normalizedPath=$normalizedPath',
     );
-    if (FileSystemEntity.isFileSync(normalizedPath)) {
+    if (await ScopedFileAccess.exists(normalizedPath)) {
       debugPrint(
         '[ScannerService] addRootPath rejected: $normalizedPath is a file, not a directory',
       );

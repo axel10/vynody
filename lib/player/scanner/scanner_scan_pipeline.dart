@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:path/path.dart' as p;
 
 import 'package:flutter/foundation.dart';
+import 'package:scoped_file_access/scoped_file_access.dart';
 
 import 'package:vynody/player/metadata/metadata_database.dart';
 import 'package:vynody/player/metadata/metadata_helper.dart';
@@ -67,10 +68,10 @@ class ScannerScanPipeline {
       final results = await Future.wait(
         chunk.map((path) async {
           try {
-            final lastModified = await File(path).lastModified();
+            final fileStat = await ScopedFileAccess.stat(path);
             return MapEntry(
               _pathLookupKey(path),
-              lastModified.millisecondsSinceEpoch,
+              fileStat?.lastModified?.millisecondsSinceEpoch,
             );
           } catch (_) {
             return MapEntry<String, int?>(_pathLookupKey(path), null);
