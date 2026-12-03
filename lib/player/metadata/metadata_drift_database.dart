@@ -3280,12 +3280,12 @@ class MetadataDriftDatabase extends _$MetadataDriftDatabase {
     final rawArtwork = row.read<String?>('artworkPath');
     final rawThumbnail = row.read<String?>('thumbnailPath');
 
-    final effectivePath = IosPathManager.resolveSandboxPath(rawPath);
+    final effectivePath = ScopedFileAccess.resolvePathSync(rawPath);
     final effectiveArtwork = rawArtwork != null
-        ? IosPathManager.resolveSandboxPath(rawArtwork)
+        ? ScopedFileAccess.resolvePathSync(rawArtwork)
         : null;
     final effectiveThumbnail = rawThumbnail != null
-        ? IosPathManager.resolveSandboxPath(rawThumbnail)
+        ? ScopedFileAccess.resolvePathSync(rawThumbnail)
         : null;
 
     return SongMetadata(
@@ -3331,12 +3331,12 @@ class MetadataDriftDatabase extends _$MetadataDriftDatabase {
   }
 
   SongMetadata _songFromTableRow(Song row) {
-    final effectivePath = IosPathManager.resolveSandboxPath(row.path);
+    final effectivePath = ScopedFileAccess.resolvePathSync(row.path);
     final effectiveArtwork = row.artworkPath != null
-        ? IosPathManager.resolveSandboxPath(row.artworkPath!)
+        ? ScopedFileAccess.resolvePathSync(row.artworkPath!)
         : null;
     final effectiveThumbnail = row.thumbnailPath != null
-        ? IosPathManager.resolveSandboxPath(row.thumbnailPath!)
+        ? ScopedFileAccess.resolvePathSync(row.thumbnailPath!)
         : null;
 
     return SongMetadata(
@@ -3852,7 +3852,7 @@ class MetadataDriftDatabase extends _$MetadataDriftDatabase {
           }
 
           // Found verified historical Vynody UUIDs!
-          IosPathManager.addHistoricalSandboxUuids(legacyUuids);
+          ScopedFileAccess.addHistoricalSandboxUuids(legacyUuids);
           for (final oldUuid in legacyUuids) {
             normalizedOldPrefixes.add('/var/mobile/Containers/Data/Application/$oldUuid');
           }
@@ -3866,7 +3866,7 @@ class MetadataDriftDatabase extends _$MetadataDriftDatabase {
       } else {
         // Sandbox UUID rotated! (e.g. reinstall or backup restore)
         debugPrint('[PathMigration] Sandbox UUID rotated from $lastKnownUuid to $currentUuid.');
-        IosPathManager.addHistoricalSandboxUuids([lastKnownUuid]);
+        ScopedFileAccess.addHistoricalSandboxUuids([lastKnownUuid]);
         normalizedOldPrefixes.add('/var/mobile/Containers/Data/Application/$lastKnownUuid');
       }
 

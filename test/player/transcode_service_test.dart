@@ -14,12 +14,12 @@ class _RecordingAudioConverter extends Fake implements AudioConverter {
   String? nextErrorMessage;
 
   @override
-  String buildOutputPath({
+  Future<String> buildOutputPath({
     required String inputPath,
     required String outputDirectory,
     required AudioFormat outputFormat,
     bool ensureUnique = true,
-  }) {
+  }) async {
     final baseName = inputPath.split('/').last.split('.').first;
     return '$outputDirectory/$baseName.${outputFormat.value}';
   }
@@ -52,7 +52,7 @@ class _RecordingAudioConverter extends Fake implements AudioConverter {
       'aacEncoder': aacEncoder,
       'useSystemEncoder': useSystemEncoder,
     });
-    final planned = buildOutputPath(
+    final planned = await buildOutputPath(
       inputPath: inputPath,
       outputDirectory: outputDirectory,
       outputFormat: outputFormat,
@@ -97,20 +97,22 @@ class _RecordingAudioConverter extends Fake implements AudioConverter {
       'useSystemEncoder': useSystemEncoder,
       'copyMetadata': copyMetadata,
     });
-    return inputPaths
-        .map(
-          (path) => ConvertResult(
-            success: nextSuccess,
-            outputPath: buildOutputPath(
-              inputPath: path,
-              outputDirectory: outputDirectory,
-              outputFormat: outputFormat,
-            ),
+    final results = <ConvertResult>[];
+    for (final path in inputPaths) {
+      results.add(
+        ConvertResult(
+          success: nextSuccess,
+          outputPath: await buildOutputPath(
+            inputPath: path,
+            outputDirectory: outputDirectory,
             outputFormat: outputFormat,
-            errorMessage: nextErrorMessage,
           ),
-        )
-        .toList();
+          outputFormat: outputFormat,
+          errorMessage: nextErrorMessage,
+        ),
+      );
+    }
+    return results;
   }
 }
 

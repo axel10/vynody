@@ -10,7 +10,6 @@ import 'package:vynody/models/music_file.dart';
 import 'package:vynody/player/audio/audio_riverpod.dart';
 import 'package:vynody/player/library/playlist_service.dart';
 import 'package:vynody/player/remote/services/remote_download_service.dart';
-import 'package:vynody/player/scanner/ios_path_manager.dart';
 import 'package:vynody/player/scanner/scanner_path_utils.dart';
 import 'package:vynody/player/settings/settings_service.dart';
 import 'package:vynody/player/sharing/sharing_riverpod.dart';
@@ -201,7 +200,7 @@ void main() {
           '/var/mobile/Containers/Data/Application/NEW-APP-UUID/Library/Application Support';
       const currentDoc =
           '/var/mobile/Containers/Data/Application/NEW-APP-UUID/Documents';
-      IosPathManager.configure(
+      ScopedFileAccess.configureSandbox(
         docDir: currentDoc,
         libDir: currentLib,
         historicalSandboxUuids: const ['OLD-APP-UUID'],
@@ -223,7 +222,7 @@ void main() {
           '/var/mobile/Containers/Data/Application/NEW-VYNODY-UUID/Documents';
       const currentLib =
           '/var/mobile/Containers/Data/Application/NEW-VYNODY-UUID/Library/Application Support';
-      IosPathManager.configure(
+      ScopedFileAccess.configureSandbox(
         docDir: currentDoc,
         libDir: currentLib,
         historicalSandboxUuids: const ['OLD-VYNODY-UUID'],

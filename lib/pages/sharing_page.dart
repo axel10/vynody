@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:oktoast/oktoast.dart';
 import '../utils/file_selector_helper.dart';
 import 'package:path/path.dart' as p;
+import 'package:scoped_file_access/scoped_file_access.dart';
 import 'package:vynody/player/library/music_file_utils.dart';
 import 'package:vynody/player/scanner/scanner_path_utils.dart';
 import 'package:vynody/player/audio/audio_riverpod.dart';
@@ -846,8 +847,7 @@ class _SharingPageState extends ConsumerState<SharingPage>
         : ref.watch(sharingServiceProvider).sharingFolderPath;
     final isInternalDir = Platform.isAndroid &&
         (!settings.hasLanSharingFolderPath ||
-            currentFolderPath.startsWith('/data/user/') ||
-            currentFolderPath.startsWith('/data/data/'));
+            ScopedFileAccess.isAppPrivatePath(currentFolderPath));
     final isReceiveDirWarning = !_isFolderWritable || isInternalDir;
 
     return Align(

@@ -5,8 +5,6 @@ import 'package:audio_core/audio_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:permission_handler/permission_handler.dart';
-import 'package:device_info_plus/device_info_plus.dart';
 import 'package:media_scanner/media_scanner.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
@@ -1653,9 +1651,8 @@ class ScannerService extends ChangeNotifier with WidgetsBindingObserver {
       }
     }
     await _roots.setRootPaths(updatedRoots);
-    _rootAvailability[_pathLookupKey(normalizedPath)] = _isRootPathAvailable(
-      normalizedPath,
-    );
+    _rootAvailability[_pathLookupKey(normalizedPath)] =
+        await _isRootPathAvailable(normalizedPath);
     if (_supportsPersistentAccess) {
       await _syncActiveScopedRootAccess();
     }
@@ -1809,7 +1806,7 @@ class ScannerService extends ChangeNotifier with WidgetsBindingObserver {
     await _syncActiveScopedRootAccess();
     for (final entry in replacements.entries) {
       _rootAvailability.remove(_pathLookupKey(entry.key));
-      _rootAvailability[_pathLookupKey(entry.value)] = _isRootPathAvailable(
+      _rootAvailability[_pathLookupKey(entry.value)] = await _isRootPathAvailable(
         entry.value,
       );
     }
@@ -1941,7 +1938,7 @@ class ScannerService extends ChangeNotifier with WidgetsBindingObserver {
       }
 
       final key = _pathLookupKey(normalizedRoot);
-      final available = _isRootPathAvailable(normalizedRoot);
+      final available = await _isRootPathAvailable(normalizedRoot);
       nextAvailability[key] = available;
 
       final previous = previousAvailability[key];
@@ -2000,44 +1997,26 @@ class ScannerService extends ChangeNotifier with WidgetsBindingObserver {
     }
   }
 
-  bool _isRootPathAvailable(String path) {
+  /// 探测根目录当前是否可访问。
+  ///
+  /// 平台差异全部由 `ScopedFileAccess.directoryExists` 承担：Android 会优先
+  /// 走已授权的 SAF 映射，其次走 posix（有媒体权限时有效）；iOS/macOS 会先
+  /// 解析沙盒容器迁移。当初这里有一层「Android 无权限就返回 true」的兜底，
+  /// 是为了绕开 `Directory.existsSync` 的假阴性——现在探测本身在插件内完成，
+  /// 无权限且无 SAF 授权的根确实不可读，返回 false 是真实结论。
+  Future<bool> _isRootPathAvailable(String path) async {
     final normalizedPath = _normalizePath(path);
     if (normalizedPath.isEmpty) return false;
 
+    // Linux 的 /run/media、/media 是自动挂载点约定，不是「能否读写」的能力
+    // 差异，属于业务层的挂载策略，保留在此（见 encapsulation 文档的边界表）。
     if (Platform.isLinux &&
         (normalizedPath.startsWith('/run/media/') ||
             normalizedPath.startsWith('/media/'))) {
       return true;
     }
 
-    if (Platform.isAndroid && !_hasPermission) {
-      // On Android without audio permission, Directory.existsSync() on external
-      // storage returns false. Preserve configured roots so they don't collapse.
-      return true;
-    }
-
-    if (Platform.isIOS || Platform.isMacOS) {
-      try {
-        if (Directory(normalizedPath).existsSync()) {
-          return true;
-        }
-      } catch (_) {}
-      final resolved = ScannerPathUtils.resolveIosSandboxPath(normalizedPath);
-      try {
-        return Directory(resolved).existsSync();
-      } catch (e) {
-        return false;
-      }
-    }
-
-    try {
-      return Directory(normalizedPath).existsSync();
-    } catch (e, st) {
-      debugPrint(
-        '[ScannerService] root availability check failed path=$normalizedPath: $e\n$st',
-      );
-      return false;
-    }
+    return ScopedFileAccess.directoryExists(normalizedPath);
   }
 
   List<String> _rootsAffectedByStoragePath(String? storagePath) {
@@ -2164,60 +2143,16 @@ class ScannerService extends ChangeNotifier with WidgetsBindingObserver {
 
   Future<bool> _checkPermissions({bool request = true}) async {
     if (Platform.isAndroid) {
-      if (!request) {
-        return MetadataHelper.hasAndroidAudioPermission();
-      }
-
-      final controller = _playerController;
-      if (controller != null) {
-        debugPrint(
-          '[ScannerService] _checkPermissions via AudioCoreController',
-        );
-        final granted = await controller.ensureAndroidMediaLibraryPermission();
-        debugPrint(
-          '[ScannerService] AudioCoreController permission result=$granted',
-        );
-        MetadataHelper.invalidatePermissionCache();
-        return granted;
-      }
-
-      final deviceInfo = DeviceInfoPlugin();
-      final androidInfo = await deviceInfo.androidInfo;
-      debugPrint(
-        '[ScannerService] _checkPermissions fallback '
-        'sdkInt=${androidInfo.version.sdkInt}',
-      );
-
-      bool granted = false;
-      if (androidInfo.version.sdkInt >= 33) {
-        // Android 13+ requires Permission.audio
-        var status = await Permission.audio.status;
-        debugPrint('[ScannerService] Permission.audio initial status=$status');
-        if (!status.isGranted) {
-          status = await Permission.audio.request();
-          debugPrint(
-            '[ScannerService] Permission.audio requested status=$status',
-          );
-        }
-        granted = status.isGranted;
-      } else {
-        // Legacy storage permission
-        var status = await Permission.storage.status;
-        debugPrint(
-          '[ScannerService] Permission.storage initial status=$status',
-        );
-        if (!status.isGranted) {
-          status = await Permission.storage.request();
-          debugPrint(
-            '[ScannerService] Permission.storage requested status=$status',
-          );
-        }
-        granted = status.isGranted;
-      }
-      MetadataHelper.invalidatePermissionCache();
-      return granted;
+      // 权限的 SDK 阶梯（13+ READ_MEDIA_AUDIO / 以下 READ_EXTERNAL_STORAGE）、
+      // 系统弹窗、永久拒绝态、结果缓存全部在插件内，这里只问「能不能读」。
+      // 业务层不再直接持有 permission_handler / device_info_plus。
+      return request
+          ? ScopedFileAccess.requestMediaReadPermission()
+          : ScopedFileAccess.hasMediaReadPermission(forceRefresh: true);
     }
     if (Platform.isIOS) {
+      // iOS 申请的是 MPMediaLibrary 授权（ipod-library:// 协议），不是文件
+      // 系统权限，属于音频引擎边界，不进插件。
       final controller = _playerController;
       if (controller == null) return false;
       return request
@@ -2385,9 +2320,12 @@ class ScannerService extends ChangeNotifier with WidgetsBindingObserver {
           .where((path) => path.isNotEmpty)
           .toList(growable: false);
       if (declaredRoots.isEmpty) return;
-      final availableRoots = declaredRoots
-          .where(_isRootPathAvailable)
-          .toList(growable: false);
+      final availableRoots = <String>[];
+      for (final root in declaredRoots) {
+        if (await _isRootPathAvailable(root)) {
+          availableRoots.add(root);
+        }
+      }
       if (availableRoots.isEmpty) return;
 
       for (final root in availableRoots) {
@@ -3552,30 +3490,13 @@ class ScannerService extends ChangeNotifier with WidgetsBindingObserver {
     return keys;
   }
 
-  bool _isScanRootStillActive(String rootPath, {bool checkDisk = false}) {
-    final rootKey = _pathLookupKey(rootPath);
-    if (!_getActiveScanRootLookupKeys().contains(rootKey)) {
-      return false;
-    }
-    if (!checkDisk) {
-      return true;
-    }
-    try {
-      final exists = Directory(rootPath).existsSync();
-      if (!exists) {
-        debugPrint(
-          '[ScannerService] scan root inactive because path no longer exists '
-          'path=$rootPath',
-        );
-      }
-      return exists;
-    } catch (e, st) {
-      debugPrint(
-        '[ScannerService] scan root inactive because existsSync failed '
-        'path=$rootPath: $e\n$st',
-      );
-      return false;
-    }
+  /// 扫描过程中判断根是否仍属于当前活跃根集合（纯内存判断）。
+  ///
+  /// 原来还有一个 `checkDisk` 分支用 `Directory.existsSync` 复核磁盘，但全库
+  /// 没有任何调用点传 true，属于死代码，已删除。磁盘可用性由
+  /// `_isRootPathAvailable`（走插件）负责，两者不要混用。
+  bool _isScanRootStillActive(String rootPath) {
+    return _getActiveScanRootLookupKeys().contains(_pathLookupKey(rootPath));
   }
 
   Future<List<ScanDiscoveredFile>> _discoverRootFilePaths(

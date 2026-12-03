@@ -37,18 +37,6 @@ class TranscodeService {
     return _converter.pickOutputDirectory();
   }
 
-  String buildPreviewOutputPath({
-    required String inputPath,
-    required AudioFormat outputFormat,
-    String? outputDirectory,
-  }) {
-    return _converter.buildOutputPath(
-      inputPath: inputPath,
-      outputDirectory: outputDirectory ?? File(inputPath).parent.path,
-      outputFormat: outputFormat,
-    );
-  }
-
   Future<TranscodeExecutionResult> convertToOutputDirectory({
     required String inputPath,
     required TranscodeDraft draft,
@@ -58,7 +46,7 @@ class TranscodeService {
   }) async {
     final outputDirectory =
         draft.outputDirectory ?? File(inputPath).parent.path;
-    final plannedOutputPath = _converter.buildOutputPath(
+    final plannedOutputPath = await _converter.buildOutputPath(
       inputPath: inputPath,
       outputDirectory: outputDirectory,
       outputFormat: draft.outputFormat,
@@ -136,7 +124,7 @@ class TranscodeService {
       final rawResult = rawResults[index];
       final inputPath = inputPaths[index];
 
-      final plannedOutputPath = _converter.buildOutputPath(
+      final plannedOutputPath = await _converter.buildOutputPath(
         inputPath: inputPath,
         outputDirectory: outputDirectory,
         outputFormat: draft.outputFormat,

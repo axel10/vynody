@@ -28,7 +28,9 @@ void main() {
 
       const fileProviderPath = '/private/var/mobile/Containers/Shared/AppGroup/GROUP-UUID-5678/File Provider Storage/Documents/MyMusic';
       final resolvedProvider = ScannerPathUtils.resolveIosSandboxPath(fileProviderPath);
-      expect(resolvedProvider, fileProviderPath);
+      // File Provider Storage 不会被改写到自身沙盒；只做 Apple 路径归一
+      //（去掉 /private 前缀，/private/var 与 /var 是同一路径的两种写法）。
+      expect(resolvedProvider, '/var/mobile/Containers/Shared/AppGroup/GROUP-UUID-5678/File Provider Storage/Documents/MyMusic');
 
       const oldThumbPath = '/private/var/mobile/Containers/Data/Application/OLD-UUID-9999/Library/Application Support/thumbnails/abc12345.jpg';
       final resolvedThumb = ScannerPathUtils.resolveIosSandboxPath(oldThumbPath);

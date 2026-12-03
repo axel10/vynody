@@ -188,7 +188,9 @@ class PlaybackSessionManager {
     }
 
     if (Platform.isAndroid) {
-      final isExternal = path.startsWith('/storage/') || path.startsWith('/sdcard/');
+      // 「是否在应用私有目录外」由插件判定：Android 的 /storage/、/sdcard/、
+      // /Android/data/ 等前缀形态不在这里硬编码，包名或挂载形态变化时不会失效。
+      final isExternal = !ScopedFileAccess.isAppPrivatePath(path);
       if (isExternal) {
         final permitted = hasPermission ?? await MetadataHelper.hasAndroidAudioPermission();
         if (!permitted) {

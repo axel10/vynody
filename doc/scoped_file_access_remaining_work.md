@@ -11,19 +11,19 @@
 
 | Phase | 内容 | 状态 |
 |---|---|---|
-| 1 | 路径规范化 / 私有目录判定 / 沙盒迁移下沉 | ✅ 基本完成（残留重复实现，见 P1-1、P1-2） |
-| 2 | 权限检查与批量写权限收口 | ⚠️ **部分完成**（写权限已收口，读权限申请未下沉，见 P0-4） |
+| 1 | 路径规范化 / 私有目录判定 / 沙盒迁移下沉 | ✅ 完成（`IosPathManager` 已删；`ScannerPathUtils` 只保留薄委托，见 P1-1） |
+| 2 | 权限检查与批量写权限收口 | ✅ 完成（读权限申请已下沉到插件，见 P0-4） |
 | 3 | 全平台统一目录扫描 `streamEntries` | ✅ 完成 |
-| 4 | 安全写入中转 / FD 托管 / Lease 透明化 | ⚠️ **部分完成**（`withWritableFile` 零调用） |
-| 5 | 选择器与 Linux 边界收口 | ⚠️ 选择器完成，Linux 挂载未下沉 |
+| 4 | 安全写入中转 / FD 托管 / Lease 透明化 | ✅ 完成（`withWritableFile` 已接管转码与下载） |
+| 5 | 选择器与 Linux 边界收口 | ⚠️ 选择器完成，Linux 挂载未下沉（有意保留，见边界表） |
 
-判定「封装不彻底」的五条硬指标：
+判定「封装不彻底」的五条硬指标（← 为第二批完成后的现状）：
 
-1. 调用方仍存在 **10 处 `usesScopedLeases` 判断** + **9 处 `_isApple` 判断** —— 底层租约概念未透明化。
-2. `ScopedFileAccess.withWritableFile` 插件侧三端已实现，**调用方 0 处使用**；另有一条下载链路（`remote_download_service`）在完全手工管临时文件。
-3. 仍有 **11 处 `File/Directory.existsSync()` 直读** + **3 处 Android 路径前缀硬编码**，在 SAF 授权目录下会给出错误结论。
-4. **Android 读权限申请仍完全在业务层**：SDK 版本阶梯、`Permission.audio` / `Permission.storage` 分流、`permission_handler` 与 `device_info` 依赖，全部留在 `scanner_service`。插件只有 `hasMediaReadPermission()`（纯查询），没有 request。
-5. **5 组 `hold` / `release` 配对由业务层手工维护**，其中 3 组没有结构性保护（播放租约、写租约、下载 temp 落盘）——这是「容易漏」的主体，与第 1 条是两件事：删掉平台判断不等于删掉配对。插件其实已有 closure 型租约原语（`withWriteAccess` / `withReadAccess` → `_withTransient`），问题是有原语没用，业务层在手工调底层 `hold`。
+1. 调用方仍存在 **10 处 `usesScopedLeases` 判断** + **9 处 `_isApple` 判断** —— 底层租约概念未透明化。（**待第三批**）
+2. `ScopedFileAccess.withWritableFile` 插件侧三端已实现，**调用方 0 处使用**；另有一条下载链路（`remote_download_service`）在完全手工管临时文件。（**已解决**）
+3. 仍有 **11 处 `File/Directory.existsSync()` 直读** + **3 处 Android 路径前缀硬编码**，在 SAF 授权目录下会给出错误结论。（**已解决**：根判断与转码重名探测走插件，剩余 `existsSync` 均在应用私有目录，属 P1-5 可接受项）
+4. **Android 读权限申请仍完全在业务层**：SDK 版本阶梯、`Permission.audio` / `Permission.storage` 分流、`permission_handler` 与 `device_info` 依赖，全部留在 `scanner_service`。插件只有 `hasMediaReadPermission()`（纯查询），没有 request。（**已解决**）
+5. **5 组 `hold` / `release` 配对由业务层手工维护**，其中 3 组没有结构性保护（播放租约、写租约、下载 temp 落盘）——这是「容易漏」的主体，与第 1 条是两件事：删掉平台判断不等于删掉配对。插件其实已有 closure 型租约原语（`withWriteAccess` / `withReadAccess` → `_withTransient`），问题是有原语没用，业务层在手工调底层 `hold`。（**单次操作型已收敛，只剩播放/常驻租约**）
 
 判据（本清单所有方案的取舍依据）：**凡「能不能读/写/找到」的平台差异都归插件；业务层只表达「扫什么、什么时候扫、给谁转码、怎么显示」。** 任何把业务时序（如 crossfade 延迟）、扫描策略、UI 展示规则塞进插件的改动，一律否决——那只是把复杂度换了个位置。
 
@@ -52,7 +52,7 @@
 
 ## 一、P0：阻塞「彻底封装」的缺口
 
-### P0-1 `withWritableFile` 无人使用，Android 转码链路仍是手写三段式
+### P0-1 ✅ `withWritableFile` 无人使用，Android 转码链路仍是手写三段式
 
 **位置**
 - `audio_core/lib/src/audio_converter.dart`
@@ -327,7 +327,7 @@ await ScopedFileAccess.withWritableFile<void>(
 
 ---
 
-### P0-3 `existsSync` 直读绕过插件，SAF 下假阴性
+### P0-3 ✅ `existsSync` 直读绕过插件，SAF 下假阴性
 
 **位置**
 
@@ -375,7 +375,7 @@ await ScopedFileAccess.withWritableFile<void>(
 
 ---
 
-### P0-4 Android 读权限申请仍在业务层
+### P0-4 ✅ Android 读权限申请仍在业务层
 
 **位置**
 - `lib/player/scanner/scanner_service.dart:2165-2225` `_checkPermissions`
@@ -485,7 +485,7 @@ Future<bool> _checkPermissions({bool request = true}) async {
 
 ---
 
-### P0-5 `hold` / `release` 配对仍由业务层手工维护
+### P0-5 ✅ `hold` / `release` 配对仍由业务层手工维护
 
 **这是「容易错容易漏」的主体，比平台判断更值得处理。** P0-2 只消除了「要不要调」的判断，没有消除「调了要记得还」。
 
@@ -619,7 +619,7 @@ Future<T> withFileWriteLease<T>(Future<T> Function() action) async {
 
 ---
 
-### P1-2 `IosPathManager` 应删除（320 行）
+### P1-2 ✅ `IosPathManager` 应删除（320 行）
 
 **位置** `lib/player/scanner/ios_path_manager.dart`，调用方 `lib/player/metadata/metadata_drift_database.dart:3283/3285/3288/3334/3336/3339/3855/3869`
 
@@ -635,7 +635,7 @@ Future<T> withFileWriteLease<T>(Future<T> Function() action) async {
 
 ---
 
-### P1-3 Android 路径前缀硬编码（3 处）
+### P1-3 ✅ Android 路径前缀硬编码（3 处）
 
 **位置**
 - `lib/player/audio/playback_session_manager.dart:191` — `path.startsWith('/storage/') || path.startsWith('/sdcard/')`
@@ -853,7 +853,7 @@ commit 序列建议（各自独立、互不污染 diff，按依赖排序）：
 | 批次 | 内容 | 拿到约 | 风险 |
 |---|---|---|---|
 | **第一批** ✅ 已完成 | P0-1（含 Part B 下载）+ P0-5 | **70%** | 低—中，隔离性好，不碰扫描器 |
-| **第二批** | P0-3 + P0-4 + P1-2 + P1-3 | 85% | 中，涉及插件 Kotlin 与扫描器根判断 |
+| **第二批** ✅ 已完成 | P0-3 + P0-4 + P1-2 + P1-3 | 85% | 中，涉及插件 Kotlin 与扫描器根判断 |
 | **第三批** | P0-2（vynody 侧 → `rust_audio_engine`） | 90% | 中—高，需 Apple 真机验证 crossfade / 退出重进 |
 | **缓做** | P1-1 | +2% | 中，动扫描器核心判断 |
 | **不做** | P1-4 的 `/run/media/` 白名单、`lsblk` 下沉 | — | 真边界 |
@@ -868,6 +868,31 @@ commit 序列建议（各自独立、互不污染 diff，按依赖排序）：
 > 而 `AndroidApi.g.kt` 已是 suspend，`compileProfileKotlin` 直接编译失败。
 > 已改为 suspend 实现（`withContext(Dispatchers.Main)` + `suspendCancellableCoroutine`）。
 > 教训：**改完插件必须跑一次 Android 编译**，此前只在 iOS/macOS 上验证，Android 路径长期未覆盖。
+
+> 第二批落地记录（2026-12-03）：`_isRootPathAvailable` 改为 `ScopedFileAccess.directoryExists`，
+> 转码输出路径预测改异步走 `ScopedFileAccess.exists`，插件新增 `requestMediaReadPermission`
+> （Kotlin 侧 `ActivityCompat.requestPermissions` + `onRequestPermissionsResult`，SDK 阶梯只活在
+> Kotlin 一处；插件 Manifest 自己声明所需权限），业务层 `_checkPermissions` 收敛到一次转发，
+> 删除 `IosPathManager`（320 行）与 3 处 Android 前缀硬编码。
+> 测试：插件 20、audio_core 39、vynody `test/player` 823 + `test/pages`/`dialogs`/根 216 全过；
+> `compileDebugKotlin` / `compileProfileKotlin` 通过。
+>
+> **一处需要拍板后确认的口径**：Android 无媒体读权限时，原来的
+> `Platform.isAndroid && !_hasPermission → return true` 兜底被删除。理由是插件的读取策略本身就是
+> 「有 SAF 授权走 SAF → 没 SAF 但有媒体权限走 posix → 两个都没有就是真的读不到」，所以「兜底」
+> 掩盖的是真实不可读状态；拒绝授权时根显示不可用是正确结论，授权后 `checkAndRequestPermissions`
+> 会重算可用性。**没有为此新增三态探测 API。**
+>
+> 三处计划外发现：
+> 1. `_isScanRootStillActive` 的 `checkDisk` 参数全库无调用点传 true，那段 `Directory.existsSync`
+>    是死代码，已删除（根可用性统一由 `_isRootPathAvailable` 负责，两者不要混用）。
+> 2. `ScopedFileAccess.resolvePathSync` 收尾会做 Apple 路径归一（去掉 `/private` 前缀），
+>    而 `IosPathManager.resolveSandboxPath` 保留。`metadata_drift_database` 改用前者后，
+>    DB 里的陈旧沙盒路径会以 `/var/...` 形式落库——与扫描器内存路径的同一种形态一致，
+>    `pathsEqual` 不再需要跨形态比较。两处既有测试的期望值因此失效（`scanner_service_roots_test`
+>    的 File Provider Storage 用例），已按新口径修正。
+> 3. `apple_file_access_round4_test` 里 4 处 `AppleScopedFileAccessBackend.normalizePath(...)`
+>    是静态调用一个实例方法，**本来就是编译失败状态**（此前未跑过该文件）。已改为 `normalizeApplePath`。
 
 ### 7.7 一句话结论
 

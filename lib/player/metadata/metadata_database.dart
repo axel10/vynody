@@ -10,11 +10,11 @@ import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:scoped_file_access/scoped_file_access.dart';
 import 'package:vynody/models/lyric_line.dart';
 import 'package:vynody/player/lyrics/lyrics_cache_models.dart';
 import 'package:vynody/player/scanner/scanner_sorting.dart';
 import 'package:vynody/player/scanner/scanner_path_utils.dart';
-import 'package:vynody/player/scanner/ios_path_manager.dart';
 import 'package:vynody/player/remote/proxy/remote_media_resolver.dart';
 import 'package:vynody/utils/app_log.dart';
 import 'package:vynody/utils/lrc_utils.dart';

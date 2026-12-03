@@ -9,7 +9,7 @@ import 'package:vynody/player/audio/audio_riverpod.dart';
 import 'package:vynody/player/lyrics/lyrics_cache_repository.dart';
 import 'package:vynody/player/lyrics/lyrics_service.dart';
 import 'package:vynody/player/lyrics/sources/sidecar_lrc_provider.dart';
-import 'package:vynody/player/scanner/ios_path_manager.dart';
+import 'package:vynody/player/scanner/scanner_path_utils.dart';
 import 'package:vynody/player/settings/settings_service.dart';
 import 'package:vynody/player/sharing/sharing_riverpod.dart';
 import 'package:vynody/utils/artwork_export_helper.dart';
@@ -109,7 +109,7 @@ void main() {
       expect(result, isNotNull);
       expect(result!.lyricsText, contains('Hello Apple Scope'));
 
-      final normalizedLrc = AppleScopedFileAccessBackend.normalizePath(lrcPath);
+      final normalizedLrc = AppleScopedFileAccessBackend.normalizeApplePath(lrcPath);
       expect(
         gateway.events,
         containsAllInOrder(<String>[
@@ -137,7 +137,7 @@ void main() {
       expect(bytes, isNotNull);
       expect(bytes!.length, 4);
 
-      final normalizedCover = AppleScopedFileAccessBackend.normalizePath(
+      final normalizedCover = AppleScopedFileAccessBackend.normalizeApplePath(
         coverPath,
       );
       expect(
@@ -150,7 +150,7 @@ void main() {
       expect(gateway.activeScopes, isEmpty);
     });
 
-    test('IosPathManager 不把外部目录中的 thumbnails 文件夹误判为内部缓存，且 /private/var 等价匹配外部根目录', () {
+    test('外部目录里的 thumbnails 文件夹不会被误判为内部缓存，且 /private/var 与 /var 等价匹配外部根', () {
       const currentDoc =
           '/var/mobile/Containers/Data/Application/CURRENT-UUID/Documents';
       const currentLib =
@@ -158,7 +158,7 @@ void main() {
       const extRoot =
           '/var/mobile/Containers/Shared/AppGroup/EXT-GROUP/File Provider Storage/Music';
 
-      IosPathManager.configure(
+      ScopedFileAccess.configureSandbox(
         docDir: currentDoc,
         libDir: currentLib,
         externalRoots: const <String>[extRoot],
@@ -168,45 +168,31 @@ void main() {
       // 1. 外部卷 / 普通目录里恰好有 thumbnails 目录，不应被重写到 internalLibrary
       const externalDiskThumb = '/Volumes/Music/thumbnails/cover.jpg';
       expect(
-        IosPathManager.classify(externalDiskThumb),
-        IosPathKind.externalFilesystem,
-      );
-      expect(
-        IosPathManager.resolveSandboxPath(externalDiskThumb),
-        externalDiskThumb,
+        ScopedFileAccess.resolvePathSync(externalDiskThumb),
+        equals(externalDiskThumb),
       );
 
       // 2. 其他 App 容器 Documents 下的 thumbnails 目录，不应被误判为自身 internalLibrary
       const otherAppThumb =
           '/var/mobile/Containers/Data/Application/OTHER-APP-UUID/Documents/thumbnails/song.flac';
       expect(
-        IosPathManager.classify(otherAppThumb),
-        IosPathKind.externalAppContainer,
-      );
-      expect(
-        IosPathManager.resolveSandboxPath(otherAppThumb),
-        otherAppThumb,
+        ScopedFileAccess.resolvePathSync(otherAppThumb),
+        equals(otherAppThumb),
       );
 
-      // 3. 真正的 Library/thumbnails 与相对路径 thumbnails/ 仍应正常识别与迁移
+      // 3. 真正的 Library/thumbnails 仍应正常迁移到当前容器
       const validLibThumb =
           '/private/var/mobile/Containers/Data/Application/OLD-VYNODY-UUID/Library/Application Support/thumbnails/abc.jpg';
       expect(
-        IosPathManager.classify(validLibThumb),
-        IosPathKind.internalLibrary,
-      );
-      expect(
-        IosPathManager.resolveSandboxPath(validLibThumb),
-        '$currentLib/thumbnails/abc.jpg',
-      );
-      expect(
-        IosPathManager.classify('thumbnails/rel.jpg'),
-        IosPathKind.internalLibrary,
+        ScopedFileAccess.resolvePathSync(validLibThumb),
+        equals('$currentLib/thumbnails/abc.jpg'),
       );
 
-      // 4. /private/var 与 /var 在 isWithinExternalRoots 下应等价命中
+      // 4. /private/var 与 /var 在外部根包含判断下应等价命中
+      //    （这是扫描器实际使用的判断入口，不是插件内部实现细节）
+      ScannerPathUtils.setExternalRoots(const <String>[extRoot]);
       expect(
-        IosPathManager.isWithinExternalRoots(
+        ScannerPathUtils.isWithinExternalRoot(
           '/private/var/mobile/Containers/Shared/AppGroup/EXT-GROUP/File Provider Storage/Music/Album/01.flac',
         ),
         isTrue,
@@ -237,7 +223,7 @@ void main() {
 
       final sharing = container.read(sharingServiceProvider);
       await sharing.updateSharingFolderPath(customShareDir.path);
-      final normalizedCustom = AppleScopedFileAccessBackend.normalizePath(
+      final normalizedCustom = AppleScopedFileAccessBackend.normalizeApplePath(
         customShareDir.path,
       );
       expect(
@@ -256,7 +242,7 @@ void main() {
         equals(<String>{normalizedCustom}),
         reason: '探测候选目录不应污染常驻 sharing 租约表',
       );
-      final normalizedProbe = AppleScopedFileAccessBackend.normalizePath(
+      final normalizedProbe = AppleScopedFileAccessBackend.normalizeApplePath(
         probeOtherDir.path,
       );
       expect(

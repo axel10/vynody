@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:oktoast/oktoast.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
+import 'package:scoped_file_access/scoped_file_access.dart';
 import 'package:vynody/player/audio/audio_riverpod.dart';
 import 'package:vynody/player/sharing/sharing_service.dart';
 import 'package:vynody/player/sharing/sharing_riverpod.dart';
@@ -125,8 +126,7 @@ void showIncomingTransferDialog(BuildContext context, IncomingTransferRequest re
                           final docDir = await getApplicationDocumentsDirectory();
                           if (p.isWithin(docDir.path, currentPath) ||
                               p.equals(docDir.path, currentPath) ||
-                              currentPath.startsWith('/data/user/') ||
-                              currentPath.startsWith('/data/data/')) {
+                              ScopedFileAccess.isAppPrivatePath(currentPath)) {
                             isInternal = true;
                           }
                         } catch (_) {}

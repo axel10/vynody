@@ -2,7 +2,6 @@ import 'dart:io';
 
 import 'package:path/path.dart' as p;
 import 'package:scoped_file_access/scoped_file_access.dart';
-import 'package:vynody/player/scanner/ios_path_manager.dart';
 
 class ScannerPathUtils {
   static bool isLikelyPackagedWindowsApp() {
@@ -247,7 +246,6 @@ class ScannerPathUtils {
       ..clear()
       ..addAll(roots.map(normalizePath).where((r) => r.isNotEmpty));
     ScopedFileAccess.configureSandbox(externalRoots: roots);
-    IosPathManager.configure(externalRoots: roots);
   }
 
   static bool isWithinExternalRoot(String path) {
@@ -270,12 +268,6 @@ class ScannerPathUtils {
     if (docDir != null) _currentIosDocDir = normalizePath(docDir);
     if (libDir != null) _currentIosLibDir = normalizePath(libDir);
     ScopedFileAccess.configureSandbox(
-      docDir: docDir,
-      libDir: libDir,
-      externalRoots: externalRoots,
-      historicalSandboxUuids: historicalSandboxUuids,
-    );
-    IosPathManager.configure(
       docDir: docDir,
       libDir: libDir,
       externalRoots: externalRoots,
