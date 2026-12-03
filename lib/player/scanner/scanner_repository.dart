@@ -185,7 +185,7 @@ class ScannerRepository {
     return _database.clearSongsExceptExternal();
   }
 
-  Future<void> migrateLinuxRootPath(String oldRoot, String newRoot) {
-    return _database.migrateLinuxRootPath(oldRoot, newRoot);
+  Future<void> migrateRootPath(String oldRoot, String newRoot) {
+    return _database.migrateRootPath(oldRoot, newRoot);
   }
 }

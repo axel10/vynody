@@ -947,9 +947,13 @@ class MetadataDatabase {
     Map<String, String> prefixReplacements,
   ) => _db.migrateIosPathPrefixes(prefixReplacements);
 
-  Future<void> migrateLinuxRootPath(String oldRoot, String newRoot) async {
+  /// 把一个根目录下的所有记录迁到新路径。
+  ///
+  /// 不含平台语义：Linux 的挂载点变化、Apple 的容器 UUID 变化、Flatpak 的
+  /// portal documentId 重挂载都走这里。
+  Future<void> migrateRootPath(String oldRoot, String newRoot) async {
     if (oldRoot == newRoot) return;
-    debugPrint('[PathMigration] Linux root path change detected.');
+    debugPrint('[PathMigration] root path change detected.');
     debugPrint('[PathMigration] Old root: $oldRoot');
     debugPrint('[PathMigration] New root: $newRoot');
 

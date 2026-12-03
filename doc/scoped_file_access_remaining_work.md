@@ -7,7 +7,9 @@
 
 ## 零、总结论
 
-**没有真正做到。** 文件 I/O 通道已收口，但**策略决策层仍外泄在调用方**，且 Phase 4 只完成了一半（插件写了原语，调用方没迁）。
+**（审计基线）没有真正做到。** 文件 I/O 通道已收口，但**策略决策层仍外泄在调用方**，且 Phase 4 只完成了一半（插件写了原语，调用方没迁）。
+
+**（当前状态，2026-12-03）** 三批主改造 + P1-4 补充已全部落地：硬指标 1–4 归零，单次操作型租约配对归零。剩下的是 P1-1（缓做）、P1-5（不改，只加注释）、P1-4 的三项真边界。
 
 | Phase | 内容 | 状态 |
 |---|---|---|
@@ -15,9 +17,9 @@
 | 2 | 权限检查与批量写权限收口 | ✅ 完成（读权限申请已下沉到插件，见 P0-4） |
 | 3 | 全平台统一目录扫描 `streamEntries` | ✅ 完成 |
 | 4 | 安全写入中转 / FD 托管 / Lease 透明化 | ✅ 完成（`withWritableFile` 已接管转码与下载） |
-| 5 | 选择器与 Linux 边界收口 | ⚠️ 选择器完成，Linux 挂载未下沉（有意保留，见边界表） |
+| 5 | 选择器与 Linux 边界收口 | ✅ 完成（授权恢复下沉为 `syncGrants()`；`lsblk` 与 `/run/media` 白名单为有意保留，见 P1-4 与边界表） |
 
-判定「封装不彻底」的五条硬指标（← 为第二批完成后的现状）：
+判定「封装不彻底」的五条硬指标（审计时的结论，右侧为逐批修复后的现状）：
 
 1. 调用方仍存在 **10 处 `usesScopedLeases` 判断** + **9 处 `_isApple` 判断** —— 底层租约概念未透明化。（**已解决**：`rg` 结果为 0，插件侧的 `usesScopedLeases` 只保留为 `@Deprecated` 定义）
 2. `ScopedFileAccess.withWritableFile` 插件侧三端已实现，**调用方 0 处使用**；另有一条下载链路（`remote_download_service`）在完全手工管临时文件。（**已解决**）
@@ -655,17 +657,55 @@ Future<T> withFileWriteLease<T>(Future<T> Function() action) async {
 
 ---
 
-### P1-4 Linux 挂载迁移未下沉
+### P1-4 ✅ Linux 挂载迁移未下沉
 
-**位置** `lib/utils/linux_mount_helper.dart`、`scanner_service.dart:1395/1556/1648/1701/2007/3132`
+**位置** `lib/utils/linux_mount_helper.dart`、`scanner_service.dart` 的 `_init` / `_resolveAndMigrateLinuxRoots`
 
-**问题** Phase 5 遗留项：`_resolveAndMigrateLinuxRoots`、`/run/media/` 白名单、`Platform.isLinux` 跳过文件观察器，都是调用方在维护 Linux 特有行为。
+**原问题** Phase 5 遗留项：`_resolveAndMigrateLinuxRoots`、`/run/media/` 白名单、`Platform.isLinux` 跳过文件观察器，都是调用方在维护 Linux 特有行为。
 
-**改法**
+**落地结果（2026-12-03）**
 
-- 插件新增 `Future<Map<String, String>> syncGrants()`（已在计划中），把 `restoreAllGrants` 的迁移映射统一封装，`scanner_service` 里 `if (Platform.isLinux) { _resolveAndMigrateLinuxRoots(...) }` 改为无条件 `await ScopedFileAccess.syncGrants()`。这条值得做：UUID 迁移是文件访问语义，且其他平台返回空映射即可。
-- `/run/media/`、`/media/` 白名单**保留在业务层**。它是 Linux 的挂载目录约定，不是「能不能读写」的能力差异，塞进 `directoryExists` 会让插件的语义变成「有些目录我假装存在」——这是隐式魔法，比现在更难排查。
-- `LinuxMountHelper`（`lsblk` 自动挂载）**不下沉**：这是系统集成而非文件访问，在插件里加 `Process.run('lsblk')` 会把插件变成系统工具。保留，标注为「有意保留的边界」。
+插件侧把 `restoreAllGrants()` 改名为 `syncGrants()`（语义不变，命名更贴近「同步授权并报告哪些路径变了」），作为**唯一**入口：
+
+| 平台 | `syncGrants()` 行为 |
+|---|---|
+| Apple | 遍历已注册 bookmark，`resolveBookmarkPath` 后返回「旧容器路径 → 新容器路径」 |
+| Linux | Flatpak 下按 portal documentId 重新恢复目录，返回挂载点迁移映射 |
+| Android | 返回空映射（SAF 的 treeUri↔路径映射存本地 grant store，与挂载点无关，不需要迁移） |
+| 桌面 | 返回空映射 |
+
+调用方随之收敛：
+
+```dart
+// 之前：只有 Linux 走授权恢复
+if (Platform.isLinux) {
+  await _timeInitStep('resolve and mount linux roots', ...);   // lsblk，保留
+  await _timeInitStep('restore Linux portal roots', _restoreLinuxPortalRoots);
+}
+
+// 现在：lsblk 仍在 Linux 分支（系统集成），授权恢复无条件
+if (Platform.isLinux) {
+  await _timeInitStep('resolve and mount linux roots', ...);
+}
+await _timeInitStep('sync persistent grants', _syncGrantedRoots);
+```
+
+`_restoreLinuxPortalRoots` 改名为 `_syncGrantedRoots`，内部加了 try/catch（启动期授权恢复失败不该让扫描器起不来），并且只在真的有路径被改写时才回写 prefs。
+
+顺带把 `MetadataDatabase.migrateLinuxRootPath` 改名为 `migrateRootPath` —— 它本来就是通用的「把旧根下的记录 REPLACE 成新根」，现在 Apple 的容器迁移也走它，旧名字会误导。
+
+**仍然保留在业务层的三项**（都是真边界，已在第五节边界表登记）
+
+- `/run/media/`、`/media/` 白名单：Linux 挂载目录约定，不是「能不能读写」的能力差异。塞进 `directoryExists` 会让插件变成「有些目录我假装存在」。
+- `LinuxMountHelper`（`lsblk`）：系统集成而非文件访问。
+- `_enqueueWatchedPath` 的 `Platform.isLinux` 跳过：`Directory.watch` 在部分 Linux 文件系统上不可靠，是**启发式策略**不是能力查询，且插件没有文件观察器 API。
+
+**与 `_healExternalBookmarkRootPaths` 的分工**（Apple 上两者都跑，是有意的）
+
+- `_syncGrantedRoots`：启动时消费插件返回的映射，只覆盖**授权存储里有记录**的路径。
+- `_healExternalBookmarkRootPaths`：扫描 stage 0.5，按当前配置的每个根逐个 `resolvePath`，覆盖「配置里有、授权存储里没记录、但沙盒容器 UUID 变过」的根。
+- 常见情况下启动已迁移完，heal 不会产生替换并直接返回。
+
 
 ---
 
@@ -758,6 +798,7 @@ commit 序列建议（各自独立、互不污染 diff，按依赖排序）：
 | `OnAudioQuery` / `MediaStore` 封面查询（`metadata_helper.dart:232`） | 系统媒体库 API，非文件路径访问 |
 | `LinuxMountHelper` 的 `lsblk` 自动挂载 | 系统集成行为，不属于文件访问抽象 |
 | `/run/media/`、`/media/` 白名单（`scanner_service.dart:2007`） | Linux 挂载目录约定，不是「能不能读写」的能力差异 |
+| `_enqueueWatchedPath` 的 `Platform.isLinux` 跳过 | `Directory.watch` 在部分 Linux 文件系统上不可靠，是**启发式策略**不是能力查询；插件没有文件观察器 API |
 | **播放租约**（`holdExclusive` ↔ `releaseHolder(playback)`，`rust_audio_engine` 4 处） | 生命周期跨 `load` / `stop` / `dispose`，由引擎状态机决定，closure 套不上；要求清理集中在 `stop`/`dispose` |
 | **常驻型租约**（scanner 根、sharing 目录） | 会话级持有，套 closure 会导致每次扫描重复 begin/end，Apple 上有系统调用成本 |
 | USB 独占 / WASAPI（`android_usb_exclusive.dart`） | 音频硬件能力 |
@@ -857,6 +898,7 @@ commit 序列建议（各自独立、互不污染 diff，按依赖排序）：
 | **第一批** ✅ 已完成 | P0-1（含 Part B 下载）+ P0-5 | **70%** | 低—中，隔离性好，不碰扫描器 |
 | **第二批** ✅ 已完成 | P0-3 + P0-4 + P1-2 + P1-3 | 85% | 中，涉及插件 Kotlin 与扫描器根判断 |
 | **第三批** ✅ 已完成 | P0-2（vynody 侧 → `rust_audio_engine`） | 90% | 中—高，需 Apple 真机验证 crossfade / 退出重进 |
+| **补充** ✅ 已完成 | P1-4 的 `syncGrants()`（授权恢复下沉） | +2% | 低，只改启动期一次调用 |
 | **缓做** | P1-1 | +2% | 中，动扫描器核心判断 |
 | **不做** | P1-4 的 `/run/media/` 白名单、`lsblk` 下沉 | — | 真边界 |
 
@@ -917,6 +959,21 @@ commit 序列建议（各自独立、互不污染 diff，按依赖排序）：
 >
 > 仍需人工验证的一项：**真机重启后 bookmark 是否仍有效**。集成测试只能证明当前进程内的
 > 通道闭环，杀进程重进需要手动做一遍（选外部目录 → 杀 app → 重开 → 确认可读）。
+
+> 补充落地记录（2026-12-03，P1-4）：插件 `restoreAllGrants()` 更名 `syncGrants()`，成为授权恢复的
+> 唯一入口；`scanner_service._init` 里「恢复 Linux portal 根」从 `if (Platform.isLinux)` 内部提到
+> 无条件执行，Apple 因此也获得了启动期的一次容器路径迁移。`_restoreLinuxPortalRoots` 改名
+> `_syncGrantedRoots` 并补 try/catch（授权恢复失败不该让扫描器起不来）。
+>
+> `MetadataDatabase.migrateLinuxRootPath` → `migrateRootPath`：它本来就是通用路径迁移，
+> 现在 Apple 也走它，旧名字会误导。
+>
+> 同时删掉 Android 侧 `syncGrants` 里的死循环：原来对每条 SAF 映射调一次 `directoryExists`，
+> 然后空 `if` 体什么也不做（注释说 prune，实际没 prune），是启动期的纯浪费。
+>
+> 测试：插件 20、vynody `test/player` 823（3 skipped）全过；audio_core 38 过，
+> `streaming_vs_buffering_benchmark_test` 因访问公网 demo.navidrome.org 的 TLS 握手失败而红
+> （`audio_core` 工作区零改动，属环境问题）。
 
 ### 7.7 一句话结论
 

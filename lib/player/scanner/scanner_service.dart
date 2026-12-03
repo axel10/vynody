@@ -1391,10 +1391,14 @@ class ScannerService extends ChangeNotifier with WidgetsBindingObserver {
       // Force database open to run path migrations first (critical for iOS sandbox UUID changes)
       await _repository.ensureOpen();
 
+      // Apple 上「持久化授权是否可信」还取决于播放器是否已就绪（iOS 媒体库
+      // 授权走 audio_core），Linux 不依赖它。这属于本应用的初始化顺序，
+      // 不是文件访问能力差异，所以留在业务层。
       final canUsePersistentAccess =
           _supportsPersistentAccess &&
           (Platform.isLinux || _playerController != null);
       if (Platform.isLinux) {
+        // lsblk 探测挂载点属于系统集成，不进插件（见文档「有意保留的边界」）。
         await _timeInitStep('resolve and mount linux roots', () async {
           try {
             final prefs = await SharedPreferences.getInstance();
@@ -1407,11 +1411,9 @@ class ScannerService extends ChangeNotifier with WidgetsBindingObserver {
             debugPrint('Error during pre-initialization linux mount: $e\n$st');
           }
         });
-        await _timeInitStep(
-          'restore Linux portal roots',
-          _restoreLinuxPortalRoots,
-        );
       }
+      // 授权恢复 + 路径迁移：平台差异在插件里，空映射即无事可做。
+      await _timeInitStep('sync persistent grants', _syncGrantedRoots);
       await _timeInitStep('load root paths', () {
         return _roots.loadRootPaths(
           hasPersistentAccess: canUsePersistentAccess
@@ -1553,14 +1555,17 @@ class ScannerService extends ChangeNotifier with WidgetsBindingObserver {
     }
   }
 
+  /// Linux 专属：把「挂载点在哪儿」交给 lsblk 侧的 [LinuxMountHelper] 重新解析，
+  /// 挂载点变了就把数据库里的旧根迁到新根。
+  ///
+  /// 两个调用点都在 `Platform.isLinux` 分支内，所以这里不再重复判平台。
   Future<List<String>> _resolveAndMigrateLinuxRoots(List<String> paths) async {
-    if (!Platform.isLinux) return paths;
     final updatedPaths = await LinuxMountHelper.resolveAndMountRootPaths(paths);
     for (int i = 0; i < paths.length && i < updatedPaths.length; i++) {
       final oldPath = paths[i];
       final newPath = updatedPaths[i];
       if (oldPath != newPath) {
-        await _repository.migrateLinuxRootPath(oldPath, newPath);
+        await _repository.migrateRootPath(oldPath, newPath);
       }
     }
     return updatedPaths;
@@ -1767,6 +1772,13 @@ class ScannerService extends ChangeNotifier with WidgetsBindingObserver {
   ///
   /// 只在 Apple 分支调用（见 `_scanRootsWithFullFlow` 的 stage 0.5）。不再需要
   /// 内部的平台守卫：`resolvePath` 在非 Apple 平台等价于「原样返回」。
+  ///
+  /// 与启动时的 [_syncGrantedRoots] 分工不同，保留两者是有意的：
+  /// - `_syncGrantedRoots` 消费插件返回的迁移映射，只覆盖**授权存储里有记录**
+  ///   的路径；
+  /// - 这里按当前配置的每个根逐个 `resolvePath`，能覆盖「配置里有、授权存储里
+  ///   没有对应记录、但沙盒容器 UUID 变过」的根。
+  /// 常见情况下启动时已迁移过，这里不会产生任何替换并直接返回。
   Future<void> _healExternalBookmarkRootPaths() async {
     final currentRoots = _roots.rootPaths;
     if (currentRoots.isEmpty) return;
@@ -2039,22 +2051,43 @@ class ScannerService extends ChangeNotifier with WidgetsBindingObserver {
     return ScopedFileAccess.hasPersistentGrant(path);
   }
 
-  Future<void> _restoreLinuxPortalRoots() async {
-    final migrated = await ScopedFileAccess.restoreAllGrants();
+  /// 启动时同步持久化授权，并把插件报告的路径迁移落到配置与数据库。
+  ///
+  /// 「恢复授权、算出哪些路径变了」全在插件内（Apple 的 security-scoped
+  /// bookmark、Linux Flatpak 的 portal documentId），这里只消费结果：
+  /// 把 prefs 里的根改写为新路径，并把数据库里挂在旧根下的记录一起迁移。
+  ///
+  /// 没有可恢复内容的平台返回空映射，所以调用方**不需要判平台**。
+  Future<void> _syncGrantedRoots() async {
+    final Map<String, String> migrated;
+    try {
+      migrated = await ScopedFileAccess.syncGrants();
+    } catch (e, st) {
+      // 授权恢复失败不该让扫描器起不来：根目录之后仍会走可用性探测，
+      // 最坏情况是用户需要重新选一次目录。
+      debugPrint('[ScannerService] syncGrants failed: $e\n$st');
+      return;
+    }
     if (migrated.isEmpty) return;
 
     final prefs = await SharedPreferences.getInstance();
     final savedRoots = prefs.getStringList('root_paths') ?? <String>[];
     final updatedRoots = <String>[];
+    var changed = false;
     for (final savedRoot in savedRoots) {
       final restored = migrated[savedRoot];
       if (restored != null && restored.isNotEmpty && restored != savedRoot) {
-        await _repository.migrateLinuxRootPath(savedRoot, restored);
+        debugPrint(
+          '[PathMigration] granted root migrated: $savedRoot -> $restored',
+        );
+        await _repository.migrateRootPath(savedRoot, restored);
         updatedRoots.add(restored);
+        changed = true;
       } else {
         updatedRoots.add(savedRoot);
       }
     }
+    if (!changed) return;
     await prefs.setStringList('root_paths', updatedRoots);
   }
 
