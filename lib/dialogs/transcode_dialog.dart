@@ -5,6 +5,7 @@ import 'package:audio_core/audio_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
+import 'package:scoped_file_access/scoped_file_access.dart';
 
 import '../l10n/app_localizations.dart';
 import 'package:vynody/models/music_file.dart';
@@ -152,7 +153,6 @@ class _TranscodeDialogState extends ConsumerState<TranscodeDialog> {
   String? _submitLabel;
   String? _currentFileLabel;
   String? _errorText;
-  AndroidOutputDirectory? _androidOutputDirectory;
 
   bool get _supportsBitRateControls =>
       _draft.outputFormat.supportsBitRateControls;
@@ -305,24 +305,13 @@ class _TranscodeDialogState extends ConsumerState<TranscodeDialog> {
   }
 
   Future<void> _pickOutputDirectory() async {
-    if (Platform.isAndroid) {
-      final selected = await ref
-          .read(transcodeServiceProvider)
-          .pickAndroidOutputDirectory();
-      if (selected == null || !mounted) return;
-      setState(() {
-        _androidOutputDirectory = selected;
-        _draft = _draft.copyWith(outputDirectory: selected.displayPath);
-      });
-      return;
-    }
-
     final selected = await ref
         .read(transcodeServiceProvider)
         .pickOutputDirectory();
     if (selected == null || !mounted) return;
     setState(() {
       _draft = _draft.copyWith(outputDirectory: selected);
+      _errorText = null;
     });
   }
 
@@ -331,17 +320,6 @@ class _TranscodeDialogState extends ConsumerState<TranscodeDialog> {
     final baseName = p.basenameWithoutExtension(
       firstSong.name.isNotEmpty ? firstSong.name : firstSong.displayName,
     );
-
-    if (Platform.isAndroid) {
-      final selected = _androidOutputDirectory;
-      if (selected == null) {
-        return '';
-      }
-      return p.join(
-        selected.displayPath,
-        '$baseName.${_draft.outputFormat.value}',
-      );
-    }
 
     final outputDir = _draft.outputDirectory ?? _initialOutputDirectory();
     if (outputDir == null || outputDir.isEmpty || RemoteMediaResolver.isRemoteUri(outputDir)) {
@@ -364,19 +342,22 @@ class _TranscodeDialogState extends ConsumerState<TranscodeDialog> {
     if (!allowed || !mounted) return;
 
     final l10n = AppLocalizations.of(context)!;
-    if (Platform.isAndroid && _androidOutputDirectory == null) {
+    final outputDir = _draft.outputDirectory?.trim();
+    if (outputDir == null ||
+        outputDir.isEmpty ||
+        RemoteMediaResolver.isRemoteUri(outputDir)) {
       setState(() {
-        _errorText = l10n.chooseAndroidOutputDirectoryFirst;
+        _errorText = l10n.pleaseChooseOutputDirectory;
       });
       return;
     }
 
-    if (!Platform.isAndroid &&
-        (_draft.outputDirectory == null ||
-            _draft.outputDirectory!.trim().isEmpty ||
-            RemoteMediaResolver.isRemoteUri(_draft.outputDirectory!))) {
+    if (Platform.isAndroid &&
+        !AudioConverter.isAppPrivateAndroidDirectory(outputDir) &&
+        !await ScopedFileAccess.hasPersistentGrant(outputDir)) {
+      if (!mounted) return;
       setState(() {
-        _errorText = l10n.pleaseChooseOutputDirectory;
+        _errorText = l10n.chooseAndroidOutputDirectoryFirst;
       });
       return;
     }
@@ -449,7 +430,6 @@ class _TranscodeDialogState extends ConsumerState<TranscodeDialog> {
       final results = await service.convertMultipleToOutputDirectory(
         inputPaths: songPaths,
         draft: draft,
-        androidOutputDirectory: _androidOutputDirectory,
         metadataSourcePaths: metadataPaths,
         onProgress: (progress) {
           if (!mounted) return;
@@ -999,9 +979,7 @@ class _TranscodeDialogState extends ConsumerState<TranscodeDialog> {
   }
 
   Widget _buildOutputSection(AppLocalizations l10n) {
-    final outputDirectory = Platform.isAndroid
-        ? _androidOutputDirectory?.displayPath
-        : (_draft.outputDirectory ?? _initialOutputDirectory());
+    final outputDirectory = _draft.outputDirectory ?? _initialOutputDirectory();
     final preview = _previewOutputPath();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1038,14 +1016,9 @@ class _TranscodeDialogState extends ConsumerState<TranscodeDialog> {
                     ? null
                     : () {
                         setState(() {
-                          if (Platform.isAndroid) {
-                            _androidOutputDirectory = null;
-                            _draft = _draft.copyWith(outputDirectory: null);
-                          } else {
-                            _draft = _draft.copyWith(
-                              outputDirectory: _initialOutputDirectory(),
-                            );
-                          }
+                          _draft = _draft.copyWith(
+                            outputDirectory: _initialOutputDirectory(),
+                          );
                         });
                       },
                 icon: const Icon(Icons.undo_rounded),

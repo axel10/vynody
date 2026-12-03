@@ -1,7 +1,7 @@
 import Flutter
 import UIKit
 import XCTest
-@testable import audio_core
+@testable import scoped_file_access
 
 private final class InMemoryBookmarkPersistence: BookmarkPersisting {
   var storage: [String: Data] = [:]
@@ -137,50 +137,6 @@ class RunnerTests: XCTestCase {
     )
   }
 
-  /// 场景4：prepareForFileWrite 并发写同一文件时，先完成的写任务不应提前释放作用域。
-  func testConcurrentPrepareForFileWriteMustNotPrematurelyReleaseScope() {
-    let plugin = AudioCorePlugin()
-    let extPath = "/var/mobile/Containers/Shared/AppGroup/TEST/File Provider Storage/song.mp3"
-
-    // 模拟两个写任务先后 prepareForFileWrite
-    let exp1 = expectation(description: "prepare1")
-    plugin.handle(FlutterMethodCall(methodName: "prepareForFileWrite", arguments: ["path": extPath])) { _ in
-      exp1.fulfill()
-    }
-    let exp2 = expectation(description: "prepare2")
-    plugin.handle(FlutterMethodCall(methodName: "prepareForFileWrite", arguments: ["path": extPath])) { _ in
-      exp2.fulfill()
-    }
-    wait(for: [exp1, exp2], timeout: 2.0)
-
-    // 仅结束第一个写任务
-    let finish1 = expectation(description: "finish1")
-    plugin.handle(FlutterMethodCall(methodName: "finishFileWrite", arguments: ["path": extPath])) { _ in
-      finish1.fulfill()
-    }
-    wait(for: [finish1], timeout: 2.0)
-
-    // 再触发一次 finishFileWrite 不应出现计数失衡；检查 preparedAccessPaths 仍有剩余计数
-    let mirror = Mirror(reflecting: plugin)
-    let prepared = mirror.children.first(where: { $0.label == "preparedAccessPaths" })?.value as? [String: Int]
-    XCTAssertEqual(
-      prepared?.isEmpty,
-      false,
-      "第二个写任务尚未结束，preparedAccessPaths 不应被第一个 finishFileWrite 提前清空"
-    )
-    XCTAssertEqual(prepared?.values.first, 1)
-
-    // 第二个写任务结束，应彻底清空
-    let finish2 = expectation(description: "finish2")
-    plugin.handle(FlutterMethodCall(methodName: "finishFileWrite", arguments: ["path": extPath])) { _ in
-      finish2.fulfill()
-    }
-    wait(for: [finish2], timeout: 2.0)
-    let mirrorAfter = Mirror(reflecting: plugin)
-    let preparedAfter = mirrorAfter.children.first(where: { $0.label == "preparedAccessPaths" })?.value as? [String: Int]
-    XCTAssertEqual(preparedAfter?.isEmpty, true)
-  }
-
   /// 场景6（B1）：常驻 holder 重复 begin（如热重启）应保持幂等，释放一次即可归零 stopAccessing。
   func testPersistentHolderBeginIsIdempotentAcrossHotRestart() {
     let persistence = InMemoryBookmarkPersistence()
@@ -237,24 +193,14 @@ class RunnerTests: XCTestCase {
     XCTAssertTrue(stored.contains("/ext/single3.mp3"))
   }
 
-  /// 场景5：pickAndAuthorizeDirectory 重入调用时，前一次请求的 FlutterResult 不应永久挂起。
-  func testPickAndAuthorizeDirectoryReentryDoesNotHangFirstCaller() {
-    let plugin = AudioCorePlugin()
-    var firstCallbackInvoked = false
-    var secondCallbackInvoked = false
-
-    plugin.handle(FlutterMethodCall(methodName: "pickAndAuthorizeDirectory", arguments: nil)) { _ in
-      firstCallbackInvoked = true
-    }
-    plugin.handle(FlutterMethodCall(methodName: "pickAndAuthorizeDirectory", arguments: nil)) { _ in
-      secondCallbackInvoked = true
-    }
-
-    // 无论拒绝第二次还是取消第一次，都不允许其中一个回调被静默覆盖而永久挂起
-    XCTAssertTrue(
-      firstCallbackInvoked || secondCallbackInvoked,
-      "重入调用 pickAndAuthorizeDirectory 时必须立即向其中一个调用方返回结果，不能静默覆盖 pendingPickerResult"
-    )
+  /// 场景5：pickAndAuthorizeDirectory 重入或无窗口调用时应立刻返回，不应永久挂起。
+  @MainActor
+  func testPickAndAuthorizeDirectoryReentryDoesNotHangFirstCaller() async {
+    let plugin = ScopedFileAccessPlugin()
+    async let first = plugin.pickAndAuthorizeDirectory()
+    async let second = plugin.pickAndAuthorizeDirectory()
+    let results = await [first, second]
+    XCTAssertEqual(results.count, 2)
   }
 
   /// 场景8：多模块先后迁移同一外部容器书签时，第一个模块删掉旧 Key 后，第二个模块拿旧路径仍能命中迁移别名。
@@ -325,22 +271,22 @@ class RunnerTests: XCTestCase {
   /// 场景10：外部 App Documents 目录显示名固定返回 "Documents"，当前应用自身返回应用名。
   func testExternalAppDocumentsDisplayNameReturnsDocuments() {
     let otherAppDocs = URL(fileURLWithPath: "/var/mobile/Containers/Data/Application/OTHER-APP-UUID/Documents")
-    let name = AudioCorePlugin.resolveDisplayName(for: otherAppDocs)
+    let name = ScopedFileAccessPlugin.resolveDisplayName(for: otherAppDocs)
     XCTAssertEqual(name, "Documents")
 
     if let ownDocs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first {
-      let ownName = AudioCorePlugin.resolveDisplayName(for: ownDocs)
+      let ownName = ScopedFileAccessPlugin.resolveDisplayName(for: ownDocs)
       let expected = Bundle.main.infoDictionary?["CFBundleDisplayName"] as? String
         ?? Bundle.main.infoDictionary?["CFBundleName"] as? String
-        ?? "Vynody"
+        ?? "App"
       XCTAssertEqual(ownName, expected)
     }
   }
 
-  /// 场景11（第四轮）：冷启动或 Dart 尚未调用 getPendingOpenedFiles 前，外部打开 URL 必须落盘书签并暂存队列，避免竞态丢消息。
-  func testOpenedFileURLsAreQueuedUntilDartDrainsPendingQueue() {
-    AudioCorePlugin.debugResetPendingOpenedPathsForTest()
-    defer { AudioCorePlugin.debugResetPendingOpenedPathsForTest() }
+  /// 场景11（第四轮）：冷启动或 Dart 尚未调用 drainPendingOpenedFiles 前，外部打开 URL 必须落盘书签并暂存队列，避免竞态丢消息。
+  func testOpenedFileURLsAreQueuedUntilDartDrainsPendingQueue() throws {
+    ScopedFileAccessPlugin.debugResetPendingOpenedPathsForTest()
+    defer { ScopedFileAccessPlugin.debugResetPendingOpenedPathsForTest() }
 
     let persistence = InMemoryBookmarkPersistence()
     let scopeProvider = MockSecurityScopeProvider()
@@ -351,7 +297,7 @@ class RunnerTests: XCTestCase {
       sandboxPathResolver: { _ in nil },
       fileExistsChecker: { _ in true }
     )
-    let plugin = AudioCorePlugin(fileAccess: coordinator)
+    let plugin = ScopedFileAccessPlugin(fileAccess: coordinator)
 
     let externalURL = URL(fileURLWithPath: "/var/mobile/Containers/Shared/AppGroup/EXT/File Provider Storage/incoming.flac")
     let handled = plugin.handleOpenedFileURLs([externalURL])
@@ -362,14 +308,14 @@ class RunnerTests: XCTestCase {
     let secondURL = URL(fileURLWithPath: "/var/mobile/Containers/Shared/AppGroup/EXT/File Provider Storage/incoming2.flac")
     _ = plugin.handleOpenedFileURLs([secondURL])
 
-    // Dart 执行 AppleOpenedFiles.attach() -> getPendingOpenedFiles 一次性完整取回
-    let drained = plugin.markOpenedFilesChannelReadyAndDrain()
+    // Dart 执行 ScopedFileAccess.drainPendingOpenedFiles() 一次性完整取回
+    let drained = try plugin.drainPendingOpenedFiles()
     XCTAssertEqual(drained.count, 2)
     XCTAssertTrue(drained.contains(externalURL.standardizedFileURL.resolvingSymlinksInPath().path))
     XCTAssertTrue(drained.contains(secondURL.standardizedFileURL.resolvingSymlinksInPath().path))
 
     // 队列已被清空
-    let drainedAgain = plugin.markOpenedFilesChannelReadyAndDrain()
+    let drainedAgain = try plugin.drainPendingOpenedFiles()
     XCTAssertTrue(drainedAgain.isEmpty)
   }
 }

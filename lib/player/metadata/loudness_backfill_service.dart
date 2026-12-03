@@ -5,9 +5,9 @@ import 'package:audio_core/audio_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
+import 'package:scoped_file_access/scoped_file_access.dart';
 import 'package:vynody/player/audio/loudness_normalization.dart';
 import 'package:vynody/player/metadata/metadata_database.dart';
-import 'package:vynody/player/platform/apple_file_access.dart';
 
 @immutable
 class LoudnessPriorityTarget {
@@ -543,13 +543,15 @@ class LoudnessBackfillNotifier extends Notifier<LoudnessBackfillState> {
     Future<T> Function(String resolvedPath) action,
   ) async {
     try {
-      if (Platform.isIOS || Platform.isMacOS) {
-        return await AppleFileAccess.withRead(rawPath, () async {
-          if (!await File(rawPath).exists()) return null;
-          return await action(rawPath);
+      if (ScopedFileAccess.usesScopedLeases) {
+        return await ScopedFileAccess.withReadAccess(rawPath, (
+          resolvedPath,
+        ) async {
+          if (!await ScopedFileAccess.exists(resolvedPath)) return null;
+          return await action(resolvedPath);
         });
       }
-      if (!await File(rawPath).exists()) return null;
+      if (!await ScopedFileAccess.exists(rawPath)) return null;
       return await action(rawPath);
     } catch (_) {
       return null;
@@ -561,9 +563,13 @@ class LoudnessBackfillNotifier extends Notifier<LoudnessBackfillState> {
     Future<T> Function(List<String> resolvedPaths) action,
   ) async {
     try {
-      if (Platform.isIOS || Platform.isMacOS) {
-        return await AppleFileAccess.withReadMany(rawPaths, () async {
-          return await action(rawPaths);
+      if (ScopedFileAccess.usesScopedLeases) {
+        return await ScopedFileAccess.withReadAccessMany(rawPaths, (
+          resolvedMap,
+        ) async {
+          return await action(
+            rawPaths.map((path) => resolvedMap[path] ?? path).toList(),
+          );
         });
       }
       return await action(rawPaths);

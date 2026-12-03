@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:audio_core/audio_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_taglib/flutter_taglib.dart' as taglib;
+import 'package:scoped_file_access/scoped_file_access.dart';
 
 import 'package:vynody/models/music_file.dart';
 import 'transcode_models.dart';
@@ -36,10 +37,6 @@ class TranscodeService {
     return _converter.pickOutputDirectory();
   }
 
-  Future<AndroidOutputDirectory?> pickAndroidOutputDirectory() {
-    return _converter.pickAndroidOutputDirectory();
-  }
-
   String buildPreviewOutputPath({
     required String inputPath,
     required AudioFormat outputFormat,
@@ -55,7 +52,6 @@ class TranscodeService {
   Future<TranscodeExecutionResult> convertToOutputDirectory({
     required String inputPath,
     required TranscodeDraft draft,
-    AndroidOutputDirectory? androidOutputDirectory,
     String? metadataSourcePath,
     bool copyMetadata = true,
     AudioConverterProgressCallback? onProgress,
@@ -74,59 +70,38 @@ class TranscodeService {
         !draft.useSystemEncoder &&
         !(Platform.isIOS || Platform.isMacOS);
 
-    final result = androidOutputDirectory != null
-        ? await _converter.convertAndSaveToAndroidDirectory(
-            ConvertRequest.forOutputDirectory(
-              inputPath: inputPath,
-              outputDirectory: outputDirectory,
-              outputFormat: draft.outputFormat,
-              sampleRate: draft.sampleRate,
-              channels: draft.channels,
-              bitRate: supportsBitRate ? draft.bitRate : null,
-              bitRateMode: supportsBitRate ? draft.bitRateMode : null,
-              useSystemEncoder: draft.useSystemEncoder,
-              aacEncoder: hasAacEncoder ? draft.aacEncoder : null,
-            ),
-            androidOutputDirectory,
-            onProgress: onProgress,
-          )
-        : ConvertAndSaveResult(
-            conversionResult: await _converter.convertToOutputDirectory(
-              inputPath: inputPath,
-              outputDirectory: outputDirectory,
-              outputFormat: draft.outputFormat,
-              sampleRate: draft.sampleRate,
-              channels: draft.channels,
-              bitRate: supportsBitRate ? draft.bitRate : null,
-              bitRateMode: supportsBitRate ? draft.bitRateMode : null,
-              useSystemEncoder: draft.useSystemEncoder,
-              aacEncoder: hasAacEncoder ? draft.aacEncoder : null,
-              onProgress: onProgress,
-            ),
-          );
+    final conversionResult = await _converter.convertToOutputDirectory(
+      inputPath: inputPath,
+      outputDirectory: outputDirectory,
+      outputFormat: draft.outputFormat,
+      sampleRate: draft.sampleRate,
+      channels: draft.channels,
+      bitRate: supportsBitRate ? draft.bitRate : null,
+      bitRateMode: supportsBitRate ? draft.bitRateMode : null,
+      useSystemEncoder: draft.useSystemEncoder,
+      aacEncoder: hasAacEncoder ? draft.aacEncoder : null,
+      onProgress: onProgress,
+    );
 
-    if (result.success && copyMetadata) {
+    if (conversionResult.success && copyMetadata) {
       await _copyMetadataFromSourceToOutput(
         sourcePath: _normalizeOptional(metadataSourcePath) ?? inputPath,
-        outputPath: result.outputPath ?? plannedOutputPath,
+        outputPath: conversionResult.outputPath ?? plannedOutputPath,
       );
-      await _logTranscodedFileMetadata(result.outputPath ?? plannedOutputPath);
+      await _logTranscodedFileMetadata(
+        conversionResult.outputPath ?? plannedOutputPath,
+      );
     }
 
     return TranscodeExecutionResult(
       plannedOutputPath: plannedOutputPath,
-      result: result.conversionResult.copyWith(
-        success: result.success,
-        outputPath: result.outputPath ?? result.conversionResult.outputPath,
-        errorMessage: result.errorMessage,
-      ),
+      result: conversionResult,
     );
   }
 
   Future<List<TranscodeExecutionResult>> convertMultipleToOutputDirectory({
     required List<String> inputPaths,
     required TranscodeDraft draft,
-    AndroidOutputDirectory? androidOutputDirectory,
     List<String>? metadataSourcePaths,
     AudioConverterProgressCallback? onProgress,
   }) async {
@@ -150,7 +125,7 @@ class TranscodeService {
       bitRateMode: supportsBitRate ? draft.bitRateMode : null,
       useSystemEncoder: draft.useSystemEncoder,
       aacEncoder: hasAacEncoder ? draft.aacEncoder : null,
-      androidOutputDirectory: androidOutputDirectory,
+      metadataSourcePaths: metadataSourcePaths,
       onProgress: onProgress,
       copyMetadata: true,
       audioCoreController: _audioCoreController,
@@ -191,9 +166,10 @@ class TranscodeService {
     }
 
     try {
-      await AppleFileAccess.withRead(normalizedPath, () async {
-        final file = File(normalizedPath);
-        if (!await file.exists()) {
+      await ScopedFileAccess.withReadAccess(normalizedPath, (
+        readablePath,
+      ) async {
+        if (!await ScopedFileAccess.exists(normalizedPath)) {
           debugPrint(
             '[Transcode] Metadata probe skipped because output file is missing: '
             '$normalizedPath',
@@ -202,7 +178,7 @@ class TranscodeService {
         }
 
         if (taglib.TagLibFile.isSupported) {
-          final tagFile = taglib.TagLibFile.open(normalizedPath);
+          final tagFile = taglib.TagLibFile.open(readablePath);
           if (tagFile != null) {
             try {
               debugPrint(
@@ -246,9 +222,11 @@ class TranscodeService {
     }
 
     try {
-      await AppleFileAccess.withWrite(<String>[outputPath], () async {
-        await AppleFileAccess.withRead(sourcePath, () async {
-          if (!File(outputPath).existsSync()) {
+      await ScopedFileAccess.withWriteAccess(<String>[outputPath], () async {
+        await ScopedFileAccess.withReadAccess(sourcePath, (
+          readableSource,
+        ) async {
+          if (!await ScopedFileAccess.exists(outputPath)) {
             debugPrint(
               '[Transcode] Skipping metadata copy because output file is missing: '
               '$outputPath',
@@ -260,9 +238,12 @@ class TranscodeService {
             await _audioCoreController.initialize();
           }
 
+          final targetUri = Platform.isAndroid
+              ? await ScopedFileAccess.resolveReadableUri(outputPath)
+              : outputPath;
           final copied = await _audioCoreController.copyMetadataPairs(
-            [AudioTrack(id: sourcePath, uri: sourcePath)],
-            [AudioTrack(id: outputPath, uri: outputPath)],
+            [AudioTrack(id: sourcePath, uri: readableSource)],
+            [AudioTrack(id: outputPath, uri: targetUri)],
           );
           if (copied.isEmpty || !copied.first) {
             debugPrint(

@@ -1,10 +1,10 @@
 import 'dart:io';
 
-import 'package:audio_core/audio_core.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
+import 'package:scoped_file_access/scoped_file_access.dart';
 
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
@@ -25,24 +25,24 @@ void main() {
     });
 
     expect(
-      await AppleFileAccess.hasPersistent(docDir.path),
+      await ScopedFileAccess.hasPersistentGrant(docDir.path),
       isTrue,
       reason: 'macOS App Sandbox 自身 Documents 容器必须被原生识别为可访问',
     );
     expect(
-      await AppleFileAccess.registerPersistent(docDir.path),
+      await ScopedFileAccess.registerPersistentGrant(docDir.path),
       isTrue,
     );
 
-    final lease = await AppleFileAccess.hold(
-      path: docDir.path,
-      holder: AppleFileAccessHolder.scanner,
+    final lease = await ScopedFileAccess.hold(
+      docDir.path,
+      holder: ScopedAccessHolder.scanner,
     );
     expect(lease.granted, isTrue);
 
-    final content = await AppleFileAccess.withRead(
+    final content = await ScopedFileAccess.withReadAccess(
       probeFile.path,
-      () => probeFile.readAsString(),
+      (readablePath) => File(readablePath).readAsString(),
     );
     expect(content, 'macos-sandbox-ok');
     await lease.release();
@@ -55,7 +55,7 @@ void main() {
       final musicDir = Directory(p.join(home, 'Music'));
       if (await musicDir.exists()) {
         final realMusicPath = await musicDir.resolveSymbolicLinks();
-        final registered = await AppleFileAccess.registerPersistent(
+        final registered = await ScopedFileAccess.registerPersistentGrant(
           realMusicPath,
         );
         expect(
@@ -64,20 +64,20 @@ void main() {
           reason:
               'macOS 沙盒下拥有访问权的外部目录（如 entitlement 授权的 ~/Music）必须能成功落盘 security-scoped bookmark',
         );
-        expect(await AppleFileAccess.hasPersistent(realMusicPath), isTrue);
-        final musicLease = await AppleFileAccess.hold(
-          path: realMusicPath,
-          holder: AppleFileAccessHolder.scanner,
+        expect(await ScopedFileAccess.hasPersistentGrant(realMusicPath), isTrue);
+        final musicLease = await ScopedFileAccess.hold(
+          realMusicPath,
+          holder: ScopedAccessHolder.scanner,
         );
         expect(musicLease.granted, isTrue);
         await musicLease.release();
-        await AppleFileAccess.forgetPersistent(realMusicPath);
+        await ScopedFileAccess.revokeGrant(realMusicPath);
       }
     }
 
     // 3. 沙盒外未授权且不存在的路径不得被误登记为持久化书签
     const deniedPath = '/System/Library/CoreServices/_vynody_nonexistent_denied';
-    expect(await AppleFileAccess.registerPersistent(deniedPath), isFalse);
-    expect(await AppleFileAccess.hasPersistent(deniedPath), isFalse);
+    expect(await ScopedFileAccess.registerPersistentGrant(deniedPath), isFalse);
+    expect(await ScopedFileAccess.hasPersistentGrant(deniedPath), isFalse);
   });
 }

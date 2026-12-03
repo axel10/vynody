@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
+import 'package:scoped_file_access/scoped_file_access.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:vynody/models/music_file.dart';
 import 'package:vynody/player/library/playlist_service.dart';
@@ -46,13 +47,13 @@ Uint8List _buildSilentWavBytes({int sampleRate = 44100, int durationMs = 100}) {
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
-  testWidgets('iOS real device AppleFileAccess channel & sandbox behavior', (
+  testWidgets('iOS real device ScopedFileAccess channel & sandbox behavior', (
     tester,
   ) async {
     expect(Platform.isIOS, isTrue);
 
-    // 1. Verify AppleOpenedFiles channel is registered on audio_core.apple_file_access
-    final pending = await AppleOpenedFiles.attach();
+    // 1. Verify drainPendingOpenedFiles works cleanly
+    final pending = await ScopedFileAccess.drainPendingOpenedFiles();
     expect(pending, isA<List<String>>());
 
     // 2. Verify app sandbox Documents directory behavior
@@ -65,7 +66,7 @@ void main() {
       }
     });
 
-    final hasSandboxPersistent = await AppleFileAccess.hasPersistent(
+    final hasSandboxPersistent = await ScopedFileAccess.hasPersistentGrant(
       docDir.path,
     );
     expect(
@@ -74,15 +75,15 @@ void main() {
       reason: 'Sandbox Documents should always be reported as accessible',
     );
 
-    final sandboxLease = await AppleFileAccess.hold(
-      path: docDir.path,
-      holder: AppleFileAccessHolder.scanner,
+    final sandboxLease = await ScopedFileAccess.hold(
+      docDir.path,
+      holder: ScopedAccessHolder.scanner,
     );
     expect(sandboxLease.granted, isTrue);
 
-    final content = await AppleFileAccess.withRead(
+    final content = await ScopedFileAccess.withReadAccess(
       sandboxFile.path,
-      () => sandboxFile.readAsString(),
+      (readablePath) => File(readablePath).readAsString(),
     );
     expect(content, 'probe');
 
@@ -91,13 +92,15 @@ void main() {
     // 3. Verify unauthorized external container path behavior
     const unauthorizedPath =
         '/var/mobile/Containers/Data/Application/00000000-0000-0000-0000-000000000000/Documents/nonexistent.mp3';
-    expect(await AppleFileAccess.hasPersistent(unauthorizedPath), isFalse);
-    expect(await AppleFileAccess.registerPersistent(unauthorizedPath), isFalse);
-    expect(await AppleFileAccess.resolveBookmarkPath(unauthorizedPath), isNull);
+    expect(await ScopedFileAccess.hasPersistentGrant(unauthorizedPath), isFalse);
+    expect(
+      await ScopedFileAccess.registerPersistentGrant(unauthorizedPath),
+      isFalse,
+    );
 
-    final deniedLease = await AppleFileAccess.hold(
-      path: unauthorizedPath,
-      holder: AppleFileAccessHolder.scanner,
+    final deniedLease = await ScopedFileAccess.hold(
+      unauthorizedPath,
+      holder: ScopedAccessHolder.scanner,
     );
     expect(
       deniedLease.granted,
@@ -124,14 +127,14 @@ void main() {
       const otherAppSameNamePath =
           '/var/mobile/Containers/Data/Application/00000000-0000-0000-0000-000000000000/Documents/_ios_collision_probe.mp3';
 
-      final lease = await AppleFileAccess.hold(
-        path: otherAppSameNamePath,
-        holder: AppleFileAccessHolder.scanner,
+      final lease = await ScopedFileAccess.hold(
+        otherAppSameNamePath,
+        holder: ScopedAccessHolder.scanner,
       );
       addTearDown(
-        () => AppleFileAccess.release(
-          path: otherAppSameNamePath,
-          holder: AppleFileAccessHolder.scanner,
+        () => ScopedFileAccess.release(
+          otherAppSameNamePath,
+          holder: ScopedAccessHolder.scanner,
         ),
       );
 
@@ -157,7 +160,7 @@ void main() {
       await track2.writeAsBytes(wavBytes, flush: true);
       await track3.writeAsBytes(wavBytes, flush: true);
       addTearDown(() async {
-        await AppleFileAccess.releaseAll(holder: AppleFileAccessHolder.playback);
+        await ScopedFileAccess.releaseHolder(ScopedAccessHolder.playback);
         for (final f in [track1, track2, track3]) {
           if (await f.exists()) await f.delete();
         }
@@ -165,32 +168,32 @@ void main() {
 
       final controller = AudioCoreController();
       await controller.initialize();
-      await AppleFileAccess.releaseAll(holder: AppleFileAccessHolder.playback);
+      await ScopedFileAccess.releaseHolder(ScopedAccessHolder.playback);
 
       await controller.playTrackUri(track1.path, autoPlay: false);
       await controller.playTrackUri(track2.path, autoPlay: false);
       await controller.playTrackUri(track3.path, autoPlay: false);
 
       expect(
-        AppleFileAccess.isHeld(
-          path: track3.path,
-          holder: AppleFileAccessHolder.playback,
+        ScopedFileAccess.isHeld(
+          track3.path,
+          holder: ScopedAccessHolder.playback,
         ),
         isTrue,
         reason: '当前播放曲目应持有 playback 租约',
       );
       expect(
-        AppleFileAccess.isHeld(
-          path: track1.path,
-          holder: AppleFileAccessHolder.playback,
+        ScopedFileAccess.isHeld(
+          track1.path,
+          holder: ScopedAccessHolder.playback,
         ),
         isFalse,
         reason: '切歌后上一首曲目（track1）的 playback 租约应释放，不能无限累积',
       );
       expect(
-        AppleFileAccess.isHeld(
-          path: track2.path,
-          holder: AppleFileAccessHolder.playback,
+        ScopedFileAccess.isHeld(
+          track2.path,
+          holder: ScopedAccessHolder.playback,
         ),
         isFalse,
         reason: '切歌后上一首曲目（track2）的 playback 租约应释放，不能无限累积',
@@ -199,7 +202,7 @@ void main() {
   );
 
   testWidgets(
-    '真机复现3：APFS .minimalBookmark 内核往返与 /private/var 路径去重等价性',
+    '真机复现3：APFS bookmark 注册与 /private/var 路径去重等价性',
     (tester) async {
       expect(Platform.isIOS, isTrue);
 
@@ -207,21 +210,15 @@ void main() {
       final probeFile = File(p.join(docDir.path, '_ios_bookmark_roundtrip.wav'));
       await probeFile.writeAsBytes(_buildSilentWavBytes(), flush: true);
       addTearDown(() async {
-        await AppleFileAccess.releaseAll(holder: AppleFileAccessHolder.playback);
+        await ScopedFileAccess.releaseHolder(ScopedAccessHolder.playback);
         if (await probeFile.exists()) {
           await probeFile.delete();
         }
       });
 
-      final roundtripPath = await MethodChannelAppleFileAccessGateway.channel
-          .invokeMethod<String>(
-            'debugVerifyMinimalBookmarkRoundtrip',
-            <String, Object?>{'path': probeFile.path},
-          );
       expect(
-        roundtripPath,
-        isNotNull,
-        reason: '真机 APFS 上创建并解析 .minimalBookmark 必须成功',
+        await ScopedFileAccess.registerPersistentGrant(probeFile.path),
+        isTrue,
       );
 
       final rawPath = probeFile.path;
@@ -232,18 +229,18 @@ void main() {
           ? '/private$varPath'
           : varPath;
 
-      await AppleFileAccess.hold(
-        path: privateVarPath,
-        holder: AppleFileAccessHolder.playback,
+      await ScopedFileAccess.hold(
+        privateVarPath,
+        holder: ScopedAccessHolder.playback,
       );
-      await AppleFileAccess.hold(
-        path: varPath,
-        holder: AppleFileAccessHolder.playback,
+      await ScopedFileAccess.hold(
+        varPath,
+        holder: ScopedAccessHolder.playback,
       );
 
       expect(
-        AppleFileAccess.heldPaths(holder: AppleFileAccessHolder.playback),
-        equals(<String>{AppleFileAccessManager.normalizePath(varPath)}),
+        ScopedFileAccess.heldPaths(holder: ScopedAccessHolder.playback),
+        equals(<String>{AppleScopedFileAccessBackend.normalizePath(varPath)}),
         reason: '/private/var 与 /var 必须去重为同一规范租约键',
       );
     },
@@ -261,7 +258,7 @@ void main() {
       await track1.writeAsBytes(wavBytes, flush: true);
       await track2.writeAsBytes(wavBytes, flush: true);
       addTearDown(() async {
-        await AppleFileAccess.releaseAll(holder: AppleFileAccessHolder.playback);
+        await ScopedFileAccess.releaseHolder(ScopedAccessHolder.playback);
         for (final f in [track1, track2]) {
           if (await f.exists()) await f.delete();
         }
@@ -269,7 +266,7 @@ void main() {
 
       final controller = AudioCoreController();
       await controller.initialize();
-      await AppleFileAccess.releaseAll(holder: AppleFileAccessHolder.playback);
+      await ScopedFileAccess.releaseHolder(ScopedAccessHolder.playback);
 
       // 先正常开始播放 track1，确保满足 NativeCrossfadeTransition 的 isActivelyPlaying 条件
       await controller.playTrackUri(track1.path, autoPlay: true);
@@ -281,17 +278,17 @@ void main() {
       );
 
       expect(
-        AppleFileAccess.isHeld(
-          path: track1.path,
-          holder: AppleFileAccessHolder.playback,
+        ScopedFileAccess.isHeld(
+          track1.path,
+          holder: ScopedAccessHolder.playback,
         ),
         isTrue,
         reason: 'Crossfade 刚开始时，正在淡出的 track1 不能被提前释放',
       );
       expect(
-        AppleFileAccess.isHeld(
-          path: track2.path,
-          holder: AppleFileAccessHolder.playback,
+        ScopedFileAccess.isHeld(
+          track2.path,
+          holder: ScopedAccessHolder.playback,
         ),
         isTrue,
         reason: 'Crossfade 目标曲目 track2 必须持有 playback 租约',
@@ -300,17 +297,17 @@ void main() {
       // 等待 duration(400ms) + 150ms 缓冲后，旧曲目租约应自动回收
       await Future<void>.delayed(const Duration(milliseconds: 750));
       expect(
-        AppleFileAccess.isHeld(
-          path: track1.path,
-          holder: AppleFileAccessHolder.playback,
+        ScopedFileAccess.isHeld(
+          track1.path,
+          holder: ScopedAccessHolder.playback,
         ),
         isFalse,
         reason: 'Crossfade 淡出完成后旧曲目 track1 的租约应自动释放',
       );
       expect(
-        AppleFileAccess.isHeld(
-          path: track2.path,
-          holder: AppleFileAccessHolder.playback,
+        ScopedFileAccess.isHeld(
+          track2.path,
+          holder: ScopedAccessHolder.playback,
         ),
         isTrue,
       );

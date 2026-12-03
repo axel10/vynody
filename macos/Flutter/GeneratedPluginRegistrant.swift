@@ -15,7 +15,6 @@ import file_selector_macos
 import flutter_desktop_lyrics
 import flutter_desktop_tray
 import flutter_secure_storage_macos
-import audio_core
 import in_app_purchase_storekit
 import irondash_engine_context
 import mobile_storage_listener
@@ -23,6 +22,7 @@ import package_info_plus
 import pasteboard
 import proxy_getter
 import scoped_file_access
+import audio_core
 import screen_retriever_macos
 import shared_preferences_foundation
 import sqflite_darwin
@@ -41,7 +41,6 @@ func RegisterGeneratedPlugins(registry: FlutterPluginRegistry) {
   FlutterDesktopLyricsPlugin.register(with: registry.registrar(forPlugin: "FlutterDesktopLyricsPlugin"))
   FlutterTrayPlugin.register(with: registry.registrar(forPlugin: "FlutterTrayPlugin"))
   FlutterSecureStoragePlugin.register(with: registry.registrar(forPlugin: "FlutterSecureStoragePlugin"))
-  AudioCorePlugin.register(with: registry.registrar(forPlugin: "AudioCorePlugin"))
   InAppPurchasePlugin.register(with: registry.registrar(forPlugin: "InAppPurchasePlugin"))
   IrondashEngineContextPlugin.register(with: registry.registrar(forPlugin: "IrondashEngineContextPlugin"))
   MobileStorageListenerPlugin.register(with: registry.registrar(forPlugin: "MobileStorageListenerPlugin"))
@@ -49,6 +48,7 @@ func RegisterGeneratedPlugins(registry: FlutterPluginRegistry) {
   PasteboardPlugin.register(with: registry.registrar(forPlugin: "PasteboardPlugin"))
   ProxyGetterPlugin.register(with: registry.registrar(forPlugin: "ProxyGetterPlugin"))
   ScopedFileAccessPlugin.register(with: registry.registrar(forPlugin: "ScopedFileAccessPlugin"))
+  AudioCorePlugin.register(with: registry.registrar(forPlugin: "AudioCorePlugin"))
   ScreenRetrieverMacosPlugin.register(with: registry.registrar(forPlugin: "ScreenRetrieverMacosPlugin"))
   SharedPreferencesPlugin.register(with: registry.registrar(forPlugin: "SharedPreferencesPlugin"))
   SqflitePlugin.register(with: registry.registrar(forPlugin: "SqflitePlugin"))

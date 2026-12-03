@@ -20,8 +20,8 @@ import 'package:vynody/player/audio/spatial_audio_mode.dart';
 import 'package:vynody/player/library/album_library.dart';
 import 'package:vynody/player/library/artist_library.dart';
 import 'package:vynody/player/metadata/loudness_backfill_service.dart';
+import 'package:scoped_file_access/scoped_file_access.dart';
 import 'package:vynody/player/metadata/metadata_database.dart';
-import 'package:vynody/player/platform/apple_file_access.dart';
 import 'package:vynody/player/metadata/artwork_constants.dart';
 
 import 'package:vynody/player/settings/settings_service.dart';
@@ -1212,7 +1212,7 @@ class AudioService extends Notifier<AudioSnapshot> {
     if (Platform.isMacOS) {
       for (final path in paths) {
         if (path.isEmpty || RemoteMediaResolver.isRemoteUri(path)) continue;
-        await AppleFileAccess.registerPersistent(path);
+        await ScopedFileAccess.registerPersistentGrant(path);
       }
     }
     // 拖入的可能是目录，也可能只是文件；授权状态变了就清一次目录封面负缓存。
@@ -1223,12 +1223,12 @@ class AudioService extends Notifier<AudioSnapshot> {
     if ((Platform.isIOS || Platform.isMacOS) && !RemoteMediaResolver.isRemoteUri(path)) {
       try {
         if (Platform.isMacOS) {
-          await AppleFileAccess.registerPersistent(path);
+          await ScopedFileAccess.registerPersistentGrant(path);
         }
         // 只判存在性，用瞬态读租约：不需要长期占着播放名下的一份授权。
-        return await AppleFileAccess.withRead(
+        return await ScopedFileAccess.withReadAccess(
           path,
-          () => PlaybackSessionManager.songExists(path),
+          (_) => PlaybackSessionManager.songExists(path),
         );
       } catch (_) {}
     }
@@ -3715,10 +3715,12 @@ class AudioService extends Notifier<AudioSnapshot> {
 
     int? mtime = lastModifiedTime;
     int? size = fileSize;
-    final details = await AppleFileAccess.withRead(path, () async {
+    final details = await ScopedFileAccess.withReadAccess(path, (
+      readablePath,
+    ) async {
       if (mtime == null || size == null) {
         try {
-          final file = File(path);
+          final file = File(readablePath);
           if (file.existsSync()) {
             mtime ??= file.lastModifiedSync().millisecondsSinceEpoch;
             size ??= file.lengthSync();
@@ -3726,7 +3728,7 @@ class AudioService extends Notifier<AudioSnapshot> {
         } catch (_) {}
       }
       return _player.engine.getAudioDetails(
-        path: path,
+        path: readablePath,
         fallbackMediaUri: fallbackMediaUri,
       );
     });
@@ -3833,8 +3835,8 @@ class AudioService extends Notifier<AudioSnapshot> {
     // 队列清空后没有任何曲目在播，播放名下累积的 scope 一并归还，
     // 否则一整个会话里听过的每首歌都会一直占着一份系统授权。
     if (Platform.isIOS || Platform.isMacOS) {
-      await AppleFileAccess.releaseAll(
-        holder: AppleFileAccessHolder.playback,
+      await ScopedFileAccess.releaseHolder(
+        ScopedAccessHolder.playback,
       );
     }
     _duration = Duration.zero;

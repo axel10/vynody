@@ -1,7 +1,7 @@
 import Cocoa
 import FlutterMacOS
 import XCTest
-@testable import audio_core
+@testable import scoped_file_access
 
 private final class MacInMemoryBookmarkPersistence: BookmarkPersisting {
   var storage: [String: Data] = [:]
@@ -166,13 +166,13 @@ class RunnerTests: XCTestCase {
     )
     XCTAssertTrue(sharedCoordinator.registerPersistentAccess(for: libraryDir))
 
-    let mainWindowPlugin = AudioCorePlugin(fileAccess: sharedCoordinator)
+    let mainWindowPlugin = ScopedFileAccessPlugin(fileAccess: sharedCoordinator)
     XCTAssertTrue(mainWindowPlugin.fileAccess.beginScopedAccess(for: libraryDir, holder: "scanner"))
     let startsBeforeSubWindow = scopeProvider.startCount
     let stopsBeforeSubWindow = scopeProvider.stopCount
 
     autoreleasepool {
-      let subWindowPlugin = AudioCorePlugin(fileAccess: sharedCoordinator)
+      let subWindowPlugin = ScopedFileAccessPlugin(fileAccess: sharedCoordinator)
       XCTAssertTrue(subWindowPlugin.fileAccess === mainWindowPlugin.fileAccess)
     }
 
@@ -181,7 +181,7 @@ class RunnerTests: XCTestCase {
     XCTAssertEqual(
       scopeProvider.stopCount,
       stopsBeforeSubWindow,
-      "副窗口 AudioCorePlugin 销毁时绝不能调用 sharedCoordinator.releaseAllAccess()"
+      "副窗口 ScopedFileAccessPlugin 销毁时绝不能调用 sharedCoordinator.releaseAllAccess()"
     )
 
     mainWindowPlugin.fileAccess.releaseAccess(for: libraryDir, holder: "scanner")
