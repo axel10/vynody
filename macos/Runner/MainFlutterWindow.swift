@@ -15,14 +15,8 @@ class MainFlutterWindow: NSWindow {
       RegisterGeneratedPlugins(registry: controller)
     }
 
-    // Setup method channel for file opening on macOS
-    let channel = FlutterMethodChannel(
-      name: "vynody/file_opener",
-      binaryMessenger: flutterViewController.engine.binaryMessenger
-    )
-    if let appDelegate = NSApp.delegate as? AppDelegate {
-      appDelegate.setupMethodChannel(channel)
-    }
+    // 外部打开文件不再需要自建 MethodChannel：`vynody/file_opener` 由
+    // scoped_file_access 的 opened-files 通道接管，AppDelegate 直接调插件。
 
     super.awakeFromNib()
   }

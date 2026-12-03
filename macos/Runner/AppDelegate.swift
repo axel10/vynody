@@ -1,11 +1,9 @@
 import Cocoa
 import FlutterMacOS
+import scoped_file_access
 
 @main
 class AppDelegate: FlutterAppDelegate {
-  private static var pendingFiles: [String] = []
-  private static var methodChannel: FlutterMethodChannel?
-
   override func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
     return false
   }
@@ -28,46 +26,28 @@ class AppDelegate: FlutterAppDelegate {
     return true
   }
 
+  // MARK: - 外部打开文件
+  //
+  // 只把 URL 交给插件：security scope、书签登记、待投递队列都在
+  // `ScopedFileAccessPlugin.handleOpenedFileURLs` 里，和 iOS 走同一份逻辑。
+  // 这里不再维护自己的 MethodChannel，也不再需要 Dart 侧事后补登记。
+
   override func application(_ sender: NSApplication, openFiles filenames: [String]) {
     NSLog("[macOS-Native] openFiles called with: \(filenames)")
-    AppDelegate.handleFiles(filenames)
+    ScopedFileAccessPlugin.handleOpenedFileURLs(
+      filenames.map { URL(fileURLWithPath: $0) }
+    )
     sender.reply(toOpenOrPrint: .success)
   }
 
   override func application(_ sender: NSApplication, openFile filename: String) -> Bool {
     NSLog("[macOS-Native] openFile called with: \(filename)")
-    AppDelegate.handleFiles([filename])
+    ScopedFileAccessPlugin.handleOpenedFileURLs([URL(fileURLWithPath: filename)])
     return true
   }
 
   override func application(_ application: NSApplication, open urls: [URL]) {
-    let filenames = urls.map { $0.path }
-    NSLog("[macOS-Native] open urls called with: \(filenames)")
-    AppDelegate.handleFiles(filenames)
-  }
-
-  private static func handleFiles(_ filenames: [String]) {
-    if let channel = AppDelegate.methodChannel {
-      NSLog("[macOS-Native] methodChannel is active. Invoking onOpenFiles with: \(filenames)")
-      channel.invokeMethod("onOpenFiles", arguments: filenames)
-    } else {
-      NSLog("[macOS-Native] methodChannel is nil. Storing in pendingFiles: \(filenames)")
-      AppDelegate.pendingFiles.append(contentsOf: filenames)
-    }
-  }
-
-  func setupMethodChannel(_ channel: FlutterMethodChannel) {
-    NSLog("[macOS-Native] setupMethodChannel called")
-    AppDelegate.methodChannel = channel
-    channel.setMethodCallHandler { (call: FlutterMethodCall, result: @escaping FlutterResult) in
-      NSLog("[macOS-Native] received method call: \(call.method)")
-      if call.method == "getPendingFiles" {
-        NSLog("[macOS-Native] returning pendingFiles: \(AppDelegate.pendingFiles)")
-        result(AppDelegate.pendingFiles)
-        AppDelegate.pendingFiles.removeAll()
-      } else {
-        result(FlutterMethodNotImplemented)
-      }
-    }
+    NSLog("[macOS-Native] open urls called with: \(urls.map { $0.path })")
+    ScopedFileAccessPlugin.handleOpenedFileURLs(urls)
   }
 }

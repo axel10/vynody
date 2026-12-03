@@ -1126,7 +1126,7 @@ SAF 授权、bookmark 全部消失，下一次想接着手动验证就得从零�
 | 2 | `music_folders_dialog.dart` 仍自己申请 Android 读权限 | ✅ 真 | **已修** |
 | 3 | `audio_service.dart` 保留 `Platform.isIOS \|\| isMacOS` 守卫 + `File` 直读 | ⚠️ 部分真（守卫确实是平台概念外泄，但里面那处 `File.existsSync` 是旧容器路径兜底，不是纯平台判断） | 未做 |
 | 4 | `scanner_path_utils` 的 `resolveIosSandboxPath` / `isSandboxInternalPath` 是薄壳 | ⚠️ 部分是（壳是真的，但守卫承担「非 Apple 不做归一」的行为语义，删了会改 Windows 行为） | 未做 |
-| 5 | 外部打开文件三端不齐（只有 iOS 走 `attachOpenedFilesHandler`） | ✅ 真 | 未做 |
+| 5 | 外部打开文件三端不齐（只有 iOS 走 `attachOpenedFilesHandler`） | ✅ 真 | **已修** |
 | 6 | `visualizer_player_controller` 写标签前用 `File(path).existsSync()` | ✅ 真 | **已修** |
 | 7 | 插件导出面过宽（pigeon host api + 三个 store 类型） | ✅ 真（但多数是测试注入与宿主复用所需） | 未做 |
 
@@ -1165,10 +1165,42 @@ SAF 授权、bookmark 全部消失，下一次想接着手动验证就得从零�
 保留原样**：MediaStore 这类 URI 不是 `DocumentsContract` 文档，插件 `statUri` 走
 `DocumentFile.fromSingleUri` 认不出来，一律当不存在会把本来能写的标签拒掉。
 
-### 9.4 剩下四条为什么先不动
+### 9.4 第 5 条：外部打开文件三端统一
+
+**改造前**：iOS 走插件（UIScene 生命周期里完成 security scope + 书签登记），macOS 和
+Android 各自在 Runner 里实现了一个 `vynody/file_opener` MethodChannel——macOS 还要靠
+`audio_service.registerPersistentAccessForPaths` 事后补登记，Android 则在自己的
+`MainActivity` 里把 `content://` 查表还原成路径、还原不了就拷进 `cacheDir`。
+
+**改造后**：三端只有一个入口。
+
+| 端 | 谁收事件 | 插件内做什么 |
+|---|---|---|
+| iOS | `FlutterSceneLifeCycleDelegate` | scope + 书签 + 待投递队列（原有） |
+| macOS | `AppDelegate` 调 `ScopedFileAccessPlugin.handleOpenedFileURLs(_:)` | scope + 书签 + 待投递队列（新增） |
+| Android | 插件自己 `addOnNewIntentListener` + attach 时读 `activity.intent` | URI→可读路径 + 待投递队列（新增） |
+
+Dart 侧变成一段无平台分支的代码：
+
+```dart
+ScopedFileAccess.attachOpenedFilesHandler(queueFileOpen);
+final pending = await ScopedFileAccess.drainPendingOpenedFiles();
+if (pending.isNotEmpty) queueFileOpen(pending);
+```
+
+**两个实现细节值得记下来**
+
+1. **Android 的 intent 去重用「对象身份」而不是「内容签名」。** 配置变更会让同一个
+   `Intent` 实例重新 attach 一次，用 `System.identityHashCode(intent)` 记住就能跳过；
+   如果按「action + uri 相同」去重，用户连续两次打开同一个文件时第二次会被吞掉。
+2. **Android 仍然返回文件路径**（不是 `content://`）。因为业务侧拿到路径后会直接进
+   播放/导入流程，改成 URI 会把复杂度转嫁给整条链路。还原不到真实路径时，插件才把
+   流拷进 `cacheDir/external_opened`——这段兜底从 `MainActivity` 搬进了插件，语义未变。
+
+删除的代码：`MainActivity` 从 406 行降到 152 行（intent 解析、缓存拷贝、通道全部移走）；
+`MainFlutterWindow.swift` 的通道注册；`main.dart` 里两个平台分支。
+
+### 9.5 剩下三条为什么先不动
 
 - **3 / 4 / 7** 是「平台概念泄漏」类，不影响正确性，但改动面广（`resolveIosSandboxPath`
   有 17 个文件约 70 处调用），属于纯机械替换，留待专门一批做。
-- **5** 需要改 Runner 的原生代码（`MainFlutterWindow.swift` / `MainActivity.kt`），并且
-  Android 那段还会把 content:// 拷到 `cacheDir/external_opened`——和 9.1 是同一类越界，
-  但涉及三端启动链路，风险高于收益。

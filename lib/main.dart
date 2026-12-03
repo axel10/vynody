@@ -294,73 +294,25 @@ void main(List<String> args) async {
 
   configureFlutterTaglibFileAccess();
 
-  if (Platform.isIOS) {
-    // 「文件 app → 用 Vynody 打开」走 UIScene 生命周期，原生在 scene 回调里
-    // 完成 security scope 与 bookmark 登记后把路径回推到这里。
-    AppLog.log('[external-open] attaching iOS opened-files relay');
-    ScopedFileAccess.attachOpenedFilesHandler(queueFileOpen);
-    try {
-      final pending = await ScopedFileAccess.drainPendingOpenedFiles();
-      if (pending.isNotEmpty) {
-        AppLog.log(
-          '[external-open] iOS pending paths=$pending',
-          mirrorToConsole: true,
-        );
-        queueFileOpen(pending);
-      }
-    } catch (e) {
-      AppLog.log('[external-open] iOS relay attach failed: $e');
+  // 「用 Vynody 打开文件」三端统一走插件的 opened-files 通道：
+  // - iOS：UIScene 生命周期
+  // - macOS：AppDelegate 把 URL 交给插件
+  // - Android：插件自己收 intent，把 content:// 解析成可读路径
+  // security scope 与书签登记都在插件内完成，业务层只消费路径——不判平台，
+  // 也不需要事后补 registerPersistentGrant。
+  AppLog.log('[external-open] attaching opened-files relay');
+  ScopedFileAccess.attachOpenedFilesHandler(queueFileOpen);
+  try {
+    final pending = await ScopedFileAccess.drainPendingOpenedFiles();
+    if (pending.isNotEmpty) {
+      AppLog.log(
+        '[external-open] pending paths=$pending',
+        mirrorToConsole: true,
+      );
+      queueFileOpen(pending);
     }
-  }
-
-  if (Platform.isMacOS || Platform.isAndroid) {
-    AppLog.log(
-      '[file-opener] registering file opener channel for ${Platform.operatingSystem}',
-      mirrorToConsole: true,
-    );
-    const fileOpenerChannel = MethodChannel('vynody/file_opener');
-    fileOpenerChannel.setMethodCallHandler((call) async {
-      AppLog.log(
-        '[file-opener] received method call: method=${call.method} args=${call.arguments}',
-        mirrorToConsole: true,
-      );
-      if (call.method == 'onOpenFiles') {
-        final List<dynamic> rawArgs = call.arguments;
-        final argsList = rawArgs.cast<String>();
-        AppLog.log(
-          '[file-opener] onOpenFiles processing args=$argsList count=${argsList.length}',
-          mirrorToConsole: true,
-        );
-        queueFileOpen(argsList);
-      }
-    });
-
-    try {
-      AppLog.log(
-        '[file-opener] invoking getPendingFiles...',
-        mirrorToConsole: true,
-      );
-      final List<dynamic>? pending = await fileOpenerChannel.invokeMethod(
-        'getPendingFiles',
-      );
-      AppLog.log(
-        '[file-opener] getPendingFiles returned: $pending',
-        mirrorToConsole: true,
-      );
-      if (pending != null && pending.isNotEmpty) {
-        final argsList = pending.cast<String>();
-        AppLog.log(
-          '[file-opener] queueing pending files=$argsList',
-          mirrorToConsole: true,
-        );
-        queueFileOpen(argsList);
-      }
-    } catch (e) {
-      AppLog.log(
-        '[file-opener] failed to get pending files: $e',
-        mirrorToConsole: true,
-      );
-    }
+  } catch (e) {
+    AppLog.log('[external-open] relay attach failed: $e', mirrorToConsole: true);
   }
 
   AppLog.log('initializing custom font service', mirrorToConsole: true);
