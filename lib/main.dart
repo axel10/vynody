@@ -12,6 +12,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:window_manager/window_manager.dart';
 import 'package:flutter/services.dart';
+import 'package:audio_core/audio_core.dart'
+    show configureFlutterTaglibFileAccess;
 import 'package:scoped_file_access/scoped_file_access.dart';
 import 'dialogs/close_window_action_dialog.dart';
 import 'l10n/app_localizations.dart';
@@ -289,6 +291,8 @@ void main(List<String> args) async {
       }
     });
   }
+
+  configureFlutterTaglibFileAccess();
 
   if (Platform.isIOS) {
     // 「文件 app → 用 Vynody 打开」走 UIScene 生命周期，原生在 scene 回调里
