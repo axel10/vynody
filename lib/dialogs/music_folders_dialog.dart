@@ -92,7 +92,7 @@ class _MusicFoldersDialogState extends ConsumerState<MusicFoldersDialog> {
       if (selectedDirectory != null) {
         if (!mounted) return;
 
-        if (await ScopedFileAccess.exists(selectedDirectory)) {
+        if (await ScopedFileAccess.fileExists(selectedDirectory)) {
           final l10n = AppLocalizations.of(context);
           AppSnackBar.show(
             context,

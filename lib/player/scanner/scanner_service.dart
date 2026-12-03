@@ -1576,7 +1576,7 @@ class ScannerService extends ChangeNotifier with WidgetsBindingObserver {
     debugPrint(
       '[ScannerService] addRootPath: path=$path, normalizedPath=$normalizedPath',
     );
-    if (await ScopedFileAccess.exists(normalizedPath)) {
+    if (await ScopedFileAccess.fileExists(normalizedPath)) {
       debugPrint(
         '[ScannerService] addRootPath rejected: $normalizedPath is a file, not a directory',
       );

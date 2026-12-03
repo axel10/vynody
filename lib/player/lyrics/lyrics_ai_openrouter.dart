@@ -34,7 +34,7 @@ class LyricsAiOpenRouterClient {
   final LyricsAiStreamTextParser _streamParser;
 
   Future<List<int>?> _readLocalAudioBytes(String filePath) async {
-    if (!await ScopedFileAccess.exists(filePath)) {
+    if (!await ScopedFileAccess.fileExists(filePath)) {
       return null;
     }
     return ScopedFileAccess.readBytes(filePath);

@@ -137,7 +137,7 @@ Future<void> importLyricsForSongWithContainer(
     if (!context.mounted) return;
 
     String? content;
-    if (await ScopedFileAccess.exists(filePath)) {
+    if (await ScopedFileAccess.fileExists(filePath)) {
       try {
         content = await ScopedFileAccess.readString(filePath);
       } catch (_) {

@@ -122,7 +122,7 @@ void main() {
         await File(writablePath).writeAsString('staged');
         return writablePath;
       },
-      atomic: true,
+      mode: WriteMode.atomic,
     );
     // 返回的是 action 自己的返回值（staging 路径），落盘结果要看目标文件
     expect(p.equals(stagedPath, target), isFalse);
@@ -136,7 +136,7 @@ void main() {
           await File(writablePath).writeAsString('half-written');
           throw StateError('convert failed');
         },
-        atomic: true,
+        mode: WriteMode.atomic,
       ),
       throwsA(isA<StateError>()),
     );
@@ -176,13 +176,13 @@ void main() {
     });
 
     expect(await ScopedFileAccess.directoryExists(probeDir.path), isTrue);
-    expect(await ScopedFileAccess.exists(probeFile.path), isTrue);
+    expect(await ScopedFileAccess.fileExists(probeFile.path), isTrue);
     expect(
       await ScopedFileAccess.directoryExists('${probeDir.path}_not_created'),
       isFalse,
     );
     expect(
-      await ScopedFileAccess.exists(p.join(probeDir.path, 'missing.txt')),
+      await ScopedFileAccess.fileExists(p.join(probeDir.path, 'missing.txt')),
       isFalse,
     );
 
@@ -191,7 +191,7 @@ void main() {
     // directoryExists。两者混用会让「扫描根是否存在」这类判断全部假阴性，
     // 这正是 P0-3 把根判断切到 directoryExists 的原因，这条断言把它钉住。
     expect(
-      await ScopedFileAccess.exists(probeDir.path),
+      await ScopedFileAccess.fileExists(probeDir.path),
       isFalse,
       reason: '目录不应被 exists 判为存在；需要目录语义时用 directoryExists',
     );

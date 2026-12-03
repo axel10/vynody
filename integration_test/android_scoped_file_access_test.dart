@@ -81,13 +81,13 @@ void main() {
     });
 
     expect(await ScopedFileAccess.directoryExists(probeDir.path), isTrue);
-    expect(await ScopedFileAccess.exists(probeFile.path), isTrue);
+    expect(await ScopedFileAccess.fileExists(probeFile.path), isTrue);
     expect(
       await ScopedFileAccess.directoryExists('${probeDir.path}_missing'),
       isFalse,
     );
     expect(
-      await ScopedFileAccess.exists(p.join(probeDir.path, 'missing.txt')),
+      await ScopedFileAccess.fileExists(p.join(probeDir.path, 'missing.txt')),
       isFalse,
     );
 
@@ -95,7 +95,7 @@ void main() {
     // 用 `!isDirectory` 排除目录，POSIX 分支等价于 File.exists()。混用会让
     // 「扫描根可用性」一律假阴性。
     expect(
-      await ScopedFileAccess.exists(probeDir.path),
+      await ScopedFileAccess.fileExists(probeDir.path),
       isFalse,
       reason: '目录不应被 exists 判为存在；目录语义用 directoryExists',
     );
@@ -186,7 +186,7 @@ void main() {
         );
         return writablePath;
       },
-      atomic: true,
+      mode: WriteMode.atomic,
     );
     expect(p.equals(stagedPath, target), isFalse);
     expect(await targetFile.readAsBytes(), <int>[1, 2, 3, 4]);
@@ -199,7 +199,7 @@ void main() {
           await File(writablePath).writeAsString('half-written');
           throw StateError('convert failed');
         },
-        atomic: true,
+        mode: WriteMode.atomic,
       ),
       throwsA(isA<StateError>()),
     );
@@ -266,7 +266,7 @@ void main() {
       reason: '根目录必须可被判为存在：${rootDir.path}',
     );
     expect(
-      await ScopedFileAccess.exists(rootDir.path),
+      await ScopedFileAccess.fileExists(rootDir.path),
       isFalse,
       reason: '目录不该被文件语义的 exists 判为存在',
     );

@@ -119,7 +119,7 @@ class ArtworkResolver {
     if (artworkPath != null && artworkPath.isNotEmpty) {
       final resolvedArtPath =
           ScannerPathUtils.resolveIosSandboxPath(artworkPath);
-      if (await ScopedFileAccess.exists(resolvedArtPath)) {
+      if (await ScopedFileAccess.fileExists(resolvedArtPath)) {
         Uint8List? fileBytes;
         if (readBytesForFile) {
           try {

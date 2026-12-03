@@ -825,7 +825,7 @@ class MetadataHelper {
       ];
       for (final name in candidateNames) {
         final candidate = p.join(dirPath, name);
-        if (await ScopedFileAccess.exists(candidate)) {
+        if (await ScopedFileAccess.fileExists(candidate)) {
           result = candidate;
           break;
         }

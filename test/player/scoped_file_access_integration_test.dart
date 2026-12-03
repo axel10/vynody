@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:flutter/painting.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:scoped_file_access/scoped_file_access.dart';
+import 'package:scoped_file_access/testing.dart';
 import 'package:vynody/player/metadata/metadata_helper.dart';
 import 'package:vynody/player/scanner/scanner_metadata_store.dart';
 import 'package:vynody/player/scanner/scanner_scan_pipeline.dart';
@@ -24,7 +25,7 @@ class _InMemoryScopedBackend extends ScopedFileAccessBackend {
   Future<bool> canAccess(String path) async => files.containsKey(path);
 
   @override
-  Future<bool> exists(String path) async => files.containsKey(path);
+  Future<bool> fileExists(String path) async => files.containsKey(path);
 
   @override
   Future<bool> directoryExists(String path) async => true;

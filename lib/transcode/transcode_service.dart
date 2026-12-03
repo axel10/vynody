@@ -157,7 +157,7 @@ class TranscodeService {
       await ScopedFileAccess.withReadAccess(normalizedPath, (
         readablePath,
       ) async {
-        if (!await ScopedFileAccess.exists(normalizedPath)) {
+        if (!await ScopedFileAccess.fileExists(normalizedPath)) {
           debugPrint(
             '[Transcode] Metadata probe skipped because output file is missing: '
             '$normalizedPath',
@@ -214,7 +214,7 @@ class TranscodeService {
         await ScopedFileAccess.withReadAccess(sourcePath, (
           readableSource,
         ) async {
-          if (!await ScopedFileAccess.exists(outputPath)) {
+          if (!await ScopedFileAccess.fileExists(outputPath)) {
             debugPrint(
               '[Transcode] Skipping metadata copy because output file is missing: '
               '$outputPath',

@@ -1840,7 +1840,7 @@ class LyricsAiService {
       downloadedTempDirectory = tempFile.parent;
       localInputPath = tempFile.path;
     } else {
-      final exists = await ScopedFileAccess.exists(filePath);
+      final exists = await ScopedFileAccess.fileExists(filePath);
       if (!exists) {
         throw _LocalFileNotFoundException();
       }

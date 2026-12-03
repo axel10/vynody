@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:scoped_file_access/scoped_file_access.dart';
+import 'package:scoped_file_access/testing.dart';
 import 'package:vynody/player/metadata/metadata_helper.dart';
 
 class _RecordingScopedAppleHostApi extends AppleFileAccessHostApi {

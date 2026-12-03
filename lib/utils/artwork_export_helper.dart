@@ -66,7 +66,7 @@ class ArtworkExportHelper {
       return bytes;
     }
     if (filePath != null && filePath.isNotEmpty) {
-      if (await ScopedFileAccess.exists(filePath)) {
+      if (await ScopedFileAccess.fileExists(filePath)) {
         final fileBytes = await ScopedFileAccess.readBytes(filePath);
         if (fileBytes.isNotEmpty) {
           return fileBytes;

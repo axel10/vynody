@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:scoped_file_access/scoped_file_access.dart';
+import 'package:scoped_file_access/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:vynody/models/music_file.dart';
 import 'package:vynody/player/audio/audio_riverpod.dart';
@@ -275,7 +276,7 @@ void main() {
         (writablePath) async {
           await File(writablePath).writeAsString('audio-bytes');
         },
-        atomic: true,
+        mode: WriteMode.atomic,
       );
 
       expect(await File(targetPath).readAsString(), 'audio-bytes');
@@ -309,7 +310,7 @@ void main() {
           (writablePath) async {
             await File(writablePath).writeAsString('audio-bytes');
           },
-          atomic: true,
+          mode: WriteMode.atomic,
         ),
         throwsA(isA<FileSystemException>()),
       );

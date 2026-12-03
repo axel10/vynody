@@ -1581,7 +1581,7 @@ class SharingService {
             p.joinAll([_sharingFolderPath, ...pathSegments]),
           );
 
-          if (await ScopedFileAccess.exists(targetPath)) {
+          if (await ScopedFileAccess.fileExists(targetPath)) {
             conflictingFiles.add(relPath);
           }
         }
@@ -1808,7 +1808,7 @@ class SharingService {
     // 非 Apple 平台上 hold/release 是 no-op，不需要判平台再决定要不要持租约。
     final transferLease = await _holdSharingFolder(_sharingFolderPath);
 
-    final fileExists = await ScopedFileAccess.exists(targetPath);
+    final fileExists = await ScopedFileAccess.fileExists(targetPath);
 
     bool shouldSkip = false;
     bool shouldOverwrite = false;
@@ -1889,7 +1889,7 @@ class SharingService {
             .toList();
         targetPath = p.joinAll([_sharingFolderPath, ...newSegments]);
 
-        final currentExists = await ScopedFileAccess.exists(targetPath);
+        final currentExists = await ScopedFileAccess.fileExists(targetPath);
 
         if (!currentExists) {
           break;

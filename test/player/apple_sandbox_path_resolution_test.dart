@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:scoped_file_access/scoped_file_access.dart';
+import 'package:scoped_file_access/testing.dart';
 
 /// Apple 沙盒路径解析（陈旧容器 UUID 修复）的行为测试。
 ///

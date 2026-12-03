@@ -879,7 +879,7 @@ class RemoteDownloadNotifier extends Notifier<List<RemoteDownloadTask>> {
             throw const _EmptyDownloadException();
           }
         },
-        atomic: true,
+        mode: WriteMode.atomic,
         overwrite: true,
       );
 

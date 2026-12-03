@@ -72,7 +72,7 @@ class EmbeddedTagProvider implements LyricsSourceProvider {
       final rawLyrics = await ScopedFileAccess.withReadAccess(
         songPath,
         (readableTarget) async {
-          if (!await ScopedFileAccess.exists(songPath)) {
+          if (!await ScopedFileAccess.fileExists(songPath)) {
             return null;
           }
 

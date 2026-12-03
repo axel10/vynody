@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:scoped_file_access/scoped_file_access.dart';
+import 'package:scoped_file_access/testing.dart';
 
 class _FakeHostApi extends AppleFileAccessHostApi {
   final List<String> calls = <String>[];
@@ -82,8 +83,8 @@ void main() {
   });
 
   test('重复申请同一目录只真正 begin 一次', () async {
-    final first = await ScopedFileAccess.hold('/music/a', holder: 'sharing');
-    final second = await ScopedFileAccess.hold('/music/a', holder: 'sharing');
+    final first = await ScopedFileAccess.hold('/music/a', holder: ScopedAccessHolder.sharing);
+    final second = await ScopedFileAccess.hold('/music/a', holder: ScopedAccessHolder.sharing);
 
     expect(first.granted, isTrue);
     expect(hostApi.begins, 1);
@@ -92,46 +93,46 @@ void main() {
   });
 
   test('借用视图释放是 no-op，不误减持有方的额度', () async {
-    final owner = await ScopedFileAccess.hold('/music/a', holder: 'sharing');
-    final borrower = await ScopedFileAccess.hold('/music/a', holder: 'sharing');
+    final owner = await ScopedFileAccess.hold('/music/a', holder: ScopedAccessHolder.sharing);
+    final borrower = await ScopedFileAccess.hold('/music/a', holder: ScopedAccessHolder.sharing);
 
     await borrower.release();
     expect(hostApi.ends, 0, reason: '借用者没有 begin 过，不能下发 end');
 
     await owner.release();
     expect(hostApi.ends, 1);
-    expect(ScopedFileAccess.isHeld('/music/a', holder: 'sharing'), isFalse);
+    expect(ScopedFileAccess.isHeld('/music/a', holder: ScopedAccessHolder.sharing), isFalse);
   });
 
   test('重复释放同一份租约只下发一次 end', () async {
-    final lease = await ScopedFileAccess.hold('/music/b', holder: 'sharing');
+    final lease = await ScopedFileAccess.hold('/music/b', holder: ScopedAccessHolder.sharing);
     await lease.release();
     await lease.release();
     expect(hostApi.ends, 1);
   });
 
   test('不同 holder 各自记账，互不影响', () async {
-    await ScopedFileAccess.hold('/music/a', holder: 'scanner');
-    await ScopedFileAccess.hold('/music/a', holder: 'sharing');
+    await ScopedFileAccess.hold('/music/a', holder: ScopedAccessHolder.scanner);
+    await ScopedFileAccess.hold('/music/a', holder: ScopedAccessHolder.sharing);
     expect(hostApi.begins, 2);
 
-    await ScopedFileAccess.releaseHolder('sharing');
+    await ScopedFileAccess.releaseHolder(ScopedAccessHolder.sharing);
     expect(hostApi.ends, 1);
-    expect(ScopedFileAccess.isHeld('/music/a', holder: 'scanner'), isTrue);
+    expect(ScopedFileAccess.isHeld('/music/a', holder: ScopedAccessHolder.scanner), isTrue);
   });
 
   test('并发申请同一目录也只 begin 一次', () async {
     await Future.wait([
-      ScopedFileAccess.hold('/music/a', holder: 'sharing'),
-      ScopedFileAccess.hold('/music/a', holder: 'sharing'),
-      ScopedFileAccess.hold('/music/a', holder: 'sharing'),
+      ScopedFileAccess.hold('/music/a', holder: ScopedAccessHolder.sharing),
+      ScopedFileAccess.hold('/music/a', holder: ScopedAccessHolder.sharing),
+      ScopedFileAccess.hold('/music/a', holder: ScopedAccessHolder.sharing),
     ]);
     expect(hostApi.begins, 1);
   });
 
   test('路径写法不同视为同一目录', () async {
-    await ScopedFileAccess.hold('/music/a', holder: 'sharing');
-    await ScopedFileAccess.hold('/music/./a/', holder: 'sharing');
+    await ScopedFileAccess.hold('/music/a', holder: ScopedAccessHolder.sharing);
+    await ScopedFileAccess.hold('/music/./a/', holder: ScopedAccessHolder.sharing);
     expect(hostApi.begins, 1);
   });
 
@@ -168,7 +169,7 @@ void main() {
         isIOSOverride: true,
       );
 
-      final lease = await backend.hold('/ext/music', holder: 'scanner');
+      final lease = await backend.hold('/ext/music', holder: ScopedAccessHolder.scanner);
       expect(lease.granted, isTrue);
       expect(hostApi.calls, [
         'begin:scanner:/ext/music',
@@ -176,9 +177,9 @@ void main() {
         'begin:scanner:/ext/music',
       ]);
 
-      await backend.release('/ext/music', holder: 'scanner');
+      await backend.release('/ext/music', holder: ScopedAccessHolder.scanner);
       expect(hostApi.calls.last, 'end:scanner:/ext/music');
-      expect(backend.isHeld('/ext/music', holder: 'scanner'), isFalse);
+      expect(backend.isHeld('/ext/music', holder: ScopedAccessHolder.scanner), isFalse);
     });
 
     test('pickDirectory 区分取消与 denied', () async {
@@ -230,12 +231,12 @@ void main() {
       await backend.registerPersistentGrant('/ext/folder');
       expect(await backend.hasPersistentGrant('/ext/folder'), isTrue);
 
-      await backend.hold('/ext/folder', holder: 'scanner');
-      expect(backend.isHeld('/ext/folder', holder: 'scanner'), isTrue);
+      await backend.hold('/ext/folder', holder: ScopedAccessHolder.scanner);
+      expect(backend.isHeld('/ext/folder', holder: ScopedAccessHolder.scanner), isTrue);
 
       await backend.revokeGrant('/ext/folder');
       expect(await backend.hasPersistentGrant('/ext/folder'), isFalse);
-      expect(backend.isHeld('/ext/folder', holder: 'scanner'), isFalse);
+      expect(backend.isHeld('/ext/folder', holder: ScopedAccessHolder.scanner), isFalse);
     });
 
     test('/private/var 与 /var 路径规范化后命中同一租约并可互换释放', () async {

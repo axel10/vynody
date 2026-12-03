@@ -160,12 +160,12 @@ class SidecarLrcProvider implements LyricsSourceProvider {
     final directory = p.dirname(songPath);
     final baseName = p.basenameWithoutExtension(songPath);
     final lrcPath = p.join(directory, '$baseName.lrc');
-    if (await ScopedFileAccess.exists(lrcPath)) {
+    if (await ScopedFileAccess.fileExists(lrcPath)) {
       return ScopedFileAccess.readString(lrcPath);
     }
 
     final lrcPathUpper = p.join(directory, '$baseName.LRC');
-    if (await ScopedFileAccess.exists(lrcPathUpper)) {
+    if (await ScopedFileAccess.fileExists(lrcPathUpper)) {
       return ScopedFileAccess.readString(lrcPathUpper);
     }
     return null;

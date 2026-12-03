@@ -178,7 +178,7 @@ class LyricsAiDoubaoClient {
     CancelToken? cancelToken,
   }) async {
     final file = File(filePath);
-    if (!await ScopedFileAccess.exists(filePath)) {
+    if (!await ScopedFileAccess.fileExists(filePath)) {
       debugPrint('[DoubaoLyrics] file not found for generation: $filePath');
       return LyricsGenerationResult.failure(
         _l10n().localSongFileNotFoundForGeneration,
@@ -224,7 +224,7 @@ class LyricsAiDoubaoClient {
     CancelToken? cancelToken,
   }) async {
     final file = File(filePath);
-    if (!await ScopedFileAccess.exists(filePath)) {
+    if (!await ScopedFileAccess.fileExists(filePath)) {
       debugPrint('[DoubaoLyrics] file not found for timeline: $filePath');
       return LyricsGenerationResult.failure(
         _l10n().localSongFileNotFoundForTimeline,
@@ -267,7 +267,7 @@ class LyricsAiDoubaoClient {
     CancelToken? cancelToken,
   }) async {
     final file = File(filePath);
-    if (!await ScopedFileAccess.exists(filePath)) {
+    if (!await ScopedFileAccess.fileExists(filePath)) {
       debugPrint('[DoubaoLyrics] file not found for karaoke: $filePath');
       return LyricsGenerationResult.failure(
         _l10n().localSongFileNotFoundForTimeline,

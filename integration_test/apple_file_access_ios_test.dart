@@ -7,6 +7,7 @@ import 'package:integration_test/integration_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:scoped_file_access/scoped_file_access.dart';
+import 'package:scoped_file_access/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:vynody/models/music_file.dart';
 import 'package:vynody/player/library/playlist_service.dart';
@@ -435,7 +436,7 @@ void main() {
         ScopedFileAccess.resolvePathSync(
           settings.playbackBackgroundCustomImagePath,
         ),
-        ScopedFileAccess.normalizePath(bgFile.path),
+        ScopedFileAccess.resolvePathSync(bgFile.path),
       );
       expect(File(settings.playbackBackgroundCustomImagePath).existsSync(), isTrue);
 

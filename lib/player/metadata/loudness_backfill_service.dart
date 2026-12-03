@@ -475,7 +475,7 @@ class LoudnessBackfillNotifier extends Notifier<LoudnessBackfillState> {
     final accessibleSongs = <SongMetadata>[];
     for (final song in group) {
       if (_cancelRequested) return;
-      if (await ScopedFileAccess.exists(song.path)) {
+      if (await ScopedFileAccess.fileExists(song.path)) {
         accessibleSongs.add(song);
       } else {
         await _markSongFailed(
@@ -539,7 +539,7 @@ class LoudnessBackfillNotifier extends Notifier<LoudnessBackfillState> {
     Future<T> Function(String resolvedPath) action,
   ) async {
     try {
-      if (!await ScopedFileAccess.exists(rawPath)) return null;
+      if (!await ScopedFileAccess.fileExists(rawPath)) return null;
       return await ScopedFileAccess.withNativeTarget(
         rawPath,
         (nativeTarget) => action(nativeTarget.target),

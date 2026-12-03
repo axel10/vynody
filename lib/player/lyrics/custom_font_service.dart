@@ -108,7 +108,7 @@ class CustomFontService {
       final dirPath = await _getFontsDir();
       final destPath = p.join(dirPath, '$baseName$ext');
 
-      if (!await ScopedFileAccess.exists(path)) return null;
+      if (!await ScopedFileAccess.fileExists(path)) return null;
       final fontBytes = await ScopedFileAccess.readBytes(path);
       await File(destPath).writeAsBytes(fontBytes, flush: true);
 
