@@ -487,7 +487,17 @@ class _MyAppState extends ConsumerState<MyApp>
     if (state == AppLifecycleState.resumed) {
       MetadataHelper.invalidatePermissionCache();
       if (Platform.isIOS || Platform.isMacOS) {
-        unawaited(ScopedFileAccess.refreshActiveScopes());
+        // 刷新失败不撤持有者：原生只把作用域标为 stale，下一次真正用到时
+        // （播放加载 / 探测存在性）会重新 startAccessing。这里记一条日志，
+        // 便于真机定位「回前台后某些目录一时读不到」。
+        unawaited(() async {
+          final failed = await ScopedFileAccess.refreshActiveScopes();
+          if (failed.isNotEmpty) {
+            debugPrint(
+              '[App] refreshActiveScopes failed for ${failed.length} scope(s): $failed',
+            );
+          }
+        }());
       }
       final license = ref.read(proLicenseServiceProvider).state;
       if (!license.isPermanentlyUnlocked && !AppChannel.isGitHubRelease) {

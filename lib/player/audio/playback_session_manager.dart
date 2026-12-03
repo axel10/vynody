@@ -206,6 +206,14 @@ class PlaybackSessionManager {
     }
 
     try {
+      if (await ScopedFileAccess.fileExists(path)) return true;
+      // Apple 平台：security scope 可能在息屏 / 后台挂起 / File Provider 暂离时
+      // 被系统回收，而原生「已 start」的缓存仍为真，此时探测会假报不存在。
+      // 重新解析书签并 startAccessing 一次再判，别把失权当成文件丢失
+      // —— 上层据此决定是否提示「歌曲缺失」，代价远高于一次刷新。
+      if (!Platform.isIOS && !Platform.isMacOS) return false;
+      final refreshed = await ScopedFileAccess.forceRefreshScope(path);
+      if (!refreshed) return false;
       return await ScopedFileAccess.fileExists(path);
     } catch (_) {
       return false;

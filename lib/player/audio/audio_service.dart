@@ -1143,10 +1143,14 @@ class AudioService extends Notifier<AudioSnapshot> {
     _playlistService = playlistService;
   }
 
+  /// 只更新内存队列上的「缺失」标记，**不碰数据库**。
+  ///
+  /// 播放前的存在性探测在 Apple 平台并不可靠：security scope 被系统回收后，
+  /// 原生仍缓存着「已授权」，探测会误报文件不存在。若在这里顺手删库，
+  /// 一次失权就会把歌从曲库里抹掉（表现就是「某些列表的歌没了、也播不了」）。
+  /// 真正的清理只由扫描器负责（`ScannerMetadataStore.purgeMissingSongPaths`），
+  /// 它是在完整遍历目录、确认文件确实不在之后才动作。
   void setSongMissingStateByPath(String path, bool isMissing) {
-    if (isMissing) {
-      unawaited(_db.deleteSongByPath(path));
-    }
     var changed = false;
     for (final track in _player.playlist.items) {
       if (track.id == path) {
@@ -1215,8 +1219,15 @@ class AudioService extends Notifier<AudioSnapshot> {
     MetadataHelper.invalidateDirectoryCoverCache();
   }
 
-  Future<bool> _songExists(String path) =>
-      PlaybackSessionManager.songExists(path);
+  Future<bool> _songExists(String path) async {
+    final exists = await PlaybackSessionManager.songExists(path);
+    // 之前被失权误判成「缺失」的曲目，这里探测到文件其实在，就顺手把标记复位，
+    // 否则它的元数据刷新与队列预热会被 isMissing 一直挡掉。
+    if (exists) {
+      setSongMissingStateByPath(path, false);
+    }
+    return exists;
+  }
 
   Future<void> _skipMissingCurrentTrack() async {
     if (_isTransitioning || _player.playlist.items.isEmpty) return;

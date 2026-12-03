@@ -128,3 +128,22 @@
    - 外部目录（Files / iCloud Drive）开启 Crossfade 连续快速切歌 20 次；
    - 从「文件 App → 用 Vynody 打开」导入外部单曲，播放中切后台静置后切回前台继续播放与拖动进度；
    - 播放外部单曲的同时编辑其内嵌标签、读取波形与封面，确认无权限丢失。
+
+---
+
+## 五、落地记录（2026-12-03，第二轮）
+
+上一轮的 `syncHolderPaths` + 代际号 + 回前台刷新解决了「切歌途中误释放」，但复查发现
+**「失权 → 判定缺失 → 删库」这条链路会把一时的权限问题升级成永久丢歌**，本轮据此收口：
+
+| # | 位置 | 改动 |
+|---|---|---|
+| 1 | `lib/player/audio/audio_service.dart` `setSongMissingStateByPath` | 删除 `_db.deleteSongByPath(path)`。播放前的存在性探测在 Apple 平台会被假失权污染，不能作为删库依据；清理只保留扫描器的 `purgeMissingSongPaths`（完整遍历确认后再删）。 |
+| 2 | `lib/player/audio/playback_session_manager.dart` `songExists` | 首次 `fileExists == false` 时在 iOS/macOS 上先 `forceRefreshScope(path)` 再探测一次，仍 false 才判缺失。回归：`test/player/playback_song_exists_self_heal_test.dart`。 |
+| 3 | `lib/player/audio/audio_service.dart` `_songExists` | 探测成功时复位 `isMissing`，避免误标一次后元数据刷新/队列预热被永久跳过。 |
+| 4 | `SecurityScopedFileAccess.swift` `refreshActiveScopes` / `forceRefreshScope` | 刷新失败不再 `releaseAllAccessLocked` 撤销 holder，改为 `markScopeStaleLocked`：保留账本与上次 URL，仅清 `startedSecurityScope`，下一次 `retainAccess` / `syncHolderPaths` 真正重开；重开成功时用 `releaseStaleURLIfNeededLocked` 配对归还旧句柄，避免计数叠加。 |
+| 5 | `lib/main.dart` `didChangeAppLifecycleState` | 回前台刷新失败时输出失败 scope 列表，便于真机定位。 |
+
+仍未闭环（属于数据可得性而非授权问题，需产品决策）：iCloud 文件被驱逐、外接存储拔出、
+File Provider 断连时，即使授权有效也读不到；这类情况目前只表现为「加载失败」，没有
+「重新下载 / 重新授权」的用户引导。

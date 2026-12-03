@@ -524,4 +524,42 @@ class RunnerTests: XCTestCase {
     coordinator.releaseAccess(for: child, holder: "reader")
     XCTAssertEqual(scopeProvider.stopCount, 1)
   }
+
+  /// 场景18：回前台刷新失败只把作用域标为 stale，不撤销 holder；
+  /// 文件恢复可用后下一次 sync 真正重开并保持净计数为 1。
+  func testRefreshFailureKeepsHoldersAndHealsOnNextSync() {
+    let persistence = InMemoryBookmarkPersistence()
+    let scopeProvider = MockSecurityScopeProvider()
+    let dir = "/var/mobile/Containers/Shared/AppGroup/TEST/File Provider Storage/StaleDir"
+    let song = dir + "/track.flac"
+    persistence.storage[dir] = Data(dir.utf8)
+
+    let coordinator = SecurityScopedFileAccessCoordinator(
+      persistence: persistence,
+      scopeProvider: scopeProvider,
+      sandboxChecker: { _ in false },
+      sandboxPathResolver: { _ in nil },
+      fileExistsChecker: { _ in true }
+    )
+
+    XCTAssertTrue(coordinator.syncHolderPaths(holder: "playback", paths: [song], generation: 1).isEmpty)
+    XCTAssertEqual(scopeProvider.startCount, 1)
+
+    // 系统回收了扩展：刷新必然失败
+    scopeProvider.shouldStartSucceed = false
+    let failed = coordinator.refreshActiveScopes()
+    XCTAssertEqual(failed.count, 1)
+    XCTAssertEqual(scopeProvider.startCount, 1, "刷新失败不应额外 start")
+    XCTAssertEqual(scopeProvider.stopCount, 0, "刷新失败不得撤销 holder 并 stopAccessing")
+
+    // 文件恢复可用：下一次 sync 要真正重开，而不是被「已 start」缓存骗过去
+    scopeProvider.shouldStartSucceed = true
+    XCTAssertTrue(coordinator.syncHolderPaths(holder: "playback", paths: [song], generation: 2).isEmpty)
+    XCTAssertEqual(scopeProvider.startCount, 2, "stale 标记必须让下一次 sync 真正 startAccessing")
+    XCTAssertEqual(scopeProvider.stopCount, 1, "重开成功后要配对归还上次遗留的句柄")
+
+    // 真正释放时才归零
+    XCTAssertTrue(coordinator.syncHolderPaths(holder: "playback", paths: [], generation: 3).isEmpty)
+    XCTAssertEqual(scopeProvider.stopCount, 2)
+  }
 }
