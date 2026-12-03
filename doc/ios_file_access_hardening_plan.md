@@ -143,7 +143,10 @@
 | 3 | `lib/player/audio/audio_service.dart` `_songExists` | 探测成功时复位 `isMissing`，避免误标一次后元数据刷新/队列预热被永久跳过。 |
 | 4 | `SecurityScopedFileAccess.swift` `refreshActiveScopes` / `forceRefreshScope` | 刷新失败不再 `releaseAllAccessLocked` 撤销 holder，改为 `markScopeStaleLocked`：保留账本与上次 URL，仅清 `startedSecurityScope`，下一次 `retainAccess` / `syncHolderPaths` 真正重开；重开成功时用 `releaseStaleURLIfNeededLocked` 配对归还旧句柄，避免计数叠加。 |
 | 5 | `lib/main.dart` `didChangeAppLifecycleState` | 回前台刷新失败时输出失败 scope 列表，便于真机定位。 |
+| 6 | `audio_core/lib/src/audio_engine/rust_audio_engine.dart` `transition` | 默认 `FadeMode.sequential` 的自动续播此前忽略 `syncHeldPaths` 的 failed 且加载失败不重试：后台失权时直接报错，要等用户回前台或手动点歌才恢复。现在 failed 路径先 `forceRefreshScope` 再重持，加载失败也刷新后重试一次；加载改走可注入的 `_loadNativeAudio`，音量交接新增 `setAudioVolumeOverride` 供测试。回归：`audio_core/test/rust_audio_engine_lease_test.dart`。 |
 
 仍未闭环（属于数据可得性而非授权问题，需产品决策）：iCloud 文件被驱逐、外接存储拔出、
 File Provider 断连时，即使授权有效也读不到；这类情况目前只表现为「加载失败」，没有
-「重新下载 / 重新授权」的用户引导。
+「重新下载 / 重新授权」的用户引导。另：书签按路径索引，容器/目录路径变化后匹配不到旧
+bookmark，需用户重新选目录；单文件书签 LRU 上限 1000，超出后旧单曲会失去授权。
+这两项用户已明确暂不做。
