@@ -152,8 +152,11 @@ class ScannerService extends ChangeNotifier with WidgetsBindingObserver {
   bool get skipShortAudioScanEnabled => _skipShortAudioScanEnabled;
   int get skipShortAudioScanThresholdSeconds =>
       _skipShortAudioScanThresholdSeconds;
+  /// 该平台是否需要会话级持久访问（Apple bookmark / Linux portal）。
+  ///
+  /// 具体哪些平台为 true 由插件回答，业务层不再拼「Lease 或 Linux」这种矩阵。
   bool get _supportsPersistentAccess =>
-      ScopedFileAccess.usesScopedLeases || Platform.isLinux;
+      ScopedFileAccess.supportsPersistentGrants;
 
   List<String> get rootPaths => _roots.rootPaths;
   List<MusicFolder> get rootFolders =>
@@ -1761,9 +1764,10 @@ class ScannerService extends ChangeNotifier with WidgetsBindingObserver {
 
   /// Resolves external Apple security-scoped bookmarks for configured roots and
   /// migrates any root whose container path changed (e.g. external app update).
+  ///
+  /// 只在 Apple 分支调用（见 `_scanRootsWithFullFlow` 的 stage 0.5）。不再需要
+  /// 内部的平台守卫：`resolvePath` 在非 Apple 平台等价于「原样返回」。
   Future<void> _healExternalBookmarkRootPaths() async {
-    if (!ScopedFileAccess.usesScopedLeases) return;
-
     final currentRoots = _roots.rootPaths;
     if (currentRoots.isEmpty) return;
 
@@ -1778,11 +1782,11 @@ class ScannerService extends ChangeNotifier with WidgetsBindingObserver {
         continue;
       }
 
-      final resolved = await ScopedFileAccess.resolveBookmarkPath(
-        normalizedRoot,
-      );
+      // resolvePath 已包含 bookmark 解析 + 沙盒 UUID 迁移，不需要再单独问
+      // resolveBookmarkPath（那个接口已弃用）。
+      final resolved = await ScopedFileAccess.resolvePath(normalizedRoot);
 
-      if (resolved != null && resolved.trim().isNotEmpty) {
+      if (resolved.trim().isNotEmpty) {
         final normalizedResolved = _normalizePath(resolved);
         if (normalizedResolved.isNotEmpty &&
             normalizedResolved != normalizedRoot) {
@@ -1864,20 +1868,19 @@ class ScannerService extends ChangeNotifier with WidgetsBindingObserver {
               '[ScannerService] mobile storage event=${event.typeName} '
               'path=${event.path ?? "unknown"} affectedRoots=$affectedRoots',
             );
-            if (ScopedFileAccess.usesScopedLeases) {
-              for (final path in affectedRoots) {
-                final normalized = _normalizePath(path);
-                if (event.type == MobileStorageEventType.unmounted ||
-                    event.type == MobileStorageEventType.removed ||
-                    event.type == MobileStorageEventType.eject ||
-                    event.type == MobileStorageEventType.badRemoval) {
-                  unawaited(
-                    ScopedFileAccess.release(
-                      normalized,
-                      holder: ScopedAccessHolder.scanner,
-                    ),
-                  );
-                }
+            // 非 Apple 平台上 release 是 no-op，不需要判平台。
+            for (final path in affectedRoots) {
+              final normalized = _normalizePath(path);
+              if (event.type == MobileStorageEventType.unmounted ||
+                  event.type == MobileStorageEventType.removed ||
+                  event.type == MobileStorageEventType.eject ||
+                  event.type == MobileStorageEventType.badRemoval) {
+                unawaited(
+                  ScopedFileAccess.release(
+                    normalized,
+                    holder: ScopedAccessHolder.scanner,
+                  ),
+                );
               }
             }
           }
@@ -2055,8 +2058,11 @@ class ScannerService extends ChangeNotifier with WidgetsBindingObserver {
     await prefs.setStringList('root_paths', updatedRoots);
   }
 
+  /// Apple 专属：注册 bookmark 并重建根列表。
+  ///
+  /// 只有 `_supportsPersistentAccess && !Platform.isLinux` 时才会调到这里，
+  /// 所以不再需要内部的平台守卫。
   Future<void> _syncAppleScopedAccessState() async {
-    if (!ScopedFileAccess.usesScopedLeases) return;
     await ready;
 
     final currentRoots = List<String>.from(_roots.rootPaths);
@@ -2074,8 +2080,6 @@ class ScannerService extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   Future<bool> _ensureScopedRootAccess(String path) async {
-    if (!ScopedFileAccess.usesScopedLeases) return true;
-
     final normalizedPath = _normalizePath(path);
     if (normalizedPath.isEmpty) return false;
     if (ScopedFileAccess.isHeld(
@@ -2103,8 +2107,6 @@ class ScannerService extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   Future<void> _syncActiveScopedRootAccess() async {
-    if (!ScopedFileAccess.usesScopedLeases) return;
-
     final desiredRoots = _roots.rootPaths
         .map(_normalizePath)
         .where((path) => path.isNotEmpty)
@@ -4786,11 +4788,10 @@ class ScannerService extends ChangeNotifier with WidgetsBindingObserver {
     _scanProgressController.close();
     _scanCoordinator.removeListener(_handleScanStateChanged);
     _scanCoordinator.dispose();
-    if (ScopedFileAccess.usesScopedLeases) {
-      unawaited(
-        ScopedFileAccess.releaseHolder(ScopedAccessHolder.scanner),
-      );
-    }
+    // 非 Apple 平台 releaseHolder 是 no-op，不需要判平台。
+    unawaited(
+      ScopedFileAccess.releaseHolder(ScopedAccessHolder.scanner),
+    );
     super.dispose();
   }
 }

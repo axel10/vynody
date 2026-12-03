@@ -1805,10 +1805,8 @@ class SharingService {
           activeFiles: metadata.activeFilesMap.values.toList(),
         );
 
-    ScopedAccessLease? transferLease;
-    if (ScopedFileAccess.usesScopedLeases) {
-      transferLease = await _holdSharingFolder(_sharingFolderPath);
-    }
+    // 非 Apple 平台上 hold/release 是 no-op，不需要判平台再决定要不要持租约。
+    final transferLease = await _holdSharingFolder(_sharingFolderPath);
 
     final fileExists = await ScopedFileAccess.exists(targetPath);
 
@@ -2162,7 +2160,7 @@ class SharingService {
         }),
       );
     } finally {
-      await transferLease?.release();
+      await transferLease.release();
       if (_currentReceiverRequests[sessionId] != null) {
         _currentReceiverRequests[sessionId]!.remove(request);
         if (_currentReceiverRequests[sessionId]!.isEmpty) {

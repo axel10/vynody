@@ -19,7 +19,7 @@
 
 判定「封装不彻底」的五条硬指标（← 为第二批完成后的现状）：
 
-1. 调用方仍存在 **10 处 `usesScopedLeases` 判断** + **9 处 `_isApple` 判断** —— 底层租约概念未透明化。（**待第三批**）
+1. 调用方仍存在 **10 处 `usesScopedLeases` 判断** + **9 处 `_isApple` 判断** —— 底层租约概念未透明化。（**已解决**：`rg` 结果为 0，插件侧的 `usesScopedLeases` 只保留为 `@Deprecated` 定义）
 2. `ScopedFileAccess.withWritableFile` 插件侧三端已实现，**调用方 0 处使用**；另有一条下载链路（`remote_download_service`）在完全手工管临时文件。（**已解决**）
 3. 仍有 **11 处 `File/Directory.existsSync()` 直读** + **3 处 Android 路径前缀硬编码**，在 SAF 授权目录下会给出错误结论。（**已解决**：根判断与转码重名探测走插件，剩余 `existsSync` 均在应用私有目录，属 P1-5 可接受项）
 4. **Android 读权限申请仍完全在业务层**：SDK 版本阶梯、`Permission.audio` / `Permission.storage` 分流、`permission_handler` 与 `device_info` 依赖，全部留在 `scanner_service`。插件只有 `hasMediaReadPermission()`（纯查询），没有 request。（**已解决**）
@@ -259,7 +259,7 @@ await ScopedFileAccess.withWritableFile<void>(
 
 ---
 
-### P0-2 `usesScopedLeases` / `_isApple` 分支未消除
+### P0-2 ✅ `usesScopedLeases` / `_isApple` 分支未消除
 
 **位置**
 
@@ -681,14 +681,14 @@ Future<T> withFileWriteLease<T>(Future<T> Function() action) async {
 
 ## 三、P2：API 卫生
 
-### P2-1 未标记弃用的底层概念
+### P2-1 ✅ 未标记弃用的底层概念
 
 - `ScopedFileAccess.usesScopedLeases`（`scoped_file_access.dart:49`）→ 加 `@Deprecated('直接调用 withReadAccess / hold，非 Lease 平台内部 no-op')`
 - `ScopedFileAccess.resolveBookmarkPath`（同文件 L140）→ 加 `@Deprecated('使用 resolvePath')`
 
 `holdExclusive` / `hold` / `releaseHolder` **不弃用**——它们是业务层需要的正常原语（如 `AudioConverter` 持输出目录租约），要被消灭的是「调用方判平台再决定要不要调」，不是原语本身。
 
-### P2-2 插件缺少一个策略查询
+### P2-2 ✅ 插件缺少一个策略查询
 
 只补一个，避免调用方拼平台矩阵：
 
@@ -761,6 +761,8 @@ commit 序列建议（各自独立、互不污染 diff，按依赖排序）：
 | **播放租约**（`holdExclusive` ↔ `releaseHolder(playback)`，`rust_audio_engine` 4 处） | 生命周期跨 `load` / `stop` / `dispose`，由引擎状态机决定，closure 套不上；要求清理集中在 `stop`/`dispose` |
 | **常驻型租约**（scanner 根、sharing 目录） | 会话级持有，套 closure 会导致每次扫描重复 begin/end，Apple 上有系统调用成本 |
 | USB 独占 / WASAPI（`android_usb_exclusive.dart`） | 音频硬件能力 |
+| `AudioConverter._isApplePlatform`（`getCapabilities`、`isAppleAAC` 分支） | 问的是「这个平台有没有系统 AAC 编码器 / AVFoundation 转码能力」，是**转码后端能力**而非文件访问或租约语义 |
+| `_isAppleStore`（`about_section.dart`） | 应用商店渠道判断，与文件无关 |
 | 应用私有目录的 `File()` 直读（P1-5） | 无 SAF 问题，走插件只有开销 |
 | `cleanDisplayPath` 的容器路径正则 | 纯 UI 展示，不参与解析 |
 
@@ -854,7 +856,7 @@ commit 序列建议（各自独立、互不污染 diff，按依赖排序）：
 |---|---|---|---|
 | **第一批** ✅ 已完成 | P0-1（含 Part B 下载）+ P0-5 | **70%** | 低—中，隔离性好，不碰扫描器 |
 | **第二批** ✅ 已完成 | P0-3 + P0-4 + P1-2 + P1-3 | 85% | 中，涉及插件 Kotlin 与扫描器根判断 |
-| **第三批** | P0-2（vynody 侧 → `rust_audio_engine`） | 90% | 中—高，需 Apple 真机验证 crossfade / 退出重进 |
+| **第三批** ✅ 已完成 | P0-2（vynody 侧 → `rust_audio_engine`） | 90% | 中—高，需 Apple 真机验证 crossfade / 退出重进 |
 | **缓做** | P1-1 | +2% | 中，动扫描器核心判断 |
 | **不做** | P1-4 的 `/run/media/` 白名单、`lsblk` 下沉 | — | 真边界 |
 
@@ -893,6 +895,28 @@ commit 序列建议（各自独立、互不污染 diff，按依赖排序）：
 >    的 File Provider Storage 用例），已按新口径修正。
 > 3. `apple_file_access_round4_test` 里 4 处 `AppleScopedFileAccessBackend.normalizePath(...)`
 >    是静态调用一个实例方法，**本来就是编译失败状态**（此前未跑过该文件）。已改为 `normalizeApplePath`。
+
+> 第三批落地记录（2026-12-03）：`usesScopedLeases`（vynody 7 处 + sharing 1 处 + audio_core 2 处）
+> 与 `_isApple`（`rust_audio_engine` 9 处）全部直删，**插件侧零新增租约 API**。
+> 唯一新增的是 `supportsPersistentGrants`（Apple/Linux=true，Android/桌面=false），
+> 替换 `scanner_service` 里 `usesScopedLeases || Platform.isLinux` 的平台矩阵；
+> `usesScopedLeases` 与 `resolveBookmarkPath` 已标 `@Deprecated`。
+>
+> 删 `_isApple` 后 `RustAudioEngine` 的 5 个 `isAppleOverride` 测试参数一并移除——引擎不再按平台
+> 分支，测试注入 Apple backend 即可覆盖租约行为。
+>
+> **实测**：插件 20、audio_core 39、vynody `test/player` 823 全过；iOS 真机集成 9 例全过
+> （含「真机复现4」crossfade 双租约与「真机复现7」切歌不累积）；Android 真机集成 7 例全过。
+>
+> 两点说明：
+> 1. `crossfade` 的 150ms 清理 Timer 现在**无条件**启动。非 Apple 平台上到点执行的是
+>    `_acquireExclusivePlaybackLease`，内部只判 `_isLocalFilePath`，`hold` 返回假租约——
+>    代价是一个 Timer 对象，换来的是不再需要解释「这里为什么判平台」。
+> 2. `AudioConverter._isApplePlatform` **保留**：它问的是「有没有系统 AAC 编码器 / AVFoundation
+>    转码能力」，属于转码后端能力，不是文件访问或租约语义，已列入边界表。
+>
+> 仍需人工验证的一项：**真机重启后 bookmark 是否仍有效**。集成测试只能证明当前进程内的
+> 通道闭环，杀进程重进需要手动做一遍（选外部目录 → 杀 app → 重开 → 确认可读）。
 
 ### 7.7 一句话结论
 
