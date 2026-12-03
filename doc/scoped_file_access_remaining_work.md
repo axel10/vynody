@@ -1113,3 +1113,62 @@ SAF 授权、bookmark 全部消失，下一次想接着手动验证就得从零�
 仍需人工的只剩两件：系统权限弹窗（`requestMediaReadPermission`）、SAF 目录选择器
 （`pickDirectory`）。前者一旦授权过就由 `--no-uninstall` 保住，后者人工授权一次后
 「已授权 SAF 根」用例会真正执行断言。
+
+---
+
+## 九、外部代码审查的 7 条意见（核实结论与处理）
+
+> 2026-12-03 收到一份代码审查，逐条核实后的结论。**5 条完全成立、2 条方向对但措辞需修正**。
+
+| # | 条目 | 核实 | 处理 |
+|---|---|---|---|
+| 1 | `MyExoplayerPlugin.kt` 直接读 `FlutterSharedPreferences` 里的 SAF 映射表 | ✅ 真，且比 review 说的更严重 | **已修** |
+| 2 | `music_folders_dialog.dart` 仍自己申请 Android 读权限 | ✅ 真 | **已修** |
+| 3 | `audio_service.dart` 保留 `Platform.isIOS \|\| isMacOS` 守卫 + `File` 直读 | ⚠️ 部分真（守卫确实是平台概念外泄，但里面那处 `File.existsSync` 是旧容器路径兜底，不是纯平台判断） | 未做 |
+| 4 | `scanner_path_utils` 的 `resolveIosSandboxPath` / `isSandboxInternalPath` 是薄壳 | ⚠️ 部分是（壳是真的，但守卫承担「非 Apple 不做归一」的行为语义，删了会改 Windows 行为） | 未做 |
+| 5 | 外部打开文件三端不齐（只有 iOS 走 `attachOpenedFilesHandler`） | ✅ 真 | 未做 |
+| 6 | `visualizer_player_controller` 写标签前用 `File(path).existsSync()` | ✅ 真 | **已修** |
+| 7 | 插件导出面过宽（pigeon host api + 三个 store 类型） | ✅ 真（但多数是测试注入与宿主复用所需） | 未做 |
+
+### 9.1 第 1 条：真正的架构破口
+
+`resolvePhysicalPathToSafUri` 读取 prefs 的 `flutter.saf_tree_mappings_v1`、自己拼
+`DocumentsContract` 的 document URI，等于把插件的**私有存储格式**变成 audio_core 的隐式契约。
+更糟的是两边算法已经不一致：
+
+- 插件 Dart 侧用 `p.isWithin` / `p.relative`（按路径段）；
+- Kotlin 侧用 `startsWith` + `substring`（纯字符串）。
+
+映射根是 `/storage/emulated/0/Music` 时，Kotlin 会把 `/storage/emulated/0/MusicExtra/a.flac`
+也判成命中，拼出一个不存在的 document URI → 该曲目直接放不出来。
+
+**修法**：解析全部回到 Dart。`AndroidAudioEngine` 在 `load` / `crossfade` / `transition` 前调
+`ScopedFileAccess.resolveReadableUri`，`AudioConverter` 在送 `convertFileWithTransformer`
+前替换 `inputPath`；Kotlin 侧删除 `resolveUri` / `resolvePhysicalPathToSafUri` /
+`ensureLocalPath`（三个函数共 82 行）以及随之无用的 `JSONObject`、`DocumentsContract` 导入。
+
+> review 说 `ensureLocalPath`（content:// 拷到 cacheDir）也是破口——**这点不准确**：它是死代码，
+> 全文件零调用点。删掉即可，不需要替代方案。
+
+### 9.2 第 2 条：上一批 P0-4 的漏网
+
+`scanner_service` 已经收口成 `requestMediaReadPermission()`，对话框却还在用
+`permission_handler` + `device_info_plus` 自己走 SDK 阶梯。两条并行申请路径正是 P0-4 要消灭的
+东西。已改为 `await ScopedFileAccess.requestMediaReadPermission()`，删掉两个依赖导入。
+
+### 9.3 第 6 条：同一类 SAF 假阴性
+
+写标签前 `final file = path.startsWith('content://') ? null : File(path)` +
+`file.existsSync()`：SAF 授权目录下的物理路径会返回 false，标签写入被误判成「文件不存在」。
+
+改为 `ScopedFileAccess.exists(path)`（内部按 SAF 映射 → posix 的顺序判断）。**但 content://
+保留原样**：MediaStore 这类 URI 不是 `DocumentsContract` 文档，插件 `statUri` 走
+`DocumentFile.fromSingleUri` 认不出来，一律当不存在会把本来能写的标签拒掉。
+
+### 9.4 剩下四条为什么先不动
+
+- **3 / 4 / 7** 是「平台概念泄漏」类，不影响正确性，但改动面广（`resolveIosSandboxPath`
+  有 17 个文件约 70 处调用），属于纯机械替换，留待专门一批做。
+- **5** 需要改 Runner 的原生代码（`MainFlutterWindow.swift` / `MainActivity.kt`），并且
+  Android 那段还会把 content:// 拷到 `cacheDir/external_opened`——和 9.1 是同一类越界，
+  但涉及三端启动链路，风险高于收益。

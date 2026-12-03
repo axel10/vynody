@@ -2,8 +2,6 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
-import 'package:permission_handler/permission_handler.dart';
-import 'package:device_info_plus/device_info_plus.dart';
 import 'package:scoped_file_access/scoped_file_access.dart';
 import 'package:vynody/dialogs/add_edit_remote_server_dialog.dart';
 import 'package:vynody/l10n/app_localizations.dart';
@@ -57,21 +55,16 @@ class _MusicFoldersDialogState extends ConsumerState<MusicFoldersDialog> {
 
       String? selectedDirectory;
 
-      if (Platform.isAndroid) {
-        // Request audio / storage permission on Android before launching SAF
-        try {
-          final deviceInfo = DeviceInfoPlugin();
-          final androidInfo = await deviceInfo.androidInfo;
-          if (androidInfo.version.sdkInt >= 33) {
-            await Permission.audio.request();
-          } else {
-            await Permission.storage.request();
-          }
-        } catch (e) {
-          debugPrint('[MusicFoldersDialog] Permission request error: $e');
-        }
-        if (!mounted) return;
+      // 媒体读权限申请走插件：SDK 版本阶梯（33+ READ_MEDIA_AUDIO / 以下
+      // READ_EXTERNAL_STORAGE）与系统弹窗都在插件内，这里不再判平台，
+      // 也不再直接持有 permission_handler / device_info_plus。
+      // 桌面与 Apple 上没有这个权限概念，调用是 no-op。
+      try {
+        await ScopedFileAccess.requestMediaReadPermission();
+      } catch (e) {
+        debugPrint('[MusicFoldersDialog] Permission request error: $e');
       }
+      if (!mounted) return;
 
       final pick = await FileSelectorHelper.pickDirectoryDetailed();
       if (pick.accessDenied) {
