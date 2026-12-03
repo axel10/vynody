@@ -862,6 +862,12 @@ commit 序列建议（各自独立、互不污染 diff，按依赖排序）：
 > 新增 `FileWriteLeaseSupport` 收敛写标签租约。测试：插件 17、audio_core 39、vynody 14 全过。
 > 落地过程中发现并修正一处计划外的隐患：Apple 的 `withWritableFile` 原本持文件租约，
 > 而 bookmark 是按目录授权的，已改为持父目录。
+>
+> 另外暴露一处**既有**问题（与重构无关）：`ScopedFileAccessPlugin.kt` 的
+> `hasMediaReadPermission` / `requestWritePermissions` 仍是旧 Pigeon callback 签名，
+> 而 `AndroidApi.g.kt` 已是 suspend，`compileProfileKotlin` 直接编译失败。
+> 已改为 suspend 实现（`withContext(Dispatchers.Main)` + `suspendCancellableCoroutine`）。
+> 教训：**改完插件必须跑一次 Android 编译**，此前只在 iOS/macOS 上验证，Android 路径长期未覆盖。
 
 ### 7.7 一句话结论
 
