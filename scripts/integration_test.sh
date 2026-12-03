@@ -19,7 +19,12 @@
 #   --plugin         额外跑 scoped_file_access/example 的插件集成测试
 #   --keep-going     某个文件失败后继续跑其余的（默认也是继续，末尾统一汇总）
 #   --no-pub         跳过 pub get（依赖没变时可省十几秒）
+#   --uninstall      跑完卸载 app（默认**不**卸载，见下方说明）
 #   -h, --help       帮助
+#
+# 默认带 --no-uninstall：卸载会连同 app 数据一起清掉，手动添加的根目录、
+# SAF 授权、书签全部丢失，下一次想接着手动验证就得从头再来。保留安装后，
+# 数据跨多次测试累积，只有想从干净状态开始时才加 --uninstall。
 #
 # 退出码：全部通过为 0，有任一失败为 1。
 # ==============================================================================
@@ -40,6 +45,7 @@ FILES=()
 WITH_PLUGIN=false
 SKIP_PUB=false
 KEEP_GOING=true
+KEEP_INSTALLED=true
 
 # --- 输出辅助 ----------------------------------------------------------------
 BOLD=$'\033[1m'; DIM=$'\033[2m'; RED=$'\033[31m'; GREEN=$'\033[32m'
@@ -62,6 +68,7 @@ while [[ $# -gt 0 ]]; do
     --file) FILES+=("$2"); shift 2 ;;
     --plugin) WITH_PLUGIN=true; shift ;;
     --no-pub) SKIP_PUB=true; shift ;;
+    --uninstall) KEEP_INSTALLED=false; shift ;;
     --keep-going) KEEP_GOING=true; shift ;;
     list|ios|android|macos|all)
       TARGET="$1"; shift ;;
@@ -87,6 +94,16 @@ fi
 # 集成测试要经由本地回环的 WebSocket 连 debug 服务，代理会把这条连接拦掉，
 # 表现成「Unable to start the app / log reader stopped unexpectedly」，看着像构建失败。
 unset HTTP_PROXY HTTPS_PROXY http_proxy https_proxy ALL_PROXY all_proxy no_proxy NO_PROXY 2>/dev/null || true
+
+# --no-uninstall 是较新的 flutter test 选项，老版本没有。探测一次，没有就退回
+# 老行为并提示（那种情况下 app 数据留不住，只能靠测试自己准备数据）。
+KEEP_FLAG_SUPPORTED=false
+if flutter test --help 2>/dev/null | grep -q -- '--\[no-\]uninstall'; then
+  KEEP_FLAG_SUPPORTED=true
+fi
+if [[ "$KEEP_INSTALLED" == true && "$KEEP_FLAG_SUPPORTED" != true ]]; then
+  warn "当前 flutter 不支持 --no-uninstall，测试后 app 仍会被卸载"
+fi
 
 devices_json() {
   flutter devices --machine 2>/dev/null
@@ -195,7 +212,12 @@ run_one() {
   local pub_flag=()
   [[ "$SKIP_PUB" == true ]] && pub_flag+=(--no-pub)
 
-  if flutter test "$file" -d "$device" "${pub_flag[@]}" 2>&1 | tee "$log"; then
+  local keep_flag=()
+  if [[ "$KEEP_INSTALLED" == true && "$KEEP_FLAG_SUPPORTED" == true ]]; then
+    keep_flag+=(--no-uninstall)
+  fi
+
+  if flutter test "$file" -d "$device" "${pub_flag[@]}" "${keep_flag[@]}" 2>&1 | tee "$log"; then
     local dur=$(( $(date +%s) - started ))
     ok "$label  ${DIM}${dur}s${RESET}"
     PASS_LIST+=("$label (${dur}s)")

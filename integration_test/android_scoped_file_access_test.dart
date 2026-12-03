@@ -6,6 +6,39 @@ import 'package:integration_test/integration_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:scoped_file_access/scoped_file_access.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+/// 集成测试自建音乐根目录的固定名字。
+///
+/// 用固定路径而不是随机临时目录，是为了让跑完之后的 app 里能留下一个可用的根
+/// （脚本默认 `--no-uninstall`），手动验证时不必再点一次系统文件选择器。
+const String _seedRootDirName = 'VynodyIntegrationMusic';
+
+Uint8List _buildSilentWavBytes({int sampleRate = 44100, int durationMs = 200}) {
+  final numSamples = (sampleRate * durationMs) ~/ 1000;
+  final dataSize = numSamples * 2; // 16-bit mono
+  final buffer = ByteData(44 + dataSize);
+  void writeAscii(int offset, String s) {
+    for (var i = 0; i < s.length; i++) {
+      buffer.setUint8(offset + i, s.codeUnitAt(i));
+    }
+  }
+
+  writeAscii(0, 'RIFF');
+  buffer.setUint32(4, 36 + dataSize, Endian.little);
+  writeAscii(8, 'WAVE');
+  writeAscii(12, 'fmt ');
+  buffer.setUint32(16, 16, Endian.little);
+  buffer.setUint16(20, 1, Endian.little); // PCM
+  buffer.setUint16(22, 1, Endian.little); // mono
+  buffer.setUint32(24, sampleRate, Endian.little);
+  buffer.setUint32(28, sampleRate * 2, Endian.little);
+  buffer.setUint16(32, 2, Endian.little);
+  buffer.setUint16(34, 16, Endian.little);
+  writeAscii(36, 'data');
+  buffer.setUint32(40, dataSize, Endian.little);
+  return buffer.buffer.asUint8List();
+}
 
 /// Android 侧集成测试。
 ///
@@ -187,6 +220,77 @@ void main() {
       isEmpty,
       reason: '成功与失败路径上 staging 临时文件都应被删除',
     );
+  });
+
+  testWidgets('集成测试自建音乐根目录，跑完可直接在 app 里继续手动验证', (tester) async {
+    expect(Platform.isAndroid, isTrue);
+
+    // 选外部存储上的应用专属目录：路径形态与真实音乐目录一致
+    // （/storage/emulated/0/Android/data/<pkg>/files/...），但它归 app 所有，
+    // 不需要任何权限或 SAF 授权——整条链路因此可以自动化，不用人点选择器。
+    final baseDir =
+        await getExternalStorageDirectory() ??
+        await getApplicationDocumentsDirectory();
+    final rootDir = Directory(p.join(baseDir.path, _seedRootDirName));
+    if (!await rootDir.exists()) {
+      await rootDir.create(recursive: true);
+    }
+
+    const expectedNames = <String>[
+      '01 - Integration Tone.wav',
+      '02 - Integration Tone.wav',
+    ];
+    for (var i = 0; i < expectedNames.length; i++) {
+      final file = File(p.join(rootDir.path, expectedNames[i]));
+      if (!await file.exists()) {
+        await file.writeAsBytes(
+          _buildSilentWavBytes(durationMs: 200 + i * 100),
+          flush: true,
+        );
+      }
+    }
+
+    // 按应用启动时读取的那份配置登记根目录。已经在列表里就不动，
+    // 也绝不覆盖用户已有的根——这是唯一会写 app 真实配置的地方。
+    final prefs = await SharedPreferences.getInstance();
+    final roots = prefs.getStringList('root_paths') ?? <String>[];
+    final registered = roots.any((root) => p.equals(root, rootDir.path));
+    if (!registered) {
+      await prefs.setStringList('root_paths', <String>[...roots, rootDir.path]);
+    }
+
+    // 根目录必须按目录语义被识别，且里面的音频能被插件列出来。
+    expect(
+      await ScopedFileAccess.directoryExists(rootDir.path),
+      isTrue,
+      reason: '根目录必须可被判为存在：${rootDir.path}',
+    );
+    expect(
+      await ScopedFileAccess.exists(rootDir.path),
+      isFalse,
+      reason: '目录不该被文件语义的 exists 判为存在',
+    );
+
+    final entries = await ScopedFileAccess.streamEntries(
+      rootDir.path,
+      recursive: false,
+      extensions: const <String>['.wav'],
+    ).toList();
+    expect(
+      entries.map((entry) => p.basename(entry.path)).toSet(),
+      containsAll(expectedNames),
+      reason: '集成测试写入的音频必须能被插件枚举出来',
+    );
+    expect(
+      entries.every((entry) => entry.size > 0),
+      isTrue,
+      reason: '枚举结果要带真实大小，扫描器依赖它判断文件是否有效',
+    );
+
+    // 故意不删除：脚本默认 --no-uninstall，app 与数据都会留下，
+    // 下次启动就能看到这个根和两首歌，手动验证不必再从零添加。
+    // ignore: avoid_print
+    print('[integration] 测试根目录已就绪：${rootDir.path}（已登记=$registered）');
   });
 
   testWidgets('已授权 SAF 根（若存在）可被插件列出与探测', (tester) async {

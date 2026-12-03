@@ -1053,8 +1053,9 @@ commit 序列建议（各自独立、互不污染 diff，按依赖排序）：
 
 脚本做的事：自动把 `~/flutter/bin` 补进 PATH、**清掉代理环境变量**（否则
 `flutter_tester` 的本地 WebSocket 被拦，报成「Unable to start the app」）、
-按平台挑设备（真机优先于模拟器）、逐个文件跑、日志落到
-`build/integration_test_logs/`、末尾汇总并 grep 出失败断言。
+按平台挑设备（真机优先于模拟器）、逐个文件跑、**默认带 `--no-uninstall`**（保住
+app 数据与已授权状态，见 8.6）、日志落到 `build/integration_test_logs/`、
+末尾汇总并 grep 出失败断言。
 
 手动跑（脚本不好使时）：
 
@@ -1087,6 +1088,28 @@ cd scoped_file_access/example && flutter test integration_test -d <device-id>
 | exists vs directoryExists | 真实私有目录下的双向否定断言，钉住「exists 是文件语义」 |
 | `isAppPrivatePath` | 自身 Documents=true、`/storage/emulated/0/Android/data/<pkg>=true`、`/storage/emulated/0/Music=false`、`/sdcard/Download=false` |
 | `withWritableFile` | 私有目录直写 / `atomic: true` staging / action 抛异常保留旧内容 / 无 staging 残留 |
+| **自建音乐根目录** | 在 `/storage/emulated/0/Android/data/<pkg>/files/VynodyIntegrationMusic` 写入 2 个 WAV，登记进 `root_paths`，再用插件验证「目录语义识别 + 枚举出音频 + 带真实大小」 |
 | 已授权 SAF 根 | 有授权根时验证 `directoryExists` + `streamEntries`；没有则打印提示并跳过（不算失败，SAF 授权必须人工完成） |
 
-第一次跑之前建议在应用里手动加一个外部目录，这样最后一条才会真正执行断言。
+### 8.6 为什么测试要自己准备根目录
+
+`flutter test` 默认在测试跑完后**卸载 app**，卸载会连数据一起清掉——手动添加的根目录、
+SAF 授权、bookmark 全部消失，下一次想接着手动验证就得从零再来一遍。
+
+两条处理：
+
+1. **脚本默认加 `--no-uninstall`**（Flutter 3.50+ 支持）。app 与数据跨多次测试累积，
+   手动加过的根、授过的权都还在。想从干净状态开始时加 `--uninstall`。
+2. **测试自建一个根目录**。「自建音乐根目录」用例把两首 WAV 写进外部存储上的应用专属目录
+   并登记到 `root_paths`，跑完**故意不删**：
+
+   - 不依赖任何权限或 SAF 授权 → 全新安装也能跑，不需要人工前置
+   - 路径形态与真实音乐目录一致（`/storage/emulated/0/...`），会走 Android 的路径归一分支
+   - 配合 `--no-uninstall`，app 重新打开就能看到这个根和两首歌，手动验证有现成素材
+
+写 `root_paths` 时只做「追加」，已在列表里就不动，**绝不覆盖用户已有的根**。这是整套集成
+测试里唯一会写 app 真实配置的地方。
+
+仍需人工的只剩两件：系统权限弹窗（`requestMediaReadPermission`）、SAF 目录选择器
+（`pickDirectory`）。前者一旦授权过就由 `--no-uninstall` 保住，后者人工授权一次后
+「已授权 SAF 根」用例会真正执行断言。
