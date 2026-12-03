@@ -185,7 +185,22 @@ void main() {
       await ScopedFileAccess.exists(p.join(probeDir.path, 'missing.txt')),
       isFalse,
     );
-    // 目录不是文件：exists 语义对目录也应为 true（扫描器根判断依赖这个口径）
-    expect(await ScopedFileAccess.exists(probeDir.path), isTrue);
+
+    // exists 是「文件存在」语义，不是「路径存在」——Android 的 SAF content://
+    // 分支也显式用 `!info.isDirectory` 排除了目录。目录判断必须走
+    // directoryExists。两者混用会让「扫描根是否存在」这类判断全部假阴性，
+    // 这正是 P0-3 把根判断切到 directoryExists 的原因，这条断言把它钉住。
+    expect(
+      await ScopedFileAccess.exists(probeDir.path),
+      isFalse,
+      reason: '目录不应被 exists 判为存在；需要目录语义时用 directoryExists',
+    );
+
+    // 同一路径在两种语义下互为反例，说明它们不是同一实现的别名
+    expect(
+      await ScopedFileAccess.directoryExists(probeFile.path),
+      isFalse,
+      reason: '文件不应被 directoryExists 判为目录',
+    );
   });
 }
