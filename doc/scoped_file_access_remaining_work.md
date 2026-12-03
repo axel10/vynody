@@ -950,9 +950,32 @@ commit 序列建议（各自独立、互不污染 diff，按依赖排序）：
 | `requestMediaReadPermission` 首次授权 | 系统权限弹窗必须人点「允许/拒绝」，测试代码无法代劳 | Android 12 / 13 / 14 各一台（或三个 API level 的模拟器），首次启动走一遍；再测一次「拒绝后重启」确认根不塌陷 |
 | SAF 目录选择 `pickDirectory` | 系统文件选择器是原生 UI | 手动选一个外部目录，然后在里面扫描、转码、下载各一次 |
 | Bookmark 在真机重启后仍有效 | 需要杀进程再启动，测试进程无法自证 | iPhone 上选外部目录 → 杀 app → 重开 → 确认目录仍可读 |
-| macOS 集成测试 `flutter test -d macos` | **这台机器跑不了**：app 在 `libsystem_secinit` 的 `_libsecinit_appsandbox` 阶段就 SIGTRAP，早于 Dart 入口。属于启动环境的 sandbox 初始化冲突，不是代码问题 | 在正常桌面会话里执行（见下方命令）；或直接 `flutter run -d macos` 手动点一遍 |
+| macOS 集成测试 `flutter test -d macos` | 在 **agent 的 shell 环境里**跑不起来：app 在 `libsystem_secinit` 的 `_libsecinit_appsandbox` 阶段 SIGTRAP，早于 Dart 入口（启动环境的 sandbox 初始化冲突，不是代码问题）。在用户自己的终端里同一个命令可以正常跑 | 用自己的终端执行 `./scripts/integration_test.sh macos` |
 
 ### 8.4 怎么跑
+
+一键脚本（推荐）：
+
+```bash
+./scripts/integration_test.sh list       # 列设备 + 已登记的用例
+./scripts/integration_test.sh android    # Android 真机/模拟器（真机优先）
+./scripts/integration_test.sh ios        # iOS 真机
+./scripts/integration_test.sh all        # 两个平台依次跑
+./scripts/integration_test.sh macos      # 本机 macOS
+
+# 只跑某个文件（名字可省 _test.dart）
+./scripts/integration_test.sh ios --file apple_file_access_ios_test
+
+# 附加插件 example 的集成测试
+./scripts/integration_test.sh android --plugin
+```
+
+脚本做的事：自动把 `~/flutter/bin` 补进 PATH、**清掉代理环境变量**（否则
+`flutter_tester` 的本地 WebSocket 被拦，报成「Unable to start the app」）、
+按平台挑设备（真机优先于模拟器）、逐个文件跑、日志落到
+`build/integration_test_logs/`、末尾汇总并 grep 出失败断言。
+
+手动跑（脚本不好使时）：
 
 ```bash
 export PATH="$HOME/flutter/bin:$PATH"
@@ -960,6 +983,10 @@ export PATH="$HOME/flutter/bin:$PATH"
 # iOS 真机（先确认设备已连接：flutter devices）
 env -u HTTP_PROXY -u HTTPS_PROXY -u http_proxy -u https_proxy \
   flutter test integration_test/apple_file_access_ios_test.dart -d <ios-device-id>
+
+# Android
+env -u HTTP_PROXY -u HTTPS_PROXY -u http_proxy -u https_proxy \
+  flutter test integration_test/android_scoped_file_access_test.dart -d <android-device-id>
 
 # macOS
 env -u HTTP_PROXY -u HTTPS_PROXY -u http_proxy -u https_proxy \
@@ -970,3 +997,15 @@ cd scoped_file_access/example && flutter test integration_test -d <device-id>
 ```
 
 判断标准：**P0-2 落地后，iOS 真机上「真机复现4」与「真机复现7」必须全绿**，其余用例不允许由绿转红。
+
+### 8.5 Android 侧覆盖到哪里（`android_scoped_file_access_test.dart`）
+
+| 用例 | 覆盖 |
+|---|---|
+| 通道 smoke | `listGrantedRoots` / `drainPendingOpenedFiles` / `hasMediaReadPermission` 不抛异常 |
+| exists vs directoryExists | 真实私有目录下的双向否定断言，钉住「exists 是文件语义」 |
+| `isAppPrivatePath` | 自身 Documents=true、`/storage/emulated/0/Android/data/<pkg>=true`、`/storage/emulated/0/Music=false`、`/sdcard/Download=false` |
+| `withWritableFile` | 私有目录直写 / `atomic: true` staging / action 抛异常保留旧内容 / 无 staging 残留 |
+| 已授权 SAF 根 | 有授权根时验证 `directoryExists` + `streamEntries`；没有则打印提示并跳过（不算失败，SAF 授权必须人工完成） |
+
+第一次跑之前建议在应用里手动加一个外部目录，这样最后一条才会真正执行断言。
