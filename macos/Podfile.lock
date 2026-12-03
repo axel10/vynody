@@ -40,6 +40,7 @@ PODS:
   - proxy_getter (0.0.1):
     - FlutterMacOS
   - scoped_file_access (0.0.1):
+    - Flutter
     - FlutterMacOS
   - screen_retriever_macos (0.0.1):
     - FlutterMacOS
@@ -75,7 +76,7 @@ DEPENDENCIES:
   - package_info_plus (from `Flutter/ephemeral/.symlinks/plugins/package_info_plus/macos`)
   - pasteboard (from `Flutter/ephemeral/.symlinks/plugins/pasteboard/macos`)
   - proxy_getter (from `Flutter/ephemeral/.symlinks/plugins/proxy_getter/macos`)
-  - scoped_file_access (from `Flutter/ephemeral/.symlinks/plugins/scoped_file_access/macos`)
+  - scoped_file_access (from `Flutter/ephemeral/.symlinks/plugins/scoped_file_access/darwin`)
   - screen_retriever_macos (from `Flutter/ephemeral/.symlinks/plugins/screen_retriever_macos/macos`)
   - shared_preferences_foundation (from `Flutter/ephemeral/.symlinks/plugins/shared_preferences_foundation/darwin`)
   - sqflite_darwin (from `Flutter/ephemeral/.symlinks/plugins/sqflite_darwin/darwin`)
@@ -121,7 +122,7 @@ EXTERNAL SOURCES:
   proxy_getter:
     :path: Flutter/ephemeral/.symlinks/plugins/proxy_getter/macos
   scoped_file_access:
-    :path: Flutter/ephemeral/.symlinks/plugins/scoped_file_access/macos
+    :path: Flutter/ephemeral/.symlinks/plugins/scoped_file_access/darwin
   screen_retriever_macos:
     :path: Flutter/ephemeral/.symlinks/plugins/screen_retriever_macos/macos
   shared_preferences_foundation:
@@ -154,7 +155,7 @@ SPEC CHECKSUMS:
   package_info_plus: f0052d280d17aa382b932f399edf32507174e870
   pasteboard: b594eaf838d930b276d7a35a44a32b4f489170cb
   proxy_getter: d667015969f8fc62ec2f8f4a014d8bb5dbf20a32
-  scoped_file_access: 8770d2df931e7874571ab2f1e1272f56a0201541
+  scoped_file_access: c1b4cbf27a33a039a88828f78aa93ab479931955
   screen_retriever_macos: c5508cc3c66ff0d4db650480cf0ab691e220d933
   shared_preferences_foundation: 7036424c3d8ec98dfe75ff1667cb0cd531ec82bb
   sqflite_darwin: 20b2a3a3b70e43edae938624ce550a3cbf66a3d0
