@@ -267,51 +267,67 @@ void main() {
       expect(await downloader.getDownloadFolderPath(), newExtFolder);
     });
 
-    test('RemoteDownloadNotifier.saveTempFileToTargetPath 落盘时成对申请并释放 writer 租约', () async {
-      final tempFile = File(p.join(tempRoot.path, 'downloading.part'));
-      await tempFile.writeAsString('audio-bytes');
+    test('withWritableFile(atomic) 落盘时成对申请并释放 writer 租约', () async {
       final targetPath = p.join(tempRoot.path, 'ext_out', 'Artist', 'track.flac');
 
       gateway.calls.clear();
-      await RemoteDownloadNotifier.saveTempFileToTargetPath(
-        tempFile,
+      await ScopedFileAccess.withWritableFile<void>(
         targetPath,
+        (writablePath) async {
+          await File(writablePath).writeAsString('audio-bytes');
+        },
+        atomic: true,
       );
 
       expect(await File(targetPath).readAsString(), 'audio-bytes');
+      final targetDir = p.dirname(targetPath);
+      final normalizedDir = AppleScopedFileAccessBackend.normalizeApplePath(
+        targetDir,
+      );
       final normalizedTarget = AppleScopedFileAccessBackend.normalizeApplePath(
         targetPath,
       );
+      // 目录租约来自 withWritableFile（Apple 的 bookmark 是按目录授权的，
+      // 必须持目录）；文件租约来自内部的 commitTempFile。两者都成对释放。
       expect(
         gateway.calls,
         equals(<String>[
+          'begin:${ScopedAccessHolder.writer}:$normalizedDir',
           'begin:${ScopedAccessHolder.writer}:$normalizedTarget',
           'end:${ScopedAccessHolder.writer}:$normalizedTarget',
+          'end:${ScopedAccessHolder.writer}:$normalizedDir',
         ]),
       );
 
       // 异常场景（目标路径已是一个非空目录）同样必须成对释放 writer 租约
       final blockingDir = Directory(p.join(tempRoot.path, 'blocked_target'));
       await Directory(p.join(blockingDir.path, 'nested')).create(recursive: true);
-      final tempFile2 = File(p.join(tempRoot.path, 'downloading2.part'));
-      await tempFile2.writeAsString('audio-bytes');
 
       gateway.calls.clear();
       await expectLater(
-        RemoteDownloadNotifier.saveTempFileToTargetPath(
-          tempFile2,
+        ScopedFileAccess.withWritableFile<void>(
           blockingDir.path,
+          (writablePath) async {
+            await File(writablePath).writeAsString('audio-bytes');
+          },
+          atomic: true,
         ),
         throwsA(isA<FileSystemException>()),
       );
+      final normalizedBlockedParent =
+          AppleScopedFileAccessBackend.normalizeApplePath(
+            p.dirname(blockingDir.path),
+          );
       final normalizedBlocked = AppleScopedFileAccessBackend.normalizeApplePath(
         blockingDir.path,
       );
       expect(
         gateway.calls,
         equals(<String>[
+          'begin:${ScopedAccessHolder.writer}:$normalizedBlockedParent',
           'begin:${ScopedAccessHolder.writer}:$normalizedBlocked',
           'end:${ScopedAccessHolder.writer}:$normalizedBlocked',
+          'end:${ScopedAccessHolder.writer}:$normalizedBlockedParent',
         ]),
       );
     });

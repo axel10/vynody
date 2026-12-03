@@ -186,15 +186,6 @@ class RemoteDownloadNotifier extends Notifier<List<RemoteDownloadTask>> {
     return await sharingService.getDefaultSharingFolderPath();
   }
 
-  /// 将下载好的临时文件原子/安全写入目标路径（统一经由 [ScopedFileAccess.commitTempFile] 处理安全作用域与 Android SAF）。
-  @visibleForTesting
-  static Future<void> saveTempFileToTargetPath(
-    File tempFile,
-    String targetPath,
-  ) {
-    return ScopedFileAccess.commitTempFile(tempFile.path, targetPath);
-  }
-
   /// Ensures the destination download directory is writable.
   /// If not writable, or if on Android and the target is an internal folder, prompts the user to select/grant an external folder.
   /// Returns `true` if ready and writable, or `false` if user cancelled.
@@ -830,123 +821,98 @@ class RemoteDownloadNotifier extends Notifier<List<RemoteDownloadTask>> {
           error: null,
         ));
 
-    // Download into app temporary cache directory first (safe on all platforms)
-    final tempDir = await getTemporaryDirectory();
-    final tempFileName =
-        'vynody_dl_${task.id.hashCode}_${DateTime.now().millisecondsSinceEpoch}.part';
-    final tempPath = p.join(tempDir.path, tempFileName);
-    final tempFile = File(tempPath);
-
     try {
-      final response = await _dio.download(
-        task.downloadUrl,
-        tempPath,
-        cancelToken: cancelToken,
-        options: Options(
-          headers: task.headers,
-        ),
-        onReceiveProgress: (received, total) {
-          final now = DateTime.now();
-          final lastTime = _lastTimeMap[task.id] ?? now;
-          final lastBytes = _lastBytesMap[task.id] ?? 0;
-          final diffMs = now.difference(lastTime).inMilliseconds;
+      // 原子落盘：插件内部 staging → commit，中途取消/失败不会在目标目录留下
+      // 半截文件，临时文件也由插件负责清理（原实现漏一处就泄漏 .part）。
+      await ScopedFileAccess.withWritableFile<void>(
+        task.targetPath,
+        (writablePath) async {
+          final response = await _dio.download(
+            task.downloadUrl,
+            writablePath,
+            cancelToken: cancelToken,
+            options: Options(
+              headers: task.headers,
+            ),
+            onReceiveProgress: (received, total) {
+              final now = DateTime.now();
+              final lastTime = _lastTimeMap[task.id] ?? now;
+              final lastBytes = _lastBytesMap[task.id] ?? 0;
+              final diffMs = now.difference(lastTime).inMilliseconds;
 
-          double speed = 0.0;
-          if (diffMs >= 500) {
-            final byteDiff = received - lastBytes;
-            speed = (byteDiff / (diffMs / 1000.0));
-            _lastBytesMap[task.id] = received;
-            _lastTimeMap[task.id] = now;
+              double speed = 0.0;
+              if (diffMs >= 500) {
+                final byteDiff = received - lastBytes;
+                speed = (byteDiff / (diffMs / 1000.0));
+                _lastBytesMap[task.id] = received;
+                _lastTimeMap[task.id] = now;
+              }
+
+              // Throttle UI task updates to avoid overwhelming Riverpod/Flutter pipeline
+              if (diffMs < 100 && received < total) {
+                return;
+              }
+
+              _updateTask(task.id, (t) {
+                return t.copyWith(
+                  bytesDownloaded: received,
+                  totalBytes: total > 0 ? total : t.totalBytes,
+                  speedBytesPerSec: speed > 0 ? speed : t.speedBytesPerSec,
+                );
+              });
+            },
+          );
+
+          // 二进制端点失败时同样回 200，只是响应体换成了失败 JSON（Subsonic code 50）
+          // 或反代自己的 HTML 错误页。必须在「有没有字节」的判定之前识别，否则这些
+          // 载荷会被当音频搬进音乐库并标记完成。
+          final downloaded = File(writablePath);
+          final payloadError = RemotePayloadGuard.inspect(
+            downloaded,
+            contentType:
+                response.headers.value(HttpHeaders.contentTypeHeader),
+            parseSubsonicError: task.isSubsonic,
+          );
+          if (payloadError != null) throw payloadError;
+
+          if (!await downloaded.exists() || await downloaded.length() == 0) {
+            throw const _EmptyDownloadException();
           }
-
-          // Throttle UI task updates to avoid overwhelming Riverpod/Flutter pipeline
-          if (diffMs < 100 && received < total) {
-            return;
-          }
-
-          _updateTask(task.id, (t) {
-            return t.copyWith(
-              bytesDownloaded: received,
-              totalBytes: total > 0 ? total : t.totalBytes,
-              speedBytesPerSec: speed > 0 ? speed : t.speedBytesPerSec,
-            );
-          });
         },
+        atomic: true,
+        overwrite: true,
       );
 
-      // 二进制端点失败时同样回 200，只是响应体换成了失败 JSON（Subsonic code 50）
-      // 或反代自己的 HTML 错误页。必须在「有没有字节」的判定之前识别，否则这些
-      // 载荷会被当音频搬进音乐库并标记完成。
-      final payloadError = RemotePayloadGuard.inspect(
-        tempFile,
-        contentType: response.headers.value(HttpHeaders.contentTypeHeader),
-        parseSubsonicError: task.isSubsonic,
-      );
-      if (payloadError != null) throw payloadError;
-
-      if (tempFile.existsSync() && tempFile.lengthSync() > 0) {
-        bool savedSuccessfully = false;
-        String? saveError;
-
-        try {
-          await saveTempFileToTargetPath(tempFile, task.targetPath);
-          savedSuccessfully = true;
-        } catch (e) {
-          savedSuccessfully = false;
-          saveError = e.toString();
-        }
-
-        if (savedSuccessfully) {
-          // Ensure base directory is registered with scanner
-          final baseFolder = await getDownloadFolderPath();
-          final scanner = ref.read(scannerServiceProvider);
-          await scanner.ready;
-          if (!scanner.rootPaths.any((path) => p.equals(path, baseFolder))) {
-            await scanner.addRootPath(baseFolder);
-          }
-
-          _cancelTokens.remove(task.id);
-          _lastBytesMap.remove(task.id);
-          _lastTimeMap.remove(task.id);
-
-          // 该服务器已恢复正常：清掉去重标记，下次再出问题时仍会提示。
-          _clearServerIssues(task.server.id);
-
-          int finalSize = task.totalBytes;
-          try {
-            final stat = await ScopedFileAccess.stat(task.targetPath);
-            if (stat != null && stat.size > 0) {
-              finalSize = stat.size;
-            }
-          } catch (_) {}
-
-          _updateTask(task.id, (t) => t.copyWith(
-                status: RemoteDownloadStatus.completed,
-                bytesDownloaded: finalSize > 0 ? finalSize : t.totalBytes,
-                speedBytesPerSec: 0,
-                completedAt: DateTime.now(),
-              ));
-        } else {
-          _cancelTokens.remove(task.id);
-          _updateTask(task.id, (t) => t.copyWith(
-                status: RemoteDownloadStatus.failed,
-                error: saveError ?? 'Failed to save downloaded file to storage',
-                speedBytesPerSec: 0,
-              ));
-        }
-      } else {
-        if (tempFile.existsSync()) {
-          try {
-            tempFile.deleteSync();
-          } catch (_) {}
-        }
-        _cancelTokens.remove(task.id);
-        _updateTask(task.id, (t) => t.copyWith(
-              status: RemoteDownloadStatus.failed,
-              error: 'Empty response received from server',
-              speedBytesPerSec: 0,
-            ));
+      // commit 成功：目标文件已完整落盘。
+      // Ensure base directory is registered with scanner
+      final baseFolder = await getDownloadFolderPath();
+      final scanner = ref.read(scannerServiceProvider);
+      await scanner.ready;
+      if (!scanner.rootPaths.any((path) => p.equals(path, baseFolder))) {
+        await scanner.addRootPath(baseFolder);
       }
+
+      _cancelTokens.remove(task.id);
+      _lastBytesMap.remove(task.id);
+      _lastTimeMap.remove(task.id);
+
+      // 该服务器已恢复正常：清掉去重标记，下次再出问题时仍会提示。
+      _clearServerIssues(task.server.id);
+
+      int finalSize = task.totalBytes;
+      try {
+        final stat = await ScopedFileAccess.stat(task.targetPath);
+        if (stat != null && stat.size > 0) {
+          finalSize = stat.size;
+        }
+      } catch (_) {}
+
+      _updateTask(task.id, (t) => t.copyWith(
+            status: RemoteDownloadStatus.completed,
+            bytesDownloaded: finalSize > 0 ? finalSize : t.totalBytes,
+            speedBytesPerSec: 0,
+            completedAt: DateTime.now(),
+          ));
     } catch (e) {
       if (cancelToken.isCancelled) {
         // Paused or cancelled by user
@@ -973,7 +939,10 @@ class RemoteDownloadNotifier extends Notifier<List<RemoteDownloadTask>> {
             ? currentAppL10n.remoteServerDownloadsDisabled
             : nonMediaPayload
                 ? currentAppL10n.remoteDownloadNotAudioResponse
-                : httpFailure?.message;
+                : httpFailure?.message ??
+                    (e is _EmptyDownloadException
+                        ? 'Empty response received from server'
+                        : null);
 
         final issueKind = downloadsDisabled
             ? 'downloads_disabled'
@@ -996,12 +965,6 @@ class RemoteDownloadNotifier extends Notifier<List<RemoteDownloadTask>> {
       _cancelTokens.remove(task.id);
       _lastBytesMap.remove(task.id);
       _lastTimeMap.remove(task.id);
-    } finally {
-      if (tempFile.existsSync()) {
-        try {
-          tempFile.deleteSync();
-        } catch (_) {}
-      }
     }
 
     _processQueue();
@@ -1270,4 +1233,12 @@ class _JellyfinDownloadSource extends _StructuredDownloadSource {
 
   @override
   String buildDownloadUrl(String trackId) => _client.buildStreamUrl(trackId);
+}
+
+/// 服务端返回 200 但响应体为空（或被反代截断），用于在落盘前中止并给出明确文案。
+class _EmptyDownloadException implements Exception {
+  const _EmptyDownloadException();
+
+  @override
+  String toString() => 'Empty response received from server';
 }
