@@ -3,39 +3,30 @@ import 'dart:io';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
+import 'package:scoped_file_access/scoped_file_access.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:vynody/player/audio/audio_riverpod.dart';
 import 'package:vynody/player/lyrics/lyrics_cache_repository.dart';
 import 'package:vynody/player/lyrics/lyrics_service.dart';
 import 'package:vynody/player/lyrics/sources/sidecar_lrc_provider.dart';
-import 'package:vynody/player/platform/apple_file_access.dart';
 import 'package:vynody/player/scanner/ios_path_manager.dart';
 import 'package:vynody/player/settings/settings_service.dart';
 import 'package:vynody/player/sharing/sharing_riverpod.dart';
 import 'package:vynody/utils/artwork_export_helper.dart';
 
-class _RecordingGateway implements AppleFileAccessGateway {
+class _RecordingHostApi extends AppleFileAccessHostApi {
   final List<String> events = <String>[];
   final Set<String> activeScopes = <String>{};
 
   @override
-  Future<bool> beginScopedAccess({
-    required String path,
-    required String holder,
-  }) async {
-    events.add('begin:$holder:$path');
-    activeScopes.add('$holder:$path');
-    return true;
-  }
+  Future<AppleDirectoryPickResult> pickAndAuthorizeDirectory() async =>
+      AppleDirectoryPickResult();
 
   @override
-  Future<void> endScopedAccess({
-    required String path,
-    required String holder,
-  }) async {
-    events.add('end:$holder:$path');
-    activeScopes.remove('$holder:$path');
-  }
+  Future<List<String>?> pickAndAuthorizeFiles({
+    List<String>? extensions,
+    required bool allowMultiple,
+  }) async => null;
 
   @override
   Future<bool> registerPersistentAccess(String path) async => true;
@@ -53,31 +44,39 @@ class _RecordingGateway implements AppleFileAccessGateway {
   Future<String?> resolveBookmarkPath(String path) async => null;
 
   @override
-  Future<String?> pickAndAuthorizeDirectory() async => null;
+  Future<bool> beginScopedAccess(String path, String holder) async {
+    events.add('begin:$holder:$path');
+    activeScopes.add('$holder:$path');
+    return true;
+  }
 
   @override
-  Future<List<String>?> pickAndAuthorizeFiles({
-    List<String>? extensions,
-    bool allowMultiple = false,
-  }) async => null;
+  Future<void> endScopedAccess(String path, String holder) async {
+    events.add('end:$holder:$path');
+    activeScopes.remove('$holder:$path');
+  }
+
+  @override
+  Future<String?> getDirectoryDisplayName(String path) async => null;
+
+  @override
+  Future<List<String>> drainPendingOpenedFiles() async => const <String>[];
 }
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  late _RecordingGateway gateway;
+  late _RecordingHostApi gateway;
 
   setUp(() {
-    gateway = _RecordingGateway();
-    AppleFileAccess.setGatewayForTest(
-      gateway,
-      isSupportedOverride: true,
-      isIOSOverride: true,
+    gateway = _RecordingHostApi();
+    ScopedFileAccess.setBackendForTest(
+      AppleScopedFileAccessBackend(hostApi: gateway, isIOSOverride: true),
     );
   });
 
   tearDown(() {
-    AppleFileAccess.setGatewayForTest(null);
+    ScopedFileAccess.setBackendForTest(null);
   });
 
   group('第四轮 Apple 权限修复回归测试', () {
@@ -110,12 +109,12 @@ void main() {
       expect(result, isNotNull);
       expect(result!.lyricsText, contains('Hello Apple Scope'));
 
-      final normalizedLrc = AppleFileAccessManager.normalizePath(lrcPath);
+      final normalizedLrc = AppleScopedFileAccessBackend.normalizePath(lrcPath);
       expect(
         gateway.events,
         containsAllInOrder(<String>[
-          'begin:${AppleFileAccessHolder.reader}:$normalizedLrc',
-          'end:${AppleFileAccessHolder.reader}:$normalizedLrc',
+          'begin:${ScopedAccessHolder.reader}:$normalizedLrc',
+          'end:${ScopedAccessHolder.reader}:$normalizedLrc',
         ]),
       );
       expect(gateway.activeScopes, isEmpty);
@@ -138,12 +137,14 @@ void main() {
       expect(bytes, isNotNull);
       expect(bytes!.length, 4);
 
-      final normalizedCover = AppleFileAccessManager.normalizePath(coverPath);
+      final normalizedCover = AppleScopedFileAccessBackend.normalizePath(
+        coverPath,
+      );
       expect(
         gateway.events,
         containsAllInOrder(<String>[
-          'begin:${AppleFileAccessHolder.reader}:$normalizedCover',
-          'end:${AppleFileAccessHolder.reader}:$normalizedCover',
+          'begin:${ScopedAccessHolder.reader}:$normalizedCover',
+          'end:${ScopedAccessHolder.reader}:$normalizedCover',
         ]),
       );
       expect(gateway.activeScopes, isEmpty);
@@ -236,11 +237,11 @@ void main() {
 
       final sharing = container.read(sharingServiceProvider);
       await sharing.updateSharingFolderPath(customShareDir.path);
-      final normalizedCustom = AppleFileAccessManager.normalizePath(
+      final normalizedCustom = AppleScopedFileAccessBackend.normalizePath(
         customShareDir.path,
       );
       expect(
-        AppleFileAccess.heldPaths(holder: AppleFileAccessHolder.sharing),
+        ScopedFileAccess.heldPaths(holder: ScopedAccessHolder.sharing),
         equals(<String>{normalizedCustom}),
       );
 
@@ -251,37 +252,35 @@ void main() {
       );
       expect(writable, isTrue);
       expect(
-        AppleFileAccess.heldPaths(holder: AppleFileAccessHolder.sharing),
+        ScopedFileAccess.heldPaths(holder: ScopedAccessHolder.sharing),
         equals(<String>{normalizedCustom}),
         reason: '探测候选目录不应污染常驻 sharing 租约表',
       );
-      if (Platform.isIOS || Platform.isMacOS) {
-        final normalizedProbe = AppleFileAccessManager.normalizePath(
-          probeOtherDir.path,
-        );
-        expect(
-          gateway.events,
-          containsAllInOrder(<String>[
-            'begin:${AppleFileAccessHolder.writer}:$normalizedProbe',
-            'end:${AppleFileAccessHolder.writer}:$normalizedProbe',
-          ]),
-        );
-      }
+      final normalizedProbe = AppleScopedFileAccessBackend.normalizePath(
+        probeOtherDir.path,
+      );
+      expect(
+        gateway.events,
+        containsAllInOrder(<String>[
+          'begin:${ScopedAccessHolder.writer}:$normalizedProbe',
+          'end:${ScopedAccessHolder.writer}:$normalizedProbe',
+        ]),
+      );
 
       // 重置回默认路径时，必须先释放旧自定义目录的 sharing 租约
       gateway.events.clear();
       await sharing.resetSharingFolderPathToDefault();
       expect(
-        AppleFileAccess.isHeld(
-          path: customShareDir.path,
-          holder: AppleFileAccessHolder.sharing,
+        ScopedFileAccess.isHeld(
+          customShareDir.path,
+          holder: ScopedAccessHolder.sharing,
         ),
         isFalse,
         reason: 'resetSharingFolderPathToDefault 必须释放旧共享目录的 sharing 租约',
       );
       expect(
         gateway.events,
-        contains('end:${AppleFileAccessHolder.sharing}:$normalizedCustom'),
+        contains('end:${ScopedAccessHolder.sharing}:$normalizedCustom'),
       );
     });
   });

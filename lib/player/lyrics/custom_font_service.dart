@@ -2,9 +2,9 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
+import 'package:scoped_file_access/scoped_file_access.dart';
 import '../../utils/app_log.dart';
 import '../../utils/file_selector_helper.dart';
-import '../platform/apple_file_access.dart';
 
 class CustomFontItem {
   final String family;
@@ -108,14 +108,9 @@ class CustomFontService {
       final dirPath = await _getFontsDir();
       final destPath = p.join(dirPath, '$baseName$ext');
 
-      final copied = await AppleFileAccess.withRead(path, () async {
-        final srcFile = File(path);
-        if (!await srcFile.exists()) return false;
-        // Copy file to persistent app storage
-        await srcFile.copy(destPath);
-        return true;
-      });
-      if (!copied) return null;
+      if (!await ScopedFileAccess.exists(path)) return null;
+      final fontBytes = await ScopedFileAccess.readBytes(path);
+      await File(destPath).writeAsBytes(fontBytes, flush: true);
 
       // Dynamically load font into Flutter engine
       final success = await _loadFont(baseName, destPath);

@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:scoped_file_access/scoped_file_access.dart';
 import 'package:vynody/utils/time_format_utils.dart';
 
 import '../dialogs/add_to_playlist_dialog.dart';
@@ -20,7 +21,6 @@ import 'package:vynody/player/lyrics/lyrics_riverpod.dart';
 import 'package:vynody/player/lyrics/lyrics_service.dart';
 import 'package:vynody/player/lyrics/lyrics_cache_models.dart';
 import 'package:vynody/player/metadata/metadata_helper.dart';
-import 'package:vynody/player/platform/apple_file_access.dart';
 import 'package:vynody/player/remote/proxy/remote_media_resolver.dart';
 import 'package:vynody/player/settings/settings_service.dart';
 import 'package:vynody/utils/file_selector_helper.dart';
@@ -136,22 +136,19 @@ Future<void> importLyricsForSongWithContainer(
     if (filePath == null || filePath.trim().isEmpty) return;
     if (!context.mounted) return;
 
-    final content = await AppleFileAccess.withRead(filePath, () async {
-      final file = File(filePath);
-      if (!await file.exists()) {
-        return null;
-      }
+    String? content;
+    if (await ScopedFileAccess.exists(filePath)) {
       try {
-        return await file.readAsString();
+        content = await ScopedFileAccess.readString(filePath);
       } catch (_) {
         try {
-          final bytes = await file.readAsBytes();
-          return utf8.decode(bytes, allowMalformed: true);
+          final bytes = await ScopedFileAccess.readBytes(filePath);
+          content = utf8.decode(bytes, allowMalformed: true);
         } catch (_) {
-          return '';
+          content = '';
         }
       }
-    });
+    }
     if (content == null || content.isEmpty) {
       if (!context.mounted) return;
       AppSnackBar.show(

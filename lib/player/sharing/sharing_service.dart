@@ -2,20 +2,16 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
-import 'dart:typed_data';
-import 'package:audio_core/audio_core.dart' show AppleFileAccessHolder;
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:path/path.dart' as p;
+import 'package:scoped_file_access/scoped_file_access.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:vynody/player/audio/audio_riverpod.dart';
 import 'package:vynody/player/metadata/metadata_database.dart';
-import 'package:vynody/player/metadata/metadata_helper.dart';
 import 'package:vynody/player/metadata/remote_song_matcher.dart';
-import 'package:vynody/player/platform/apple_file_access.dart';
 import 'package:vynody/player/scanner/scanner_path_utils.dart';
-import 'package:flutter/services.dart';
 import 'package:vynody/player/lyrics/lyrics_service.dart';
 import 'package:device_info_plus/device_info_plus.dart';
 import 'package:bonsoir/bonsoir.dart';
@@ -628,13 +624,11 @@ class SharingService {
 
   /// 分享目录的常驻占用。
   ///
-  /// 走 [AppleFileAccess.hold]，同一目录重复申请只会真正 begin 一次 —— 之前
-  /// 初始化、可写性检查、接收请求三处各 begin 一次而只在传输结束时释放一次，
-  /// 计数只会越来越大，目录被删掉之后那份 scope 就一直悬着。
-  Future<AppleFileAccessLease> _holdSharingFolder(String path) =>
-      AppleFileAccess.hold(
-        path: path,
-        holder: AppleFileAccessHolder.sharing,
+  /// 走 [ScopedFileAccess.hold]，同一目录重复申请只会真正 begin 一次。
+  Future<ScopedAccessLease> _holdSharingFolder(String path) =>
+      ScopedFileAccess.hold(
+        path,
+        holder: ScopedAccessHolder.sharing,
       );
 
   Future<void> _resolveSharingPath() async {
@@ -647,7 +641,7 @@ class SharingService {
       if (Platform.isIOS || Platform.isMacOS) {
         resolved = ScannerPathUtils.resolveIosSandboxPath(resolved);
         if (!ScannerPathUtils.isSandboxInternalPath(resolved)) {
-          final bookmarkResolved = await AppleFileAccess.resolveBookmarkPath(
+          final bookmarkResolved = await ScopedFileAccess.resolveBookmarkPath(
             resolved,
           );
           if (bookmarkResolved != null && bookmarkResolved.trim().isNotEmpty) {
@@ -714,14 +708,14 @@ class SharingService {
   }
 
   Future<void> resetSharingFolderPathToDefault() async {
-    await AppleFileAccess.releaseAll(holder: AppleFileAccessHolder.sharing);
+    await ScopedFileAccess.releaseHolder(ScopedAccessHolder.sharing);
     _ref.read(settingsServiceProvider).lanSharingFolderPath = '';
     await _resolveSharingPath();
   }
 
   Future<void> updateSharingFolderPath(String newPath) async {
     // 先放掉旧目录，再占用新目录：否则旧目录那份 scope 会一直开到这个进程结束。
-    await AppleFileAccess.releaseAll(holder: AppleFileAccessHolder.sharing);
+    await ScopedFileAccess.releaseHolder(ScopedAccessHolder.sharing);
     if (newPath.isNotEmpty) {
       await _holdSharingFolder(newPath);
     }
@@ -741,38 +735,25 @@ class SharingService {
       await _holdSharingFolder(target);
     }
 
-    Future<bool> probe() async {
-      if (Platform.isAndroid) {
-        final mapping = await AndroidSafStorageHelper.findBestMapping(target);
-        if (mapping != null) {
-          return await AndroidSafStorageHelper.directoryExists(mapping.value);
-        }
-      }
+    if (Platform.isAndroid &&
+        await ScopedFileAccess.hasPersistentGrant(target)) {
+      return ScopedFileAccess.directoryExists(target);
+    }
 
+    Future<bool> probe() async {
       try {
         final dir = Directory(target);
+        var checkDir = dir;
         if (!dir.existsSync()) {
           // Probe nearest existing ancestor directory to avoid preemptively creating empty directories.
-          var checkDir = dir;
           while (!checkDir.existsSync() &&
               checkDir.path != checkDir.parent.path) {
             checkDir = checkDir.parent;
           }
-          final probeFile = File(
-            p.join(
-              checkDir.path,
-              '.probe_write_${DateTime.now().microsecondsSinceEpoch}',
-            ),
-          );
-          probeFile.writeAsStringSync('probe', flush: true);
-          if (probeFile.existsSync()) {
-            probeFile.deleteSync();
-          }
-          return true;
         }
         final probeFile = File(
           p.join(
-            dir.path,
+            checkDir.path,
             '.probe_write_${DateTime.now().microsecondsSinceEpoch}',
           ),
         );
@@ -788,8 +769,8 @@ class SharingService {
     }
 
     // 探测非当前分享目录时只申请瞬态写租约，避免候选目录残留常驻 sharing 占用。
-    if (!isCurrentSharingFolder && (Platform.isIOS || Platform.isMacOS)) {
-      return AppleFileAccess.withWrite(<String>[target], probe);
+    if (!isCurrentSharingFolder) {
+      return ScopedFileAccess.withWriteAccess(<String>[target], probe);
     }
     return probe();
   }
@@ -1608,27 +1589,24 @@ class SharingService {
         await _holdSharingFolder(_sharingFolderPath);
       }
 
-      bool useSaf = false;
-      String? treeUri;
-      if (Platform.isAndroid) {
-        final mapping =
-            await AndroidSafStorageHelper.findBestMapping(_sharingFolderPath);
-        if (mapping != null) {
-          useSaf = true;
-          treeUri = mapping.value;
-        }
-      }
-
       final List<String> conflictingFiles = [];
-      if (useSaf && treeUri != null) {
-        // Fetch all existing files under treeUri in one batch IPC call (milliseconds instead of 500+ sequential IPC calls)
-        final existingList =
-            await AndroidSafStorageHelper.listMusicFilesRecursively(treeUri);
-        final existingSet = existingList
-            .map((s) => s.replaceAll('\\', '/').toLowerCase())
-            .toSet();
+      if (Platform.isAndroid &&
+          await ScopedFileAccess.hasPersistentGrant(_sharingFolderPath)) {
+        // Fetch all existing files under granted SAF tree in one batch IPC call.
+        final existingAbsolute = await ScopedFileAccess.listFiles(
+          _sharingFolderPath,
+          recursive: true,
+        );
+        final existingList = existingAbsolute
+            .map(
+              (abs) => p
+                  .relative(abs, from: _sharingFolderPath)
+                  .replaceAll('\\', '/'),
+            )
+            .toList(growable: false);
+        final existingSet = existingList.map((s) => s.toLowerCase()).toSet();
         final existingBasenames = existingList
-            .map((s) => p.basename(s.replaceAll('\\', '/')).toLowerCase())
+            .map((s) => p.basename(s).toLowerCase())
             .toSet();
 
         for (final file in files) {
@@ -1642,17 +1620,18 @@ class SharingService {
         }
       } else {
         for (final file in files) {
-          var relPath = file.name.replaceAll('\\', '/');
+          final relPath = file.name.replaceAll('\\', '/');
           final pathSegments = relPath
               .split('/')
               .where((s) => s.isNotEmpty && s != '.' && s != '..')
               .map((s) => s.replaceAll(RegExp(r'[:*?"<>|]'), '_'))
               .toList();
           if (pathSegments.isEmpty) continue;
-          final targetPath =
-              p.normalize(p.joinAll([_sharingFolderPath, ...pathSegments]));
+          final targetPath = p.normalize(
+            p.joinAll([_sharingFolderPath, ...pathSegments]),
+          );
 
-          if (File(targetPath).existsSync()) {
+          if (await ScopedFileAccess.exists(targetPath)) {
             conflictingFiles.add(relPath);
           }
         }
@@ -1876,34 +1855,12 @@ class SharingService {
           activeFiles: metadata.activeFilesMap.values.toList(),
         );
 
-    // 分享目录的常驻占用通常已经建立，这里拿到的是同一份（去重命中，
-    // `release()` 是 no-op），所以不会出现「分享目录与它下面的 targetPath
-    // resolve 到同一个 scope key、各减一次」把扫描器那份计数打掉的问题。
-    AppleFileAccessLease? transferLease;
-    if (Platform.isIOS || Platform.isMacOS) {
+    ScopedAccessLease? transferLease;
+    if (ScopedFileAccess.usesScopedLeases) {
       transferLease = await _holdSharingFolder(_sharingFolderPath);
     }
 
-    bool useSaf = false;
-    String? treeUri;
-    if (Platform.isAndroid) {
-      final mapping = await AndroidSafStorageHelper.findBestMapping(targetPath);
-      if (mapping != null) {
-        useSaf = true;
-        treeUri = mapping.value;
-      }
-    }
-
-    bool fileExists = false;
-    if (useSaf && treeUri != null) {
-      final relativeFileName = p.relative(targetPath, from: _sharingFolderPath);
-      fileExists = await AndroidSafStorageHelper.fileExists(
-        treeUri,
-        relativeFileName,
-      );
-    } else {
-      fileExists = File(targetPath).existsSync();
-    }
+    final fileExists = await ScopedFileAccess.exists(targetPath);
 
     bool shouldSkip = false;
     bool shouldOverwrite = false;
@@ -1984,15 +1941,7 @@ class SharingService {
             .toList();
         targetPath = p.joinAll([_sharingFolderPath, ...newSegments]);
 
-        bool currentExists = false;
-        if (useSaf && treeUri != null) {
-          currentExists = await AndroidSafStorageHelper.fileExists(
-            treeUri,
-            newRelative,
-          );
-        } else {
-          currentExists = File(targetPath).existsSync();
-        }
+        final currentExists = await ScopedFileAccess.exists(targetPath);
 
         if (!currentExists) {
           break;
@@ -2066,34 +2015,37 @@ class SharingService {
       return;
     }
 
+    final useScratchTemp =
+        Platform.isAndroid &&
+        await ScopedFileAccess.hasPersistentGrant(targetPath);
     final tempDir = await getTemporaryDirectory();
-    final tempFile = File(
-      p.join(
-        tempDir.path,
-        'temp_transfer_${DateTime.now().millisecondsSinceEpoch}_${Random().nextInt(10000)}',
-      ),
-    );
-    final nonSafTempFile = File('$targetPath.vynody_tmp');
-    final targetFile = useSaf ? tempFile : nonSafTempFile;
+    final stagingFile = useScratchTemp
+        ? File(
+            p.join(
+              tempDir.path,
+              'temp_transfer_${DateTime.now().millisecondsSinceEpoch}_${Random().nextInt(10000)}',
+            ),
+          )
+        : File('$targetPath.vynody_tmp');
 
-    if (!useSaf) {
+    if (!useScratchTemp) {
       // Ensure parent directories exist for normal file writes across all platforms
       final parentDir = Directory(p.dirname(targetPath));
       if (!parentDir.existsSync()) {
         parentDir.createSync(recursive: true);
       }
-      if (nonSafTempFile.existsSync()) {
+      if (stagingFile.existsSync()) {
         try {
-          nonSafTempFile.deleteSync();
+          stagingFile.deleteSync();
         } catch (_) {}
       }
     }
 
-    final ioSink = targetFile.openWrite();
+    final ioSink = stagingFile.openWrite();
 
     try {
       debugPrint(
-        '[SharingService] Receiver: Starting to write to file: ${targetFile.path}',
+        '[SharingService] Receiver: Starting to write to file: ${stagingFile.path}',
       );
       int fileBytesReceived = 0;
       DateTime lastLogTime = DateTime.now();
@@ -2171,52 +2123,14 @@ class SharingService {
       await ioSink.flush();
       await ioSink.close();
 
-      if (useSaf && treeUri != null) {
-        debugPrint(
-          '[SharingService] Receiver: Writing temp file to SAF folder: $targetPath',
-        );
-        final relativeFileName = p.relative(
-          targetPath,
-          from: _sharingFolderPath,
-        );
-        final methodChannel = const MethodChannel(
-          'com.example.audio_converter/saf',
-        );
-        final result = await methodChannel.invokeMapMethod<String, Object?>(
-          'saveFileToDirectory',
-          <String, Object?>{
-            'treeUri': treeUri,
-            'sourcePath': tempFile.path,
-            'fileName': relativeFileName.replaceAll('\\', '/'),
-            'overwrite':
-                true, // We already handled conflict renaming/overwrite choice above
-          },
-        );
-
-        final savedUri = result?['savedUri']?.toString();
-        if (savedUri == null || savedUri.isEmpty) {
-          throw Exception('Failed to write via SAF');
-        }
-        debugPrint(
-          '[SharingService] Receiver: Saved file successfully via SAF: $targetPath',
-        );
-      } else {
-        // Atomic rename from temp file (.vynody_tmp) to final targetPath
-        final finalFile = File(targetPath);
-        final parentDir = finalFile.parent;
-        if (!await parentDir.exists()) {
-          await parentDir.create(recursive: true);
-        }
-        if (await finalFile.exists()) {
-          try {
-            await finalFile.delete();
-          } catch (_) {}
-        }
-        await nonSafTempFile.rename(targetPath);
-        debugPrint(
-          '[SharingService] Receiver: Saved file successfully: $targetPath',
-        );
-      }
+      await ScopedFileAccess.commitTempFile(
+        stagingFile.path,
+        targetPath,
+        overwrite: true,
+      );
+      debugPrint(
+        '[SharingService] Receiver: Saved file successfully: $targetPath',
+      );
 
       // Ensure the sharing folder is added to scanner now that we have received a file
       try {
@@ -2308,9 +2222,9 @@ class SharingService {
       try {
         await ioSink.close();
       } catch (_) {}
-      if (!useSaf && targetFile.existsSync()) {
+      if (stagingFile.existsSync()) {
         try {
-          targetFile.deleteSync();
+          stagingFile.deleteSync();
         } catch (_) {}
       }
       final currentSessionsInner = _ref.read(activeTransfersProvider);
@@ -2352,9 +2266,9 @@ class SharingService {
         }
       }
       metadata.activeFilesMap.remove(relativePath);
-      if (useSaf && tempFile.existsSync()) {
+      if (stagingFile.existsSync()) {
         try {
-          tempFile.deleteSync();
+          stagingFile.deleteSync();
         } catch (_) {}
       }
     }
@@ -2376,9 +2290,9 @@ class SharingService {
     required List<String> filePaths,
     String? baseSourcePath,
   }) {
-    return AppleFileAccess.withReadMany(
+    return ScopedFileAccess.withReadAccessMany(
       filePaths,
-      () => _sendFilesWithAccess(
+      (_) => _sendFilesWithAccess(
         targetDevice: targetDevice,
         filePaths: filePaths,
         baseSourcePath: baseSourcePath,
@@ -2396,10 +2310,10 @@ class SharingService {
     int totalSize = 0;
 
     for (final path in filePaths) {
-      final file = File(path);
-      if (!file.existsSync()) continue;
+      final stat = await ScopedFileAccess.stat(path);
+      if (stat == null || !stat.exists || stat.isDirectory) continue;
 
-      final size = file.lengthSync();
+      final size = stat.size;
       totalSize += size;
 
       String relativeName = p.basename(path);
@@ -2460,25 +2374,26 @@ class SharingService {
       try {
         final directory = p.dirname(path);
         final baseName = p.basenameWithoutExtension(path);
-        final lrcPath = p.join(directory, '$baseName.lrc');
-        var lrcFile = File(lrcPath);
-        if (!lrcFile.existsSync()) {
-          final lrcPathUpper = p.join(directory, '$baseName.LRC');
-          final lrcFileUpper = File(lrcPathUpper);
-          if (lrcFileUpper.existsSync()) {
-            lrcFile = lrcFileUpper;
-          } else {
-            lrcFile = File('');
+        final lrcPathLower = p.join(directory, '$baseName.lrc');
+        final lrcPathUpper = p.join(directory, '$baseName.LRC');
+        var lrcPath = '';
+        var lrcStat = await ScopedFileAccess.stat(lrcPathLower);
+        if (lrcStat != null && lrcStat.exists && !lrcStat.isDirectory) {
+          lrcPath = lrcPathLower;
+        } else {
+          lrcStat = await ScopedFileAccess.stat(lrcPathUpper);
+          if (lrcStat != null && lrcStat.exists && !lrcStat.isDirectory) {
+            lrcPath = lrcPathUpper;
           }
         }
 
-        if (lrcFile.path.isNotEmpty && lrcFile.existsSync()) {
-          final lrcSize = lrcFile.lengthSync();
+        if (lrcPath.isNotEmpty && lrcStat != null) {
+          final lrcSize = lrcStat.size;
           totalSize += lrcSize;
 
-          String lrcRelativeName = p.basename(lrcFile.path);
+          String lrcRelativeName = p.basename(lrcPath);
           if (baseSourcePath != null) {
-            lrcRelativeName = p.relative(lrcFile.path, from: baseSourcePath);
+            lrcRelativeName = p.relative(lrcPath, from: baseSourcePath);
           }
           lrcRelativeName = lrcRelativeName.replaceAll('\\', '/');
 
@@ -2494,7 +2409,7 @@ class SharingService {
 
           filesToSend.add(
             _FileToSend(
-              path: lrcFile.path,
+              path: lrcPath,
               relativeName: lrcRelativeName,
               size: lrcSize,
             ),

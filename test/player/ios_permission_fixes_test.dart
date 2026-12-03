@@ -4,37 +4,30 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
+import 'package:scoped_file_access/scoped_file_access.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:vynody/models/music_file.dart';
 import 'package:vynody/player/audio/audio_riverpod.dart';
 import 'package:vynody/player/library/playlist_service.dart';
-import 'package:vynody/player/platform/apple_file_access.dart';
 import 'package:vynody/player/remote/services/remote_download_service.dart';
 import 'package:vynody/player/scanner/ios_path_manager.dart';
 import 'package:vynody/player/scanner/scanner_path_utils.dart';
 import 'package:vynody/player/settings/settings_service.dart';
 import 'package:vynody/player/sharing/sharing_riverpod.dart';
 
-class _RecordingGateway implements AppleFileAccessGateway {
+class _RecordingHostApi extends AppleFileAccessHostApi {
   final List<String> calls = <String>[];
   final Map<String, String> bookmarkResolutions = <String, String>{};
 
   @override
-  Future<bool> beginScopedAccess({
-    required String path,
-    required String holder,
-  }) async {
-    calls.add('begin:$holder:$path');
-    return true;
-  }
+  Future<AppleDirectoryPickResult> pickAndAuthorizeDirectory() async =>
+      AppleDirectoryPickResult();
 
   @override
-  Future<void> endScopedAccess({
-    required String path,
-    required String holder,
-  }) async {
-    calls.add('end:$holder:$path');
-  }
+  Future<List<String>?> pickAndAuthorizeFiles({
+    List<String>? extensions,
+    required bool allowMultiple,
+  }) async => null;
 
   @override
   Future<bool> registerPersistentAccess(String path) async {
@@ -60,29 +53,35 @@ class _RecordingGateway implements AppleFileAccessGateway {
   }
 
   @override
-  Future<String?> pickAndAuthorizeDirectory() async => null;
+  Future<bool> beginScopedAccess(String path, String holder) async {
+    calls.add('begin:$holder:$path');
+    return true;
+  }
 
   @override
-  Future<List<String>?> pickAndAuthorizeFiles({
-    List<String>? extensions,
-    bool allowMultiple = false,
-  }) async => null;
+  Future<void> endScopedAccess(String path, String holder) async {
+    calls.add('end:$holder:$path');
+  }
+
+  @override
+  Future<String?> getDirectoryDisplayName(String path) async => null;
+
+  @override
+  Future<List<String>> drainPendingOpenedFiles() async => const <String>[];
 }
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  late _RecordingGateway gateway;
+  late _RecordingHostApi gateway;
   late Directory tempRoot;
 
   setUp(() async {
     tempRoot = await Directory.systemTemp.createTemp('vynody_ios_perm_fixes_');
     SharedPreferences.setMockInitialValues({});
-    gateway = _RecordingGateway();
-    AppleFileAccess.setGatewayForTest(
-      gateway,
-      isSupportedOverride: true,
-      isIOSOverride: true,
+    gateway = _RecordingHostApi();
+    ScopedFileAccess.setBackendForTest(
+      AppleScopedFileAccessBackend(hostApi: gateway, isIOSOverride: true),
     );
 
     const pathProviderChannel = MethodChannel(
@@ -110,7 +109,7 @@ void main() {
   });
 
   tearDown(() async {
-    AppleFileAccess.setGatewayForTest(null);
+    ScopedFileAccess.setBackendForTest(null);
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(
           const MethodChannel('plugins.flutter.io/path_provider'),
@@ -186,13 +185,13 @@ void main() {
       expect(
         gateway.calls,
         contains(
-          'begin:${AppleFileAccessHolder.reader}:${AppleFileAccessManager.normalizePath(extRoot2)}',
+          'begin:${ScopedAccessHolder.reader}:${AppleScopedFileAccessBackend.normalizePath(extRoot2)}',
         ),
       );
       expect(
         gateway.calls,
         contains(
-          'end:${AppleFileAccessHolder.reader}:${AppleFileAccessManager.normalizePath(extRoot2)}',
+          'end:${ScopedAccessHolder.reader}:${AppleScopedFileAccessBackend.normalizePath(extRoot2)}',
         ),
       );
     });
@@ -280,12 +279,14 @@ void main() {
       );
 
       expect(await File(targetPath).readAsString(), 'audio-bytes');
-      final normalizedTarget = AppleFileAccessManager.normalizePath(targetPath);
+      final normalizedTarget = AppleScopedFileAccessBackend.normalizePath(
+        targetPath,
+      );
       expect(
         gateway.calls,
         equals(<String>[
-          'begin:${AppleFileAccessHolder.writer}:$normalizedTarget',
-          'end:${AppleFileAccessHolder.writer}:$normalizedTarget',
+          'begin:${ScopedAccessHolder.writer}:$normalizedTarget',
+          'end:${ScopedAccessHolder.writer}:$normalizedTarget',
         ]),
       );
 
@@ -303,14 +304,14 @@ void main() {
         ),
         throwsA(isA<FileSystemException>()),
       );
-      final normalizedBlocked = AppleFileAccessManager.normalizePath(
+      final normalizedBlocked = AppleScopedFileAccessBackend.normalizePath(
         blockingDir.path,
       );
       expect(
         gateway.calls,
         equals(<String>[
-          'begin:${AppleFileAccessHolder.writer}:$normalizedBlocked',
-          'end:${AppleFileAccessHolder.writer}:$normalizedBlocked',
+          'begin:${ScopedAccessHolder.writer}:$normalizedBlocked',
+          'end:${ScopedAccessHolder.writer}:$normalizedBlocked',
         ]),
       );
     });

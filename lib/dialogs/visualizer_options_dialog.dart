@@ -1,9 +1,10 @@
 import 'dart:io';
 import 'dart:math' as math;
+import 'package:audio_core/audio_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_colorpicker/flutter_colorpicker.dart';
-import 'package:audio_core/audio_core.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:scoped_file_access/scoped_file_access.dart';
 import '../utils/file_selector_helper.dart';
 import 'package:vynody/utils/app_surface_palette.dart';
 import 'package:path_provider/path_provider.dart';
@@ -1804,12 +1805,9 @@ class VisualizerOptionsDialog extends ConsumerWidget {
         final extension = p.extension(originalPath);
         final newFileName = 'custom_bg_${DateTime.now().millisecondsSinceEpoch}$extension';
         final newPath = p.join(targetDir.path, newFileName);
-        
-        final originalFile = File(originalPath);
-        await AppleFileAccess.withRead(
-          originalPath,
-          () => originalFile.copy(newPath),
-        );
+
+        final bytes = await ScopedFileAccess.readBytes(originalPath);
+        await File(newPath).writeAsBytes(bytes, flush: true);
         
         settings.playbackBackgroundCustomImagePath = newPath;
         setDialogState(() {});

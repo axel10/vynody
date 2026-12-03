@@ -6,6 +6,7 @@ import 'package:audio_core/audio_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
+import 'package:scoped_file_access/scoped_file_access.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:vynody/models/music_file.dart';
@@ -191,8 +192,8 @@ class PlaybackSessionManager {
       if (isExternal) {
         final permitted = hasPermission ?? await MetadataHelper.hasAndroidAudioPermission();
         if (!permitted) {
-          final mapping = await AndroidSafStorageHelper.findBestMapping(path);
-          if (mapping == null) {
+          final hasGrant = await ScopedFileAccess.hasPersistentGrant(path);
+          if (!hasGrant) {
             // Android 外部存储路径在既无系统媒体权限、又无 SAF 授权时，
             // File(path).exists() 会因权限限制直接返回 false。
             // 为防止将无权限误判为文件物理丢失而误清空队列或删除歌曲，此处保守返回 true。

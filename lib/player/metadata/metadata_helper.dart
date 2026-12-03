@@ -1,20 +1,18 @@
-import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/services.dart' show MethodChannel, RootIsolateToken, BackgroundIsolateBinaryMessenger;
+import 'package:flutter/services.dart' show RootIsolateToken, BackgroundIsolateBinaryMessenger;
 import 'package:audio_core/audio_core.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
+import 'package:scoped_file_access/scoped_file_access.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:device_info_plus/device_info_plus.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:vynody/player/audio/loudness_normalization.dart';
 import 'package:vynody/player/metadata/metadata_database.dart';
 import 'package:vynody/player/scanner/scanner_path_utils.dart';
-import 'package:vynody/player/platform/apple_file_access.dart';
 import 'package:vynody/player/metadata/artwork_constants.dart';
 import 'package:flutter_taglib/flutter_taglib.dart' as taglib;
-import 'package:vynody/player/library/music_file_utils.dart';
 import 'package:vynody/utils/app_log.dart' as app_log;
 import 'package:on_audio_query/on_audio_query.dart';
 
@@ -243,8 +241,7 @@ class MetadataHelper {
       final permitted = hasPermission ?? await hasAndroidAudioPermission();
       if (permitted) return true;
 
-      final mapping = await AndroidSafStorageHelper.findBestMapping(trimmed);
-      return mapping != null;
+      return await ScopedFileAccess.hasPersistentGrant(trimmed);
     } catch (e) {
       debugPrint('[MetadataHelper] canAccessAudioFile check failed for $filePath: $e');
       return false;
@@ -281,10 +278,7 @@ class MetadataHelper {
       final permitted = await hasAndroidAudioPermission();
       if (permitted) return resolvedPath;
 
-      final mappings = await AndroidSafStorageHelper.getMappings();
-      final safUri =
-          AndroidSafStorageHelper.resolvePhysicalPathToSafUri(resolvedPath, mappings);
-      return safUri ?? resolvedPath;
+      return await ScopedFileAccess.resolveReadableUri(resolvedPath);
     } catch (_) {
       return resolvedPath;
     }
@@ -410,10 +404,8 @@ class MetadataHelper {
     );
 
     try {
-      // 写标签显式申请一次写租约：目录页改标签时没有任何 root 覆盖到这首歌
-      // （外部曲目、或 root 授权尚未握上），内核那边的 prepareForFileWrite
-      // 只在「写的正是当前播放曲目」时才伸手要授权。租约随写过程成对释放。
-      return await AppleFileAccess.withWrite(<String>[filePath], () async {
+      // 写标签显式申请一次写租约，租约随写过程成对释放。
+      return await ScopedFileAccess.withWriteAccess(<String>[filePath], () async {
         final results = await controller.updateMetadataBatch([
           TrackMetadataWriteRequest(
             path: filePath,
@@ -2146,7 +2138,10 @@ class MetadataHelper {
       );
 
       if (success) {
-        final mtime = File(filePath).lastModifiedSync().millisecondsSinceEpoch;
+        final stat = await ScopedFileAccess.stat(filePath);
+        final mtime =
+            stat?.lastModified?.millisecondsSinceEpoch ??
+            DateTime.now().millisecondsSinceEpoch;
         var updated = metadata.copyWith(
           lastModifiedTime: mtime,
           createdAt: mtime,
@@ -2164,105 +2159,21 @@ class MetadataHelper {
   }
 
   /// Writes lyrics to an external .lrc file in the same directory as the song.
-  /// On Android, resolves SAF tree URIs and uses the native saveFileToDirectory method if needed.
+  /// Delegates platform-specific scoping and Android SAF writing to [ScopedFileAccess].
   static Future<bool> saveLyricsToExternalLrc(String songPath, String lyricsText) async {
     lastWriteError = null;
 
     final directory = p.dirname(songPath);
     final baseName = p.basenameWithoutExtension(songPath);
-    final lrcFileName = '$baseName.lrc';
-    final lrcFilePath = p.join(directory, lrcFileName);
+    final lrcFilePath = p.join(directory, '$baseName.lrc');
 
-    if (Platform.isAndroid) {
-      // Check if we can write normally (e.g. if it's on local storage that supports regular File writing)
-      try {
-        final dir = Directory(directory);
-        if (await dir.exists()) {
-          final testFile = File(p.join(directory, '.vynody_write_test'));
-          await testFile.writeAsString('test');
-          await testFile.delete();
-          // Regular write works!
-          final file = File(lrcFilePath);
-          await file.writeAsString(lyricsText);
-          return true;
-        }
-      } catch (_) {
-        // Fallback to SAF below
-      }
-
-      // Resolve SAF mapping
-      final mapping = await AndroidSafStorageHelper.findBestMapping(songPath);
-      if (mapping == null) {
-        lastWriteError = 'No write permission for this folder. Please re-add the folder to grant permission.';
-        debugPrint('[MetadataHelper] $lastWriteError');
-        return false;
-      }
-
-      final rootDisplayPath = mapping.key;
-      final treeUri = mapping.value;
-
-      // Calculate relative path from SAF root to the lrc file
-      String relativeLrcPath = '';
-      try {
-        relativeLrcPath = p.relative(lrcFilePath, from: rootDisplayPath);
-      } catch (e) {
-        relativeLrcPath = lrcFileName;
-      }
-
-      // Write lyric text to a temporary scratch file first
-      final tempDir = await getTemporaryDirectory();
-      final tempFile = File(p.join(tempDir.path, 'temp_lyrics_${DateTime.now().millisecondsSinceEpoch}.lrc'));
-      await tempFile.writeAsString(lyricsText);
-
-      try {
-        final controller = AudioCoreController();
-        if (!controller.isInitialized) {
-          await controller.initialize();
-        }
-
-        // Call native channel via audio_converter channel
-        final methodChannel = const MethodChannel('com.example.audio_converter/saf');
-        final result = await methodChannel.invokeMapMethod<String, Object?>(
-          'saveFileToDirectory',
-          <String, Object?>{
-            'treeUri': treeUri,
-            'sourcePath': tempFile.path,
-            'fileName': relativeLrcPath.replaceAll('\\', '/'),
-            'overwrite': true,
-          },
-        );
-        final savedUri = result?['savedUri']?.toString();
-        if (savedUri != null && savedUri.isNotEmpty) {
-          return true;
-        } else {
-          lastWriteError = 'Failed to write via SAF';
-          return false;
-        }
-      } catch (e) {
-        debugPrint('[MetadataHelper] Native save file via SAF failed: $e');
-        lastWriteError = e.toString();
-        return false;
-      } finally {
-        if (await tempFile.exists()) {
-          await tempFile.delete();
-        }
-      }
-    } else {
-      // Desktop / iOS: standard file write (guarded by AppleFileAccess on Apple platforms)
-      try {
-        return await AppleFileAccess.withWrite(
-          <String>[lrcFilePath, songPath],
-          () async {
-            final file = File(lrcFilePath);
-            await file.writeAsString(lyricsText);
-            return true;
-          },
-        );
-      } catch (e) {
-        debugPrint('[MetadataHelper] Failed to save external LRC: $e');
-        lastWriteError = e.toString();
-        return false;
-      }
+    try {
+      await ScopedFileAccess.writeString(lrcFilePath, lyricsText);
+      return true;
+    } catch (e) {
+      debugPrint('[MetadataHelper] Failed to save external LRC: $e');
+      lastWriteError = e.toString();
+      return false;
     }
   }
 }
@@ -2406,144 +2317,4 @@ class ScannedFileMetadata {
       );
 }
 
-class AndroidSafStorageHelper {
-  static const String _prefKey = 'saf_tree_mappings_v1';
-
-  static Future<Map<String, String>> getMappings() async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      final jsonStr = prefs.getString(_prefKey);
-      if (jsonStr == null || jsonStr.isEmpty) return {};
-      final map = jsonDecode(jsonStr);
-      if (map is Map) {
-        return map.map((key, value) => MapEntry(key.toString(), value.toString()));
-      }
-    } catch (e) {
-      debugPrint('[AndroidSafStorageHelper] Error reading mappings: $e');
-    }
-    return {};
-  }
-
-  static Future<void> saveMapping(String displayPath, String treeUri) async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      final current = await getMappings();
-      current[displayPath] = treeUri;
-      await prefs.setString(_prefKey, jsonEncode(current));
-      debugPrint('[AndroidSafStorageHelper] Saved mapping: $displayPath -> $treeUri');
-    } catch (e) {
-      debugPrint('[AndroidSafStorageHelper] Error saving mapping: $e');
-    }
-  }
-
-  static Future<MapEntry<String, String>?> findBestMapping(String filePath) async {
-    final mappings = await getMappings();
-    if (mappings.isEmpty) return null;
-
-    final normalizedFile = p.normalize(filePath).toLowerCase();
-    MapEntry<String, String>? bestMatch;
-    int longestMatchLength = 0;
-
-    for (final entry in mappings.entries) {
-      final normalizedRoot = p.normalize(entry.key).toLowerCase();
-      if (normalizedFile.startsWith(normalizedRoot)) {
-        if (entry.key.length > longestMatchLength) {
-          longestMatchLength = entry.key.length;
-          bestMatch = entry;
-        }
-      }
-    }
-    return bestMatch;
-  }
-
-  static String? resolvePhysicalPathToSafUri(String physicalPath, Map<String, String> mappings) {
-    final normalizedFile = p.normalize(physicalPath).toLowerCase();
-    String? bestRoot;
-    String? bestTreeUriStr;
-
-    for (final entry in mappings.entries) {
-      final normalizedRoot = p.normalize(entry.key).toLowerCase();
-      if (normalizedFile.startsWith(normalizedRoot)) {
-        if (bestRoot == null || entry.key.length > bestRoot.length) {
-          bestRoot = entry.key;
-          bestTreeUriStr = entry.value;
-        }
-      }
-    }
-
-    if (bestRoot != null && bestTreeUriStr != null) {
-      final relativePath = physicalPath.substring(bestRoot.length).replaceFirst(RegExp(r'^[/\\]+'), '');
-      final normalizedRelativePath = relativePath.replaceAll('\\', '/');
-
-      final treeUri = Uri.parse(bestTreeUriStr);
-      if (treeUri.pathSegments.length >= 2 && treeUri.pathSegments[0] == 'tree') {
-        final treeId = treeUri.pathSegments[1];
-        final childDocumentId = normalizedRelativePath.isEmpty
-            ? treeId
-            : '$treeId/$normalizedRelativePath';
-
-        final authority = treeUri.authority;
-        final encodedTreeId = Uri.encodeComponent(treeId);
-        final encodedChildDocId = Uri.encodeComponent(childDocumentId);
-        return 'content://$authority/tree/$encodedTreeId/document/$encodedChildDocId';
-      }
-    }
-    return null;
-  }
-
-  static Future<bool> fileExists(String treeUri, String relativePath) async {
-    try {
-      final methodChannel = const MethodChannel('com.example.audio_converter/saf');
-      final result = await methodChannel.invokeMethod<bool>(
-        'fileExistsInDirectory',
-        <String, Object?>{
-          'treeUri': treeUri,
-          'fileName': relativePath.replaceAll('\\', '/'),
-        },
-      );
-      return result ?? false;
-    } catch (e) {
-      debugPrint('[AndroidSafStorageHelper] fileExists error: $e');
-      return false;
-    }
-  }
-
-  static Future<bool> directoryExists(String treeUri) async {
-    try {
-      final methodChannel = const MethodChannel('com.example.audio_converter/saf');
-      final result = await methodChannel.invokeMethod<bool>(
-        'directoryExists',
-        <String, Object?>{
-          'treeUri': treeUri,
-        },
-      );
-      return result ?? false;
-    } catch (e) {
-      debugPrint('[AndroidSafStorageHelper] directoryExists error: $e');
-      return false;
-    }
-  }
-
-  static Future<List<String>> listMusicFilesRecursively(
-    String treeUri, {
-    String relativeSubPath = '',
-    List<String>? extensions,
-  }) async {
-    try {
-      final methodChannel = const MethodChannel('com.example.audio_converter/saf');
-      final result = await methodChannel.invokeListMethod<String>(
-        'listMusicFilesInDirectory',
-        <String, Object?>{
-          'treeUri': treeUri,
-          'relativeSubPath': relativeSubPath,
-          'extensions': extensions ?? MusicFileUtils.supportedExtensionsWithoutDot,
-        },
-      );
-      return result ?? const <String>[];
-    } catch (e) {
-      debugPrint('[AndroidSafStorageHelper] listMusicFilesRecursively error: $e');
-      return const <String>[];
-    }
-  }
-}
 

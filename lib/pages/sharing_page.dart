@@ -13,8 +13,6 @@ import 'package:vynody/player/sharing/sharing_service.dart';
 import 'package:vynody/player/sharing/lan_device.dart';
 import 'package:vynody/dialogs/lan_sync_dialogs.dart';
 import 'package:vynody/dialogs/transfer_dialogs.dart';
-import 'package:vynody/transcode/transcode_riverpod.dart';
-import 'package:vynody/player/metadata/metadata_helper.dart';
 import 'package:vynody/player/sharing/remote_control/remote_control_service.dart';
 import 'package:vynody/dialogs/remote_pair_dialogs.dart';
 import 'package:vynody/pages/remote_control_page.dart';
@@ -166,32 +164,8 @@ class _SharingPageState extends ConsumerState<SharingPage>
     final settings = ref.read(settingsServiceProvider);
     final service = ref.read(sharingServiceProvider);
 
-    if (Platform.isAndroid) {
-      final androidOutputDirectory = await ref
-          .read(transcodeServiceProvider)
-          .pickAndroidOutputDirectory();
-      if (androidOutputDirectory != null) {
-        await AndroidSafStorageHelper.saveMapping(
-          androidOutputDirectory.displayPath,
-          androidOutputDirectory.treeUri,
-        );
-        await service.updateSharingFolderPath(
-          androidOutputDirectory.displayPath,
-        );
-        if (mounted) {
-          showToast(
-            l10n.receiveDirectoryUpdated(
-              androidOutputDirectory.displayPath,
-            ),
-          );
-          await _verifyFolderPermission();
-          setState(() {});
-        }
-      }
-      return;
-    }
-
-    if (!_isFolderWritable || settings.lanSharingFolderPath.isNotEmpty) {
+    if (!Platform.isAndroid &&
+        (!_isFolderWritable || settings.lanSharingFolderPath.isNotEmpty)) {
       await _showDirectoryOptionsDialog();
     } else {
       final dirPath = await _getDirectoryPath();

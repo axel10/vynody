@@ -1,9 +1,9 @@
 import 'dart:async';
-import 'dart:io';
 
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as p;
+import 'package:scoped_file_access/scoped_file_access.dart';
 
 import 'package:vynody/models/lyric_line.dart';
 import 'package:vynody/player/lyrics/lyrics_cache_models.dart';
@@ -11,7 +11,6 @@ import 'package:vynody/player/lyrics/lyrics_cache_repository.dart';
 import 'package:vynody/player/lyrics/lyrics_service.dart';
 import 'package:vynody/player/lyrics/sources/lyrics_source_provider.dart';
 import 'package:vynody/player/lyrics/timeline/lyrics_timeline_service.dart';
-import 'package:vynody/player/platform/apple_file_access.dart';
 import 'package:vynody/player/remote/proxy/remote_media_resolver.dart';
 import 'package:vynody/utils/lrc_utils.dart';
 import 'package:vynody/utils/lyrics_id_utils.dart';
@@ -161,18 +160,14 @@ class SidecarLrcProvider implements LyricsSourceProvider {
     final directory = p.dirname(songPath);
     final baseName = p.basenameWithoutExtension(songPath);
     final lrcPath = p.join(directory, '$baseName.lrc');
+    if (await ScopedFileAccess.exists(lrcPath)) {
+      return ScopedFileAccess.readString(lrcPath);
+    }
 
-    return AppleFileAccess.withRead(lrcPath, () async {
-      var lrcFile = File(lrcPath);
-      if (!await lrcFile.exists()) {
-        final lrcPathUpper = p.join(directory, '$baseName.LRC');
-        final lrcFileUpper = File(lrcPathUpper);
-        if (!await lrcFileUpper.exists()) {
-          return null;
-        }
-        lrcFile = lrcFileUpper;
-      }
-      return lrcFile.readAsString();
-    });
+    final lrcPathUpper = p.join(directory, '$baseName.LRC');
+    if (await ScopedFileAccess.exists(lrcPathUpper)) {
+      return ScopedFileAccess.readString(lrcPathUpper);
+    }
+    return null;
   }
 }

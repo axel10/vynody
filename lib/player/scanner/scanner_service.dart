@@ -38,7 +38,7 @@ import 'package:vynody/utils/localized_text.dart';
 import 'package:vynody/utils/linux_mount_helper.dart';
 import 'package:vynody/utils/pinyin_sort_utils.dart';
 import 'package:vynody/player/scanner/folder_cover_resolver.dart';
-import 'package:linux_directory_access/linux_directory_access.dart';
+import 'package:scoped_file_access/scoped_file_access.dart';
 import 'package:vynody/player/remote/services/remote_scan_root.dart';
 import 'package:vynody/player/remote/proxy/remote_media_resolver.dart';
 
@@ -59,7 +59,6 @@ class ScannerService extends ChangeNotifier with WidgetsBindingObserver {
   StreamSubscription? _mediaObserverSubscription;
   bool _mediaObserverPaused = false;
   final MobileStorageListener _mobileStorageListener = MobileStorageListener();
-  final LinuxDirectoryAccess _linuxDirectoryAccess = LinuxDirectoryAccess();
   StreamSubscription<MobileStorageEvent>? _mobileStorageSubscription;
   final StreamController<ScanProgress> _scanProgressController =
       StreamController<ScanProgress>.broadcast();
@@ -120,8 +119,6 @@ class ScannerService extends ChangeNotifier with WidgetsBindingObserver {
   int? _lastStructureFingerprint;
   bool _skipShortAudioScanEnabled = false;
   int _skipShortAudioScanThresholdSeconds = _defaultShortAudioThresholdSeconds;
-  bool _linuxFlatpak = false;
-  final Map<String, String> _linuxDocumentIds = {};
   /// 目录统计的内存镜像，键是归一化目录路径，覆盖所有层级（不只根）。
   ///
   /// 值来自 `folder_entries` 表或本次会话的扫描结果；`MusicFolder` 树里有值时不读它，
@@ -158,7 +155,7 @@ class ScannerService extends ChangeNotifier with WidgetsBindingObserver {
   int get skipShortAudioScanThresholdSeconds =>
       _skipShortAudioScanThresholdSeconds;
   bool get _supportsPersistentAccess =>
-      Platform.isMacOS || Platform.isIOS || _linuxFlatpak;
+      ScopedFileAccess.usesScopedLeases || Platform.isLinux;
 
   List<String> get rootPaths => _roots.rootPaths;
   List<MusicFolder> get rootFolders =>
@@ -1390,13 +1387,6 @@ class ScannerService extends ChangeNotifier with WidgetsBindingObserver {
   Future<void> _init() async {
     final totalStopwatch = Stopwatch()..start();
     try {
-      if (Platform.isLinux) {
-        try {
-          _linuxFlatpak = await _linuxDirectoryAccess.isFlatpak;
-        } catch (e) {
-          debugPrint('[ScannerService] Linux directory access unavailable: $e');
-        }
-      }
       // Force database open to run path migrations first (critical for iOS sandbox UUID changes)
       await _repository.ensureOpen();
 
@@ -1416,8 +1406,6 @@ class ScannerService extends ChangeNotifier with WidgetsBindingObserver {
             debugPrint('Error during pre-initialization linux mount: $e\n$st');
           }
         });
-      }
-      if (_linuxFlatpak) {
         await _timeInitStep(
           'restore Linux portal roots',
           _restoreLinuxPortalRoots,
@@ -1583,7 +1571,7 @@ class ScannerService extends ChangeNotifier with WidgetsBindingObserver {
   }) async {
     final normalizedPath = _normalizePath(path);
     debugPrint(
-      '[ScannerService] addRootPath: path=$path, normalizedPath=$normalizedPath, persistentDocumentId=$persistentDocumentId, _linuxFlatpak=$_linuxFlatpak',
+      '[ScannerService] addRootPath: path=$path, normalizedPath=$normalizedPath',
     );
     if (FileSystemEntity.isFileSync(normalizedPath)) {
       debugPrint(
@@ -1593,10 +1581,6 @@ class ScannerService extends ChangeNotifier with WidgetsBindingObserver {
         RootPathAddStatus.failed,
         path: normalizedPath,
       );
-    }
-    if (Platform.isLinux && _linuxFlatpak && persistentDocumentId != null) {
-      _linuxDocumentIds[normalizedPath] = persistentDocumentId;
-      await _saveLinuxDocumentIds();
     }
     final existingRoot = _roots.rootPaths.firstWhereOrNull(
       (existing) => _pathsEqual(existing, normalizedPath),
@@ -1774,14 +1758,7 @@ class ScannerService extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   Future<bool> _registerPersistentAccess(String path) async {
-    debugPrint(
-      '[ScannerService] _registerPersistentAccess: path=$path, keys=${_linuxDocumentIds.keys.toList()}',
-    );
-    if (Platform.isLinux && _linuxFlatpak) {
-      return _linuxDocumentIds.containsKey(_normalizePath(path));
-    }
-    if (!AppleFileAccess.isSupported) return true;
-    final registered = await AppleFileAccess.registerPersistent(path);
+    final registered = await ScopedFileAccess.registerPersistentGrant(path);
     debugPrint(
       '[ScannerService] _registerPersistentAccess result=$registered path=$path',
     );
@@ -1791,7 +1768,7 @@ class ScannerService extends ChangeNotifier with WidgetsBindingObserver {
   /// Resolves external Apple security-scoped bookmarks for configured roots and
   /// migrates any root whose container path changed (e.g. external app update).
   Future<void> _healExternalBookmarkRootPaths() async {
-    if (!AppleFileAccess.isSupported) return;
+    if (!ScopedFileAccess.usesScopedLeases) return;
 
     final currentRoots = _roots.rootPaths;
     if (currentRoots.isEmpty) return;
@@ -1807,7 +1784,9 @@ class ScannerService extends ChangeNotifier with WidgetsBindingObserver {
         continue;
       }
 
-      final resolved = await AppleFileAccess.resolveBookmarkPath(normalizedRoot);
+      final resolved = await ScopedFileAccess.resolveBookmarkPath(
+        normalizedRoot,
+      );
 
       if (resolved != null && resolved.trim().isNotEmpty) {
         final normalizedResolved = _normalizePath(resolved);
@@ -1869,20 +1848,7 @@ class ScannerService extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   Future<void> _forgetPersistentAccess(String path) async {
-    if (Platform.isLinux && _linuxFlatpak) {
-      final documentId = _linuxDocumentIds.remove(_normalizePath(path));
-      await _saveLinuxDocumentIds();
-      if (documentId != null) {
-        try {
-          await _linuxDirectoryAccess.revokeDirectory(documentId);
-        } catch (e) {
-          debugPrint('[ScannerService] revoke Linux portal access failed: $e');
-        }
-      }
-      return;
-    }
-    if (!AppleFileAccess.isSupported) return;
-    await AppleFileAccess.forgetPersistent(path);
+    await ScopedFileAccess.revokeGrant(path);
   }
 
   void _setupMobileStorageObserver() {
@@ -1904,7 +1870,7 @@ class ScannerService extends ChangeNotifier with WidgetsBindingObserver {
               '[ScannerService] mobile storage event=${event.typeName} '
               'path=${event.path ?? "unknown"} affectedRoots=$affectedRoots',
             );
-            if (_supportsPersistentAccess) {
+            if (ScopedFileAccess.usesScopedLeases) {
               for (final path in affectedRoots) {
                 final normalized = _normalizePath(path);
                 if (event.type == MobileStorageEventType.unmounted ||
@@ -1912,9 +1878,9 @@ class ScannerService extends ChangeNotifier with WidgetsBindingObserver {
                     event.type == MobileStorageEventType.eject ||
                     event.type == MobileStorageEventType.badRemoval) {
                   unawaited(
-                    AppleFileAccess.release(
-                      path: normalized,
-                      holder: AppleFileAccessHolder.scanner,
+                    ScopedFileAccess.release(
+                      normalized,
+                      holder: ScopedAccessHolder.scanner,
                     ),
                   );
                 }
@@ -2090,71 +2056,32 @@ class ScannerService extends ChangeNotifier with WidgetsBindingObserver {
     return matchingRoots.isEmpty ? declaredRoots : matchingRoots;
   }
 
-  Future<bool> _hasPersistentAccess(String path) async {
-    if (Platform.isLinux && _linuxFlatpak) {
-      return _linuxDocumentIds.containsKey(_normalizePath(path));
-    }
-    if (!AppleFileAccess.isSupported) return true;
-    return AppleFileAccess.hasPersistent(path);
-  }
-
-  Future<void> _saveLinuxDocumentIds() async {
-    if (!_linuxFlatpak) return;
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(
-      'linux_portal_document_ids',
-      jsonEncode(_linuxDocumentIds),
-    );
+  Future<bool> _hasPersistentAccess(String path) {
+    return ScopedFileAccess.hasPersistentGrant(path);
   }
 
   Future<void> _restoreLinuxPortalRoots() async {
+    if (!Platform.isLinux) return;
+    final migrated = await ScopedFileAccess.restoreAllGrants();
+    if (migrated.isEmpty) return;
+
     final prefs = await SharedPreferences.getInstance();
-    final raw = prefs.getString('linux_portal_document_ids');
-    if (raw == null || raw.isEmpty) return;
-
-    final decoded = jsonDecode(raw);
-    if (decoded is! Map) return;
-    _linuxDocumentIds
-      ..clear()
-      ..addAll(
-        decoded.map((key, value) => MapEntry(key.toString(), value.toString())),
-      );
-
     final savedRoots = prefs.getStringList('root_paths') ?? <String>[];
-    final restoredRoots = <String>[];
-    final restoredDocumentIds = <String, String>{};
+    final updatedRoots = <String>[];
     for (final savedRoot in savedRoots) {
-      final documentId = _linuxDocumentIds[savedRoot];
-      if (documentId == null) {
-        restoredRoots.add(savedRoot);
-        continue;
-      }
-
-      try {
-        final grant = await _linuxDirectoryAccess.restoreDirectory(documentId);
-        if (grant == null) continue;
-        final restoredPath = _normalizePath(grant.path);
-        if (restoredPath != savedRoot) {
-          await _repository.migrateLinuxRootPath(savedRoot, restoredPath);
-        }
-        restoredRoots.add(restoredPath);
-        restoredDocumentIds[restoredPath] = documentId;
-      } catch (e) {
-        debugPrint(
-          '[ScannerService] failed to restore Linux portal root $savedRoot: $e',
-        );
+      final restored = migrated[savedRoot];
+      if (restored != null && restored.isNotEmpty && restored != savedRoot) {
+        await _repository.migrateLinuxRootPath(savedRoot, restored);
+        updatedRoots.add(restored);
+      } else {
+        updatedRoots.add(savedRoot);
       }
     }
-
-    _linuxDocumentIds
-      ..clear()
-      ..addAll(restoredDocumentIds);
-    await prefs.setStringList('root_paths', restoredRoots);
-    await _saveLinuxDocumentIds();
+    await prefs.setStringList('root_paths', updatedRoots);
   }
 
   Future<void> _syncAppleScopedAccessState() async {
-    if (!_supportsPersistentAccess) return;
+    if (!ScopedFileAccess.usesScopedLeases) return;
     await ready;
 
     final currentRoots = List<String>.from(_roots.rootPaths);
@@ -2172,21 +2099,20 @@ class ScannerService extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   Future<bool> _ensureScopedRootAccess(String path) async {
-    if (Platform.isLinux && _linuxFlatpak) return true;
-    if (!_supportsPersistentAccess) return true;
+    if (!ScopedFileAccess.usesScopedLeases) return true;
 
     final normalizedPath = _normalizePath(path);
     if (normalizedPath.isEmpty) return false;
-    if (AppleFileAccess.isHeld(
-      path: normalizedPath,
-      holder: AppleFileAccessHolder.scanner,
+    if (ScopedFileAccess.isHeld(
+      normalizedPath,
+      holder: ScopedAccessHolder.scanner,
     )) {
       return true;
     }
 
-    final lease = await AppleFileAccess.hold(
-      path: normalizedPath,
-      holder: AppleFileAccessHolder.scanner,
+    final lease = await ScopedFileAccess.hold(
+      normalizedPath,
+      holder: ScopedAccessHolder.scanner,
     );
     if (lease.granted) {
       return true;
@@ -2202,32 +2128,31 @@ class ScannerService extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   Future<void> _syncActiveScopedRootAccess() async {
-    if (Platform.isLinux && _linuxFlatpak) return;
-    if (!_supportsPersistentAccess) return;
+    if (!ScopedFileAccess.usesScopedLeases) return;
 
     final desiredRoots = _roots.rootPaths
         .map(_normalizePath)
         .where((path) => path.isNotEmpty)
         .toSet();
 
-    final activeRoots = AppleFileAccess.heldPaths(
-      holder: AppleFileAccessHolder.scanner,
+    final activeRoots = ScopedFileAccess.heldPaths(
+      holder: ScopedAccessHolder.scanner,
     );
     final staleRoots = activeRoots
         .where((path) => !desiredRoots.contains(path))
         .toList(growable: false);
     for (final path in staleRoots) {
-      await AppleFileAccess.release(
-        path: path,
-        holder: AppleFileAccessHolder.scanner,
+      await ScopedFileAccess.release(
+        path,
+        holder: ScopedAccessHolder.scanner,
       );
     }
 
     final missingRoots = desiredRoots
         .where(
-          (path) => !AppleFileAccess.isHeld(
-            path: path,
-            holder: AppleFileAccessHolder.scanner,
+          (path) => !ScopedFileAccess.isHeld(
+            path,
+            holder: ScopedAccessHolder.scanner,
           ),
         )
         .toList(growable: false);
@@ -4944,9 +4869,9 @@ class ScannerService extends ChangeNotifier with WidgetsBindingObserver {
     _scanProgressController.close();
     _scanCoordinator.removeListener(_handleScanStateChanged);
     _scanCoordinator.dispose();
-    if (_supportsPersistentAccess) {
+    if (ScopedFileAccess.usesScopedLeases) {
       unawaited(
-        AppleFileAccess.releaseAll(holder: AppleFileAccessHolder.scanner),
+        ScopedFileAccess.releaseHolder(ScopedAccessHolder.scanner),
       );
     }
     super.dispose();

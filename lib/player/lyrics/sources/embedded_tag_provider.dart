@@ -1,9 +1,9 @@
 import 'dart:async';
-import 'dart:io';
 
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_taglib/flutter_taglib.dart' as taglib;
+import 'package:scoped_file_access/scoped_file_access.dart';
 
 import 'package:vynody/models/lyric_line.dart';
 import 'package:vynody/player/lyrics/lyrics_cache_models.dart';
@@ -11,7 +11,6 @@ import 'package:vynody/player/lyrics/lyrics_cache_repository.dart';
 import 'package:vynody/player/lyrics/lyrics_service.dart';
 import 'package:vynody/player/lyrics/sources/lyrics_source_provider.dart';
 import 'package:vynody/player/lyrics/timeline/lyrics_timeline_service.dart';
-import 'package:vynody/player/platform/apple_file_access.dart';
 import 'package:vynody/player/remote/proxy/remote_media_resolver.dart';
 import 'package:vynody/utils/lrc_utils.dart';
 import 'package:vynody/utils/lyrics_id_utils.dart';
@@ -70,38 +69,40 @@ class EmbeddedTagProvider implements LyricsSourceProvider {
       if (!taglib.TagLibFile.isSupported) {
         return null;
       }
-      final rawLyrics = await AppleFileAccess.withRead(songPath, () async {
-        final file = File(songPath);
-        if (!await file.exists()) {
-          return null;
-        }
-
-        final tagFile = await taglib.TagLibFile.openAsync(songPath);
-        if (tagFile == null) {
-          return null;
-        }
-
-        try {
-          final lyricsList = tagFile.properties[taglib.TagProperties.lyrics];
-          if (lyricsList == null || lyricsList.isEmpty) {
-            debugPrint(
-              '[Lyrics] TagLib metadata check: TagProperties.lyrics is null/empty for "$songPath"',
-            );
+      final rawLyrics = await ScopedFileAccess.withReadAccess(
+        songPath,
+        (readableTarget) async {
+          if (!await ScopedFileAccess.exists(songPath)) {
             return null;
           }
 
-          final trimmed = lyricsList.first.trim();
-          if (trimmed.isEmpty) {
-            debugPrint(
-              '[Lyrics] TagLib metadata check: TagProperties.lyrics content is empty string for "$songPath"',
-            );
+          final tagFile = await taglib.TagLibFile.openAsync(readableTarget);
+          if (tagFile == null) {
             return null;
           }
-          return trimmed;
-        } finally {
-          tagFile.close();
-        }
-      });
+
+          try {
+            final lyricsList = tagFile.properties[taglib.TagProperties.lyrics];
+            if (lyricsList == null || lyricsList.isEmpty) {
+              debugPrint(
+                '[Lyrics] TagLib metadata check: TagProperties.lyrics is null/empty for "$songPath"',
+              );
+              return null;
+            }
+
+            final trimmed = lyricsList.first.trim();
+            if (trimmed.isEmpty) {
+              debugPrint(
+                '[Lyrics] TagLib metadata check: TagProperties.lyrics content is empty string for "$songPath"',
+              );
+              return null;
+            }
+            return trimmed;
+          } finally {
+            tagFile.close();
+          }
+        },
+      );
 
       if (rawLyrics == null) {
         return null;

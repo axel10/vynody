@@ -1,20 +1,17 @@
 import 'dart:io';
 import 'package:dio/dio.dart';
 import 'package:flutter/scheduler.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:oktoast/oktoast.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
+import 'package:scoped_file_access/scoped_file_access.dart';
 import '../../../models/music_file.dart';
-import '../../../transcode/transcode_riverpod.dart';
 import '../../../utils/file_selector_helper.dart';
 import '../../../utils/localized_text.dart';
 import '../../audio/audio_riverpod.dart';
 import '../../library/music_file_utils.dart';
-import '../../metadata/metadata_helper.dart';
-import '../../platform/apple_file_access.dart';
 import '../../scanner/scanner_path_utils.dart';
 import '../../sharing/sharing_riverpod.dart';
 import '../clients/subsonic_client.dart';
@@ -184,7 +181,7 @@ class RemoteDownloadNotifier extends Notifier<List<RemoteDownloadTask>> {
       if (Platform.isIOS || Platform.isMacOS) {
         final resolved = ScannerPathUtils.resolveIosSandboxPath(raw);
         if (!ScannerPathUtils.isSandboxInternalPath(resolved)) {
-          final bookmarkResolved = await AppleFileAccess.resolveBookmarkPath(
+          final bookmarkResolved = await ScopedFileAccess.resolveBookmarkPath(
             resolved,
           );
           if (bookmarkResolved != null && bookmarkResolved.trim().isNotEmpty) {
@@ -199,31 +196,13 @@ class RemoteDownloadNotifier extends Notifier<List<RemoteDownloadTask>> {
     return await sharingService.getDefaultSharingFolderPath();
   }
 
-  /// 将下载好的临时文件原子/安全写入目标路径（在 Apple 平台自动申请 `writer` 安全作用域）。
+  /// 将下载好的临时文件原子/安全写入目标路径（统一经由 [ScopedFileAccess.commitTempFile] 处理安全作用域与 Android SAF）。
   @visibleForTesting
   static Future<void> saveTempFileToTargetPath(
     File tempFile,
     String targetPath,
   ) {
-    return AppleFileAccess.withWrite(<String>[targetPath], () async {
-      final targetFile = File(targetPath);
-      final dir = targetFile.parent;
-      if (!dir.existsSync()) {
-        dir.createSync(recursive: true);
-      }
-      if (targetFile.existsSync()) {
-        targetFile.deleteSync();
-      }
-      try {
-        tempFile.renameSync(targetPath);
-      } on FileSystemException {
-        // Handle cross-device link (errno 18 / EXDEV) when moving between different drives/volumes
-        tempFile.copySync(targetPath);
-        try {
-          tempFile.deleteSync();
-        } catch (_) {}
-      }
-    });
+    return ScopedFileAccess.commitTempFile(tempFile.path, targetPath);
   }
 
   /// Ensures the destination download directory is writable.
@@ -269,69 +248,30 @@ class RemoteDownloadNotifier extends Notifier<List<RemoteDownloadTask>> {
       return true;
     }
 
-    // Directory is internal, not writable, or unmapped on Android
-    if (Platform.isAndroid) {
-      final androidOutputDirectory = await ref
-          .read(transcodeServiceProvider)
-          .pickAndroidOutputDirectory();
-      if (androidOutputDirectory != null) {
-        await AndroidSafStorageHelper.saveMapping(
-          androidOutputDirectory.displayPath,
-          androidOutputDirectory.treeUri,
-        );
-        await sharingService.updateSharingFolderPath(
-          androidOutputDirectory.displayPath,
-        );
-        final scanner = ref.read(scannerServiceProvider);
-        await scanner.ready;
-        if (!scanner.rootPaths.any((p0) => p.equals(p0, androidOutputDirectory.displayPath))) {
-          await scanner.addRootPath(androidOutputDirectory.displayPath);
-        }
-        return true;
+    // Directory is internal, not writable, or unmapped
+    final dirPath = await FileSelectorHelper.pickDirectory(lockParentWindow: false);
+    if (dirPath != null) {
+      await sharingService.updateSharingFolderPath(dirPath);
+      final scanner = ref.read(scannerServiceProvider);
+      await scanner.ready;
+      if (!scanner.rootPaths.any((p0) => p.equals(p0, dirPath))) {
+        await scanner.addRootPath(dirPath);
       }
-      return false;
-    } else {
-      final dirPath = await FileSelectorHelper.pickDirectory(lockParentWindow: false);
-      if (dirPath != null) {
-        await sharingService.updateSharingFolderPath(dirPath);
-        final scanner = ref.read(scannerServiceProvider);
-        await scanner.ready;
-        if (!scanner.rootPaths.any((p0) => p.equals(p0, dirPath))) {
-          await scanner.addRootPath(dirPath);
-        }
-        return true;
-      }
-      return false;
+      return true;
     }
+    return false;
   }
 
   Future<bool> _checkFileExistsLocally(String targetPath) async {
     try {
-      final exists = await AppleFileAccess.withRead(targetPath, () async {
-        final targetFile = File(targetPath);
-        return targetFile.existsSync() && targetFile.lengthSync() > 0;
-      });
-      if (exists) {
-        return true;
-      }
-    } catch (_) {}
-
-    if (Platform.isAndroid) {
-      final mapping = await AndroidSafStorageHelper.findBestMapping(targetPath);
-      if (mapping != null) {
-        String relativePath = '';
-        try {
-          relativePath = p.relative(targetPath, from: mapping.key);
-        } catch (_) {
-          relativePath = p.basename(targetPath);
-        }
-        return await AndroidSafStorageHelper.fileExists(
-          mapping.value,
-          relativePath,
-        );
-      }
+      final fileStat = await ScopedFileAccess.stat(targetPath);
+      return fileStat != null &&
+          fileStat.exists &&
+          !fileStat.isDirectory &&
+          fileStat.size > 0;
+    } catch (_) {
+      return false;
     }
-    return false;
   }
 
   String _sanitize(String? input, {String fallback = 'Unknown'}) {
@@ -959,52 +899,12 @@ class RemoteDownloadNotifier extends Notifier<List<RemoteDownloadTask>> {
         bool savedSuccessfully = false;
         String? saveError;
 
-        // 1. Try standard file write first (desktop, iOS, app-internal directories)
         try {
           await saveTempFileToTargetPath(tempFile, task.targetPath);
           savedSuccessfully = true;
         } catch (e) {
           savedSuccessfully = false;
           saveError = e.toString();
-        }
-
-        // 2. If standard write failed and on Android, try SAF
-        if (!savedSuccessfully && Platform.isAndroid) {
-          try {
-            final mapping = await AndroidSafStorageHelper.findBestMapping(task.targetPath);
-            if (mapping != null) {
-              final rootDisplayPath = mapping.key;
-              final treeUri = mapping.value;
-              String relativePath = '';
-              try {
-                relativePath = p.relative(task.targetPath, from: rootDisplayPath);
-              } catch (_) {
-                relativePath = p.basename(task.targetPath);
-              }
-
-              const methodChannel = MethodChannel('com.example.audio_converter/saf');
-              final result = await methodChannel.invokeMapMethod<String, Object?>(
-                'saveFileToDirectory',
-                <String, Object?>{
-                  'treeUri': treeUri,
-                  'sourcePath': tempFile.path,
-                  'fileName': relativePath.replaceAll('\\', '/'),
-                  'overwrite': true,
-                },
-              );
-              final savedUri = result?['savedUri']?.toString();
-              if (savedUri != null && savedUri.isNotEmpty) {
-                savedSuccessfully = true;
-                saveError = null;
-              } else {
-                saveError = result?['error']?.toString() ?? 'SAF save failed';
-              }
-            } else {
-              saveError = 'No SAF folder permission mapped for: ${task.targetPath}';
-            }
-          } catch (e) {
-            saveError = 'SAF save error: $e';
-          }
         }
 
         if (savedSuccessfully) {
@@ -1025,9 +925,9 @@ class RemoteDownloadNotifier extends Notifier<List<RemoteDownloadTask>> {
 
           int finalSize = task.totalBytes;
           try {
-            final targetFile = File(task.targetPath);
-            if (targetFile.existsSync()) {
-              finalSize = targetFile.lengthSync();
+            final stat = await ScopedFileAccess.stat(task.targetPath);
+            if (stat != null && stat.size > 0) {
+              finalSize = stat.size;
             }
           } catch (_) {}
 

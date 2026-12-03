@@ -20,7 +20,7 @@ import 'package:vynody/utils/localized_text.dart';
 import 'package:vynody/player/lyrics/lyrics_ai_shared.dart';
 import 'package:vynody/player/lyrics/lyrics_ai_stream_parser.dart';
 import 'package:vynody/player/lyrics/lyrics_generation_result.dart';
-import 'package:vynody/player/platform/apple_file_access.dart';
+import 'package:scoped_file_access/scoped_file_access.dart';
 import 'package:vynody/player/settings/settings_service.dart';
 
 class LyricsAiOpenRouterClient {
@@ -33,14 +33,11 @@ class LyricsAiOpenRouterClient {
   final NetworkClient _client;
   final LyricsAiStreamTextParser _streamParser;
 
-  Future<List<int>?> _readLocalAudioBytes(String filePath) {
-    return AppleFileAccess.withRead(filePath, () async {
-      final file = File(filePath);
-      if (!await file.exists()) {
-        return null;
-      }
-      return file.readAsBytes();
-    });
+  Future<List<int>?> _readLocalAudioBytes(String filePath) async {
+    if (!await ScopedFileAccess.exists(filePath)) {
+      return null;
+    }
+    return ScopedFileAccess.readBytes(filePath);
   }
 
   static const String audioModelId = 'google/gemini-3.1-flash-lite';

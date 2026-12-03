@@ -4,8 +4,55 @@ import 'package:audio_core/audio_core.dart' show AppleOpenedFiles;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
+import 'package:scoped_file_access/scoped_file_access.dart';
 import 'package:vynody/player/metadata/metadata_helper.dart';
 import 'package:vynody/player/platform/apple_file_access.dart';
+
+class _RecordingScopedAppleHostApi extends AppleFileAccessHostApi {
+  final List<String> calls = <String>[];
+
+  @override
+  Future<AppleDirectoryPickResult> pickAndAuthorizeDirectory() async =>
+      AppleDirectoryPickResult();
+
+  @override
+  Future<List<String>?> pickAndAuthorizeFiles({
+    List<String>? extensions,
+    required bool allowMultiple,
+  }) async => null;
+
+  @override
+  Future<bool> registerPersistentAccess(String path) async => true;
+
+  @override
+  Future<void> forgetPersistentAccess(String path) async {}
+
+  @override
+  Future<bool> hasPersistentAccess(String path) async => true;
+
+  @override
+  Future<List<String>> listPersistentAccessPaths() async => const <String>[];
+
+  @override
+  Future<String?> resolveBookmarkPath(String path) async => null;
+
+  @override
+  Future<bool> beginScopedAccess(String path, String holder) async {
+    calls.add('begin:$holder:$path');
+    return true;
+  }
+
+  @override
+  Future<void> endScopedAccess(String path, String holder) async {
+    calls.add('end:$holder:$path');
+  }
+
+  @override
+  Future<String?> getDirectoryDisplayName(String path) async => null;
+
+  @override
+  Future<List<String>> drainPendingOpenedFiles() async => const <String>[];
+}
 
 class _RecordingGateway implements AppleFileAccessGateway {
   final List<String> calls = <String>[];
@@ -64,6 +111,7 @@ void main() {
 
   tearDown(() {
     AppleFileAccess.setGatewayForTest(null);
+    ScopedFileAccess.setBackendForTest(null);
   });
 
   group('iOS 文件权限真实业务问题复现（Dart 侧）', () {
@@ -114,12 +162,10 @@ void main() {
       );
     });
 
-    test('场景2：保存外部 .lrc 歌词文件时应通过 AppleFileAccess.withWrite 申请并释放写租约', () async {
-      final gateway = _RecordingGateway();
-      AppleFileAccess.setGatewayForTest(
-        gateway,
-        isSupportedOverride: true,
-        isIOSOverride: true,
+    test('场景2：保存外部 .lrc 歌词文件时应通过 ScopedFileAccess 申请并释放 writer 租约', () async {
+      final hostApi = _RecordingScopedAppleHostApi();
+      ScopedFileAccess.setBackendForTest(
+        AppleScopedFileAccessBackend(hostApi: hostApi, isIOSOverride: true),
       );
 
       final tempDir = await Directory.systemTemp.createTemp('vynody_lrc_write_test_');
@@ -140,16 +186,16 @@ void main() {
       expect(saved, isTrue);
       expect(await File(expectedLrcPath).exists(), isTrue);
 
-      final hasWriterBegin = gateway.calls.any(
-        (call) => call.startsWith('begin:${AppleFileAccessHolder.writer}:'),
+      final hasWriterBegin = hostApi.calls.any(
+        (call) => call.startsWith('begin:${ScopedAccessHolder.writer}:'),
       );
-      final hasWriterEnd = gateway.calls.any(
-        (call) => call.startsWith('end:${AppleFileAccessHolder.writer}:'),
+      final hasWriterEnd = hostApi.calls.any(
+        (call) => call.startsWith('end:${ScopedAccessHolder.writer}:'),
       );
       expect(
         hasWriterBegin && hasWriterEnd,
         isTrue,
-        reason: '外部 .lrc 写入必须经由 AppleFileAccess.withWrite 成对申请与释放 writer 作用域',
+        reason: '外部 .lrc 写入必须经由 ScopedFileAccess 成对申请与释放 writer 作用域',
       );
     });
 

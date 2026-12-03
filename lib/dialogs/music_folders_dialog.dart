@@ -4,17 +4,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
 import 'package:permission_handler/permission_handler.dart';
 import 'package:device_info_plus/device_info_plus.dart';
-import 'package:linux_directory_access/linux_directory_access.dart';
-import 'package:audio_core/audio_core.dart';
 import 'package:vynody/dialogs/add_edit_remote_server_dialog.dart';
 import 'package:vynody/l10n/app_localizations.dart';
 import 'package:vynody/models/music_folder.dart';
 import 'package:vynody/player/audio/audio_riverpod.dart';
-import 'package:vynody/player/metadata/metadata_helper.dart';
 import 'package:vynody/player/remote/remote_server_models.dart';
 import 'package:vynody/player/remote/remote_server_riverpod.dart';
 import 'package:vynody/player/scanner/scanner_service.dart';
-import 'package:vynody/transcode/transcode_riverpod.dart';
 import 'package:vynody/utils/app_snack_bar.dart';
 import 'package:vynody/utils/file_selector_helper.dart';
 
@@ -59,8 +55,6 @@ class _MusicFoldersDialogState extends ConsumerState<MusicFoldersDialog> {
       } catch (_) {}
 
       String? selectedDirectory;
-      String? persistentDocumentId;
-      AndroidOutputDirectory? androidOutputDirectory;
 
       if (Platform.isAndroid) {
         // Request audio / storage permission on Android before launching SAF
@@ -75,34 +69,25 @@ class _MusicFoldersDialogState extends ConsumerState<MusicFoldersDialog> {
         } catch (e) {
           debugPrint('[MusicFoldersDialog] Permission request error: $e');
         }
-
         if (!mounted) return;
-        androidOutputDirectory = await ref
-            .read(transcodeServiceProvider)
-            .pickAndroidOutputDirectory();
-        selectedDirectory = androidOutputDirectory?.displayPath;
-      } else if (Platform.isLinux && await LinuxDirectoryAccess().isFlatpak) {
-        final grant = await LinuxDirectoryAccess().pickDirectory();
-        selectedDirectory = grant?.path;
-        persistentDocumentId = grant?.documentId;
-      } else {
-        final pick = await FileSelectorHelper.pickDirectoryDetailed();
-        if (pick.accessDenied) {
-          if (!mounted) return;
-          final l10n = AppLocalizations.of(context);
-          AppSnackBar.show(
-            context,
-            ref,
-            SnackBar(
-              content: Text(
-                l10n?.persistentAccessDenied ?? '无法保存该目录的访问权限，请重新选择一次',
-              ),
-            ),
-          );
-          return;
-        }
-        selectedDirectory = pick.path;
       }
+
+      final pick = await FileSelectorHelper.pickDirectoryDetailed();
+      if (pick.accessDenied) {
+        if (!mounted) return;
+        final l10n = AppLocalizations.of(context);
+        AppSnackBar.show(
+          context,
+          ref,
+          SnackBar(
+            content: Text(
+              l10n?.persistentAccessDenied ?? '无法保存该目录的访问权限，请重新选择一次',
+            ),
+          ),
+        );
+        return;
+      }
+      selectedDirectory = pick.path;
 
       if (cwd != null) {
         try {
@@ -131,17 +116,7 @@ class _MusicFoldersDialogState extends ConsumerState<MusicFoldersDialog> {
           await Future.delayed(const Duration(milliseconds: 300));
         }
 
-        if (Platform.isAndroid && androidOutputDirectory != null) {
-          await AndroidSafStorageHelper.saveMapping(
-            androidOutputDirectory.displayPath,
-            androidOutputDirectory.treeUri,
-          );
-        }
-
-        final result = await scanner.addRootPath(
-          selectedDirectory,
-          persistentDocumentId: persistentDocumentId,
-        );
+        final result = await scanner.addRootPath(selectedDirectory);
 
         if (!mounted) return;
         final l10n = AppLocalizations.of(context);

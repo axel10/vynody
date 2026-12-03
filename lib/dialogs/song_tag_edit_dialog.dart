@@ -19,6 +19,7 @@ import 'package:vynody/utils/app_log.dart' as app_log;
 import 'package:vynody/utils/app_snack_bar.dart';
 import 'package:audio_core/audio_core.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:scoped_file_access/scoped_file_access.dart';
 import 'package:vynody/player/remote/proxy/remote_media_resolver.dart';
 
 const String keepTagPlaceholder = '<keep>';
@@ -379,10 +380,7 @@ class _SongTagEditSheetState extends State<SongTagEditSheet> {
       );
 
       if (path != null) {
-        final bytes = await AppleFileAccess.withRead(
-          path,
-          () => File(path).readAsBytes(),
-        );
+        final bytes = await ScopedFileAccess.readBytes(path);
         setState(() {
           _artworkPath = path;
           _artworkBytes = bytes;

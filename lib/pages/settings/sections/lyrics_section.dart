@@ -3,13 +3,13 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:scoped_file_access/scoped_file_access.dart';
 import 'package:vynody/dialogs/ai_guide_dialog.dart';
 import 'package:vynody/l10n/app_localizations.dart';
 import 'package:vynody/player/lyrics/lyrics_cache_models.dart';
 import 'package:vynody/player/lyrics/lyrics_cache_repository.dart';
 import 'package:vynody/player/lyrics/lyrics_import_export_service.dart';
 import 'package:vynody/player/pro/app_channel.dart';
-import 'package:vynody/player/platform/apple_file_access.dart';
 import 'package:vynody/player/settings/settings_service.dart';
 import 'package:vynody/utils/file_selector_helper.dart';
 import 'package:vynody/utils/language_code_utils.dart';
@@ -281,10 +281,7 @@ class LyricsSection extends ConsumerWidget {
       final path = await _pickOpenJsonPath();
       if (path == null) return;
 
-      final jsonStr = await AppleFileAccess.withRead(
-        path,
-        () => File(path).readAsString(),
-      );
+      final jsonStr = await ScopedFileAccess.readString(path);
 
       final parsed = jsonDecode(jsonStr);
       if (parsed is! Map || !parsed.containsKey('lyricsCaches')) {

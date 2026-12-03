@@ -24,8 +24,9 @@ import 'package:vynody/player/lyrics/lyrics_ai_stream_parser.dart';
 import 'package:vynody/player/lyrics/lyrics_ai_temp_files.dart';
 import 'package:vynody/player/lyrics/lyrics_generation_result.dart';
 import 'package:vynody/player/settings/settings_service.dart';
-import 'package:path/path.dart' as p;
 import 'package:audio_core/audio_core.dart';
+import 'package:path/path.dart' as p;
+import 'package:scoped_file_access/scoped_file_access.dart';
 import 'package:flutter_taglib/flutter_taglib.dart' as taglib;
 import 'package:vynody/models/music_file.dart';
 import 'package:vynody/player/remote/proxy/remote_media_resolver.dart';
@@ -1839,10 +1840,7 @@ class LyricsAiService {
       downloadedTempDirectory = tempFile.parent;
       localInputPath = tempFile.path;
     } else {
-      final exists = await AppleFileAccess.withRead(
-        filePath,
-        () => File(filePath).exists(),
-      );
+      final exists = await ScopedFileAccess.exists(filePath);
       if (!exists) {
         throw _LocalFileNotFoundException();
       }
@@ -1882,8 +1880,8 @@ class LyricsAiService {
     bool needsTranscode = true;
     if (filePath.toLowerCase().endsWith('.mp3')) {
       if (taglib.TagLibFile.isSupported) {
-        await AppleFileAccess.withRead(filePath, () async {
-          final tagFile = taglib.TagLibFile.open(filePath);
+        await ScopedFileAccess.withReadAccess(filePath, (readablePath) async {
+          final tagFile = await taglib.TagLibFile.openAsync(readablePath);
           if (tagFile != null) {
             try {
               final bitrate = tagFile.bitrate;

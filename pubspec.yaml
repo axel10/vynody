@@ -166,6 +166,8 @@ dependencies:
     git:
       url: https://github.com/axel10/linux_directory_access
       ref: 00e56143332934dead82e9b4667832a376030246
+  scoped_file_access:
+    path: ./scoped_file_access
   flutter_reorderable_grid_view: ^5.7.0
   lpinyin: ^2.0.3
 

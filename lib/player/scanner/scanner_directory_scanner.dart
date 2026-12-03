@@ -5,6 +5,7 @@ import 'dart:isolate';
 
 import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as p;
+import 'package:scoped_file_access/scoped_file_access.dart';
 
 import 'package:vynody/player/library/music_file_utils.dart';
 import 'package:vynody/player/scanner/scanner_path_utils.dart';
@@ -42,29 +43,22 @@ class ScannerDirectoryScanner {
     debugPrint('[ScannerDirectoryScanner] discoverMusicFiles start path=$path');
     if (Platform.isAndroid) {
       // 1. SAF mapping has absolute priority for custom folders on Android
-      final mapping = await AndroidSafStorageHelper.findBestMapping(path);
-      if (mapping != null) {
-        final treeUri = mapping.value;
-        final displayPath = mapping.key;
-        final relativeSubPath = p.relative(path, from: displayPath);
+      if (await ScopedFileAccess.hasPersistentGrant(path)) {
+        final listedFiles = await ScopedFileAccess.listFiles(
+          path,
+          recursive: true,
+          extensions: MusicFileUtils.supportedExtensionsWithoutDot,
+        );
+        final filtered = listedFiles
+            .where((file) => !_shouldSkipFile(file, rootPath: path))
+            .toList(growable: false);
         debugPrint(
-          '[ScannerDirectoryScanner] SAF mapping found: displayPath=$displayPath, '
-          'treeUri=$treeUri, relativeSubPath=$relativeSubPath',
+          '[ScannerDirectoryScanner] SAF discovery completed. Found ${filtered.length} music files',
         );
-        
-        final relativePaths = await AndroidSafStorageHelper.listMusicFilesRecursively(
-          treeUri,
-          relativeSubPath: relativeSubPath == '.' ? '' : relativeSubPath,
-        );
-        
-        final absolutePaths = relativePaths.map((rel) => p.join(displayPath, relativeSubPath == '.' ? '' : relativeSubPath, rel)).toList();
-        debugPrint(
-          '[ScannerDirectoryScanner] SAF discovery completed. Found ${absolutePaths.length} music files',
-        );
-        
-        scanState.discoveredCount += absolutePaths.length;
+
+        scanState.discoveredCount += filtered.length;
         final discoveredFiles = <ScanDiscoveredFile>[];
-        for (final file in absolutePaths) {
+        for (final file in filtered) {
           _emitScanProgress(scanState, file);
           discoveredFiles.add(ScanDiscoveredFile(path: file));
         }
@@ -132,15 +126,28 @@ class ScannerDirectoryScanner {
       'path=$path',
     );
     if (Platform.isAndroid) {
+      if (await ScopedFileAccess.hasPersistentGrant(path)) {
+        final listedFiles = await ScopedFileAccess.listFiles(
+          path,
+          recursive: false,
+          extensions: MusicFileUtils.supportedExtensionsWithoutDot,
+        );
+        final discoveredFiles = <ScanDiscoveredFile>[];
+        for (final file in listedFiles) {
+          if (_shouldSkipFile(file, rootPath: path)) continue;
+          discoveredFiles.add(ScanDiscoveredFile(path: file));
+          scanState.discoveredCount++;
+          _emitScanProgress(scanState, file);
+        }
+        return discoveredFiles;
+      }
+
       final hasPermission = await _hasAndroidPermissions();
       if (!hasPermission) {
-        final mapping = await AndroidSafStorageHelper.findBestMapping(path);
-        if (mapping == null) {
-          debugPrint(
-            '[ScannerDirectoryScanner] non-recursive discovery skipped (no Android permission) path=$path',
-          );
-          return const <ScanDiscoveredFile>[];
-        }
+        debugPrint(
+          '[ScannerDirectoryScanner] non-recursive discovery skipped (no Android permission) path=$path',
+        );
+        return const <ScanDiscoveredFile>[];
       }
     }
 

@@ -4,6 +4,7 @@ import 'dart:io';
 
 import 'package:audio_core/audio_core.dart';
 import 'package:flutter/foundation.dart';
+import 'package:scoped_file_access/scoped_file_access.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:vynody/player/metadata/metadata_database.dart';
 import 'package:vynody/player/metadata/metadata_helper.dart';
@@ -118,20 +119,23 @@ class ArtworkResolver {
     if (artworkPath != null && artworkPath.isNotEmpty) {
       final resolvedArtPath =
           ScannerPathUtils.resolveIosSandboxPath(artworkPath);
-      final resolved = await AppleFileAccess.withRead(resolvedArtPath, () async {
-        final artFile = File(resolvedArtPath);
-        // 只 stat 不够：沙盒里「存在但打不开」的路径交给 Image.file 就是红叉。
-        if (!MetadataHelper.isFileReadable(resolvedArtPath)) {
-          return null;
-        }
-        Uint8List? fileBytes;
-        if (readBytesForFile) {
-          try {
-            fileBytes = await artFile.readAsBytes();
-          } catch (_) {}
-        }
-        return RawArtwork(filePath: resolvedArtPath, bytes: fileBytes);
-      });
+      final resolved = await ScopedFileAccess.withReadAccess(
+        resolvedArtPath,
+        (targetPath) async {
+          final artFile = File(targetPath);
+          // 只 stat 不够：沙盒里「存在但打不开」的路径交给 Image.file 就是红叉。
+          if (!MetadataHelper.isFileReadable(targetPath)) {
+            return null;
+          }
+          Uint8List? fileBytes;
+          if (readBytesForFile) {
+            try {
+              fileBytes = await artFile.readAsBytes();
+            } catch (_) {}
+          }
+          return RawArtwork(filePath: targetPath, bytes: fileBytes);
+        },
+      );
       if (resolved != null) {
         return resolved;
       }
@@ -142,13 +146,13 @@ class ArtworkResolver {
     if (!isRemote) {
       // 2. 音频内嵌封面 (decodeEmbeddedArtwork)
       try {
-        final embeddedBytes = await AppleFileAccess.withRead(
+        final embeddedBytes = await ScopedFileAccess.withReadAccess(
           resolvedSongPath,
-          () async {
+          (targetPath) async {
             final canAccess =
                 await MetadataHelper.canAccessAudioFile(resolvedSongPath);
             if (!canAccess) return null;
-            return MetadataHelper.decodeEmbeddedArtwork(resolvedSongPath);
+            return MetadataHelper.decodeEmbeddedArtwork(targetPath);
           },
         );
         if (embeddedBytes != null && embeddedBytes.isNotEmpty) {
@@ -160,9 +164,9 @@ class ArtworkResolver {
 
       // 3. 文件夹封面 (findDirectoryCover，如 cover.jpg / folder.jpg)
       try {
-        final dirArtwork = await AppleFileAccess.withRead(
+        final dirArtwork = await ScopedFileAccess.withReadAccess(
           resolvedSongPath,
-          () async {
+          (_) async {
             final dirCoverPath =
                 MetadataHelper.findDirectoryCover(resolvedSongPath);
             if (dirCoverPath == null) return null;
