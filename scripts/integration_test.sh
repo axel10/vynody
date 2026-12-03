@@ -148,11 +148,14 @@ try:
     devs = json.load(sys.stdin)
 except Exception:
     sys.exit(1)
-cands = [d for d in devs
-         if d.get("isSupported")
-         and d.get("targetPlatform", "").startswith(platform)]
 if platform == "macos":
-    cands = [d for d in cands if d.get("targetPlatform") == "darwin"]
+    cands = [d for d in devs
+             if d.get("isSupported")
+             and d.get("targetPlatform") == "darwin"]
+else:
+    cands = [d for d in devs
+             if d.get("isSupported")
+             and d.get("targetPlatform", "").startswith(platform)]
 if prefer:
     cands = [d for d in cands if d.get("id") == prefer]
 if not cands:

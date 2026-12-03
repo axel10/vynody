@@ -10,6 +10,7 @@
 - 远程库工具栏：「只看收藏」永远是**独立开关**（`RemoteStarFilterButton`，行内顺序 搜索 → 心形 → 排序下拉），**禁写进排序下拉**，也**禁做成 `getAlbumList(type:'starred')` 服务端请求**（顶掉排序、闪遮罩）。三个 Tab 统一：收藏集单独取一次存在内存 Set，`_getFiltered*()` 本地过滤；切开关只 setState，只有 Set 为空才补一次请求；专辑可用列表项的 `starred`/`isFavorite` 预填充。
 - 「定位当前播放」唯一决策点 `SongLocatorHelper.locateCurrentPlayingSong`：Subsonic/Jellyfin 只走 `_openAlbumForRemoteSong`（`getSong` → `albumId`/`parent` 非空 → 开专辑详情页 + 高亮），**禁回落本地扫描树**、**禁再用 `songNotInScannedFolders` 描述远程失败**（统一 `remoteAlbumUnavailable`）；albumId 必须 `isNotEmpty`（Jellyfin 恒空串）；服务器列表要 `await` 而非读 `asData`。WebDAV/SMB 另有自己的一套。
 - **禁对整仓跑 `dart format`**：新格式化器会重排 `remote_library_page.dart` 等整份文件（数百行噪声）。改完只跑 `flutter analyze lib`。
+- **`scoped_file_access` 的验证测试在宿主项目里，不在插件内**（用户明确约定）：security-scoped 访问与 SAF 授权需要签名的 app bundle、真实 entitlement、真实系统权限弹窗，插件内只能 mock 通道，而 mock 出的 Apple 租约语义是自证。分布：`integration_test/{android_scoped_file_access,apple_file_access_ios,apple_file_access_macos}_test.dart`（17 用例，真机链路）+ `test/player/{apple_file_access_lease,apple_file_access_round4,apple_file_access_issues,ios_permission_fixes,apple_sandbox_path_resolution,scoped_file_access_integration}_test.dart`（38 用例，Dart 后端记账）。**禁再以「插件原生侧没有测试」提为缺陷**。已知残留盲区只限「异常时序 + 用户外部干预」：bookmark 中途 stale 重解析、用户去系统设置撤 SAF 授权、configChange 重挂时有流未关、权限被拒后改主意。另注意 macOS 用例 3 个 / iOS 8 个 —— 用例本身在往两边各长各的，是 iOS/macOS Swift 文件字节级复用（`SecurityScopedFileAccess.swift` 两边同 SHA）的漂移信号。
 
 ## 环境
 

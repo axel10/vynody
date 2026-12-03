@@ -1,10 +1,38 @@
 import 'dart:io';
+import 'dart:typed_data';
 
+import 'package:audio_core/audio_core.dart' hide Playlist;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:scoped_file_access/scoped_file_access.dart';
+
+Uint8List _buildSilentWavBytes({int sampleRate = 44100, int durationMs = 150}) {
+  final numSamples = (sampleRate * durationMs) ~/ 1000;
+  final dataSize = numSamples * 2;
+  final buffer = ByteData(44 + dataSize);
+  void writeAscii(int offset, String s) {
+    for (var i = 0; i < s.length; i++) {
+      buffer.setUint8(offset + i, s.codeUnitAt(i));
+    }
+  }
+
+  writeAscii(0, 'RIFF');
+  buffer.setUint32(4, 36 + dataSize, Endian.little);
+  writeAscii(8, 'WAVE');
+  writeAscii(12, 'fmt ');
+  buffer.setUint32(16, 16, Endian.little);
+  buffer.setUint16(20, 1, Endian.little);
+  buffer.setUint16(22, 1, Endian.little);
+  buffer.setUint32(24, sampleRate, Endian.little);
+  buffer.setUint32(28, sampleRate * 2, Endian.little);
+  buffer.setUint16(32, 2, Endian.little);
+  buffer.setUint16(34, 16, Endian.little);
+  writeAscii(36, 'data');
+  buffer.setUint32(40, dataSize, Endian.little);
+  return buffer.buffer.asUint8List();
+}
 
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
@@ -202,5 +230,214 @@ void main() {
       isFalse,
       reason: '文件不应被 directoryExists 判为目录',
     );
+  });
+
+  testWidgets('macOS 扫描枚举（streamEntries / listEntries）、canAccess / canWrite 与流式读写删闭环', (
+    tester,
+  ) async {
+    expect(Platform.isMacOS, isTrue);
+
+    final docDir = await getApplicationDocumentsDirectory();
+    final rootDir = Directory(p.join(docDir.path, '_macos_io_roundtrip_probe'));
+    final subDir = Directory(p.join(rootDir.path, 'Disc 1'));
+    await subDir.create(recursive: true);
+    addTearDown(() async {
+      if (await rootDir.exists()) {
+        await rootDir.delete(recursive: true);
+      }
+    });
+
+    final wavBytes = _buildSilentWavBytes();
+    final topWav = p.join(rootDir.path, '01.wav');
+    final nestedWav = p.join(subDir.path, '02.wav');
+    final streamFile = p.join(rootDir.path, 'transfer.bin');
+
+    await ScopedFileAccess.writeBytes(topWav, wavBytes);
+    await ScopedFileAccess.writeBytes(nestedWav, wavBytes);
+    await ScopedFileAccess.writeStream(
+      streamFile,
+      Stream<List<int>>.fromIterable(const <List<int>>[
+        <int>[10, 20],
+        <int>[30, 40],
+      ]),
+    );
+
+    expect(await ScopedFileAccess.canAccess(rootDir.path), isTrue);
+    expect(await ScopedFileAccess.canWrite(rootDir.path), isTrue);
+
+    final merged = (await ScopedFileAccess.openRead(streamFile).toList())
+        .expand((chunk) => chunk)
+        .toList();
+    expect(merged, equals(const <int>[10, 20, 30, 40]));
+
+    final shallow = await ScopedFileAccess.streamEntries(
+      rootDir.path,
+      recursive: false,
+      extensions: const <String>['.wav'],
+    ).toList();
+    expect(shallow.map((e) => p.basename(e.path)).toSet(), {'01.wav'});
+
+    final recursive = await ScopedFileAccess.listEntries(
+      rootDir.path,
+      recursive: true,
+      extensions: const <String>['.wav'],
+    );
+    expect(
+      recursive.map((e) => p.basename(e.path)).toSet(),
+      {'01.wav', '02.wav'},
+    );
+
+    expect(await ScopedFileAccess.delete(streamFile), isTrue);
+    expect(await ScopedFileAccess.fileExists(streamFile), isFalse);
+  });
+
+  testWidgets('macOS 播放切歌与 Crossfade 期间 playback 租约管理及 clearPlayback 归零', (
+    tester,
+  ) async {
+    expect(Platform.isMacOS, isTrue);
+
+    final docDir = await getApplicationDocumentsDirectory();
+    final wavBytes = _buildSilentWavBytes(durationMs: 2000);
+    final track1 = File(p.join(docDir.path, '_macos_play_1.wav'));
+    final track2 = File(p.join(docDir.path, '_macos_play_2.wav'));
+    await track1.writeAsBytes(wavBytes, flush: true);
+    await track2.writeAsBytes(wavBytes, flush: true);
+    addTearDown(() async {
+      await ScopedFileAccess.releaseHolder(ScopedAccessHolder.playback);
+      for (final f in [track1, track2]) {
+        if (await f.exists()) await f.delete();
+      }
+    });
+
+    final controller = AudioCoreController();
+    await controller.initialize();
+    await ScopedFileAccess.releaseHolder(ScopedAccessHolder.playback);
+
+    await controller.playTrackUri(track1.path, autoPlay: true);
+    await Future<void>.delayed(const Duration(milliseconds: 200));
+    expect(
+      ScopedFileAccess.isHeld(track1.path, holder: ScopedAccessHolder.playback),
+      isTrue,
+    );
+
+    await controller.crossfadeToUri(
+      track2.path,
+      duration: const Duration(milliseconds: 400),
+    );
+    expect(
+      ScopedFileAccess.isHeld(track1.path, holder: ScopedAccessHolder.playback),
+      isTrue,
+    );
+    expect(
+      ScopedFileAccess.isHeld(track2.path, holder: ScopedAccessHolder.playback),
+      isTrue,
+    );
+
+    await Future<void>.delayed(const Duration(milliseconds: 750));
+    expect(
+      ScopedFileAccess.isHeld(track1.path, holder: ScopedAccessHolder.playback),
+      isFalse,
+    );
+    expect(
+      ScopedFileAccess.isHeld(track2.path, holder: ScopedAccessHolder.playback),
+      isTrue,
+    );
+
+    await controller.clearPlayback();
+    expect(
+      ScopedFileAccess.heldPaths(holder: ScopedAccessHolder.playback),
+      isEmpty,
+    );
+  });
+
+  testWidgets('macOS revokeGrant 级联释放子路径租约并清除持久化书签', (tester) async {
+    expect(Platform.isMacOS, isTrue);
+
+    final home = Platform.environment['HOME'];
+    if (home == null || home.isEmpty) return;
+
+    final musicDir = Directory(p.join(home, 'Music'));
+    if (!await musicDir.exists()) return;
+
+    final realMusicPath = await musicDir.resolveSymbolicLinks();
+    final registered = await ScopedFileAccess.registerPersistentGrant(
+      realMusicPath,
+    );
+    expect(registered, isTrue);
+
+    final childProbePath = p.join(realMusicPath, '_nonexistent_child.flac');
+    final rootLease = await ScopedFileAccess.hold(
+      realMusicPath,
+      holder: ScopedAccessHolder.scanner,
+    );
+    final childLease = await ScopedFileAccess.hold(
+      childProbePath,
+      holder: ScopedAccessHolder.playback,
+    );
+    expect(rootLease.granted, isTrue);
+    expect(childLease.granted, isTrue);
+
+    await ScopedFileAccess.revokeGrant(realMusicPath);
+
+    expect(
+      ScopedFileAccess.isHeld(realMusicPath, holder: ScopedAccessHolder.scanner),
+      isFalse,
+    );
+    expect(
+      ScopedFileAccess.isHeld(childProbePath, holder: ScopedAccessHolder.playback),
+      isFalse,
+    );
+
+    final rootsAfterRevoke = await ScopedFileAccess.listGrantedRoots();
+    expect(
+      rootsAfterRevoke.any((root) => p.equals(root, realMusicPath)),
+      isFalse,
+      reason: 'revokeGrant 必须清除目标路径自身的持久化书签',
+    );
+
+    final hasAncestorGrant = rootsAfterRevoke.any(
+      (root) =>
+          !p.equals(root, realMusicPath) && p.isWithin(root, realMusicPath),
+    );
+    expect(
+      await ScopedFileAccess.hasPersistentGrant(realMusicPath),
+      hasAncestorGrant,
+      reason: hasAncestorGrant
+          ? '存在已授权的祖先目录书签时，子路径应继续继承持久化访问权限'
+          : '无祖先目录书签时，revokeGrant 后应不再拥有持久化访问权限',
+    );
+  });
+
+  testWidgets('macOS 已授权外部目录（若存在）跨启动书签恢复与真实探测', (tester) async {
+    expect(Platform.isMacOS, isTrue);
+
+    final migrated = await ScopedFileAccess.syncGrants();
+    expect(migrated, isA<Map<String, String>>());
+
+    final allRoots = await ScopedFileAccess.listGrantedRoots();
+    final externalRoots = <String>[];
+    for (final root in allRoots) {
+      if (!ScopedFileAccess.isAppPrivatePath(root) &&
+          await ScopedFileAccess.directoryExists(root)) {
+        externalRoots.add(root);
+      }
+    }
+
+    if (externalRoots.isEmpty) {
+      // ignore: avoid_print
+      print(
+        '[integration] 未检测到已手动授权的 macOS 外部目录书签，跳过外部目录跨启动探测。',
+      );
+      return;
+    }
+
+    final extRoot = externalRoots.first;
+    expect(await ScopedFileAccess.hasPersistentGrant(extRoot), isTrue);
+    expect(await ScopedFileAccess.canAccess(extRoot), isTrue);
+    final entries = await ScopedFileAccess.streamEntries(
+      extRoot,
+      recursive: false,
+    ).take(10).toList();
+    expect(entries, isA<List<ScopedFileEntry>>());
   });
 }

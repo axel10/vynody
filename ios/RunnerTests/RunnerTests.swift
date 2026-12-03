@@ -38,8 +38,10 @@ private final class InMemoryBookmarkPersistence: BookmarkPersisting {
 private final class MockSecurityScopeProvider: SecurityScopeProviding {
   var startCount = 0
   var stopCount = 0
+  var createBookmarkCallCount = 0
   var resolvedURLByData: [Data: (url: URL, isStale: Bool)] = [:]
   var shouldStartSucceed = true
+  var shouldCreateBookmarkFail = false
 
   func startAccessing(_ url: URL) -> Bool {
     guard shouldStartSucceed else { return false }
@@ -52,6 +54,10 @@ private final class MockSecurityScopeProvider: SecurityScopeProviding {
   }
 
   func createBookmarkData(for url: URL) throws -> Data {
+    createBookmarkCallCount += 1
+    if shouldCreateBookmarkFail {
+      throw NSError(domain: NSCocoaErrorDomain, code: NSFileWriteNoPermissionError)
+    }
     let data = Data(url.path.utf8)
     if resolvedURLByData[data] == nil {
       resolvedURLByData[data] = (url, false)
@@ -317,5 +323,101 @@ class RunnerTests: XCTestCase {
     // 队列已被清空
     let drainedAgain = try plugin.drainPendingOpenedFiles()
     XCTAssertTrue(drainedAgain.isEmpty)
+  }
+
+  /// 场景12：多 Holder（常驻 scanner/playback + 瞬时并发 reader）共享同一父目录作用域时，
+  /// 仅调用一次 startAccessing，且在最后一个 Holder 释放前绝不能提前 stopAccessing。
+  func testMultiHolderSharedParentScopeDoesNotStopUntilLastHolderReleases() {
+    let persistence = InMemoryBookmarkPersistence()
+    let scopeProvider = MockSecurityScopeProvider()
+    let folderPath = "/var/mobile/Containers/Shared/AppGroup/TEST/File Provider Storage/AlbumRoot"
+    let childA = folderPath + "/01.flac"
+    let childB = folderPath + "/02.flac"
+    persistence.storage[folderPath] = Data(folderPath.utf8)
+
+    let coordinator = SecurityScopedFileAccessCoordinator(
+      persistence: persistence,
+      scopeProvider: scopeProvider,
+      sandboxChecker: { _ in false },
+      sandboxPathResolver: { _ in nil },
+      fileExistsChecker: { _ in true }
+    )
+
+    XCTAssertTrue(coordinator.beginScopedAccess(for: folderPath, holder: "scanner"))
+    XCTAssertTrue(coordinator.beginScopedAccess(for: childA, holder: "playback"))
+    XCTAssertTrue(coordinator.beginScopedAccess(for: childA, holder: "reader"))
+    XCTAssertTrue(coordinator.beginScopedAccess(for: childB, holder: "reader"))
+    XCTAssertEqual(scopeProvider.startCount, 1, "共享父目录作用域只能 startAccessing 一次")
+    XCTAssertEqual(scopeProvider.stopCount, 0)
+
+    // 释放一次瞬时 reader 与 playback，尚余一次 reader 和常驻 scanner
+    coordinator.releaseAccess(for: childA, holder: "reader")
+    XCTAssertEqual(scopeProvider.stopCount, 0)
+
+    coordinator.releaseAccess(for: childA, holder: "playback")
+    XCTAssertEqual(scopeProvider.stopCount, 0)
+
+    // 释放最后一次 reader，仍由 scanner 持有
+    coordinator.releaseAccess(for: childB, holder: "reader")
+    XCTAssertEqual(scopeProvider.stopCount, 0, "scanner 仍在持有时不得提前 stopAccessing")
+
+    // 释放最后一个 holder 后才真正 stopAccessing
+    coordinator.releaseAccess(for: folderPath, holder: "scanner")
+    XCTAssertEqual(scopeProvider.stopCount, 1)
+  }
+
+  /// 场景13：书签处于 stale 状态时应自动重建并落盘；重建失败时不应崩溃或丢弃原有书签。
+  func testStaleBookmarkRefreshesPersistedDataAndToleratesRefreshFailure() {
+    let persistence = InMemoryBookmarkPersistence()
+    let scopeProvider = MockSecurityScopeProvider()
+    let folderPath = "/var/mobile/Containers/Shared/AppGroup/TEST/File Provider Storage/StaleLib"
+    let staleData = Data("stale-bookmark-bytes".utf8)
+    persistence.storage[folderPath] = staleData
+    scopeProvider.resolvedURLByData[staleData] = (URL(fileURLWithPath: folderPath), true)
+
+    let coordinator = SecurityScopedFileAccessCoordinator(
+      persistence: persistence,
+      scopeProvider: scopeProvider,
+      sandboxChecker: { _ in false },
+      sandboxPathResolver: { _ in nil },
+      fileExistsChecker: { _ in true }
+    )
+
+    // 13a. 模拟刷新阶段写新书签失败：不应崩溃，且仍保留旧书签并正常返回路径
+    scopeProvider.shouldCreateBookmarkFail = true
+    let resolvedOnFail = coordinator.resolveBookmarkPath(for: folderPath)
+    XCTAssertEqual(resolvedOnFail, folderPath)
+    XCTAssertEqual(persistence.storage[folderPath], staleData, "刷新失败时不得覆盖或清空已有书签")
+
+    // 13b. 恢复可创建书签：再次解析应自动刷新为新书签并落盘
+    scopeProvider.shouldCreateBookmarkFail = false
+    let resolvedOnSuccess = coordinator.resolveBookmarkPath(for: folderPath)
+    XCTAssertEqual(resolvedOnSuccess, folderPath)
+    XCTAssertEqual(persistence.storage[folderPath], Data(folderPath.utf8))
+    XCTAssertGreaterThanOrEqual(persistence.saveCallCount, 1)
+  }
+
+  /// 场景14：当系统撤销授权导致 startAccessing 返回 false 时，begin/register 均须返回 false，
+  /// 且不留下脏活跃记录，后续 releaseAccess 不触发多余 stopAccessing。
+  func testRevokedStartAccessingReturnsFalseWithoutDirtyState() {
+    let persistence = InMemoryBookmarkPersistence()
+    let scopeProvider = MockSecurityScopeProvider()
+    scopeProvider.shouldStartSucceed = false
+    let folderPath = "/var/mobile/Containers/Shared/AppGroup/TEST/File Provider Storage/RevokedDir"
+    persistence.storage[folderPath] = Data(folderPath.utf8)
+
+    let coordinator = SecurityScopedFileAccessCoordinator(
+      persistence: persistence,
+      scopeProvider: scopeProvider,
+      sandboxChecker: { _ in false },
+      sandboxPathResolver: { _ in nil },
+      fileExistsChecker: { _ in true }
+    )
+
+    XCTAssertFalse(coordinator.registerPersistentAccess(for: folderPath))
+    XCTAssertFalse(coordinator.beginScopedAccess(for: folderPath, holder: "scanner"))
+    coordinator.releaseAccess(for: folderPath, holder: "scanner")
+    XCTAssertEqual(scopeProvider.startCount, 0)
+    XCTAssertEqual(scopeProvider.stopCount, 0, "未成功 startAccessing 时不应触发 stopAccessing")
   }
 }
