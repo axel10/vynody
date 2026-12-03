@@ -89,10 +89,9 @@ class AudioService extends Notifier<AudioSnapshot> {
   AudioTrack _audioTrackForSong(MusicFile song) {
     var effectivePath = song.path;
     if (Platform.isIOS || Platform.isMacOS) {
-      if (!RemoteMediaResolver.isRemoteUri(effectivePath) &&
-          !File(effectivePath).existsSync()) {
+      if (!RemoteMediaResolver.isRemoteUri(effectivePath)) {
         final resolved = ScannerPathUtils.resolveIosSandboxPath(effectivePath);
-        if (File(resolved).existsSync()) {
+        if (resolved.isNotEmpty) {
           effectivePath = resolved;
         }
       }
@@ -1386,7 +1385,7 @@ class AudioService extends Notifier<AudioSnapshot> {
       return song;
     }
 
-    if (!File(song.path).existsSync()) {
+    if (!await ScopedFileAccess.fileExists(song.path)) {
       return song;
     }
 
@@ -1625,7 +1624,7 @@ class AudioService extends Notifier<AudioSnapshot> {
           song.path.isEmpty ||
           (!RemoteMediaResolver.isRemoteUri(song.path) &&
               !MetadataHelper.isPlatformMediaUri(song.path) &&
-              !File(song.path).existsSync())) {
+              !await ScopedFileAccess.fileExists(song.path))) {
         return;
       }
 
@@ -1645,10 +1644,9 @@ class AudioService extends Notifier<AudioSnapshot> {
         if (dbArtworkPath != null && dbArtworkPath.trim().isNotEmpty) {
           artworkPath = dbArtworkPath;
           try {
-            final file = File(dbArtworkPath);
-            if (await file.exists()) {
+            if (await ScopedFileAccess.fileExists(dbArtworkPath)) {
               final swRead = Stopwatch()..start();
-              artworkBytes = await file.readAsBytes();
+              artworkBytes = await ScopedFileAccess.readBytes(dbArtworkPath);
               debugPrint(
                 '[PERF] Read artwork file took ${swRead.elapsedMilliseconds}ms, size=${artworkBytes.length} bytes',
               );
@@ -1689,7 +1687,7 @@ class AudioService extends Notifier<AudioSnapshot> {
       } else {
         if (thumbnailPath == null ||
             themeColorsBlob == null ||
-            (artworkBytes == null && !File(thumbnailPath).existsSync())) {
+            (artworkBytes == null && !File(thumbnailPath).existsSync())) { // scoped_file_access: allow-private-io
           final supportDir = await getApplicationSupportDirectory();
           final swTheme = Stopwatch()..start();
           final songMeta =
@@ -1724,7 +1722,7 @@ class AudioService extends Notifier<AudioSnapshot> {
       var usedThumbnailFallback = false;
       if (artworkBytes == null && thumbnailPath != null) {
         try {
-          final file = File(thumbnailPath);
+          final file = File(thumbnailPath); // scoped_file_access: allow-private-io
           if (await file.exists()) {
             artworkBytes = await file.readAsBytes();
             usedThumbnailFallback = true;
@@ -2678,7 +2676,9 @@ class AudioService extends Notifier<AudioSnapshot> {
     }
     final isRemote = RemoteMediaResolver.isRemoteUri(path);
     final isPlatformMedia = MetadataHelper.isPlatformMediaUri(path);
-    if (!isRemote && !isPlatformMedia && !File(path).existsSync()) {
+    if (!isRemote &&
+        !isPlatformMedia &&
+        !await ScopedFileAccess.fileExists(path)) {
       if (notify) {
         notifyListeners();
       }
@@ -3045,7 +3045,9 @@ class AudioService extends Notifier<AudioSnapshot> {
         thumbnailPath = dbMetadata.thumbnailPath;
         if (highResPath != null && highResPath.trim().isNotEmpty && !isRemote) {
           try {
-            highResBytes = await File(highResPath).readAsBytes();
+            if (await ScopedFileAccess.fileExists(highResPath)) {
+              highResBytes = await ScopedFileAccess.readBytes(highResPath);
+            }
           } catch (_) {}
         }
       }
@@ -3064,7 +3066,7 @@ class AudioService extends Notifier<AudioSnapshot> {
       var usedThumbnailFallback = false;
       if (highResBytes == null && thumbnailPath != null) {
         try {
-          final file = File(thumbnailPath);
+          final file = File(thumbnailPath); // scoped_file_access: allow-private-io
           if (await file.exists()) {
             highResBytes = await file.readAsBytes();
             usedThumbnailFallback = true;
@@ -3092,9 +3094,9 @@ class AudioService extends Notifier<AudioSnapshot> {
             existingMetadata: songMeta,
           );
           final resThumbnail = artworkTheme?.thumbnailPath;
-          if (resThumbnail != null && File(resThumbnail).existsSync()) {
+          if (resThumbnail != null && File(resThumbnail).existsSync()) { // scoped_file_access: allow-private-io
             thumbnailPath = resThumbnail;
-            highResBytes = await File(resThumbnail).readAsBytes();
+            highResBytes = await File(resThumbnail).readAsBytes(); // scoped_file_access: allow-private-io
             usedThumbnailFallback = true;
           }
         } catch (e) {

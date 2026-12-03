@@ -5,9 +5,9 @@
 library;
 
 import 'dart:async';
-import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:audio_core/audio_core.dart';
+import 'package:scoped_file_access/scoped_file_access.dart';
 import 'package:vynody/models/music_file.dart';
 import 'package:vynody/player/metadata/metadata_database.dart';
 import 'package:vynody/player/metadata/metadata_helper.dart';
@@ -69,10 +69,10 @@ class PlaybackQueueProcessor {
     }
   }
 
-  bool _isSongAccessible(MusicFile song, bool isRemote) {
+  Future<bool> _isSongAccessible(MusicFile song, bool isRemote) async {
     if (song.isMissing || song.path.isEmpty) return false;
     if (isRemote || MetadataHelper.isPlatformMediaUri(song.path)) return true;
-    return File(song.path).existsSync();
+    return ScopedFileAccess.fileExists(song.path);
   }
 
   /// Checks if a song already has all required background data (waveform, colors).
@@ -251,7 +251,7 @@ class PlaybackQueueProcessor {
         }
 
         final isRemote = RemoteMediaResolver.isRemoteUri(song.path);
-        if (!_isSongAccessible(song, isRemote)) {
+        if (!await _isSongAccessible(song, isRemote)) {
           continue;
         }
 
@@ -331,7 +331,7 @@ class PlaybackQueueProcessor {
     if (_disposed || myId != _currentProcessId) return;
 
     final isRemote = RemoteMediaResolver.isRemoteUri(song.path);
-    if (!_isSongAccessible(song, isRemote)) {
+    if (!await _isSongAccessible(song, isRemote)) {
       return;
     }
 
@@ -502,7 +502,7 @@ class PlaybackQueueProcessor {
 
     try {
       final isRemote = RemoteMediaResolver.isRemoteUri(song.path);
-      if (!_isSongAccessible(song, isRemote)) {
+      if (!await _isSongAccessible(song, isRemote)) {
         return;
       }
 
@@ -555,10 +555,13 @@ class PlaybackQueueProcessor {
       }
 
       // Decide what needs to be done
-      final lastModified = existing?.lastModifiedTime ??
-          (!isRemote && File(song.path).existsSync()
-              ? (await File(song.path).lastModified()).millisecondsSinceEpoch
-              : DateTime.now().millisecondsSinceEpoch);
+      int? lastModified = existing?.lastModifiedTime;
+      if (lastModified == null) {
+        final stat = isRemote ? null : await ScopedFileAccess.stat(song.path);
+        lastModified =
+            stat?.lastModified?.millisecondsSinceEpoch ??
+            DateTime.now().millisecondsSinceEpoch;
+      }
 
       final bool hasScannedImg = existing != null &&
           existing.metadataImgScanned != null &&

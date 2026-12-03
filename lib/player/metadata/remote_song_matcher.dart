@@ -1,4 +1,4 @@
-import 'dart:io';
+import 'package:scoped_file_access/scoped_file_access.dart';
 
 import 'package:vynody/player/metadata/metadata_database.dart';
 import 'package:vynody/player/remote/proxy/remote_media_resolver.dart';
@@ -71,7 +71,7 @@ class LocalFileProbe {
 
   Future<bool> exists(String path) {
     if (path.isEmpty) return Future<bool>.value(false);
-    return _cache.putIfAbsent(path, () => File(path).exists());
+    return _cache.putIfAbsent(path, () => ScopedFileAccess.fileExists(path));
   }
 }
 

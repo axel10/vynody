@@ -186,10 +186,11 @@ class _SharingPageState extends ConsumerState<SharingPage>
         : ref.read(sharingServiceProvider).sharingFolderPath;
 
     if (folderPath.isNotEmpty) {
-      final dir = Directory(folderPath);
-      if (!dir.existsSync()) {
+      if (!await ScopedFileAccess.directoryExists(folderPath)) {
         try {
-          await dir.create(recursive: true);
+          await ScopedFileAccess.withWriteAccess(<String>[folderPath], () async {
+            await Directory(folderPath).create(recursive: true); // scoped_file_access: allow-private-io
+          });
         } catch (e) {
           debugPrint('[SharingPage] Could not create receive folder: $e');
         }
@@ -293,21 +294,23 @@ class _SharingPageState extends ConsumerState<SharingPage>
         return;
       }
 
-      if (FileSystemEntity.isFileSync(dirPath)) {
+      final stat = await ScopedFileAccess.stat(dirPath);
+      if (stat != null && stat.exists && !stat.isDirectory) {
         showToast(l10n.selectDirectoryHint);
         return;
       }
 
       showToast(l10n.scanningFolderMusic);
 
-      final dir = Directory(dirPath);
       final List<String> musicFiles = [];
 
       try {
-        final entries = dir.listSync(recursive: true);
+        final entries = await ScopedFileAccess.listEntries(
+          dirPath,
+          recursive: true,
+        );
         for (final entry in entries) {
-          if (entry is File &&
-              !ScannerPathUtils.isHiddenOrExcludedPath(entry.path, rootPath: dirPath) &&
+          if (!ScannerPathUtils.isHiddenOrExcludedPath(entry.path, rootPath: dirPath) &&
               MusicFileUtils.isMusicFilePath(entry.path)) {
             musicFiles.add(entry.path);
           }

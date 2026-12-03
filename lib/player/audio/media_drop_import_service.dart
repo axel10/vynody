@@ -1,10 +1,10 @@
 import 'dart:async';
-import 'dart:io';
 import 'package:collection/collection.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:oktoast/oktoast.dart';
 import 'package:path/path.dart' as p;
+import 'package:scoped_file_access/scoped_file_access.dart';
 import 'package:vynody/models/music_file.dart';
 import 'package:vynody/player/audio/audio_riverpod.dart';
 import 'package:vynody/player/library/music_file_utils.dart';
@@ -249,21 +249,29 @@ class MediaDropImportService {
     required Map<String, RemoteMediaLibraryClient> clientCache,
   }) async {
     final songs = <MusicFile>[];
-    if (FileSystemEntity.isFileSync(path) ||
+    final stat = RemoteMediaResolver.isRemoteUri(path)
+        ? null
+        : await ScopedFileAccess.stat(path);
+    final isFile = stat != null && stat.exists && !stat.isDirectory;
+    final isDir = stat != null && stat.exists && stat.isDirectory;
+    if (isFile ||
         scanner.metadataMap.containsKey(path) ||
-        MusicFileUtils.isMusicFilePath(path)) {
+        (!isDir &&
+            !RemoteMediaResolver.isRemoteUri(path) &&
+            MusicFileUtils.isMusicFilePath(path))) {
       if (MusicFileUtils.isMusicFilePath(path)) {
         songs.add(MusicFile(path: path, name: p.basename(path)));
       } else {
         debugPrint('[MediaDropImport] Dropped file is not a supported music file: $path');
       }
-    } else if (FileSystemEntity.isDirectorySync(path)) {
-      final dir = Directory(path);
+    } else if (isDir) {
       try {
         final dirSongs = <MusicFile>[];
-        await for (final item in dir.list(recursive: true, followLinks: false)) {
-          if (item is File &&
-              !ScannerPathUtils.isHiddenOrExcludedPath(item.path, rootPath: dir.path) &&
+        await for (final item in ScopedFileAccess.streamEntries(
+          path,
+          recursive: true,
+        )) {
+          if (!ScannerPathUtils.isHiddenOrExcludedPath(item.path, rootPath: path) &&
               MusicFileUtils.isMusicFilePath(item.path)) {
             dirSongs.add(MusicFile(path: item.path, name: p.basename(item.path)));
           }

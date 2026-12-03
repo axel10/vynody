@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
+import 'package:scoped_file_access/scoped_file_access.dart';
 
 import 'package:vynody/models/music_folder.dart';
 import 'package:vynody/player/metadata/metadata_database.dart';
@@ -152,7 +153,7 @@ class ScannerMetadataStore {
 
   Future<void> loadMetadataForPath(String path) async {
     final stopwatch = Stopwatch()..start();
-    if (!await File(path).exists()) {
+    if (!await ScopedFileAccess.fileExists(path)) {
       await purgeMissingSongPath(path);
       stopwatch.stop();
       _logTiming('loadMetadataForPath missing($path)', stopwatch);

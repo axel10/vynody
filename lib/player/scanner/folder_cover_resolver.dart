@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_taglib/flutter_taglib.dart' as taglib;
+import 'package:scoped_file_access/scoped_file_access.dart';
 
 import 'package:vynody/models/music_file.dart';
 import 'package:vynody/models/music_folder.dart';
@@ -33,7 +34,7 @@ class FolderCoverResolver {
         return false;
       }
       final resolved = ScannerPathUtils.resolveIosSandboxPath(filePath);
-      final file = File(resolved);
+      final file = File(resolved); // scoped_file_access: allow-private-io
       if (!file.existsSync()) {
         return false;
       }
@@ -71,7 +72,10 @@ class FolderCoverResolver {
       if (!taglib.TagLibFile.isSupported) {
         return false;
       }
-      return defaultProbeSongHasCoverSync(filePath);
+      return await ScopedFileAccess.withReadAccess(
+        filePath,
+        (readableTarget) async => defaultProbeSongHasCoverSync(readableTarget),
+      );
     } catch (e) {
       debugPrint('[FolderCoverResolver] TagLib cover probe error for $filePath: $e');
       return false;

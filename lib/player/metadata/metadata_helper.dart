@@ -408,7 +408,7 @@ class MetadataHelper {
 
       if (isArtworkCleared) {
         if (existing?.artworkPath != null && existing!.artworkPath!.isNotEmpty) {
-          final oldArtworkFile = File(existing.artworkPath!);
+          final oldArtworkFile = File(existing.artworkPath!); // scoped_file_access: allow-private-io
           if (oldArtworkFile.existsSync()) {
             try {
               oldArtworkFile.deleteSync();
@@ -418,7 +418,7 @@ class MetadataHelper {
           }
         }
         if (existing?.thumbnailPath != null && existing!.thumbnailPath!.isNotEmpty) {
-          final oldThumbnailFile = File(existing.thumbnailPath!);
+          final oldThumbnailFile = File(existing.thumbnailPath!); // scoped_file_access: allow-private-io
           if (oldThumbnailFile.existsSync()) {
             try {
               oldThumbnailFile.deleteSync();
@@ -444,7 +444,7 @@ class MetadataHelper {
 
        if (needsArtworkSave) {
         if (existing?.artworkPath != null && existing!.artworkPath!.isNotEmpty) {
-          final oldArtworkFile = File(existing.artworkPath!);
+          final oldArtworkFile = File(existing.artworkPath!); // scoped_file_access: allow-private-io
           if (oldArtworkFile.existsSync()) {
             try {
               oldArtworkFile.deleteSync();
@@ -617,15 +617,14 @@ class MetadataHelper {
 
       Uint8List? artworkBytes;
       if (metadata.artworkPath != null && metadata.artworkPath!.isNotEmpty) {
-        final artworkFile = File(metadata.artworkPath!);
-        if (await artworkFile.exists()) {
-          artworkBytes = await artworkFile.readAsBytes();
+        if (await ScopedFileAccess.fileExists(metadata.artworkPath!)) {
+          artworkBytes = await ScopedFileAccess.readBytes(metadata.artworkPath!);
         }
       }
 
       // If we don't have artworkBytes locally but we have a thumbnail, we can fall back to the thumbnail
       if (artworkBytes == null && metadata.thumbnailPath != null && metadata.thumbnailPath!.isNotEmpty) {
-        final thumbnailFile = File(metadata.thumbnailPath!);
+        final thumbnailFile = File(metadata.thumbnailPath!); // scoped_file_access: allow-private-io
         if (await thumbnailFile.exists()) {
           artworkBytes = await thumbnailFile.readAsBytes();
         }
@@ -652,7 +651,7 @@ class MetadataHelper {
         );
 
         if (metadata.artworkPath != null && metadata.artworkPath!.isNotEmpty) {
-          final artworkFile = File(metadata.artworkPath!);
+          final artworkFile = File(metadata.artworkPath!); // scoped_file_access: allow-private-io
           if (await artworkFile.exists()) {
             try {
               await artworkFile.delete();
@@ -707,7 +706,7 @@ class MetadataHelper {
   /// `cover.jpeg` 依然 stat 得到、open 报 EPERM，直接交给 `Image.file` 就是红叉。
   static bool isFileReadable(String path) {
     try {
-      final handle = File(path).openSync(mode: FileMode.read);
+      final handle = File(path).openSync(mode: FileMode.read); // scoped_file_access: allow-private-io
       handle.closeSync();
       return true;
     } catch (_) {
@@ -716,71 +715,12 @@ class MetadataHelper {
   }
 
   /// Searches for cover.xxx (case-insensitive) in the same directory as songPath
+  @Deprecated('Use findDirectoryCoverAsync for scoped storage safety')
   static String? findDirectoryCover(
     String songPath, {
     Map<String, String?>? dirCache,
   }) {
-    final resolvedSongPath = ScannerPathUtils.resolveIosSandboxPath(songPath);
-    final dirPath = p.dirname(resolvedSongPath);
-    if (dirCache != null && dirCache.containsKey(dirPath)) {
-      return dirCache[dirPath];
-    }
-    if (_globalDirCoverCache.containsKey(dirPath)) {
-      final cachedResult = _globalDirCoverCache[dirPath];
-      if (dirCache != null) {
-        dirCache[dirPath] = cachedResult;
-      }
-      return cachedResult;
-    }
-
-    String? result;
-    try {
-      // 1. Fast path: test common candidate file names directly to avoid expensive directory listing
-      const candidateNames = [
-        'cover.jpg',
-        'cover.png',
-        'cover.jpeg',
-        'cover.webp',
-        'folder.jpg',
-        'folder.png',
-      ];
-      for (final name in candidateNames) {
-        final file = File(p.join(dirPath, name));
-        if (isFileReadable(file.path)) {
-          result = file.path;
-          break;
-        }
-      }
-
-      // 2. Fallback: list directory to check for case-insensitive matches or other supported extensions
-      if (result == null) {
-        final dir = Directory(dirPath);
-        if (dir.existsSync()) {
-          final entries = dir.listSync(followLinks: false);
-          for (final entry in entries) {
-            if (entry is File) {
-              final baseName =
-                  p.basenameWithoutExtension(entry.path).toLowerCase();
-              final ext = p.extension(entry.path).toLowerCase();
-              if ((baseName == 'cover' || baseName == 'folder') &&
-                  validCoverExtensions.contains(ext) &&
-                  isFileReadable(entry.path)) {
-                result = entry.path;
-                break;
-              }
-            }
-          }
-        }
-      }
-    } catch (_) {
-      // 在 Android 分区存储下，无媒体库权限时直接访问外部目录可能会失败，静默忽略
-    }
-
-    _globalDirCoverCache[dirPath] = result;
-    if (dirCache != null) {
-      dirCache[dirPath] = result;
-    }
-    return result;
+    return null;
   }
 
   /// Async version of [findDirectoryCover] using [ScopedFileAccess] so it works
@@ -1146,8 +1086,8 @@ class MetadataHelper {
       final db = MetadataDatabase();
       final cached = await db.getArtworkCache(md5Hex);
       if (cached != null) {
-        final hasThumb = cached.thumbnailPath != null && File(cached.thumbnailPath!).existsSync();
-        final hasArt = cached.artworkPath != null && File(cached.artworkPath!).existsSync();
+        final hasThumb = cached.thumbnailPath != null && File(cached.thumbnailPath!).existsSync(); // scoped_file_access: allow-private-io
+        final hasArt = cached.artworkPath != null && File(cached.artworkPath!).existsSync(); // scoped_file_access: allow-private-io
         if (hasThumb && (!saveLarge || hasArt)) {
           return {
             'artworkPath': cached.artworkPath,
@@ -1191,7 +1131,7 @@ class MetadataHelper {
   static Future<void> clearThumbnails() async {
     try {
       final supportDir = await getApplicationSupportDirectory();
-      final thumbnailsDir = Directory(p.join(supportDir.path, 'thumbnails'));
+      final thumbnailsDir = Directory(p.join(supportDir.path, 'thumbnails')); // scoped_file_access: allow-private-io
       if (await thumbnailsDir.exists()) {
         await thumbnailsDir.delete(recursive: true);
         await thumbnailsDir.create(recursive: true);
@@ -1214,10 +1154,13 @@ class MetadataHelper {
       return null;
     }
     try {
-      final targetPath = await resolveReadTargetPath(filePath);
-      final metadata = await compute(_readMetadataIsolateEntryPoint, <String, dynamic>{
-        'path': targetPath,
-        'token': RootIsolateToken.instance,
+      final metadata = await ScopedFileAccess.withReadAccess(filePath, (
+        targetPath,
+      ) {
+        return compute(_readMetadataIsolateEntryPoint, <String, dynamic>{
+          'path': targetPath,
+          'token': RootIsolateToken.instance,
+        });
       });
       final (format, codec) = resolveFormatAndCodec(
         path: filePath,
@@ -1262,7 +1205,7 @@ class MetadataHelper {
     String cachedFilePath, {
     bool generateThumbnail = true,
   }) async {
-    final file = File(cachedFilePath);
+    final file = File(cachedFilePath); // scoped_file_access: allow-private-io
     if (!await file.exists()) {
       return null;
     }
@@ -1463,10 +1406,13 @@ class MetadataHelper {
       return false;
     }
     try {
-      final targetPath = await resolveReadTargetPath(filePath);
-      final metadata = await compute(_readMetadataIsolateEntryPoint, <String, dynamic>{
-        'path': targetPath,
-        'token': RootIsolateToken.instance,
+      final metadata = await ScopedFileAccess.withReadAccess(filePath, (
+        targetPath,
+      ) {
+        return compute(_readMetadataIsolateEntryPoint, <String, dynamic>{
+          'path': targetPath,
+          'token': RootIsolateToken.instance,
+        });
       });
       return metadata.hasArtwork;
     } catch (_) {
@@ -1758,52 +1704,58 @@ class MetadataHelper {
       return const [];
     }
 
-    try {
-      if (taglib.TagLibFile.isSupported) {
-        final batchResults = await taglib.TagLibFile.readBatchAsync(
-          filePaths,
-          isolateCount: isolateCount ?? 0,
-          readCover: getImage,
-        );
+    return ScopedFileAccess.withReadAccessMany(filePaths, (targets) async {
+      final resolvedPaths = filePaths
+          .map((path) => targets[path] ?? path)
+          .toList(growable: false);
 
-        final results = <ScannedFileMetadata>[];
-        int successCount = 0;
-        int failCount = 0;
-        int withGenreCount = 0;
-        for (final item in batchResults) {
-          final metadata = _scannedMetadataFromBatchItem(item);
-          if (metadata.isSuccess) {
-            successCount++;
-            if (metadata.genres?.isNotEmpty ?? false) {
-              withGenreCount++;
+      try {
+        if (taglib.TagLibFile.isSupported) {
+          final batchResults = await taglib.TagLibFile.readBatchAsync(
+            resolvedPaths,
+            isolateCount: isolateCount ?? 0,
+            readCover: getImage,
+          );
+
+          final results = <ScannedFileMetadata>[];
+          int successCount = 0;
+          int failCount = 0;
+          int withGenreCount = 0;
+          for (final item in batchResults) {
+            final metadata = _scannedMetadataFromBatchItem(item);
+            if (metadata.isSuccess) {
+              successCount++;
+              if (metadata.genres?.isNotEmpty ?? false) {
+                withGenreCount++;
+              }
+            } else {
+              failCount++;
+              if (failCount <= 5) {
+                debugPrint('[MetadataHelper] batch item failed: path=${item.path}, error=${item.error}');
+              }
             }
-          } else {
-            failCount++;
-            if (failCount <= 5) {
-              debugPrint('[MetadataHelper] batch item failed: path=${item.path}, error=${item.error}');
-            }
+            results.add(metadata);
           }
-          results.add(metadata);
+          debugPrint('[MetadataHelper] readMetadataBatch completed: total=${filePaths.length}, success=$successCount, fail=$failCount');
+          // 扫描入库阶段「流派读到没有」是判断数据源是否可靠的关键指标：
+          // 若 success 远大于 withGenre，说明批次读取没拿到 GENRE，流派缺失
+          // 就不该再怀疑播放链路。一次扫描只打一行，不产生噪声。
+          app_log.AppLog.log(
+            '[ScanGenre] readMetadataBatch total=${filePaths.length} '
+            'success=$successCount fail=$failCount withGenre=$withGenreCount',
+            mirrorToConsole: true,
+          );
+          return results;
         }
-        debugPrint('[MetadataHelper] readMetadataBatch completed: total=${filePaths.length}, success=$successCount, fail=$failCount');
-        // 扫描入库阶段「流派读到没有」是判断数据源是否可靠的关键指标：
-        // 若 success 远大于 withGenre，说明批次读取没拿到 GENRE，流派缺失
-        // 就不该再怀疑播放链路。一次扫描只打一行，不产生噪声。
-        app_log.AppLog.log(
-          '[ScanGenre] readMetadataBatch total=${filePaths.length} '
-          'success=$successCount fail=$failCount withGenre=$withGenreCount',
-          mirrorToConsole: true,
-        );
-        return results;
+      } catch (e, stackTrace) {
+        debugPrint('[MetadataHelper] TagLib readBatchAsync failed: $e\n$stackTrace');
       }
-    } catch (e, stackTrace) {
-      debugPrint('[MetadataHelper] TagLib readBatchAsync failed: $e\n$stackTrace');
-    }
 
-    return compute(_readMetadataBatchIsolate, <String, dynamic>{
-      'paths': filePaths,
-      'getImage': getImage,
-      'token': RootIsolateToken.instance,
+      return compute(_readMetadataBatchIsolate, <String, dynamic>{
+        'paths': resolvedPaths,
+        'getImage': getImage,
+        'token': RootIsolateToken.instance,
+      });
     });
   }
 
@@ -1818,7 +1770,8 @@ class MetadataHelper {
 
     int? lastModified;
     try {
-      lastModified = File(originalPath).lastModifiedSync().millisecondsSinceEpoch;
+      // readMetadataBatch holds withReadAccessMany around this synchronous helper.
+      lastModified = File(originalPath).lastModifiedSync().millisecondsSinceEpoch; // scoped_file_access: allow-private-io
     } catch (_) {}
 
     final isSuccess = item.success;
@@ -1912,7 +1865,8 @@ class MetadataHelper {
 
     final results = <ScannedFileMetadata>[];
     for (final path in paths) {
-      final file = File(path);
+      // Called inside readMetadataBatch's withReadAccessMany scope.
+      final file = File(path); // scoped_file_access: allow-private-io
       try {
         if (!taglib.TagLibFile.isSupported) {
           _throwTagLibNotSupported();
@@ -2107,9 +2061,8 @@ class MetadataHelper {
 
       Uint8List? artworkBytes;
       if (metadata.artworkPath != null && metadata.artworkPath!.isNotEmpty) {
-        final artworkFile = File(metadata.artworkPath!);
-        if (await artworkFile.exists()) {
-          artworkBytes = await artworkFile.readAsBytes();
+        if (await ScopedFileAccess.fileExists(metadata.artworkPath!)) {
+          artworkBytes = await ScopedFileAccess.readBytes(metadata.artworkPath!);
         }
       }
 

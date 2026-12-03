@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:audio_core/audio_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_taglib/flutter_taglib.dart' as taglib;
+import 'package:path/path.dart' as p;
 import 'package:scoped_file_access/scoped_file_access.dart';
 
 import 'package:vynody/models/music_file.dart';
@@ -45,7 +46,7 @@ class TranscodeService {
     AudioConverterProgressCallback? onProgress,
   }) async {
     final outputDirectory =
-        draft.outputDirectory ?? File(inputPath).parent.path;
+        draft.outputDirectory ?? p.dirname(inputPath);
     final plannedOutputPath = await _converter.buildOutputPath(
       inputPath: inputPath,
       outputDirectory: outputDirectory,
@@ -95,7 +96,7 @@ class TranscodeService {
   }) async {
     final outputDirectory =
         draft.outputDirectory ??
-        (inputPaths.isNotEmpty ? File(inputPaths.first).parent.path : '');
+        (inputPaths.isNotEmpty ? p.dirname(inputPaths.first) : '');
 
     final supportsBitRate = draft.outputFormat.supportsBitRateControls;
     final hasAacEncoder =

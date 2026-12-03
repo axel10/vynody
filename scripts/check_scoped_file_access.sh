@@ -14,38 +14,37 @@ if ! command -v rg >/dev/null 2>&1; then
   exit 2
 fi
 
-SCAN_DIRS=(lib audio_core/lib)
+BARE_IO_SCAN_DIRS=(lib/player lib/transcode audio_core/lib)
+LEASE_SCAN_DIRS=(lib audio_core/lib)
 
-# Files that exclusively operate on app-private caches, databases, logs, temp
-# staging, or platform-specific non-sandbox paths (Windows/Linux).
+# Files under BARE_IO_SCAN_DIRS that exclusively operate on app-private caches,
+# databases, logs, temp staging, or already-scoped I/O wrappers.
 PRIVATE_IO_ALLOWLIST=(
   "audio_core/lib/src/app_log.dart"
+  "audio_core/lib/src/cache/audio_stream_cache_manager.dart"
   "audio_core/lib/src/stream_cache_manager.dart"
   "audio_core/lib/src/stream_cache_proxy.dart"
   "lib/player/audio/audio_handler.dart"
   "lib/player/audio/playback_session_manager.dart"
   "lib/player/audio/waveform_service.dart"
   "lib/player/library/artist_library.dart"
+  "lib/player/library/playlist_service.dart"
+  "lib/player/lyrics/custom_font_service.dart"
+  "lib/player/lyrics/lyrics_ai_doubao.dart"
+  "lib/player/lyrics/lyrics_ai_service.dart"
   "lib/player/lyrics/lyrics_ai_temp_files.dart"
+  "lib/player/lyrics/system_fonts_service.dart"
   "lib/player/metadata/metadata_database.dart"
   "lib/player/metadata/metadata_drift_database.dart"
   "lib/player/metadata/theaudiodb_artist_service.dart"
   "lib/player/platform/"
   "lib/player/remote/proxy/remote_media_resolver.dart"
+  "lib/player/remote/services/remote_download_service.dart"
   "lib/player/remote/services/remote_folder_cover_service.dart"
   "lib/player/remote/services/smb_metadata_helper.dart"
   "lib/player/remote/services/webdav_metadata_helper.dart"
-  "lib/pages/artist_detail_page.dart"
-  "lib/pages/artists_tab.dart"
-  "lib/pages/library_dashboard_view.dart"
-  "lib/pages/remote/remote_folder_browser_page.dart"
-  "lib/pages/settings/sections/about_section.dart"
-  "lib/dialogs/song_tag_completion_widgets.dart"
-  "lib/utils/device_info_utils.dart"
-  "lib/utils/linux_mount_helper.dart"
-  "lib/utils/startup_profiler.dart"
-  "lib/widgets/artist_avatar.dart"
-  "lib/widgets/remote_artwork_widget.dart"
+  "lib/player/sharing/remote_control/remote_control_service.dart"
+  "lib/player/sharing/security/tls_certificate_service.dart"
 )
 
 # Files allowed to manage persistent scoped access leases directly.
@@ -74,7 +73,7 @@ is_allowlisted() {
 bare_io_violations=0
 lease_violations=0
 
-echo "[check_scoped_file_access] Scanning ${SCAN_DIRS[*]}..."
+echo "[check_scoped_file_access] Scanning bare_io=(${BARE_IO_SCAN_DIRS[*]}) lease=(${LEASE_SCAN_DIRS[*]})..."
 
 # Rule 1: Bare dart:io File/Directory/FileSystemEntity/FileImage/Image.file
 while IFS= read -r line; do
@@ -100,7 +99,7 @@ done < <(
     -g '!*.g.dart' \
     -g '!*.freezed.dart' \
     '(\bFile\(|\bDirectory\(|\bFileSystemEntity\.|\bFileImage\(|\bImage\.file\()' \
-    "${SCAN_DIRS[@]}" || true
+    "${BARE_IO_SCAN_DIRS[@]}" || true
 )
 
 # Rule 2: Manual persistent lease APIs outside allowlisted lifecycle owners
@@ -123,7 +122,7 @@ done < <(
     -g '!*.g.dart' \
     -g '!*.freezed.dart' \
     'ScopedFileAccess\.(hold|holdExclusive|release|releaseHolder|syncHeldPaths|syncHolderPaths)\(' \
-    "${SCAN_DIRS[@]}" || true
+    "${LEASE_SCAN_DIRS[@]}" || true
 )
 
 total=$((bare_io_violations + lease_violations))

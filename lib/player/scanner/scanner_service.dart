@@ -499,7 +499,7 @@ class ScannerService extends ChangeNotifier with WidgetsBindingObserver {
     if (existingMeta != null) {
       if (existingMeta.thumbnailPath != null &&
           existingMeta.thumbnailPath!.isNotEmpty &&
-          File(existingMeta.thumbnailPath!).existsSync()) {
+          File(existingMeta.thumbnailPath!).existsSync()) { // scoped_file_access: allow-private-io
         return;
       }
       final updated = existingMeta.copyWith(thumbnailPath: thumbnailPath);
@@ -528,7 +528,7 @@ class ScannerService extends ChangeNotifier with WidgetsBindingObserver {
       if (dbMetadata != null) {
         if (dbMetadata.thumbnailPath != null &&
             dbMetadata.thumbnailPath!.isNotEmpty &&
-            File(dbMetadata.thumbnailPath!).existsSync()) {
+            File(dbMetadata.thumbnailPath!).existsSync()) { // scoped_file_access: allow-private-io
           return;
         }
         final updated = dbMetadata.copyWith(thumbnailPath: thumbnailPath);
@@ -1391,12 +1391,8 @@ class ScannerService extends ChangeNotifier with WidgetsBindingObserver {
       // Force database open to run path migrations first (critical for iOS sandbox UUID changes)
       await _repository.ensureOpen();
 
-      // Apple 上「持久化授权是否可信」还取决于播放器是否已就绪（iOS 媒体库
-      // 授权走 audio_core），Linux 不依赖它。这属于本应用的初始化顺序，
-      // 不是文件访问能力差异，所以留在业务层。
-      final canUsePersistentAccess =
-          _supportsPersistentAccess &&
-          (Platform.isLinux || _playerController != null);
+      // scoped_file_access 已独立于 audio_core，启动即可恢复常驻根租约。
+      final canUsePersistentAccess = _supportsPersistentAccess;
       if (Platform.isLinux) {
         // lsblk 探测挂载点属于系统集成，不进插件（见文档「有意保留的边界」）。
         await _timeInitStep('resolve and mount linux roots', () async {
@@ -2795,7 +2791,7 @@ class ScannerService extends ChangeNotifier with WidgetsBindingObserver {
     String? thumbnailsDirPath;
     try {
       final supportDir = await getApplicationSupportDirectory();
-      final dir = Directory(p.join(supportDir.path, 'thumbnails'));
+      final dir = Directory(p.join(supportDir.path, 'thumbnails')); // scoped_file_access: allow-private-io
       if (!await dir.exists()) {
         await dir.create(recursive: true);
       }
@@ -2821,7 +2817,7 @@ class ScannerService extends ChangeNotifier with WidgetsBindingObserver {
         String? thumbnailPath = existing?.thumbnailPath;
         bool? hasArtwork = existing?.hasArtwork;
 
-        if ((thumbnailPath == null || !File(thumbnailPath).existsSync()) &&
+        if ((thumbnailPath == null || !File(thumbnailPath).existsSync()) && // scoped_file_access: allow-private-io
             thumbnailsDirPath != null &&
             hasArtwork != false) {
           final bytes = await player.extractIosMediaArtwork(
@@ -2830,7 +2826,7 @@ class ScannerService extends ChangeNotifier with WidgetsBindingObserver {
           );
           if (bytes != null && bytes.isNotEmpty) {
             final safeId = entry.id.replaceAll(RegExp(r'[^a-zA-Z0-9_-]'), '_');
-            final thumbFile = File(p.join(thumbnailsDirPath, 'ios_$safeId.jpg'));
+            final thumbFile = File(p.join(thumbnailsDirPath, 'ios_$safeId.jpg')); // scoped_file_access: allow-private-io
             await thumbFile.writeAsBytes(bytes, flush: true);
             thumbnailPath = thumbFile.path;
             hasArtwork = true;
@@ -2970,8 +2966,7 @@ class ScannerService extends ChangeNotifier with WidgetsBindingObserver {
     );
 
     try {
-      final directory = Directory(normalizedDirectory);
-      if (!await directory.exists()) {
+      if (!await ScopedFileAccess.directoryExists(normalizedDirectory)) {
         await _removeDirectoryFromLibrary(normalizedDirectory);
         await _refreshAffectedRootsFromCache(affectedRoots);
         notifyListeners();
@@ -3020,8 +3015,7 @@ class ScannerService extends ChangeNotifier with WidgetsBindingObserver {
       return null;
     }
 
-    final file = File(normalizedPath);
-    if (!await file.exists()) {
+    if (!await ScopedFileAccess.fileExists(normalizedPath)) {
       await _metadataStore.purgeMissingSongPath(normalizedPath);
       return null;
     }
@@ -3084,6 +3078,10 @@ class ScannerService extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   void _enqueueWatchedPath(String path) {
+    unawaited(_enqueueWatchedPathAsync(path));
+  }
+
+  Future<void> _enqueueWatchedPathAsync(String path) async {
     if (_isDisposed || _mediaObserverPaused || isScanning || Platform.isLinux) return;
 
     final normalizedPath = _normalizePath(path);
@@ -3109,23 +3107,24 @@ class ScannerService extends ChangeNotifier with WidgetsBindingObserver {
     }
 
     try {
-      final stat = FileStat.statSync(normalizedPath);
-      if (stat.type == FileSystemEntityType.file ||
-          stat.type == FileSystemEntityType.directory) {
-        final mtime = stat.modified.millisecondsSinceEpoch;
-        final cachedMtime = _watchedFileMtimes[normalizedPath];
-        if (cachedMtime == mtime) {
-          return;
+      final stat = await ScopedFileAccess.stat(normalizedPath);
+      if (stat != null && stat.exists) {
+        final mtime = stat.lastModified?.millisecondsSinceEpoch;
+        if (mtime != null) {
+          final cachedMtime = _watchedFileMtimes[normalizedPath];
+          if (cachedMtime == mtime) {
+            return;
+          }
+          _watchedFileMtimes[normalizedPath] = mtime;
         }
-        _watchedFileMtimes[normalizedPath] = mtime;
-      } else if (stat.type == FileSystemEntityType.notFound) {
+      } else {
         _watchedFileMtimes.remove(normalizedPath);
       }
     } catch (_) {
       // If we fail to read stats, let it proceed to rescan
     }
 
-    final rescanMode = _determineRescanMode(normalizedPath);
+    final rescanMode = await _determineRescanMode(normalizedPath);
     if (rescanMode == _DirectoryRescanMode.recursive) {
       _queueDirectoryRescan(normalizedPath, _DirectoryRescanMode.recursive);
       return;
@@ -3176,13 +3175,13 @@ class ScannerService extends ChangeNotifier with WidgetsBindingObserver {
     }
   }
 
-  _DirectoryRescanMode _determineRescanMode(String path) {
+  Future<_DirectoryRescanMode> _determineRescanMode(String path) async {
     try {
-      final entityType = FileSystemEntity.typeSync(path, followLinks: false);
-      if (entityType == FileSystemEntityType.directory) {
+      final stat = await ScopedFileAccess.stat(path);
+      if (stat != null && stat.exists && stat.isDirectory) {
         return _DirectoryRescanMode.recursive;
       }
-      if (entityType == FileSystemEntityType.notFound &&
+      if ((stat == null || !stat.exists) &&
           _treeBuilder.resolveFolderForPath(
                 path,
                 _scannedRootFolders,
@@ -3392,7 +3391,7 @@ class ScannerService extends ChangeNotifier with WidgetsBindingObserver {
           final existing =
               existingMetadataByPath[_pathLookupKey(filePath)] ??
               await db.getSongMetadata(filePath);
-          var metadata = _buildScannedMetadataFromBatchResult(
+          var metadata = await _buildScannedMetadataFromBatchResult(
             filePath,
             result,
             existing: existing,
@@ -3862,7 +3861,7 @@ class ScannerService extends ChangeNotifier with WidgetsBindingObserver {
   }
 
 
-  SongMetadata _buildScannedMetadataFromBatchResult(
+  Future<SongMetadata> _buildScannedMetadataFromBatchResult(
     String filePath,
     dynamic result, {
     SongMetadata? existing,
@@ -4211,7 +4210,7 @@ class ScannerService extends ChangeNotifier with WidgetsBindingObserver {
         _metadataStore.getMetadata(path) ??
         await MetadataDatabase().getSongMetadata(path);
     if (cached != null && (cached.thumbnailPath?.trim().isNotEmpty ?? false)) {
-      if (await File(cached.thumbnailPath!).exists()) {
+      if (await File(cached.thumbnailPath!).exists()) { // scoped_file_access: allow-private-io
         return;
       }
     }
@@ -4271,8 +4270,7 @@ class ScannerService extends ChangeNotifier with WidgetsBindingObserver {
     SongMetadata? existingMetadata,
     bool notifyStore = true,
   }) async {
-    final file = File(path);
-    if (!await file.exists()) {
+    if (!await ScopedFileAccess.fileExists(path)) {
       return null;
     }
 
@@ -4311,10 +4309,13 @@ class ScannerService extends ChangeNotifier with WidgetsBindingObserver {
         resolvedFlags ??= SongSourceFlags.external;
       }
 
+      final now = DateTime.now().millisecondsSinceEpoch;
       final lastModified =
           existingMetadata?.lastModifiedTime ??
-          (await file.lastModified()).millisecondsSinceEpoch;
-      final now = DateTime.now().millisecondsSinceEpoch;
+          (await ScopedFileAccess.stat(path))
+              ?.lastModified
+              ?.millisecondsSinceEpoch ??
+          now;
       final updated =
           (existingMetadata ??
                   SongMetadata(

@@ -330,7 +330,7 @@ class ArtworkResolver {
     // 1. 检查内存缓存
     if (_thumbnailCache.containsKey(resolvedSongPath)) {
       final cached = _thumbnailCache[resolvedSongPath]!;
-      if (_verifiedPaths.contains(cached) || File(cached).existsSync()) {
+      if (_verifiedPaths.contains(cached) || File(cached).existsSync()) { // scoped_file_access: allow-private-io
         _verifiedPaths.add(cached);
         return cached;
       } else {
@@ -343,7 +343,7 @@ class ArtworkResolver {
       final resolvedThumb =
           ScannerPathUtils.resolveIosSandboxPath(thumbnailPath);
       if (_verifiedPaths.contains(resolvedThumb) ||
-          File(resolvedThumb).existsSync()) {
+          File(resolvedThumb).existsSync()) { // scoped_file_access: allow-private-io
         _cacheThumbnail(resolvedSongPath, resolvedThumb);
         return resolvedThumb;
       }
@@ -397,7 +397,7 @@ class ArtworkResolver {
         final resolvedDbThumb =
             ScannerPathUtils.resolveIosSandboxPath(dbThumb);
         if (_verifiedPaths.contains(resolvedDbThumb) ||
-            File(resolvedDbThumb).existsSync()) {
+            File(resolvedDbThumb).existsSync()) { // scoped_file_access: allow-private-io
           _cacheThumbnail(resolvedSongPath, resolvedDbThumb);
           return resolvedDbThumb;
         }
@@ -438,9 +438,8 @@ class ArtworkResolver {
     Uint8List? sourceBytes = raw.bytes;
     if ((sourceBytes == null || sourceBytes.isEmpty) && raw.filePath != null) {
       try {
-        final f = File(raw.filePath!);
-        if (await f.exists()) {
-          sourceBytes = await f.readAsBytes();
+        if (await ScopedFileAccess.fileExists(raw.filePath!)) {
+          sourceBytes = await ScopedFileAccess.readBytes(raw.filePath!);
         }
       } catch (_) {}
     }
@@ -464,7 +463,7 @@ class ArtworkResolver {
     }
 
     // 兜底：若生成缩略图失败，有原图路径则退回使用原图路径
-    if (raw.filePath != null && File(raw.filePath!).existsSync()) {
+    if (raw.filePath != null && await ScopedFileAccess.fileExists(raw.filePath!)) {
       return raw.filePath;
     }
 
@@ -500,7 +499,7 @@ class ArtworkResolver {
     if (thumbnailPath != null && thumbnailPath.isNotEmpty) {
       final resolvedThumb =
           ScannerPathUtils.resolveIosSandboxPath(thumbnailPath);
-      final thumbFile = File(resolvedThumb);
+      final thumbFile = File(resolvedThumb); // scoped_file_access: allow-private-io
       if (thumbFile.existsSync()) {
         try {
           final bytes = await thumbFile.readAsBytes();
@@ -518,7 +517,7 @@ class ArtworkResolver {
       if (dbThumb != null && dbThumb.isNotEmpty) {
         final resolvedDbThumb =
             ScannerPathUtils.resolveIosSandboxPath(dbThumb);
-        final thumbFile = File(resolvedDbThumb);
+        final thumbFile = File(resolvedDbThumb); // scoped_file_access: allow-private-io
         if (thumbFile.existsSync()) {
           try {
             final bytes = await thumbFile.readAsBytes();

@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:path/path.dart' as p;
 
 import 'package:flutter/foundation.dart';
@@ -201,7 +199,7 @@ class ScannerScanPipeline {
         text == 'unknown album';
   }
 
-  SongMetadata buildScannedMetadataFromBatchResult(
+  Future<SongMetadata> buildScannedMetadataFromBatchResult(
     String filePath,
     dynamic result, {
     SongMetadata? existing,
@@ -213,7 +211,7 @@ class ScannerScanPipeline {
     String? fallbackAlbumArtist,
     int? fallbackDuration,
     int? fallbackTrackNumber,
-  }) {
+  }) async {
     final scanned = result is ScannedFileMetadata
         ? result
         : (result is Map<String, dynamic>
@@ -222,9 +220,13 @@ class ScannerScanPipeline {
 
     final now = DateTime.now().millisecondsSinceEpoch;
     int? fileLastModified;
-    try {
-      fileLastModified = File(filePath).lastModifiedSync().millisecondsSinceEpoch;
-    } catch (_) {}
+    if (scanned.lastModifiedTime == null) {
+      try {
+        fileLastModified = (await ScopedFileAccess.stat(filePath))
+            ?.lastModified
+            ?.millisecondsSinceEpoch;
+      } catch (_) {}
+    }
 
     final lastModified =
         scanned.lastModifiedTime ??

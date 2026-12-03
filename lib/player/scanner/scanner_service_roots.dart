@@ -149,9 +149,8 @@ class ScannerServiceRoots {
     _rootWatchSubscriptions.clear();
 
     for (final root in desiredRoots) {
-      final directory = Directory(root);
       try {
-        if (!directory.existsSync()) {
+        if (!await ScopedFileAccess.directoryExists(root)) {
           debugPrint(
             '[ScannerServiceRoots] skip watcher for missing root=$root',
           );
