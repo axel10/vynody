@@ -157,6 +157,9 @@ class ScannerService extends ChangeNotifier with WidgetsBindingObserver {
   /// 具体哪些平台为 true 由插件回答，业务层不再拼「Lease 或 Linux」这种矩阵。
   bool get _supportsPersistentAccess =>
       ScopedFileAccess.supportsPersistentGrants;
+  final ScopedAccessClient _scannerLeaseClient = ScopedAccessClient(
+    holder: ScopedAccessHolder.scanner,
+  );
 
   List<String> get rootPaths => _roots.rootPaths;
   List<MusicFolder> get rootFolders =>
@@ -1878,12 +1881,7 @@ class ScannerService extends ChangeNotifier with WidgetsBindingObserver {
                   event.type == MobileStorageEventType.removed ||
                   event.type == MobileStorageEventType.eject ||
                   event.type == MobileStorageEventType.badRemoval) {
-                unawaited(
-                  ScopedFileAccess.release(
-                    normalized,
-                    holder: ScopedAccessHolder.scanner,
-                  ),
-                );
+                unawaited(_scannerLeaseClient.release(normalized));
               }
             }
           }
@@ -2103,31 +2101,30 @@ class ScannerService extends ChangeNotifier with WidgetsBindingObserver {
     notifyListeners();
   }
 
-  Future<bool> _ensureScopedRootAccess(String path) async {
-    final normalizedPath = _normalizePath(path);
-    if (normalizedPath.isEmpty) return false;
-    if (ScopedFileAccess.isHeld(
-      normalizedPath,
-      holder: ScopedAccessHolder.scanner,
-    )) {
-      return true;
-    }
-
-    final lease = await ScopedFileAccess.hold(
-      normalizedPath,
-      holder: ScopedAccessHolder.scanner,
-    );
-    if (lease.granted) {
-      return true;
-    }
-    if (await _isDirectoryReadable(normalizedPath)) {
+  Future<bool> _verifyReadableFallback(String path) async {
+    if (await _isDirectoryReadable(path)) {
       debugPrint(
         '[ScannerService] beginScopedAccess returned false but '
-        '$normalizedPath is readable; treating as authorized',
+        '$path is readable; treating as authorized',
       );
       return true;
     }
+    debugPrint('[ScannerService] beginScopedAccess returned false for $path');
     return false;
+  }
+
+  Future<bool> _ensureScopedRootAccess(String path) async {
+    final normalizedPath = _normalizePath(path);
+    if (normalizedPath.isEmpty) return false;
+    if (_scannerLeaseClient.isHeld(normalizedPath)) {
+      return true;
+    }
+
+    final lease = await _scannerLeaseClient.hold(normalizedPath);
+    if (lease.granted) {
+      return true;
+    }
+    return _verifyReadableFallback(normalizedPath);
   }
 
   Future<void> _syncActiveScopedRootAccess() async {
@@ -2136,21 +2133,12 @@ class ScannerService extends ChangeNotifier with WidgetsBindingObserver {
         .where((path) => path.isNotEmpty)
         .toSet();
 
-    final failedRoots = await ScopedFileAccess.syncHeldPaths(
+    final failedRoots = await _scannerLeaseClient.sync(
       desiredRoots,
-      holder: ScopedAccessHolder.scanner,
+      refreshOnFailure: false,
     );
     for (final path in failedRoots) {
-      if (await _isDirectoryReadable(path)) {
-        debugPrint(
-          '[ScannerService] beginScopedAccess returned false but '
-          '$path is readable; treating as authorized',
-        );
-      } else {
-        debugPrint(
-          '[ScannerService] beginScopedAccess returned false for $path',
-        );
-      }
+      await _verifyReadableFallback(path);
     }
   }
 
@@ -4804,10 +4792,8 @@ class ScannerService extends ChangeNotifier with WidgetsBindingObserver {
     _scanProgressController.close();
     _scanCoordinator.removeListener(_handleScanStateChanged);
     _scanCoordinator.dispose();
-    // 非 Apple 平台 releaseHolder 是 no-op，不需要判平台。
-    unawaited(
-      ScopedFileAccess.releaseHolder(ScopedAccessHolder.scanner),
-    );
+    // 非 Apple 平台 releaseAll 是 no-op，不需要判平台。
+    unawaited(_scannerLeaseClient.releaseAll());
     super.dispose();
   }
 }
