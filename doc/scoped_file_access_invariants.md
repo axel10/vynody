@@ -21,6 +21,7 @@
   - `replaceStartedScopeLocked(forKey:with:)`：调用方已成功 start 新 URL 后归还旧句柄（stale 配对归还 / 非 stale 直接 stop），无 holder 则归还新 URL；用于 `refreshActiveScopes` / `forceRefreshScope`。
 - 同一 holder 重复 `begin` 幂等；`release` 幂等（`ScopedAccessLease.release()` 内部有 `_released` 闸）。
 - 常驻 holder（`scanner` / `playback` / `sharing`）用**路径集**，瞬态 holder（`reader` / `writer` / `fallback`）用**引用计数**；两者不可互换。
+- 分类判定在 Dart `ScopedAccessHolder.isPersistent` 与 Swift `AppleAccessHolder.isPersistent` 各有一份 **exhaustive switch**，必须逐 case 一致；Swift 的 `transientHolders` 由 `allCases.filter { !$0.isPersistent }` 派生，禁再手写白名单。新增 holder 时这两处编译失败是预期行为，不要靠默认值绕过——Dart 默认 transient、Swift 默认 persistent 会让两侧账本结构静默错配。
 - 所有 holder 归零才 `stopAccessing`；任一 holder 仍在就不许停。
 - 分享目录与其子文件共享同一 scope key：`sharing` 的 `finally` 只 end 真正 begin 成功的那条路径，两个都 end 会打掉 scanner 那份。
 
