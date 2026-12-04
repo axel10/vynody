@@ -1026,45 +1026,18 @@ class MetadataDriftDatabase extends _$MetadataDriftDatabase {
         ? '/'
         : (Platform.isWindows ? '\\' : '/');
     final prefixPattern = normalized.endsWith(separator) ? '$normalized%' : '$normalized$separator%';
-    final sandboxSuffix = _extractIosSandboxSuffix(normalized);
-
-    final List<QueryRow> rows;
-    if (sandboxSuffix != null) {
-      final legacyPattern = '%/Containers/Data/Application/%$sandboxSuffix%';
-      rows = await customSelect(
-        '''
-        SELECT *
-        FROM songs
-        WHERE (path = ? OR path LIKE ? OR path LIKE ?)
-          AND deletedAt IS NULL
-        ORDER BY LOWER(path) ASC
-        ''',
-        variables: [Variable(normalized), Variable(prefixPattern), Variable(legacyPattern)],
-        readsFrom: {songs},
-      ).get();
-    } else {
-      rows = await customSelect(
-        '''
-        SELECT *
-        FROM songs
-        WHERE (path = ? OR path LIKE ?)
-          AND deletedAt IS NULL
-        ORDER BY LOWER(path) ASC
-        ''',
-        variables: [Variable(normalized), Variable(prefixPattern)],
-        readsFrom: {songs},
-      ).get();
-    }
+    final rows = await customSelect(
+      '''
+      SELECT *
+      FROM songs
+      WHERE (path = ? OR path LIKE ?)
+        AND deletedAt IS NULL
+      ORDER BY LOWER(path) ASC
+      ''',
+      variables: [Variable(normalized), Variable(prefixPattern)],
+      readsFrom: {songs},
+    ).get();
     return rows.map(_songFromQueryRow).toList(growable: false);
-  }
-
-  static String? _extractIosSandboxSuffix(String path) {
-    if (!Platform.isIOS && !Platform.isMacOS) return null;
-    if (!ScannerPathUtils.isSandboxInternalPath(path)) return null;
-    final match = RegExp(
-      r'.*/Containers/(?:Data/Application|Shared/AppGroup|[^/]+)/[^/]+(?:/[^/]+)*(?:/Data)?(/(?:Documents|Library)(?:/.*)?)$',
-    ).firstMatch(path);
-    return match?.group(1);
   }
 
   Future<void> updateSongLoudness({
@@ -1173,33 +1146,16 @@ class MetadataDriftDatabase extends _$MetadataDriftDatabase {
         ? '/'
         : (Platform.isWindows ? '\\' : '/');
     final prefixPattern = normalized.endsWith(separator) ? '$normalized%' : '$normalized$separator%';
-    final sandboxSuffix = _extractIosSandboxSuffix(normalized);
-
-    final QueryRow row;
-    if (sandboxSuffix != null) {
-      final legacyPattern = '%/Containers/Data/Application/%$sandboxSuffix%';
-      row = await customSelect(
-        '''
-        SELECT COUNT(*) AS c
-        FROM songs
-        WHERE (path = ? OR path LIKE ? OR path LIKE ?)
-          AND deletedAt IS NULL
-        ''',
-        variables: [Variable(normalized), Variable(prefixPattern), Variable(legacyPattern)],
-        readsFrom: {songs},
-      ).getSingle();
-    } else {
-      row = await customSelect(
-        '''
-        SELECT COUNT(*) AS c
-        FROM songs
-        WHERE (path = ? OR path LIKE ?)
-          AND deletedAt IS NULL
-        ''',
-        variables: [Variable(normalized), Variable(prefixPattern)],
-        readsFrom: {songs},
-      ).getSingle();
-    }
+    final row = await customSelect(
+      '''
+      SELECT COUNT(*) AS c
+      FROM songs
+      WHERE (path = ? OR path LIKE ?)
+        AND deletedAt IS NULL
+      ''',
+      variables: [Variable(normalized), Variable(prefixPattern)],
+      readsFrom: {songs},
+    ).getSingle();
     return row.read<int>('c');
   }
 
@@ -1234,33 +1190,16 @@ class MetadataDriftDatabase extends _$MetadataDriftDatabase {
         ? '/'
         : (Platform.isWindows ? '\\' : '/');
     final prefixPattern = normalized.endsWith(separator) ? '$normalized%' : '$normalized$separator%';
-    final sandboxSuffix = _extractIosSandboxSuffix(normalized);
-
-    final QueryRow row;
-    if (sandboxSuffix != null) {
-      final legacyPattern = '%/Containers/Data/Application/%$sandboxSuffix%';
-      row = await customSelect(
-        '''
-        SELECT SUM(duration) AS s
-        FROM songs
-        WHERE (path = ? OR path LIKE ? OR path LIKE ?)
-          AND deletedAt IS NULL
-        ''',
-        variables: [Variable(normalized), Variable(prefixPattern), Variable(legacyPattern)],
-        readsFrom: {songs},
-      ).getSingle();
-    } else {
-      row = await customSelect(
-        '''
-        SELECT SUM(duration) AS s
-        FROM songs
-        WHERE (path = ? OR path LIKE ?)
-          AND deletedAt IS NULL
-        ''',
-        variables: [Variable(normalized), Variable(prefixPattern)],
-        readsFrom: {songs},
-      ).getSingle();
-    }
+    final row = await customSelect(
+      '''
+      SELECT SUM(duration) AS s
+      FROM songs
+      WHERE (path = ? OR path LIKE ?)
+        AND deletedAt IS NULL
+      ''',
+      variables: [Variable(normalized), Variable(prefixPattern)],
+      readsFrom: {songs},
+    ).getSingle();
     return row.read<int?>('s') ?? 0;
   }
 
@@ -1554,44 +1493,6 @@ class MetadataDriftDatabase extends _$MetadataDriftDatabase {
     ).getSingleOrNull();
     if (row != null) {
       return _songFromQueryRow(row);
-    }
-    if (Platform.isIOS || Platform.isMacOS) {
-      final sandboxSuffix = _extractIosSandboxSuffix(normalizedPath);
-      if (sandboxSuffix != null) {
-        final legacyPattern = '%/Containers/Data/Application/%$sandboxSuffix';
-        final legacyRow = await customSelect(
-          '''
-          SELECT *
-          FROM songs
-          WHERE path LIKE ?
-            AND deletedAt IS NULL
-          ORDER BY id DESC
-          LIMIT 1
-          ''',
-          variables: [Variable(legacyPattern)],
-          readsFrom: {songs},
-        ).getSingleOrNull();
-        if (legacyRow != null) {
-          final id = legacyRow.read<int>('id');
-          final resolvedPath =
-              ScannerPathUtils.resolveIosSandboxPath(legacyRow.read<String>('path'));
-          final rawArt = legacyRow.read<String?>('artworkPath');
-          final rawThumb = legacyRow.read<String?>('thumbnailPath');
-          final resolvedArt = rawArt != null
-              ? ScannerPathUtils.resolveIosSandboxPath(rawArt)
-              : null;
-          final resolvedThumb = rawThumb != null
-              ? ScannerPathUtils.resolveIosSandboxPath(rawThumb)
-              : null;
-          try {
-            await customStatement(
-              'UPDATE OR IGNORE songs SET path = ?, artworkPath = ?, thumbnailPath = ? WHERE id = ?',
-              <Object?>[resolvedPath, resolvedArt, resolvedThumb, id],
-            );
-          } catch (_) {}
-          return _songFromQueryRow(legacyRow);
-        }
-      }
     }
     if (RemoteMediaResolver.isRemoteUri(normalizedPath)) {
       return getRemoteSongMetadata(normalizedPath);
@@ -5054,16 +4955,9 @@ extension MetadataFolderEntriesOps on MetadataDriftDatabase {
     if (normalized.isEmpty) return null;
     final resolvedFolder =
         _normalizePath(ScannerPathUtils.resolveIosSandboxPath(folderPath));
-    final sandboxSuffix =
-        MetadataDriftDatabase._extractIosSandboxSuffix(normalized);
 
     Expression<bool> whereClause = folderEntries.folderPath.equals(normalized) |
         folderEntries.folderPath.equals(resolvedFolder);
-    if (sandboxSuffix != null) {
-      whereClause = whereClause |
-          folderEntries.folderPath
-              .like('%/Containers/Data/Application/%$sandboxSuffix');
-    }
     whereClause = whereClause &
         songs.deletedAt.isNull() &
         folderEntries.coverSongPath.isNotNull();
