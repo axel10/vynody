@@ -114,3 +114,6 @@ image
 ios/Runner [0-9][0-9][0-9][0-9]-*/
 **/DistributionSummary.plist
 **/ExportOptions.plist
+
+# WorkBuddy 本地工作记忆（不纳入版本控制）
+.workbuddy/

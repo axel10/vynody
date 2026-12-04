@@ -42,8 +42,6 @@ flutter run -d <device-id>               # dev run on a device
 
 - 当遇到一个复杂的、工作量大的问题时请记住先写工作计划，现状和痛点，理想状态，改动方法，写入到markdown文件里
 
-- jellyfin的开发服务器在localhost:8096 用户名admin 密码123
-
 ## Architecture notes
 
 - **State management:** Riverpod (`flutter_riverpod` v3). Providers live co-located with their domain code (e.g., `lib/player/audio/` has audio providers).
