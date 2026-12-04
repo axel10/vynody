@@ -16,6 +16,9 @@
 ## 二、租约配对
 
 - `begin` / `end` 必须**同 holder**：native 按 `(scopeKey, holder)` 分账，`end` 跨 holder 是 no-op。
+- 首次获取与刷新是两条不同路径，在 `SecurityScopedFileAccessCoordinator` 各有唯一实现，禁在调用点重写配对逻辑：
+  - `acquireScopeLocked(forKey:url:)`：仅在 `startedSecurityScope != true` 时 start，stale 时配对归还旧句柄；用于 `retainAccess` / `syncHolderPaths`。
+  - `replaceStartedScopeLocked(forKey:with:)`：调用方已成功 start 新 URL 后归还旧句柄（stale 配对归还 / 非 stale 直接 stop），无 holder 则归还新 URL；用于 `refreshActiveScopes` / `forceRefreshScope`。
 - 同一 holder 重复 `begin` 幂等；`release` 幂等（`ScopedAccessLease.release()` 内部有 `_released` 闸）。
 - 常驻 holder（`scanner` / `playback` / `sharing`）用**路径集**，瞬态 holder（`reader` / `writer` / `fallback`）用**引用计数**；两者不可互换。
 - 所有 holder 归零才 `stopAccessing`；任一 holder 仍在就不许停。
