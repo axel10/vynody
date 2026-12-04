@@ -26,7 +26,7 @@ class MetadataDriftDatabase extends _$MetadataDriftDatabase {
   static final MetadataDriftDatabase instance = MetadataDriftDatabase._();
 
   @override
-  int get schemaVersion => 50;
+  int get schemaVersion => 51;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -62,6 +62,11 @@ class MetadataDriftDatabase extends _$MetadataDriftDatabase {
       // folder_entries 需要按根批量删/查，rootPath 建索引。
       await customStatement(
         'CREATE INDEX IF NOT EXISTS idx_folder_entries_root ON folder_entries(rootPath)',
+      );
+
+      // song_roots 主键以 song_path 打头，按 root_path 查归属必须另建索引。
+      await customStatement(
+        'CREATE INDEX IF NOT EXISTS idx_song_roots_root ON song_roots(root_path)',
       );
 
       // Clean up sourceFlags (remove external flag 4 if combined with rootScan or systemMedia)
@@ -1022,20 +1027,42 @@ class MetadataDriftDatabase extends _$MetadataDriftDatabase {
       return rows.map(_songFromQueryRow).toList(growable: false);
     }
 
-    final separator = RemoteMediaResolver.isRemoteUri(normalized)
-        ? '/'
-        : (Platform.isWindows ? '\\' : '/');
+    if (RemoteMediaResolver.isRemoteUri(normalized)) {
+      // 远程歌曲只写 songs、不写 song_roots，仍按虚拟 URI 前缀取。
+      final prefixPattern =
+          normalized.endsWith('/') ? '$normalized%' : '$normalized/%';
+      final rows = await customSelect(
+        '''
+        SELECT *
+        FROM songs
+        WHERE (path = ? OR path LIKE ?)
+          AND deletedAt IS NULL
+        ORDER BY LOWER(path) ASC
+        ''',
+        variables: [Variable(normalized), Variable(prefixPattern)],
+        readsFrom: {songs},
+      ).get();
+      return rows.map(_songFromQueryRow).toList(growable: false);
+    }
+
+    // 本地路径：归属以 song_roots 为准，不再仅凭路径前缀推断。
+    // 路径前缀仍保留，是为了支持传入子目录（调用方确实会这么传）时收窄范围。
+    final separator = Platform.isWindows ? '\\' : '/';
     final prefixPattern = normalized.endsWith(separator) ? '$normalized%' : '$normalized$separator%';
     final rows = await customSelect(
       '''
-      SELECT *
-      FROM songs
-      WHERE (path = ? OR path LIKE ?)
-        AND deletedAt IS NULL
-      ORDER BY LOWER(path) ASC
+      SELECT s.*
+      FROM songs s
+      WHERE (s.path = ? OR s.path LIKE ?)
+        AND s.deletedAt IS NULL
+        AND EXISTS (
+          SELECT 1 FROM song_roots sr
+          WHERE sr.song_path = s.path
+        )
+      ORDER BY LOWER(s.path) ASC
       ''',
       variables: [Variable(normalized), Variable(prefixPattern)],
-      readsFrom: {songs},
+      readsFrom: {songs, songRoots},
     ).get();
     return rows.map(_songFromQueryRow).toList(growable: false);
   }
@@ -1142,19 +1169,37 @@ class MetadataDriftDatabase extends _$MetadataDriftDatabase {
       return row.read<int>('c');
     }
 
-    final separator = RemoteMediaResolver.isRemoteUri(normalized)
-        ? '/'
-        : (Platform.isWindows ? '\\' : '/');
+    if (RemoteMediaResolver.isRemoteUri(normalized)) {
+      final prefixPattern =
+          normalized.endsWith('/') ? '$normalized%' : '$normalized/%';
+      final row = await customSelect(
+        '''
+        SELECT COUNT(*) AS c
+        FROM songs
+        WHERE (path = ? OR path LIKE ?)
+          AND deletedAt IS NULL
+        ''',
+        variables: [Variable(normalized), Variable(prefixPattern)],
+        readsFrom: {songs},
+      ).getSingle();
+      return row.read<int>('c');
+    }
+
+    final separator = Platform.isWindows ? '\\' : '/';
     final prefixPattern = normalized.endsWith(separator) ? '$normalized%' : '$normalized$separator%';
     final row = await customSelect(
       '''
       SELECT COUNT(*) AS c
-      FROM songs
-      WHERE (path = ? OR path LIKE ?)
-        AND deletedAt IS NULL
+      FROM songs s
+      WHERE (s.path = ? OR s.path LIKE ?)
+        AND s.deletedAt IS NULL
+        AND EXISTS (
+          SELECT 1 FROM song_roots sr
+          WHERE sr.song_path = s.path
+        )
       ''',
       variables: [Variable(normalized), Variable(prefixPattern)],
-      readsFrom: {songs},
+      readsFrom: {songs, songRoots},
     ).getSingle();
     return row.read<int>('c');
   }
@@ -1186,19 +1231,37 @@ class MetadataDriftDatabase extends _$MetadataDriftDatabase {
       return row.read<int?>('s') ?? 0;
     }
 
-    final separator = RemoteMediaResolver.isRemoteUri(normalized)
-        ? '/'
-        : (Platform.isWindows ? '\\' : '/');
+    if (RemoteMediaResolver.isRemoteUri(normalized)) {
+      final prefixPattern =
+          normalized.endsWith('/') ? '$normalized%' : '$normalized/%';
+      final row = await customSelect(
+        '''
+        SELECT SUM(duration) AS s
+        FROM songs
+        WHERE (path = ? OR path LIKE ?)
+          AND deletedAt IS NULL
+        ''',
+        variables: [Variable(normalized), Variable(prefixPattern)],
+        readsFrom: {songs},
+      ).getSingle();
+      return row.read<int?>('s') ?? 0;
+    }
+
+    final separator = Platform.isWindows ? '\\' : '/';
     final prefixPattern = normalized.endsWith(separator) ? '$normalized%' : '$normalized$separator%';
     final row = await customSelect(
       '''
-      SELECT SUM(duration) AS s
-      FROM songs
-      WHERE (path = ? OR path LIKE ?)
-        AND deletedAt IS NULL
+      SELECT SUM(s.duration) AS s
+      FROM songs s
+      WHERE (s.path = ? OR s.path LIKE ?)
+        AND s.deletedAt IS NULL
+        AND EXISTS (
+          SELECT 1 FROM song_roots sr
+          WHERE sr.song_path = s.path
+        )
       ''',
       variables: [Variable(normalized), Variable(prefixPattern)],
-      readsFrom: {songs},
+      readsFrom: {songs, songRoots},
     ).getSingle();
     return row.read<int?>('s') ?? 0;
   }

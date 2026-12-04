@@ -55,6 +55,9 @@ void main() {
         duration: 2000,
       ),
     ]);
+    // 第二阶段起，归属以 song_roots 为准；不绑定的歌不会进入任何根目录树。
+    await db.bindSongsToRootBatch([ownSong], ownRoot);
+    await db.bindSongsToRootBatch([foreignSong], foreignRoot);
   });
 
   tearDownAll(() async {
