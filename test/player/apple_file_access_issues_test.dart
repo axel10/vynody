@@ -37,7 +37,8 @@ class _RecordingScopedAppleHostApi extends AppleFileAccessHostApi {
   Future<String?> resolveBookmarkPath(String path) async => null;
 
   @override
-  Future<bool> beginScopedAccess(String path, String holder) async {
+  Future<bool> beginScopedAccess(String path, AppleAccessHolder holderEnum) async {
+    final holder = ScopedAccessHolder.fromWire(holderEnum).id;
     calls.add('begin:$holder:$path');
     final ok = onBegin?.call(path, holder) ?? true;
     if (ok) {
@@ -47,17 +48,19 @@ class _RecordingScopedAppleHostApi extends AppleFileAccessHostApi {
   }
 
   @override
-  Future<void> endScopedAccess(String path, String holder) async {
+  Future<void> endScopedAccess(String path, AppleAccessHolder holderEnum) async {
+    final holder = ScopedAccessHolder.fromWire(holderEnum).id;
     calls.add('end:$holder:$path');
     activeByHolder[holder]?.remove(path);
   }
 
   @override
   Future<List<String>> syncHolderPaths(
-    String holder,
+    AppleAccessHolder holderEnum,
     List<String> paths,
     int generation,
   ) async {
+    final holder = ScopedAccessHolder.fromWire(holderEnum).id;
     final current = activeByHolder.putIfAbsent(holder, () => <String>{});
     final desired = paths.toSet();
     final failed = <String>[];

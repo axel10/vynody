@@ -45,24 +45,27 @@ class _RecordingHostApi extends AppleFileAccessHostApi {
   Future<String?> resolveBookmarkPath(String path) async => null;
 
   @override
-  Future<bool> beginScopedAccess(String path, String holder) async {
+  Future<bool> beginScopedAccess(String path, AppleAccessHolder holderEnum) async {
+    final holder = ScopedAccessHolder.fromWire(holderEnum).id;
     events.add('begin:$holder:$path');
     activeScopes.add('$holder:$path');
     return true;
   }
 
   @override
-  Future<void> endScopedAccess(String path, String holder) async {
+  Future<void> endScopedAccess(String path, AppleAccessHolder holderEnum) async {
+    final holder = ScopedAccessHolder.fromWire(holderEnum).id;
     events.add('end:$holder:$path');
     activeScopes.remove('$holder:$path');
   }
 
   @override
   Future<List<String>> syncHolderPaths(
-    String holder,
+    AppleAccessHolder holderEnum,
     List<String> paths,
     int generation,
   ) async {
+    final holder = ScopedAccessHolder.fromWire(holderEnum).id;
     final desired = paths.toSet();
     final prefix = '$holder:';
     final current = activeScopes

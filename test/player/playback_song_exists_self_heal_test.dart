@@ -17,14 +17,16 @@ class _ScopeProbeHostApi extends AppleFileAccessHostApi {
   int refreshCount = 0;
 
   @override
-  Future<bool> beginScopedAccess(String path, String holder) async {
+  Future<bool> beginScopedAccess(String path, AppleAccessHolder holderEnum) async {
+    final holder = ScopedAccessHolder.fromWire(holderEnum).id;
     beginCount++;
     calls.add('begin:$holder:$path');
     return true;
   }
 
   @override
-  Future<void> endScopedAccess(String path, String holder) async {
+  Future<void> endScopedAccess(String path, AppleAccessHolder holderEnum) async {
+    final holder = ScopedAccessHolder.fromWire(holderEnum).id;
     calls.add('end:$holder:$path');
   }
 
