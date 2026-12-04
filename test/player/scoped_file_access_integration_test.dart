@@ -25,7 +25,8 @@ class _InMemoryScopedBackend extends ScopedFileAccessBackend {
   Future<bool> canAccess(String path) async => files.containsKey(path);
 
   @override
-  Future<bool> fileExists(String path) async => files.containsKey(path);
+  Future<bool> fileExists(String path, {bool refreshOnMiss = false}) async =>
+      files.containsKey(path);
 
   @override
   Future<bool> directoryExists(String path) async => true;

@@ -8,7 +8,7 @@ import 'package:vynody/player/scanner/scanner_scan_pipeline.dart';
 void main() {
   test(
     'buildScannedMetadataFromBatchResult preserves existing loudness fields',
-    () {
+    () async {
       final pipeline = ScannerScanPipeline(
         normalizePath: (path) => path,
         pathLookupKey: (path) => path,
@@ -46,7 +46,7 @@ void main() {
         duration: 180000,
       );
 
-      final result = pipeline.buildScannedMetadataFromBatchResult(
+      final result = await pipeline.buildScannedMetadataFromBatchResult(
         '/music/track.flac',
         scanned,
         existing: existing,

@@ -60,7 +60,7 @@ void main() {
   });
 
   group('ScannerScanPipeline', () {
-    test('buildScannedMetadataFromBatchResult falls back to existing values on error', () {
+    test('buildScannedMetadataFromBatchResult falls back to existing values on error', () async {
       final pipeline = ScannerScanPipeline(
         normalizePath: (p) => p,
         pathLookupKey: (p) => p,
@@ -95,7 +95,7 @@ void main() {
         'error': 'Failed to read tags',
       };
 
-      final metadata = pipeline.buildScannedMetadataFromBatchResult(
+      final metadata = await pipeline.buildScannedMetadataFromBatchResult(
         '/music/song.mp3',
         resultWithError,
         existing: existing,
@@ -107,7 +107,7 @@ void main() {
       expect(metadata.trackNumber, equals(5));
     });
 
-    test('buildScannedMetadataFromBatchResult clears tags and does not fall back when no error', () {
+    test('buildScannedMetadataFromBatchResult clears tags and does not fall back when no error', () async {
       final pipeline = ScannerScanPipeline(
         normalizePath: (p) => p,
         pathLookupKey: (p) => p,
@@ -142,7 +142,7 @@ void main() {
         'error': null,
       };
 
-      final metadata = pipeline.buildScannedMetadataFromBatchResult(
+      final metadata = await pipeline.buildScannedMetadataFromBatchResult(
         '/music/song.mp3',
         resultEmptyTagsNoError,
         existing: existing,
@@ -154,7 +154,7 @@ void main() {
       expect(metadata.trackNumber, isNull);
     });
 
-    test('buildScannedMetadataFromBatchResult populates audio details and converts to AudioDetails', () {
+    test('buildScannedMetadataFromBatchResult populates audio details and converts to AudioDetails', () async {
       final pipeline = ScannerScanPipeline(
         normalizePath: (p) => p,
         pathLookupKey: (p) => p,
@@ -186,7 +186,7 @@ void main() {
         'codec': 'flac',
       };
 
-      final metadata = pipeline.buildScannedMetadataFromBatchResult(
+      final metadata = await pipeline.buildScannedMetadataFromBatchResult(
         '/music/song.flac',
         batchResult,
       );
