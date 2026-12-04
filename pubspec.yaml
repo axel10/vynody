@@ -161,7 +161,9 @@ dependencies:
       ref: master
   dbus: ^0.7.14
   scoped_file_access:
-    path: ./scoped_file_access
+    git:
+      url: https://github.com/axel10/scoped_file_access
+      ref: master
   flutter_reorderable_grid_view: ^5.7.0
   lpinyin: ^2.0.3
 

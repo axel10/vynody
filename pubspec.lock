@@ -1413,9 +1413,11 @@ packages:
   scoped_file_access:
     dependency: "direct main"
     description:
-      path: scoped_file_access
-      relative: true
-    source: path
+      path: "."
+      ref: master
+      resolved-ref: "5289d353dd0a6f87d12b53e9401658de85e4f35b"
+      url: "https://github.com/axel10/scoped_file_access"
+    source: git
     version: "0.0.1"
   screen_retriever:
     dependency: transitive
