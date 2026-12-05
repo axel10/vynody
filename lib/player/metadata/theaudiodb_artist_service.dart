@@ -60,6 +60,7 @@ class TheAudioDbArtistService {
       <String, Future<String?>>{};
   final Map<String, Future<String?>> _inFlightBackgroundFetches =
       <String, Future<String?>>{};
+  final Map<String, String?> _resolvedBackgroundPaths = <String, String?>{};
 
   /// 艺术家头像获取并持久化成功时的通知事件流（携带 queryKey）
   final StreamController<String> _imageUpdatedController =
@@ -226,6 +227,30 @@ class TheAudioDbArtistService {
     }
   }
 
+  /// 同步读取内存缓存中的艺术家背景图本地路径（若尚未检查过磁盘则返回 null）。
+  String? getCachedBackgroundPathSync(String queryKey) {
+    final normalized = queryKey.trim();
+    if (normalized.isEmpty) return null;
+    final cached = _resolvedBackgroundPaths[normalized];
+    if (cached != null && File(cached).existsSync()) {
+      return cached;
+    }
+    return null;
+  }
+
+  /// 异步检查内存与磁盘缓存中是否已有艺术家背景图（不触发网络请求）。
+  Future<String?> getCachedArtistBackgroundPath(String queryKey) async {
+    final normalized = queryKey.trim();
+    if (normalized.isEmpty) return null;
+    final syncCached = getCachedBackgroundPathSync(normalized);
+    if (syncCached != null) return syncCached;
+    final diskCached = await _findCachedBackgroundPath(normalized);
+    if (diskCached != null) {
+      _resolvedBackgroundPaths[normalized] = diskCached;
+    }
+    return diskCached;
+  }
+
   /// 异步查询并缓存艺术家详情页背景图（`strArtistFanart` / `strArtistWideThumb`），
   /// 返回本地磁盘路径或 null。
   ///
@@ -292,6 +317,7 @@ class TheAudioDbArtistService {
                     subdirectory: 'artist_backgrounds',
                   );
                   if (downloaded != null) {
+                    _resolvedBackgroundPaths[queryKey] = downloaded;
                     _backgroundUpdatedController.add(queryKey);
                   }
                   return downloaded;
@@ -455,6 +481,7 @@ class TheAudioDbArtistService {
             subdirectory: 'artist_backgrounds',
           );
           if (bgPath != null) {
+            _resolvedBackgroundPaths[queryKey] = bgPath;
             _backgroundUpdatedController.add(queryKey);
           }
         }
@@ -474,6 +501,7 @@ class TheAudioDbArtistService {
       final downloadedPath = await thumbFuture;
       final downloadedBgPath = await bgFuture;
       if (downloadedBgPath != null) {
+        _resolvedBackgroundPaths[queryKey] = downloadedBgPath;
         _backgroundUpdatedController.add(queryKey);
       }
       if (downloadedPath == null) {

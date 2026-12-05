@@ -304,35 +304,50 @@ class _CoverFlipDetailHostState extends State<CoverFlipDetailHost> {
       key: _layerKey,
       fit: StackFit.expand,
       children: [
-        if (isTransitioning)
-          Positioned.fill(
+        // 遮罩层必须常驻：它在 Stack 的 index 0，若按 isTransitioning 增删，
+        // 后面的 content 会整体前移一位；无 key 的 element 只按位置匹配，结果就是
+        // 整棵 content 重建。转场结束后把 alpha 收到 0 即可。
+        Positioned.fill(
+          child: IgnorePointer(
             child: AnimatedBuilder(
               animation: routeAnim,
               builder: (context, _) {
                 final double p =
                     Curves.fastOutSlowIn.transform(routeAnim.value);
-                final double bgAlpha = isAnimatingFallback
-                    ? p
-                    : PlaybackCoverFlightGeometry.computeBackdropOpacity(p);
+                final double bgAlpha = !isTransitioning
+                    ? 0.0
+                    : isAnimatingFallback
+                        ? p
+                        : PlaybackCoverFlightGeometry.computeBackdropOpacity(p);
+                if (bgAlpha <= 0.0) return const SizedBox.shrink();
                 return ColoredBox(
                   color: theme.colorScheme.surface.withValues(alpha: bgAlpha),
                 );
               },
             ),
           ),
+        ),
         AnimatedBuilder(
           animation: routeAnim,
           child: RepaintBoundary(child: content),
           builder: (context, child) {
-            if (!isTransitioning) return child!;
+            // 包装层必须常驻：这里若按 `isTransitioning` / `chromeOpacity` 在
+            // `child` 与 `Opacity(child)` 之间分叉，收尾那一帧的父级 widget 类型
+            // 会从 `Opacity` 变回 `RepaintBoundary`，`updateChild` 判定不可复用，
+            // 把整棵 content 销毁重建 —— 页头背景（尤其模糊/预光栅化那种）要重走
+            // 「占位 → 重新检查 → 淡入」，表现为头像落位瞬间背景瞬间消失再淡入；
+            // 搜索词、多选态、滚动位置同样会被重置。`RenderOpacity` 在 alpha=255
+            // 时直接绘制子节点、不建图层，常驻没有额外开销。
             final double p = Curves.fastOutSlowIn.transform(routeAnim.value);
-            if (isAnimatingFallback) {
-              return Opacity(opacity: p, child: child);
+            final double opacity;
+            if (!isTransitioning) {
+              opacity = 1.0;
+            } else if (isAnimatingFallback) {
+              opacity = p;
+            } else {
+              opacity = PlaybackCoverFlightGeometry.computeChromeOpacity(p);
             }
-            final double chromeOpacity =
-                PlaybackCoverFlightGeometry.computeChromeOpacity(p);
-            if (chromeOpacity >= 0.9999) return child!;
-            return Opacity(opacity: chromeOpacity, child: child);
+            return Opacity(opacity: opacity, child: child);
           },
         ),
         if (isAnimatingFlip)

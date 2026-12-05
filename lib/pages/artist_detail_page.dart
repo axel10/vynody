@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:io';
 import 'dart:math' as math;
-import 'dart:ui' show ImageFilter;
 
 import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
@@ -26,6 +25,7 @@ import '../widgets/cover_flip_detail_host.dart';
 import '../widgets/cover_flip_route.dart';
 import '../widgets/draggable_album_item.dart';
 import '../widgets/folder_layout_utils.dart';
+import '../widgets/playback/blurred_artwork_rasterizer.dart';
 import '../widgets/remote_media_badge.dart';
 import '../widgets/library_selection_panel.dart';
 import '../widgets/library_selection_scope.dart';
@@ -183,6 +183,15 @@ class _ArtistDetailContentState extends ConsumerState<ArtistDetailContent>
 
   String? _cachedImagePath;
   String? _backgroundImagePath;
+  bool _isCheckingBackground = false;
+
+  /// 页头背景的兜底图路径（艺术家头像 / 代表封面）。
+  ///
+  /// 一旦解析出结果就锁住：详情页自己异步补到的头像（`_cachedImagePath`）只该
+  /// 更新页头那个圆形头像，不该在飞行落位之后把背景换成另一张图 —— 那一下换图
+  /// 就是用户看到的「背景封面瞬间消失再淡入」。只有 Fanart 到达才允许替换背景。
+  /// 为 null 表示暂时没有可用兜底图，下次 build 会再试一次（允许「从无到有」补图）。
+  String? _heroFallbackPath;
   StreamSubscription<String>? _imageUpdateSub;
   StreamSubscription<String>? _backgroundUpdateSub;
 
@@ -202,6 +211,9 @@ class _ArtistDetailContentState extends ConsumerState<ArtistDetailContent>
   void initState() {
     super.initState();
     _cachedImagePath = widget.artist.cachedImagePath;
+    _backgroundImagePath = TheAudioDbArtistService.instance
+        .getCachedBackgroundPathSync(widget.artist.queryKey);
+    _isCheckingBackground = _backgroundImagePath == null;
     _imageUpdateSub = TheAudioDbArtistService.instance.onArtistImageUpdated
         .listen((queryKey) {
       if (queryKey == widget.artist.queryKey && mounted) {
@@ -239,7 +251,10 @@ class _ArtistDetailContentState extends ConsumerState<ArtistDetailContent>
       _query = '';
       _searchOpen = false;
       _cachedImagePath = widget.artist.cachedImagePath;
-      _backgroundImagePath = null;
+      _backgroundImagePath = TheAudioDbArtistService.instance
+          .getCachedBackgroundPathSync(widget.artist.queryKey);
+      _isCheckingBackground = _backgroundImagePath == null;
+      _heroFallbackPath = null;
       _fetchArtistImageIfNeeded();
       _fetchArtistBackgroundIfNeeded();
     } else if (widget.artist.cachedImagePath != null &&
@@ -299,6 +314,8 @@ class _ArtistDetailContentState extends ConsumerState<ArtistDetailContent>
     if (imagePath != null &&
         imagePath.isNotEmpty &&
         imagePath != _cachedImagePath) {
+      await _precacheFileImage(imagePath);
+      if (!mounted) return;
       setState(() {
         _cachedImagePath = imagePath;
       });
@@ -318,6 +335,8 @@ class _ArtistDetailContentState extends ConsumerState<ArtistDetailContent>
     if (imagePath != null &&
         imagePath.isNotEmpty &&
         imagePath != _cachedImagePath) {
+      await _precacheFileImage(imagePath);
+      if (!mounted) return;
       setState(() {
         _cachedImagePath = imagePath;
       });
@@ -325,18 +344,49 @@ class _ArtistDetailContentState extends ConsumerState<ArtistDetailContent>
     }
   }
 
+  Future<void> _precacheFileImage(String path) async {
+    if (!mounted) return;
+    try {
+      await precacheImage(FileImage(File(path)), context);
+    } catch (_) {}
+  }
+
   Future<void> _fetchArtistBackgroundIfNeeded() async {
     if (_backgroundImagePath != null &&
         _backgroundImagePath!.isNotEmpty &&
         File(_backgroundImagePath!).existsSync()) {
+      if (_isCheckingBackground && mounted) {
+        setState(() => _isCheckingBackground = false);
+      }
       return;
     }
+
+    // 先快速检查本地磁盘缓存，避免有 Fanart 时首帧闪现模糊兜底图
+    final diskPath = await TheAudioDbArtistService.instance
+        .getCachedArtistBackgroundPath(widget.artist.queryKey);
+    if (!mounted) return;
+    if (diskPath != null && diskPath.isNotEmpty) {
+      await _precacheFileImage(diskPath);
+      if (!mounted) return;
+      setState(() {
+        _backgroundImagePath = diskPath;
+        _isCheckingBackground = false;
+      });
+      return;
+    }
+
+    if (_isCheckingBackground) {
+      setState(() => _isCheckingBackground = false);
+    }
+
     final bgPath = await TheAudioDbArtistService.instance
         .fetchAndCacheArtistBackground(widget.artist, priority: true);
     if (!mounted) return;
     if (bgPath != null &&
         bgPath.isNotEmpty &&
         bgPath != _backgroundImagePath) {
+      await _precacheFileImage(bgPath);
+      if (!mounted) return;
       setState(() {
         _backgroundImagePath = bgPath;
       });
@@ -357,7 +407,18 @@ class _ArtistDetailContentState extends ConsumerState<ArtistDetailContent>
     return null;
   }
 
-  Widget? _buildHeroBackground(
+  /// 页头背景：有 Fanart 直接铺图，没有则用代表封面的静态模糊位图。
+  ///
+  /// 背景层必须**常驻**。「有 Fanart 但还在异步查磁盘」时只放一个空占位作为
+  /// [AnimatedSwitcher] 的 child，确认完再把真图淡入；若改成「返回 null → 有图时
+  /// 再挂载」，页头背景槽会在飞行收尾那一帧凭空增删，触发整页重绘、把背景一起
+  /// 重算一遍（表现为头像落位瞬间背景闪一下）。
+  ///
+  /// [AnimatedSwitcher] 的 child key 只区分三种**模式**（空 / 模糊 / Fanart），
+  /// 不带图片路径：同模式内换图交给 [StaticBlurredArtwork] 自己的交叉淡化处理
+  /// （新位图就绪前它保留上一张），按路径做 key 会让新 child 从空 fallback 起步，
+  /// 表现为「旧图消失 → 空一帧 → 新图淡入」。
+  Widget _buildHeroBackground(
     BuildContext context,
     bool isPortrait,
     double heroHeight,
@@ -365,28 +426,44 @@ class _ArtistDetailContentState extends ConsumerState<ArtistDetailContent>
     final hasFanart = _backgroundImagePath != null &&
         _backgroundImagePath!.isNotEmpty &&
         File(_backgroundImagePath!).existsSync();
-    final imagePath =
-        hasFanart ? _backgroundImagePath : _resolveFallbackBackgroundPath();
-    if (imagePath == null) return null;
+    // 有 Fanart 但还没确认（异步查磁盘中）：先占位，避免先闪一帧模糊兜底图。
+    final bool holdForFanart = !hasFanart && _isCheckingBackground;
+    // 兜底图只在首次解析时锁定，异步补到的头像不改背景（见 `_heroFallbackPath`）。
+    final String? imagePath = hasFanart
+        ? _backgroundImagePath
+        : _heroFallbackPath ??= _resolveFallbackBackgroundPath();
 
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
     final bgColor = theme.scaffoldBackgroundColor;
 
-    Widget imageLayer = Image.file(
-      File(imagePath),
-      key: ValueKey<String>('$imagePath:${hasFanart ? 'fanart' : 'blur'}'),
-      fit: BoxFit.cover,
-      alignment: hasFanart ? const Alignment(0, -0.35) : Alignment.center,
-      errorBuilder: (_, _, _) => const SizedBox.shrink(),
-    );
-
-    if (!hasFanart) {
-      imageLayer = Transform.scale(
-        scale: 1.08,
-        child: ImageFiltered(
-          imageFilter: ImageFilter.blur(sigmaX: 28, sigmaY: 28),
-          child: imageLayer,
+    final Widget imageLayer;
+    if (holdForFanart || imagePath == null) {
+      imageLayer = const SizedBox.expand(
+        key: ValueKey<String>('artist_hero_bg:none'),
+      );
+    } else if (hasFanart) {
+      imageLayer = SizedBox.expand(
+        key: const ValueKey<String>('artist_hero_bg:fanart'),
+        child: Image.file(
+          File(imagePath),
+          fit: BoxFit.cover,
+          alignment: const Alignment(0, -0.35),
+          // Fanart 路径只在换艺术家时变；换图期间保留上一帧，避免空白。
+          gaplessPlayback: true,
+          errorBuilder: (_, _, _) => const SizedBox.shrink(),
+        ),
+      );
+    } else {
+      // 静态模糊：离屏预光栅化成 160px 位图后用 RawImage 贴。
+      // 飞行收尾那一帧整页重绘时只剩一次纹理 blit，不再重跑 28σ 全尺寸高斯模糊。
+      imageLayer = SizedBox.expand(
+        key: const ValueKey<String>('artist_hero_bg:blur'),
+        child: StaticBlurredArtwork(
+          songKey: 'artist_hero_bg:${widget.artist.queryKey}',
+          artworkPath: imagePath,
+          blurSigma: 28,
+          fallback: const SizedBox.expand(),
         ),
       );
     }
@@ -399,10 +476,7 @@ class _ArtistDetailContentState extends ConsumerState<ArtistDetailContent>
           children: [
             AnimatedSwitcher(
               duration: const Duration(milliseconds: 350),
-              child: SizedBox.expand(
-                key: ValueKey<String>(imagePath),
-                child: imageLayer,
-              ),
+              child: imageLayer,
             ),
             DecoratedBox(
               decoration: BoxDecoration(

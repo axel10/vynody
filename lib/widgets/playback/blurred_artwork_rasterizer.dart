@@ -19,8 +19,13 @@ class BlurredArtworkRasterizer {
   static final BlurredArtworkRasterizer instance =
       BlurredArtworkRasterizer._();
 
-  /// 最大缓存条目数（最近 6 首歌曲背景）
-  static const int _maxCacheEntries = 6;
+  /// 最大缓存条目数。
+  ///
+  /// 播放页背景与艺术家详情页页头背景共用这一个单例，两边各有自己的一批 key。
+  /// 容量太小时，新页面进来会把对方正在显示的位图挤出去，而驱逐会 `dispose()`
+  /// 掉那张 `ui.Image` —— 对方 State 仍持着引用，`RawImage` 就会画出已销毁的图。
+  /// 单张约 100KB，12 条也才 1.2MB 显存，没必要卡在 6。
+  static const int _maxCacheEntries = 12;
 
   /// 预光栅化位图的目标逻辑基准尺寸（长边）。
   /// 背景模糊不需要过高的物理像素，较小尺寸下等比缩放不仅大幅提升离屏模糊速度，

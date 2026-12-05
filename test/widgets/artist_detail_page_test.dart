@@ -248,4 +248,37 @@ void main() {
     // Verify navigating to AlbumDetailPage
     expect(find.byType(AlbumDetailPage), findsOneWidget);
   });
+
+  testWidgets(
+      'ArtistDetailPage - header background slot stays mounted while fanart is checked',
+      (tester) async {
+    tester.view.physicalSize = const Size(390 * 3, 844 * 3);
+    tester.view.devicePixelRatio = 3.0;
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
+
+    await tester.pumpWidget(
+      buildTestApp(
+        child: ArtistDetailPage(artist: sampleArtist),
+      ),
+    );
+
+    // Fanart 还在异步查磁盘，背景内容只放空占位；但承载它的 Positioned 必须
+    // 已经挂载。若这里用「返回 null → 有图再挂载」，它会和飞行收尾同帧增删，
+    // 触发整页重绘、把页头模糊背景重算一遍（表现为头像落位后背景闪一下）。
+    expect(
+      find.byKey(const ValueKey('detail_header_background')),
+      findsOneWidget,
+    );
+
+    await tester.pumpAndSettle();
+
+    // 检查完成后仍是同一个槽位，不发生结构性增删。
+    expect(
+      find.byKey(const ValueKey('detail_header_background')),
+      findsOneWidget,
+    );
+  });
 }

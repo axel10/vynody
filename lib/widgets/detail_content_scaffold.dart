@@ -155,6 +155,7 @@ class DetailContentScaffold extends StatelessWidget {
           children: [
             if (headerBg != null)
               Positioned(
+                key: const ValueKey('detail_header_background'),
                 top: 0,
                 left: 0,
                 right: 0,
@@ -177,7 +178,10 @@ class DetailContentScaffold extends StatelessWidget {
                       : headerBg,
                 ),
               ),
-            Positioned.fill(child: scrollContent),
+            Positioned.fill(
+              key: const ValueKey('detail_scroll_content'),
+              child: scrollContent,
+            ),
             if (selectionPanel != null)
               AnimatedSelectionPanel(
                 isVisible: showInlinePanel,
