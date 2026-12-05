@@ -1107,6 +1107,7 @@
   "zoomTierLargeGrid": "大",
   "zoomTierShortcutHint": "{modifier} + スクロール、またはピンチで段階調整",
   "hybridView": "ハイブリッド表示",
+  "masterDetailView": "マスター詳細ビュー",
   "hybridViewSettings": "ハイブリッド表示設定",
   "hybridViewFolderItemLabel": "フォルダ項目",
   "hybridViewSongItemLabel": "曲項目",

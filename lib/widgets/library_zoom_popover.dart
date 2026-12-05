@@ -37,6 +37,7 @@ class LibraryZoomModeIcon extends StatelessWidget {
     super.key,
     required this.zoomScale,
     this.isHybrid = false,
+    this.isMasterDetail = false,
     this.size = 20.0,
     this.color,
     this.shadows,
@@ -44,6 +45,7 @@ class LibraryZoomModeIcon extends StatelessWidget {
 
   final double zoomScale;
   final bool isHybrid;
+  final bool isMasterDetail;
   final double size;
   final Color? color;
   final List<Shadow>? shadows;
@@ -58,6 +60,14 @@ class LibraryZoomModeIcon extends StatelessWidget {
         shadows: shadows,
       );
     }
+    if (isMasterDetail) {
+      return Icon(
+        Icons.view_sidebar_rounded,
+        size: size,
+        color: color,
+        shadows: shadows,
+      );
+    }
     return ZoomTierIcon(
       zoomScale: zoomScale,
       size: size,
@@ -67,13 +77,15 @@ class LibraryZoomModeIcon extends StatelessWidget {
   }
 }
 
-/// 视图模式展示文案：混合视图 / 网格视图 / 列表视图。
+/// 视图模式展示文案：混合视图 / 主从视图 / 网格视图 / 列表视图。
 String libraryZoomModeLabel(
   AppLocalizations l10n,
   double zoomScale, {
   bool isHybrid = false,
+  bool isMasterDetail = false,
 }) {
   if (isHybrid) return l10n.hybridView;
+  if (isMasterDetail) return l10n.masterDetailView;
   return isFolderZoomGrid(zoomScale) ? l10n.gridView : l10n.listView;
 }
 
@@ -187,10 +199,23 @@ class LibraryZoomPopoverCard extends ConsumerWidget {
     final isHybrid = ref.watch(
       settingsServiceProvider.select((s) => s.isHybridViewFor(scope)),
     );
+    final isLandscape =
+        MediaQuery.orientationOf(context) == Orientation.landscape;
+    final supportsMasterDetail = scope.supportsMasterDetail && isLandscape;
+    final isMasterDetail = supportsMasterDetail &&
+        ref.watch(
+          settingsServiceProvider.select((s) => s.isMasterDetailFor(scope)),
+        );
+    final isScaleLocked = isHybrid || isMasterDetail;
     final settings = ref.read(settingsServiceProvider);
     final tier = getFolderZoomTier(zoomScale);
 
-    final modeLabel = libraryZoomModeLabel(l10n, zoomScale, isHybrid: isHybrid);
+    final modeLabel = libraryZoomModeLabel(
+      l10n,
+      zoomScale,
+      isHybrid: isHybrid,
+      isMasterDetail: isMasterDetail,
+    );
     final tierName = _tierLabel(l10n, tier);
     final supportsHybrid = scope == LibraryZoomScope.folder;
 
@@ -239,6 +264,7 @@ class LibraryZoomPopoverCard extends ConsumerWidget {
                     LibraryZoomModeIcon(
                       zoomScale: zoomScale,
                       isHybrid: isHybrid,
+                      isMasterDetail: isMasterDetail,
                       size: 16,
                       color: theme.colorScheme.primary,
                     ),
@@ -251,7 +277,7 @@ class LibraryZoomPopoverCard extends ConsumerWidget {
                         ),
                       ),
                     ),
-                    if (!isHybrid)
+                    if (!isScaleLocked)
                       Container(
                         padding: const EdgeInsets.symmetric(
                           horizontal: 8,
@@ -274,10 +300,10 @@ class LibraryZoomPopoverCard extends ConsumerWidget {
                 ),
                 const SizedBox(height: 6),
                 IgnorePointer(
-                  ignoring: isHybrid,
+                  ignoring: isScaleLocked,
                   child: AnimatedOpacity(
                     duration: const Duration(milliseconds: 160),
-                    opacity: isHybrid ? 0.42 : 1.0,
+                    opacity: isScaleLocked ? 0.42 : 1.0,
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
@@ -291,10 +317,11 @@ class LibraryZoomPopoverCard extends ConsumerWidget {
                               ),
                               padding: EdgeInsets.zero,
                               icon: const Icon(Icons.remove_rounded, size: 18),
-                              onPressed: !isHybrid && zoomScale > minScale + 0.001
-                                  ? () => setScale(
-                                      stepFolderZoomScale(zoomScale, -1))
-                                  : null,
+                              onPressed:
+                                  !isScaleLocked && zoomScale > minScale + 0.001
+                                      ? () => setScale(
+                                          stepFolderZoomScale(zoomScale, -1))
+                                      : null,
                             ),
                             Expanded(
                               child: SliderTheme(
@@ -312,7 +339,7 @@ class LibraryZoomPopoverCard extends ConsumerWidget {
                                   min: minScale,
                                   max: maxScale,
                                   divisions: divisions,
-                                  onChanged: isHybrid
+                                  onChanged: isScaleLocked
                                       ? null
                                       : (val) =>
                                           setScale(snapFolderZoomScale(val)),
@@ -327,7 +354,8 @@ class LibraryZoomPopoverCard extends ConsumerWidget {
                               ),
                               padding: EdgeInsets.zero,
                               icon: const Icon(Icons.add_rounded, size: 18),
-                              onPressed: !isHybrid && zoomScale < (maxScale - 0.001)
+                              onPressed: !isScaleLocked &&
+                                      zoomScale < (maxScale - 0.001)
                                   ? () => setScale(
                                       stepFolderZoomScale(zoomScale, 1))
                                   : null,
@@ -337,7 +365,7 @@ class LibraryZoomPopoverCard extends ConsumerWidget {
                         const SizedBox(height: 4),
                         _ZoomTierPresetRow(
                           allowedTiers: allowedTiers,
-                          selectedTier: isHybrid ? null : tier,
+                          selectedTier: isScaleLocked ? null : tier,
                           compactPresets: compactPresets,
                           onSelect: setScale,
                         ),
@@ -361,7 +389,23 @@ class LibraryZoomPopoverCard extends ConsumerWidget {
                     onOpenSettings: () => showHybridViewSettingsDialog(context),
                   ),
                 ],
-                if (!isHybrid) ...[
+                if (supportsMasterDetail) ...[
+                  const SizedBox(height: 8),
+                  Divider(
+                    height: 1,
+                    color: theme.colorScheme.outlineVariant
+                        .withValues(alpha: 0.35),
+                  ),
+                  const SizedBox(height: 6),
+                  _HybridViewToggleRow(
+                    icon: Icons.view_sidebar_rounded,
+                    label: l10n.masterDetailView,
+                    value: isMasterDetail,
+                    onChanged: (val) =>
+                        settings.setMasterDetailFor(scope, val),
+                  ),
+                ],
+                if (!isScaleLocked) ...[
                   const SizedBox(height: 8),
                   Row(
                     children: [
@@ -489,6 +533,7 @@ class _ZoomTierPresetRow extends StatelessWidget {
 
 class _HybridViewToggleRow extends StatelessWidget {
   const _HybridViewToggleRow({
+    this.icon = Icons.view_quilt_rounded,
     required this.label,
     required this.value,
     required this.onChanged,
@@ -496,6 +541,7 @@ class _HybridViewToggleRow extends StatelessWidget {
     this.onOpenSettings,
   });
 
+  final IconData icon;
   final String label;
   final bool value;
   final ValueChanged<bool> onChanged;
@@ -513,7 +559,7 @@ class _HybridViewToggleRow extends StatelessWidget {
         child: Row(
           children: [
             Icon(
-              Icons.view_quilt_rounded,
+              icon,
               size: 16,
               color: value
                   ? theme.colorScheme.primary
@@ -734,11 +780,19 @@ class LibraryZoomButton extends ConsumerWidget {
     final isHybrid = ref.watch(
       settingsServiceProvider.select((s) => s.isHybridViewFor(scope)),
     );
+    final isLandscape =
+        MediaQuery.orientationOf(context) == Orientation.landscape;
+    final isMasterDetail = scope.supportsMasterDetail &&
+        isLandscape &&
+        ref.watch(
+          settingsServiceProvider.select((s) => s.isMasterDetailFor(scope)),
+        );
 
     final tooltipText = libraryZoomModeLabel(
       l10n,
       zoomScale,
       isHybrid: isHybrid,
+      isMasterDetail: isMasterDetail,
     );
 
     return Builder(
@@ -757,6 +811,7 @@ class LibraryZoomButton extends ConsumerWidget {
           icon: LibraryZoomModeIcon(
             zoomScale: zoomScale,
             isHybrid: isHybrid,
+            isMasterDetail: isMasterDetail,
             size: iconSize,
             color: color,
           ),

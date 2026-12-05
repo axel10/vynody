@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -6,11 +8,18 @@ import 'package:vynody/models/music_file.dart';
 import 'package:vynody/player/audio/audio_riverpod.dart';
 import 'package:vynody/player/audio/playback_source.dart';
 import 'package:vynody/player/library/genre_library.dart';
+import 'package:vynody/player/settings/settings_service.dart';
 import '../utils/alphabet_index_utils.dart';
 import '../widgets/alphabet_index_bar.dart';
 import '../dialogs/sort_options_dialog.dart';
+import '../widgets/category_zoom_item.dart';
+import '../widgets/folder_layout_utils.dart';
+import '../widgets/folder_zoom_gesture_layer.dart';
+import '../widgets/library_action_bar.dart';
 import '../widgets/library_category_header.dart';
 import '../widgets/library_master_pane_header.dart';
+import '../widgets/library_toolbar_buttons.dart';
+import '../widgets/library_zoom_popover.dart';
 import 'genre_detail_page.dart';
 import '../widgets/master_detail_scaffold.dart';
 import '../widgets/library_selection_scope.dart';
@@ -42,7 +51,7 @@ class _GenresTabState extends ConsumerState<GenresTab>
 
   final ScrollController _scrollController = ScrollController();
   final TextEditingController _searchController = TextEditingController();
-  final GlobalKey _firstItemKey = GlobalKey();
+  FolderZoomLayoutMetrics? _latestMetrics;
   String _searchQuery = '';
   GenreSortField _sortField = GenreSortField.genre;
   bool _sortAscending = true;
@@ -225,6 +234,13 @@ class _GenresTabState extends ConsumerState<GenresTab>
 
         final isLandscape =
             MediaQuery.orientationOf(context) == Orientation.landscape;
+        final genreZoomScale = ref.watch(
+          settingsServiceProvider.select((s) => s.genreZoomScale),
+        );
+        final isMasterDetail = ref.watch(
+          settingsServiceProvider.select((s) => s.genreMasterDetail),
+        );
+        final useSplitSelection = isLandscape && isMasterDetail;
         final currentGenreKey = ref.watch(selectedGenreKeyProvider);
         final selectedGenre = visibleGenres.isNotEmpty
             ? visibleGenres.firstWhere(
@@ -243,7 +259,7 @@ class _GenresTabState extends ConsumerState<GenresTab>
                     toggleSelectAll(visibleGenres.map((g) => g.queryKey)),
                 onCancel: cancelSelection,
               )
-            : (isLandscape && isSongSelectionMode
+            : (useSplitSelection && isSongSelectionMode
                 ? LibrarySelectionPanel(
                     key: const ValueKey('song-selection-panel'),
                     selectedSongs: (selectedGenre?.songs ?? const <MusicFile>[])
@@ -265,6 +281,7 @@ class _GenresTabState extends ConsumerState<GenresTab>
                 : null);
 
         return MasterDetailScaffold<GenreSummary>(
+          enableSplitView: isMasterDetail,
           items: visibleGenres,
           itemKey: (genre) => genre.queryKey,
           selectedKeyProvider: selectedGenreKeyProvider,
@@ -275,8 +292,129 @@ class _GenresTabState extends ConsumerState<GenresTab>
           contentLeftPadding: widget.contentLeftPadding,
           masterScrollController: _scrollController,
           hasPlayingMusic: currentMusic != null,
-          isSelectionMode: isSelectionMode || (isLandscape && isSongSelectionMode),
+          isSelectionMode:
+              isSelectionMode || (useSplitSelection && isSongSelectionMode),
           selectionPanel: selectionPanel,
+          portraitScrollWrapper: (context, child) => FolderZoomGestureLayer(
+            scope: LibraryZoomScope.genre,
+            child: child,
+          ),
+          portraitSliverBuilder: (context, items, constraints, bottomOffset) {
+            final availableWidth = math.max(
+              0.0,
+              constraints.maxWidth - widget.contentLeftPadding,
+            );
+            final contentWidth = math.min(availableWidth, kFolderPageMaxWidth);
+            final isPortrait =
+                MediaQuery.orientationOf(context) == Orientation.portrait;
+
+            return [
+              FolderZoomSliverBuilder(
+                zoomScale: snapFolderZoomScale(genreZoomScale),
+                width: contentWidth,
+                builder: (context, metrics) {
+                  _latestMetrics = metrics;
+                  final hPad = folderContentHorizontalPadding(
+                    isPortrait: isPortrait,
+                    gridMorph: metrics.gridMorph,
+                  );
+
+                  return SliverPadding(
+                    padding: EdgeInsets.only(
+                      left: hPad,
+                      right: hPad,
+                      top: 16.0,
+                    ),
+                    sliver: SliverGrid(
+                      gridDelegate:
+                          SliverAnimatedZoomGridDelegate(metrics: metrics),
+                      delegate: SliverChildBuilderDelegate(
+                        (context, index) {
+                          final genre = items[index];
+                          final isItemSelection = isSelected(genre.queryKey);
+
+                          return DraggableGenreItem(
+                            genre: genre,
+                            isSelectionMode: isSelectionMode,
+                            isSelected: isItemSelection,
+                            selectedGenres: isSelectionMode
+                                ? items
+                                    .where((g) => isSelected(g.queryKey))
+                                    .toList()
+                                : null,
+                            child: CategoryZoomItem(
+                              title: genre.name,
+                              subtitle:
+                                  '${l10n.songCount(genre.songCount)} · ${l10n.albumCount(genre.albumCount)}',
+                              songs: genre.songs,
+                              fallbackIcon: Icons.category_rounded,
+                              metrics: metrics,
+                              isSelected: isItemSelection,
+                              isSelectionMode: isSelectionMode,
+                              onTap: () {
+                                handleItemTap(
+                                  index: index,
+                                  itemKey: genre.queryKey,
+                                  allKeys: items.map((g) => g.queryKey).toList(),
+                                  onNormalTap: () => Navigator.of(context).push(
+                                    MaterialPageRoute(
+                                      settings: const RouteSettings(
+                                        name: 'genre_detail',
+                                      ),
+                                      builder: (_) => GenreDetailPage(
+                                        genre: genre,
+                                      ),
+                                    ),
+                                  ),
+                                );
+                              },
+                              onLongPress: () {
+                                lastAnchorIndex = index;
+                                if (isSelectionMode) {
+                                  toggleSelection(genre.queryKey);
+                                } else if (!isSongSelectionMode) {
+                                  enterSelectionMode(genre.queryKey);
+                                }
+                              },
+                              onSecondaryTapDown: (details) {
+                                if (!isSelectionMode) {
+                                  showGenreContextMenu(
+                                    context: context,
+                                    globalPosition: details.globalPosition,
+                                    ref: ref,
+                                    genre: genre,
+                                    onMultiSelect: (key) =>
+                                        enterSelectionMode(key),
+                                    showViewDetails: false,
+                                  );
+                                }
+                              },
+                              onToggleSelect: () =>
+                                  toggleSelection(genre.queryKey),
+                              onPlay: genre.songs.isEmpty
+                                  ? null
+                                  : () => ref
+                                      .read(audioServiceProvider)
+                                      .playPlaylist(
+                                        genre.songs,
+                                        source: PlaybackSource(
+                                          type: PlaybackSourceType.genre,
+                                          id: genre.name,
+                                          name: genre.name,
+                                        ),
+                                      ),
+                            ),
+                          );
+                        },
+                        childCount: items.length,
+                      ),
+                    ),
+                  );
+                },
+              ),
+              SliverToBoxAdapter(child: SizedBox(height: bottomOffset)),
+            ];
+          },
           masterPaneHeaderBuilder: (headerContext) => LibraryMasterPaneHeader(
             searchController: _searchController,
             searchQuery: _searchQuery,
@@ -297,10 +435,10 @@ class _GenresTabState extends ConsumerState<GenresTab>
             title: genresLabel,
             countLabel: '${visibleGenres.length} $genresLabel',
             isWide: isWide,
-            // 横屏时搜索与排序都收进左栏（见 masterPaneHeaderBuilder）：
-            // 它们在页头右对齐会压在详情栏上方，且和详情自己的搜索挨在一起。
-            showSearch: !isWide,
-            showSortActionInWide: false,
+            // 横屏主从分栏时搜索与排序都收进左栏（见 masterPaneHeaderBuilder）；
+            // 关闭主从分栏后在横屏页头内展开展示。
+            showSearch: !(isWide && isMasterDetail),
+            showSortActionInWide: !isMasterDetail,
             searchController: _searchController,
             searchQuery: _searchQuery,
             searchHintText: l10n.search,
@@ -318,6 +456,27 @@ class _GenresTabState extends ConsumerState<GenresTab>
             onPlayAll: () => _playAllVisible(visibleGenres, shuffle: false),
             onShufflePlay: () => _playAllVisible(visibleGenres, shuffle: true),
             onSortPressed: () => _openSortDialog(context, l10n),
+            extraActions: [
+              LibraryToolbarAction(
+                icon: Icons.grid_view_rounded,
+                label: l10n.listView,
+                wideButton: LibraryZoomButton(
+                  scope: LibraryZoomScope.genre,
+                  buttonSize: LibraryToolbarMetrics.buttonSize,
+                ),
+                menuEntries: (ctx) => [
+                  libraryToolbarMenuEntry(
+                    context: ctx,
+                    icon: Icons.grid_view_rounded,
+                    label: l10n.listView,
+                    onTap: () => showLibraryZoomPopover(
+                      ctx,
+                      scope: LibraryZoomScope.genre,
+                    ),
+                  ),
+                ],
+              ),
+            ],
           ),
           masterItemBuilder: (context, genre, index, isSelected, isWide, onTap) {
             final isItemSelection = this.isSelected(genre.queryKey);
@@ -354,9 +513,6 @@ class _GenresTabState extends ConsumerState<GenresTab>
               onSelectionToggled: () => toggleSelection(genre.queryKey),
               onMultiSelect: (key) => enterSelectionMode(key),
             );
-            if (!isWide && index == 0) {
-              return KeyedSubtree(key: _firstItemKey, child: item);
-            }
             return item;
           },
           portraitOverlayBuilder: (context, bottomOffset, measureToolbar) {
@@ -377,15 +533,20 @@ class _GenresTabState extends ConsumerState<GenresTab>
                 topPadding: barTopPadding,
               ),
               onLetterSelected: (letter) {
+                final metrics = _latestMetrics;
                 final idx = alphabetIndexMap[letter];
-                if (idx == null || !_scrollController.hasClients) return;
-                final itemHeight = measureWidgetHeight(
-                  _firstItemKey,
-                  fallback: 54.0,
-                );
+                if (metrics == null ||
+                    idx == null ||
+                    !_scrollController.hasClients) {
+                  return;
+                }
                 final leadingOffset =
                     widget.contentTopPadding + measureToolbar() + 16.0;
-                final targetOffset = leadingOffset + idx * (itemHeight + 8.0);
+                final targetOffset = computeZoomGridItemOffset(
+                  itemIndex: idx,
+                  metrics: metrics,
+                  leadingOffset: leadingOffset,
+                );
                 final maxExtent = _scrollController.position.maxScrollExtent;
                 _scrollController.jumpTo(targetOffset.clamp(0.0, maxExtent));
               },

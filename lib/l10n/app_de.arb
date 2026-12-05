@@ -1054,6 +1054,7 @@
   "zoomTierLargeGrid": "Groß",
   "zoomTierShortcutHint": "{modifier} + Scrollen oder Pinch zum Stufenwechsel",
   "hybridView": "Hybridansicht",
+  "masterDetailView": "Master-Detail-Ansicht",
   "hybridViewSettings": "Hybridansicht-Einstellungen",
   "hybridViewFolderItemLabel": "Ordner-Elemente",
   "hybridViewSongItemLabel": "Titel-Elemente",

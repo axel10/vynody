@@ -2813,6 +2813,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get hybridView => '混合视图';
 
   @override
+  String get masterDetailView => '主从视图';
+
+  @override
   String get hybridViewSettings => '混合视图设置';
 
   @override
@@ -8899,6 +8902,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get hybridView => '混合檢視';
+
+  @override
+  String get masterDetailView => '主從檢視';
 
   @override
   String get hybridViewSettings => '混合檢視設定';

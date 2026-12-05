@@ -1054,6 +1054,7 @@
   "zoomTierLargeGrid": "크게",
   "zoomTierShortcutHint": "{modifier} + 스크롤 또는 두 손가락으로 단계 조절",
   "hybridView": "하이브리드 보기",
+  "masterDetailView": "마스터-세부 보기",
   "hybridViewSettings": "하이브리드 보기 설정",
   "hybridViewFolderItemLabel": "폴더 항목",
   "hybridViewSongItemLabel": "노래 항목",

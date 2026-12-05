@@ -61,6 +61,7 @@ class MasterDetailScaffold<T> extends ConsumerStatefulWidget {
     this.portraitSliverBuilder,
     this.portraitOverlayBuilder,
     this.onRefresh,
+    this.enableSplitView = true,
   });
 
   /// 列表数据源
@@ -162,6 +163,9 @@ class MasterDetailScaffold<T> extends ConsumerStatefulWidget {
 
   /// 下拉刷新回调；提供后会在竖屏主视图与横屏左栏包裹 [RefreshIndicator]。
   final Future<void> Function()? onRefresh;
+
+  /// 横屏/宽屏下是否启用主从双栏视图；为 false 时即使横屏也保持单栏列表/网格布局。
+  final bool enableSplitView;
 
   @override
   ConsumerState<MasterDetailScaffold<T>> createState() =>
@@ -277,7 +281,8 @@ class _MasterDetailScaffoldState<T>
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (mounted &&
               !_isDetailPushed &&
-              MediaQuery.orientationOf(context) == Orientation.portrait) {
+              !(MediaQuery.orientationOf(context) == Orientation.landscape &&
+                  widget.enableSplitView)) {
             _openDetailOnPortrait(targetItem);
           }
         });
@@ -362,9 +367,10 @@ class _MasterDetailScaffoldState<T>
     if (widget.selectedKeyProvider != null) {
       ref.listen<String?>(widget.selectedKeyProvider!, (previous, next) {
         if (next != null && next != _effectiveSelectedKey) {
-          final isLandscape =
-              MediaQuery.orientationOf(context) == Orientation.landscape;
-          _selectKey(next, isUserAction: false, isLandscape: isLandscape);
+          final isSplitView =
+              MediaQuery.orientationOf(context) == Orientation.landscape &&
+                  widget.enableSplitView;
+          _selectKey(next, isUserAction: false, isLandscape: isSplitView);
         }
       });
     }
@@ -376,9 +382,10 @@ class _MasterDetailScaffoldState<T>
       builder: (context, constraints) {
         final isLandscape =
             MediaQuery.orientationOf(context) == Orientation.landscape;
+        final useSplitView = isLandscape && widget.enableSplitView;
 
-        // 若横竖屏旋转为横屏，且竖屏下曾 push 了详情页，自动退回当前两栏页
-        if (isLandscape && _isDetailPushed) {
+        // 若进入主从分栏，且单栏下曾 push 了详情页，自动退回当前两栏页
+        if (useSplitView && _isDetailPushed) {
           _isDetailPushed = false;
           WidgetsBinding.instance.addPostFrameCallback((_) {
             if (mounted) {
@@ -395,7 +402,7 @@ class _MasterDetailScaffoldState<T>
 
         Widget mainContent;
 
-        if (isLandscape) {
+        if (useSplitView) {
           _syncSelectedItem(items);
           final leftPaneWidth = widget.masterWidth ??
               (constraints.maxWidth >= 1100 ? 300.0 : 260.0);
@@ -630,7 +637,7 @@ class _MasterDetailScaffoldState<T>
                   SliverToBoxAdapter(
                     child: KeyedSubtree(
                       key: _portraitToolbarKey,
-                      child: widget.masterToolbarBuilder!(context, false),
+                      child: widget.masterToolbarBuilder!(context, isLandscape),
                     ),
                   ),
                 if (items.isEmpty)
@@ -708,7 +715,7 @@ class _MasterDetailScaffoldState<T>
         return Stack(
           children: [
             Positioned.fill(child: mainContent),
-            if (!isLandscape && widget.portraitOverlayBuilder != null)
+            if (!useSplitView && widget.portraitOverlayBuilder != null)
               widget.portraitOverlayBuilder!(
                 context,
                 portraitBottomOffset,

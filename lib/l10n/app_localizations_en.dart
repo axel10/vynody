@@ -2953,6 +2953,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get hybridView => 'Hybrid View';
 
   @override
+  String get masterDetailView => 'Master-Detail View';
+
+  @override
   String get hybridViewSettings => 'Hybrid View Settings';
 
   @override

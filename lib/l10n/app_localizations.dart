@@ -5415,6 +5415,12 @@ abstract class AppLocalizations {
   /// **'混合视图'**
   String get hybridView;
 
+  /// No description provided for @masterDetailView.
+  ///
+  /// In zh, this message translates to:
+  /// **'主从视图'**
+  String get masterDetailView;
+
   /// No description provided for @hybridViewSettings.
   ///
   /// In zh, this message translates to:

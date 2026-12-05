@@ -2988,6 +2988,9 @@ class AppLocalizationsDe extends AppLocalizations {
   String get hybridView => 'Hybridansicht';
 
   @override
+  String get masterDetailView => 'Master-Detail-Ansicht';
+
+  @override
   String get hybridViewSettings => 'Hybridansicht-Einstellungen';
 
   @override

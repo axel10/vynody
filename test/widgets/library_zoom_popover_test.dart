@@ -314,4 +314,59 @@ void main() {
     expect(cardRect.top, greaterThanOrEqualTo(8.0));
     expect(cardRect.bottom, lessThanOrEqualTo(600.0));
   });
+
+  testWidgets('主从视图复选框仅在横屏且支持主从的域显示，且各自独立记忆', (tester) async {
+    try {
+      debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
+      Future<void> pumpAtSize(Size size, LibraryZoomScope scope) async {
+        await tester.binding.setSurfaceSize(size);
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [settingsServiceProvider.overrideWith((ref) => settings)],
+            child: MediaQuery(
+              data: MediaQueryData(size: size),
+              child: MaterialApp(
+                locale: const Locale('zh'),
+                localizationsDelegates: AppLocalizations.localizationsDelegates,
+                supportedLocales: AppLocalizations.supportedLocales,
+                home: Scaffold(
+                  body: LibraryZoomPopoverCard(scope: scope),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+      }
+
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      // 竖屏下不显示主从视图复选框
+      await pumpAtSize(const Size(400, 800), LibraryZoomScope.artist);
+      expect(find.text('主从视图'), findsNothing);
+
+      // 横屏下显示主从视图复选框，且默认勾选（禁用缩放滑杆）
+      await pumpAtSize(const Size(800, 500), LibraryZoomScope.artist);
+      expect(find.byType(Checkbox), findsOneWidget);
+      expect(find.text('主从视图'), findsNWidgets(2));
+      expect(settings.artistMasterDetail, isTrue);
+      expect(tester.widget<Slider>(find.byType(Slider)).onChanged, isNull);
+
+      // 取消勾选艺术家主从视图，不影响流派与年份
+      await tester.tap(find.byType(Checkbox));
+      await tester.pumpAndSettle();
+
+      expect(settings.artistMasterDetail, isFalse);
+      expect(settings.genreMasterDetail, isTrue);
+      expect(settings.yearMasterDetail, isTrue);
+      expect(tester.widget<Slider>(find.byType(Slider)).onChanged, isNotNull);
+
+      // 流派仍为勾选状态
+      await pumpAtSize(const Size(800, 500), LibraryZoomScope.genre);
+      expect(find.byType(Checkbox), findsOneWidget);
+      expect(tester.widget<Slider>(find.byType(Slider)).onChanged, isNull);
+    } finally {
+      debugDefaultTargetPlatformOverride = null;
+    }
+  });
 }

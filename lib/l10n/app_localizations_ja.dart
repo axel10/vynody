@@ -2858,6 +2858,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get hybridView => 'ハイブリッド表示';
 
   @override
+  String get masterDetailView => 'マスター詳細ビュー';
+
+  @override
   String get hybridViewSettings => 'ハイブリッド表示設定';
 
   @override

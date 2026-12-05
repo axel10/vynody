@@ -1054,6 +1054,7 @@
   "zoomTierLargeGrid": "Grande",
   "zoomTierShortcutHint": "{modifier} + rueda o pellizco para ajustar los niveles",
   "hybridView": "Vista híbrida",
+  "masterDetailView": "Vista maestro-detalle",
   "hybridViewSettings": "Ajustes de vista híbrida",
   "hybridViewFolderItemLabel": "Elementos de carpeta",
   "hybridViewSongItemLabel": "Elementos de canción",

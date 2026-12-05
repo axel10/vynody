@@ -71,6 +71,12 @@ enum LibraryZoomScope {
 
   /// 洞察页专辑列表视图（与专辑页、单曲列表分开记忆）。
   insightAlbum,
+
+  /// 流派页卡片（与其它视图分开记忆）。
+  genre,
+
+  /// 年份页卡片（与其它视图分开记忆）。
+  year,
 }
 
 /// 各记忆域**允许**的档位区间。
@@ -98,6 +104,12 @@ extension LibraryZoomScopeRange on LibraryZoomScope {
   /// 本域可用的最低 / 最高档位。
   double get minZoomTier => zoomTierRange.min;
   double get maxZoomTier => zoomTierRange.max;
+
+  /// 本域在宽屏/横屏下是否支持主从分栏视图。
+  bool get supportsMasterDetail =>
+      this == LibraryZoomScope.artist ||
+      this == LibraryZoomScope.genre ||
+      this == LibraryZoomScope.year;
 
   /// 本域可用的档位，从低到高。弹窗只为这些档位画滑杆刻度与预设按钮。
   List<double> get allowedZoomTiers => [
@@ -900,6 +912,19 @@ class SettingsService extends ChangeNotifier {
   static const double defaultInsightAlbumZoomScale =
       kFolderZoomTierStandardList;
 
+  /// 流派页卡片的档位，与其它视图分开记忆。
+  static const String _keyGenreZoomScale = 'genre_zoom_scale';
+  static const double defaultGenreZoomScale = kFolderZoomTierStandardList;
+
+  /// 年份页卡片的档位，与其它视图分开记忆。
+  static const String _keyYearZoomScale = 'year_zoom_scale';
+  static const double defaultYearZoomScale = kFolderZoomTierStandardList;
+
+  /// 宽屏/横屏下各分类页是否启用主从分栏视图（各自独立记忆，默认开启）。
+  static const String _keyArtistMasterDetail = 'artist_master_detail';
+  static const String _keyGenreMasterDetail = 'genre_master_detail';
+  static const String _keyYearMasterDetail = 'year_master_detail';
+
   static const String _keyRemoteCacheMaxSizeBytes = 'remote_cache_max_size_bytes';
   static const int defaultRemoteCacheMaxSizeBytes = 2 * 1024 * 1024 * 1024; // 2 GB (0 = unlimited)
   static const String _keyRemotePrefetchCount = 'remote_prefetch_count';
@@ -1207,6 +1232,49 @@ class SettingsService extends ChangeNotifier {
       key,
       LibraryZoomScope.insightAlbum.clampZoomScale(val),
     ),
+  );
+
+  late final _genreZoomScaleProperty = SettingProperty<double>(
+    key: _keyGenreZoomScale,
+    defaultValue: defaultGenreZoomScale,
+    prefs: _prefs,
+    onChanged: notifyListeners,
+    customRead: (prefs, key, def) =>
+        snapFolderZoomScale(prefs.getDouble(key) ?? def),
+    customWrite: (prefs, key, val) =>
+        prefs.setDouble(key, snapFolderZoomScale(val)),
+  );
+
+  late final _yearZoomScaleProperty = SettingProperty<double>(
+    key: _keyYearZoomScale,
+    defaultValue: defaultYearZoomScale,
+    prefs: _prefs,
+    onChanged: notifyListeners,
+    customRead: (prefs, key, def) =>
+        snapFolderZoomScale(prefs.getDouble(key) ?? def),
+    customWrite: (prefs, key, val) =>
+        prefs.setDouble(key, snapFolderZoomScale(val)),
+  );
+
+  late final _artistMasterDetailProperty = SettingProperty<bool>(
+    key: _keyArtistMasterDetail,
+    defaultValue: true,
+    prefs: _prefs,
+    onChanged: notifyListeners,
+  );
+
+  late final _genreMasterDetailProperty = SettingProperty<bool>(
+    key: _keyGenreMasterDetail,
+    defaultValue: true,
+    prefs: _prefs,
+    onChanged: notifyListeners,
+  );
+
+  late final _yearMasterDetailProperty = SettingProperty<bool>(
+    key: _keyYearMasterDetail,
+    defaultValue: true,
+    prefs: _prefs,
+    onChanged: notifyListeners,
   );
 
   late final _albumSortFieldProperty = SettingProperty<AlbumSortField>(
@@ -3854,6 +3922,48 @@ class SettingsService extends ChangeNotifier {
       _insightAlbumZoomScaleProperty.value =
           LibraryZoomScope.insightAlbum.clampZoomScale(value);
 
+  double get genreZoomScale => _genreZoomScaleProperty.value;
+  set genreZoomScale(double value) =>
+      _genreZoomScaleProperty.value = snapFolderZoomScale(value);
+
+  double get yearZoomScale => _yearZoomScaleProperty.value;
+  set yearZoomScale(double value) =>
+      _yearZoomScaleProperty.value = snapFolderZoomScale(value);
+
+  bool get artistMasterDetail => _artistMasterDetailProperty.value;
+  set artistMasterDetail(bool value) =>
+      _artistMasterDetailProperty.value = value;
+
+  bool get genreMasterDetail => _genreMasterDetailProperty.value;
+  set genreMasterDetail(bool value) =>
+      _genreMasterDetailProperty.value = value;
+
+  bool get yearMasterDetail => _yearMasterDetailProperty.value;
+  set yearMasterDetail(bool value) =>
+      _yearMasterDetailProperty.value = value;
+
+  /// 指定记忆域在宽屏下是否启用主从分栏视图。
+  bool isMasterDetailFor(LibraryZoomScope scope) => switch (scope) {
+        LibraryZoomScope.artist => artistMasterDetail,
+        LibraryZoomScope.genre => genreMasterDetail,
+        LibraryZoomScope.year => yearMasterDetail,
+        _ => false,
+      };
+
+  /// 切换指定记忆域在宽屏下的主从分栏视图状态。
+  void setMasterDetailFor(LibraryZoomScope scope, bool enabled) {
+    switch (scope) {
+      case LibraryZoomScope.artist:
+        artistMasterDetail = enabled;
+      case LibraryZoomScope.genre:
+        genreMasterDetail = enabled;
+      case LibraryZoomScope.year:
+        yearMasterDetail = enabled;
+      default:
+        break;
+    }
+  }
+
   /// 按记忆域读取档位。共享的缩放弹窗与手势层只认 [scope]，不认具体字段。
   double zoomScaleFor(LibraryZoomScope scope) => switch (scope) {
         LibraryZoomScope.folder => folderZoomScale,
@@ -3862,6 +3972,8 @@ class SettingsService extends ChangeNotifier {
         LibraryZoomScope.queue => queueZoomScale,
         LibraryZoomScope.song => songZoomScale,
         LibraryZoomScope.insightAlbum => insightAlbumZoomScale,
+        LibraryZoomScope.genre => genreZoomScale,
+        LibraryZoomScope.year => yearZoomScale,
       };
 
   /// 按记忆域写入档位（内部已夹到最近的离散档）。
@@ -3879,6 +3991,10 @@ class SettingsService extends ChangeNotifier {
         songZoomScale = value;
       case LibraryZoomScope.insightAlbum:
         insightAlbumZoomScale = value;
+      case LibraryZoomScope.genre:
+        genreZoomScale = value;
+      case LibraryZoomScope.year:
+        yearZoomScale = value;
     }
   }
 

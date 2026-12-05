@@ -203,6 +203,11 @@ class _ArtistsTabState extends ConsumerState<ArtistsTab>
               )
             : null;
 
+        final isMasterDetail = ref.watch(
+          settingsServiceProvider.select((s) => s.artistMasterDetail),
+        );
+        final useSplitSelection = isLandscape && isMasterDetail;
+
         final Widget? selectionPanel = isSelectionMode
             ? LibrarySelectionPanel(
                 key: const ValueKey('artist-selection-panel'),
@@ -213,7 +218,7 @@ class _ArtistsTabState extends ConsumerState<ArtistsTab>
                     toggleSelectAll(visibleArtists.map((a) => a.queryKey)),
                 onCancel: cancelSelection,
               )
-            : (isLandscape && isSongSelectionMode
+            : (useSplitSelection && isSongSelectionMode
                 ? LibrarySelectionPanel(
                     key: const ValueKey('song-selection-panel'),
                     selectedSongs: (selectedArtist?.songs ?? const <MusicFile>[])
@@ -235,6 +240,7 @@ class _ArtistsTabState extends ConsumerState<ArtistsTab>
                 : null);
 
         return MasterDetailScaffold<ArtistSummary>(
+          enableSplitView: isMasterDetail,
           items: visibleArtists,
           itemKey: (artist) => artist.queryKey,
           selectedKeyProvider: selectedArtistKeyProvider,
@@ -245,7 +251,7 @@ class _ArtistsTabState extends ConsumerState<ArtistsTab>
           contentLeftPadding: widget.contentLeftPadding,
           masterScrollController: _scrollController,
           hasPlayingMusic: currentMusic != null,
-          isSelectionMode: isSelectionMode || (isLandscape && isSongSelectionMode),
+          isSelectionMode: isSelectionMode || (useSplitSelection && isSongSelectionMode),
           selectionPanel: selectionPanel,
           masterPaneHeaderBuilder: (headerContext) => LibraryMasterPaneHeader(
             searchController: _searchController,
@@ -398,10 +404,10 @@ class _ArtistsTabState extends ConsumerState<ArtistsTab>
             title: artistsLabel,
             countLabel: '${visibleArtists.length} $artistsLabel',
             isWide: isWide,
-            // 横屏时搜索与排序都收进左栏（见 masterPaneHeaderBuilder）：
-            // 它们在页头右对齐会压在详情栏上方，且和详情自己的搜索挨在一起。
-            showSearch: !isWide,
-            showSortActionInWide: false,
+            // 横屏主从分栏时搜索与排序都收进左栏（见 masterPaneHeaderBuilder）；
+            // 关闭主从分栏后在横屏页头内展开展示。
+            showSearch: !(isWide && isMasterDetail),
+            showSortActionInWide: !isMasterDetail,
             searchController: _searchController,
             searchQuery: _searchQuery,
             searchHintText: l10n.searchArtists,
@@ -423,8 +429,6 @@ class _ArtistsTabState extends ConsumerState<ArtistsTab>
               LibraryToolbarAction(
                 icon: Icons.grid_view_rounded,
                 label: l10n.listView,
-                // 横屏为主从分栏，左栏固定为列表，不需要视图模式切换按钮。
-                hideInWide: true,
                 wideButton: LibraryZoomButton(
                   scope: LibraryZoomScope.artist,
                   buttonSize: LibraryToolbarMetrics.buttonSize,

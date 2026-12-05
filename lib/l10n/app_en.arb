@@ -1101,6 +1101,7 @@
   "zoomTierLargeGrid": "Large",
   "zoomTierShortcutHint": "{modifier} + scroll or pinch to adjust tiers",
   "hybridView": "Hybrid View",
+  "masterDetailView": "Master-Detail View",
   "hybridViewSettings": "Hybrid View Settings",
   "hybridViewFolderItemLabel": "Folder Items",
   "hybridViewSongItemLabel": "Song Items",

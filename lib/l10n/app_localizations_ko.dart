@@ -2861,6 +2861,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get hybridView => '하이브리드 보기';
 
   @override
+  String get masterDetailView => '마스터-세부 보기';
+
+  @override
   String get hybridViewSettings => '하이브리드 보기 설정';
 
   @override

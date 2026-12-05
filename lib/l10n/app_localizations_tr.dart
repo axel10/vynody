@@ -2959,6 +2959,9 @@ class AppLocalizationsTr extends AppLocalizations {
   String get hybridView => 'Karma Görünüm';
 
   @override
+  String get masterDetailView => 'Ana-Ayrıntı Görünümü';
+
+  @override
   String get hybridViewSettings => 'Karma Görünüm Ayarları';
 
   @override

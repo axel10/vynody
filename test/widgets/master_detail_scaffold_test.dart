@@ -381,4 +381,63 @@ void main() {
       expect(scrollbars.single.thumbVisibility, isTrue);
     },
   );
+
+  testWidgets(
+    'enableSplitView 为 false 时横屏保持单栏并点击 push 详情页',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(900, 600));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      final items = const ['Item1', 'Item2'];
+      bool? capturedIsWide;
+
+      await tester.pumpWidget(
+        ProviderScope(
+          child: MediaQuery(
+            data: const MediaQueryData(size: Size(900, 600)),
+            child: MaterialApp(
+              home: Scaffold(
+                body: MasterDetailScaffold<String>(
+                  enableSplitView: false,
+                  items: items,
+                  itemKey: (item) => item,
+                  routeName: 'test_detail',
+                  masterToolbarBuilder: (context, isWide) {
+                    capturedIsWide = isWide;
+                    return const SizedBox(height: 48);
+                  },
+                  masterItemBuilder:
+                      (context, item, index, isSelected, isWide, onTap) {
+                    return ListTile(
+                      title: Text(item),
+                      onTap: onTap,
+                    );
+                  },
+                  detailBuilder: (context, item) =>
+                      Text('Detail Content: $item'),
+                  detailPageBuilder: (context, item) => Scaffold(
+                    appBar: AppBar(title: Text('Detail Page: $item')),
+                    body: Text('Page Body: $item'),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // 单栏模式下不会渲染右侧 detailBuilder，且横屏工具栏仍保持 isWide = true
+      expect(capturedIsWide, isTrue);
+      expect(find.text('Detail Content: Item1'), findsNothing);
+      expect(find.text('Item1'), findsOneWidget);
+
+      // 点击条目跳转到详情页
+      await tester.tap(find.text('Item1'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Detail Page: Item1'), findsOneWidget);
+      expect(find.text('Page Body: Item1'), findsOneWidget);
+    },
+  );
 }

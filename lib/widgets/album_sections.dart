@@ -336,6 +336,8 @@ class AlbumSectionSliver extends ConsumerWidget {
     this.selectedSongPaths = const <String>{},
     this.horizontalPadding,
     this.onOpenAlbum,
+    this.onAlbumSecondaryTapDown,
+    this.onAlbumLongPress,
     this.playbackSourceBuilder,
     this.onSongSecondaryTapDown,
     this.showRemoteBadge = true,
@@ -357,6 +359,13 @@ class AlbumSectionSliver extends ConsumerWidget {
 
   /// 点击封面 / 专辑标题时的回调（通常是跳转专辑详情），留空则不可点。
   final VoidCallback? onOpenAlbum;
+
+  /// 右键点击专辑封面 / 标题时的回调（弹出整张专辑上下文菜单）。
+  final void Function(AlbumSection section, TapDownDetails details)?
+      onAlbumSecondaryTapDown;
+
+  /// 长按专辑封面 / 标题时的回调（弹出整张专辑底部菜单）。
+  final VoidCallback? onAlbumLongPress;
 
   /// 自定义播放来源，留空时用 [albumPlaybackSource]（按专辑名 + 专辑艺术家）。
   ///
@@ -439,17 +448,27 @@ class AlbumSectionSliver extends ConsumerWidget {
     );
   }
 
-  /// 给可点击区域套上鼠标指针；[onOpenAlbum] 为空时原样返回。
+  /// 给可交互区域（点击打开 / 右键菜单 / 长按菜单）套上手势与鼠标指针。
   Widget _maybeTappable(Widget child) {
     final onTap = onOpenAlbum;
-    if (onTap == null) return child;
+    final onSecondaryTapDown = onAlbumSecondaryTapDown != null
+        ? (TapDownDetails details) => onAlbumSecondaryTapDown!(section, details)
+        : null;
+    final onLongPress = onAlbumLongPress;
+    if (onTap == null && onSecondaryTapDown == null && onLongPress == null) {
+      return child;
+    }
+    final gesture = GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      onSecondaryTapDown: onSecondaryTapDown,
+      onLongPress: onLongPress,
+      child: child,
+    );
+    if (onTap == null) return gesture;
     return MouseRegion(
       cursor: SystemMouseCursors.click,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: onTap,
-        child: child,
-      ),
+      child: gesture,
     );
   }
 

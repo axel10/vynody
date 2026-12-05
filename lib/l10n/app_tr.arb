@@ -1140,6 +1140,7 @@
   "zoomTierLargeGrid": "Büyük",
   "zoomTierShortcutHint": "{modifier} + kaydırma veya sıkıştırma ile kademe ayarı",
   "hybridView": "Karma Görünüm",
+  "masterDetailView": "Ana-Ayrıntı Görünümü",
   "hybridViewSettings": "Karma Görünüm Ayarları",
   "hybridViewFolderItemLabel": "Klasör Öğeleri",
   "hybridViewSongItemLabel": "Şarkı Öğeleri",

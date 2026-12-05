@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -6,9 +8,16 @@ import 'package:vynody/models/music_file.dart';
 import 'package:vynody/player/audio/audio_riverpod.dart';
 import 'package:vynody/player/audio/playback_source.dart';
 import 'package:vynody/player/library/year_library.dart';
+import 'package:vynody/player/settings/settings_service.dart';
 import '../dialogs/sort_options_dialog.dart';
+import '../widgets/category_zoom_item.dart';
+import '../widgets/folder_layout_utils.dart';
+import '../widgets/folder_zoom_gesture_layer.dart';
+import '../widgets/library_action_bar.dart';
 import '../widgets/library_category_header.dart';
 import '../widgets/library_master_pane_header.dart';
+import '../widgets/library_toolbar_buttons.dart';
+import '../widgets/library_zoom_popover.dart';
 import 'year_detail_page.dart';
 import '../widgets/master_detail_scaffold.dart';
 import '../widgets/library_selection_scope.dart';
@@ -235,6 +244,13 @@ class _YearsTabState extends ConsumerState<YearsTab>
 
         final isLandscape =
             MediaQuery.orientationOf(context) == Orientation.landscape;
+        final yearZoomScale = ref.watch(
+          settingsServiceProvider.select((s) => s.yearZoomScale),
+        );
+        final isMasterDetail = ref.watch(
+          settingsServiceProvider.select((s) => s.yearMasterDetail),
+        );
+        final useSplitSelection = isLandscape && isMasterDetail;
         final currentYearKey = ref.watch(selectedYearKeyProvider);
         final selectedYear = visibleYears.isNotEmpty
             ? visibleYears.firstWhere(
@@ -253,7 +269,7 @@ class _YearsTabState extends ConsumerState<YearsTab>
                     toggleSelectAll(visibleYears.map((y) => y.queryKey)),
                 onCancel: cancelSelection,
               )
-            : (isLandscape && isSongSelectionMode
+            : (useSplitSelection && isSongSelectionMode
                 ? LibrarySelectionPanel(
                     key: const ValueKey('song-selection-panel'),
                     selectedSongs: (selectedYear?.songs ?? const <MusicFile>[])
@@ -279,6 +295,7 @@ class _YearsTabState extends ConsumerState<YearsTab>
                 : null);
 
         return MasterDetailScaffold<YearSummary>(
+          enableSplitView: isMasterDetail,
           items: visibleYears,
           itemKey: (year) => year.queryKey,
           selectedKeyProvider: selectedYearKeyProvider,
@@ -289,8 +306,127 @@ class _YearsTabState extends ConsumerState<YearsTab>
           contentLeftPadding: widget.contentLeftPadding,
           masterScrollController: _scrollController,
           hasPlayingMusic: currentMusic != null,
-          isSelectionMode: isSelectionMode || (isLandscape && isSongSelectionMode),
+          isSelectionMode:
+              isSelectionMode || (useSplitSelection && isSongSelectionMode),
           selectionPanel: selectionPanel,
+          portraitScrollWrapper: (context, child) => FolderZoomGestureLayer(
+            scope: LibraryZoomScope.year,
+            child: child,
+          ),
+          portraitSliverBuilder: (context, items, constraints, bottomOffset) {
+            final availableWidth = math.max(
+              0.0,
+              constraints.maxWidth - widget.contentLeftPadding,
+            );
+            final contentWidth = math.min(availableWidth, kFolderPageMaxWidth);
+            final isPortrait =
+                MediaQuery.orientationOf(context) == Orientation.portrait;
+
+            return [
+              FolderZoomSliverBuilder(
+                zoomScale: snapFolderZoomScale(yearZoomScale),
+                width: contentWidth,
+                builder: (context, metrics) {
+                  final hPad = folderContentHorizontalPadding(
+                    isPortrait: isPortrait,
+                    gridMorph: metrics.gridMorph,
+                  );
+
+                  return SliverPadding(
+                    padding: EdgeInsets.only(
+                      left: hPad,
+                      right: hPad,
+                      top: 16.0,
+                    ),
+                    sliver: SliverGrid(
+                      gridDelegate:
+                          SliverAnimatedZoomGridDelegate(metrics: metrics),
+                      delegate: SliverChildBuilderDelegate(
+                        (context, index) {
+                          final year = items[index];
+                          final isItemSelection = isSelected(year.queryKey);
+                          final yearLabel = year.labelWith(unknownYearLabel);
+
+                          return DraggableYearItem(
+                            year: year,
+                            isSelectionMode: isSelectionMode,
+                            isSelected: isItemSelection,
+                            selectedYears: isSelectionMode
+                                ? items
+                                    .where((y) => isSelected(y.queryKey))
+                                    .toList()
+                                : null,
+                            child: CategoryZoomItem(
+                              title: yearLabel,
+                              subtitle:
+                                  '${l10n.songCount(year.songCount)} · ${l10n.albumCount(year.albumCount)}',
+                              songs: year.songs,
+                              fallbackIcon: Icons.calendar_today_rounded,
+                              metrics: metrics,
+                              isSelected: isItemSelection,
+                              isSelectionMode: isSelectionMode,
+                              onTap: () {
+                                handleItemTap(
+                                  index: index,
+                                  itemKey: year.queryKey,
+                                  allKeys: items.map((y) => y.queryKey).toList(),
+                                  onNormalTap: () => Navigator.of(context).push(
+                                    MaterialPageRoute(
+                                      settings: const RouteSettings(
+                                        name: 'year_detail',
+                                      ),
+                                      builder: (_) => YearDetailPage(year: year),
+                                    ),
+                                  ),
+                                );
+                              },
+                              onLongPress: () {
+                                lastAnchorIndex = index;
+                                if (isSelectionMode) {
+                                  toggleSelection(year.queryKey);
+                                } else if (!isSongSelectionMode) {
+                                  enterSelectionMode(year.queryKey);
+                                }
+                              },
+                              onSecondaryTapDown: (details) {
+                                if (!isSelectionMode) {
+                                  showYearContextMenu(
+                                    context: context,
+                                    globalPosition: details.globalPosition,
+                                    ref: ref,
+                                    year: year,
+                                    onMultiSelect: (key) =>
+                                        enterSelectionMode(key),
+                                    showViewDetails: false,
+                                  );
+                                }
+                              },
+                              onToggleSelect: () =>
+                                  toggleSelection(year.queryKey),
+                              onPlay: year.songs.isEmpty
+                                  ? null
+                                  : () => ref
+                                      .read(audioServiceProvider)
+                                      .playPlaylist(
+                                        year.songs,
+                                        source: PlaybackSource(
+                                          type: PlaybackSourceType.year,
+                                          id: year.queryKey,
+                                          name: yearLabel,
+                                        ),
+                                      ),
+                            ),
+                          );
+                        },
+                        childCount: items.length,
+                      ),
+                    ),
+                  );
+                },
+              ),
+              SliverToBoxAdapter(child: SizedBox(height: bottomOffset)),
+            ];
+          },
           masterPaneHeaderBuilder: (headerContext) => LibraryMasterPaneHeader(
             searchController: _searchController,
             searchQuery: _searchQuery,
@@ -311,10 +447,10 @@ class _YearsTabState extends ConsumerState<YearsTab>
             title: yearsLabel,
             countLabel: '${visibleYears.length} $yearsLabel',
             isWide: isWide,
-            // 横屏时搜索与排序都收进左栏（见 masterPaneHeaderBuilder）：
-            // 它们在页头右对齐会压在详情栏上方，且和详情自己的搜索挨在一起。
-            showSearch: !isWide,
-            showSortActionInWide: false,
+            // 横屏主从分栏时搜索与排序都收进左栏（见 masterPaneHeaderBuilder）；
+            // 关闭主从分栏后在横屏页头内展开展示。
+            showSearch: !(isWide && isMasterDetail),
+            showSortActionInWide: !isMasterDetail,
             searchController: _searchController,
             searchQuery: _searchQuery,
             searchHintText: l10n.search,
@@ -332,6 +468,27 @@ class _YearsTabState extends ConsumerState<YearsTab>
             onPlayAll: () => _playAllVisible(visibleYears, shuffle: false),
             onShufflePlay: () => _playAllVisible(visibleYears, shuffle: true),
             onSortPressed: () => _openSortDialog(context, l10n),
+            extraActions: [
+              LibraryToolbarAction(
+                icon: Icons.grid_view_rounded,
+                label: l10n.listView,
+                wideButton: LibraryZoomButton(
+                  scope: LibraryZoomScope.year,
+                  buttonSize: LibraryToolbarMetrics.buttonSize,
+                ),
+                menuEntries: (ctx) => [
+                  libraryToolbarMenuEntry(
+                    context: ctx,
+                    icon: Icons.grid_view_rounded,
+                    label: l10n.listView,
+                    onTap: () => showLibraryZoomPopover(
+                      ctx,
+                      scope: LibraryZoomScope.year,
+                    ),
+                  ),
+                ],
+              ),
+            ],
           ),
           masterItemBuilder: (context, year, index, isSelected, isWide, onTap) {
             final isItemSelection = this.isSelected(year.queryKey);

@@ -2990,6 +2990,9 @@ class AppLocalizationsFr extends AppLocalizations {
   String get hybridView => 'Vue hybride';
 
   @override
+  String get masterDetailView => 'Vue maître-détail';
+
+  @override
   String get hybridViewSettings => 'Paramètres de la vue hybride';
 
   @override

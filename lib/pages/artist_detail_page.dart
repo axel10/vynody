@@ -563,6 +563,29 @@ class _ArtistDetailContentState extends ConsumerState<ArtistDetailContent>
               onOpenAlbum: i < albums.length
                   ? () => _openAlbumDetail(albums[i])
                   : null,
+              onAlbumSecondaryTapDown: i < albums.length
+                  ? (_, details) {
+                      if (!isSelectionMode) {
+                        showAlbumContextMenu(
+                          context: context,
+                          globalPosition: details.globalPosition,
+                          ref: ref,
+                          album: albums[i],
+                        );
+                      }
+                    }
+                  : null,
+              onAlbumLongPress: i < albums.length
+                  ? () {
+                      if (!isSelectionMode) {
+                        showAlbumBottomSheet(
+                          context: context,
+                          ref: ref,
+                          album: albums[i],
+                        );
+                      }
+                    }
+                  : null,
             ),
           ],
         ];

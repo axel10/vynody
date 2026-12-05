@@ -1,4 +1,8 @@
+import 'package:flutter/gestures.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:vynody/l10n/app_localizations.dart';
 import 'package:vynody/models/music_file.dart';
 import 'package:vynody/widgets/album_sections.dart';
 
@@ -132,5 +136,54 @@ void main() {
 
   test('完全没有命中时返回空列表', () {
     expect(filterAlbumSections(sections, 'zzz'), isEmpty);
+  });
+
+  testWidgets('AlbumSectionSliver 支持对专辑标题/封面右键与长按触发上下文菜单', (tester) async {
+    AlbumSection? secondaryTappedSection;
+    var longPressed = false;
+
+    await tester.pumpWidget(
+      ProviderScope(
+        child: MediaQuery(
+          data: const MediaQueryData(size: Size(900, 600)),
+          child: MaterialApp(
+            locale: const Locale('zh'),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: Scaffold(
+              body: CustomScrollView(
+                slivers: [
+                  AlbumSectionSliver(
+                    section: sections.first,
+                    currentMusicPath: null,
+                    onSongTap: (_, __) {},
+                    onSongLongPress: (_, __) {},
+                    onOpenAlbum: () {},
+                    onAlbumSecondaryTapDown: (section, _) {
+                      secondaryTappedSection = section;
+                    },
+                    onAlbumLongPress: () {
+                      longPressed = true;
+                    },
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final albumTitleFinder = find.text('Abbey Road');
+    expect(albumTitleFinder, findsOneWidget);
+
+    await tester.tap(albumTitleFinder, buttons: kSecondaryMouseButton);
+    await tester.pump();
+    expect(secondaryTappedSection?.title, 'Abbey Road');
+
+    await tester.longPress(albumTitleFinder);
+    await tester.pump();
+    expect(longPressed, isTrue);
   });
 }
