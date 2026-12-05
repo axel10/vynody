@@ -6,6 +6,12 @@ import 'package:vynody/player/audio/equalizer_presets.dart';
 import 'package:vynody/player/settings/settings_service.dart';
 import 'package:vynody/utils/device_info_utils.dart';
 import 'package:vynody/utils/secure_storage.dart';
+import 'package:vynody/widgets/folder_layout_utils.dart'
+    show
+        kFolderZoomTierLargeGrid,
+        kFolderZoomTierMediumGrid,
+        kFolderZoomTierMinimalList,
+        kFolderZoomTierStandardList;
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -777,6 +783,98 @@ void main() {
 
       // Clean up testing cache and override
       DevicePerformanceHelper.setLowMidEndCacheForTesting(null);
+      debugDefaultTargetPlatformOverride = null;
+    });
+  });
+
+  group('SettingsService - Library Zoom & Master-Detail Isolation', () {
+    test('master-detail defaults to true and zoom defaults match platform expectations', () async {
+      for (final platform in [TargetPlatform.android, TargetPlatform.iOS]) {
+        debugDefaultTargetPlatformOverride = platform;
+        SharedPreferences.setMockInitialValues({});
+        final prefs = await SharedPreferences.getInstance();
+        final settings = SettingsService(prefs);
+
+        expect(settings.artistMasterDetail, isTrue);
+        expect(settings.genreMasterDetail, isTrue);
+        expect(settings.yearMasterDetail, isTrue);
+        expect(settings.remoteArtistMasterDetail, isTrue);
+        expect(settings.remoteGenreMasterDetail, isTrue);
+
+        expect(settings.artistZoomScale, kFolderZoomTierMediumGrid,
+            reason: 'Should default to mediumGrid on $platform');
+        expect(settings.remoteArtistZoomScale, kFolderZoomTierMediumGrid,
+            reason: 'Should default to mediumGrid on $platform');
+        expect(settings.genreZoomScale, kFolderZoomTierMinimalList);
+        expect(settings.yearZoomScale, kFolderZoomTierMinimalList);
+        expect(settings.remoteGenreZoomScale, kFolderZoomTierMinimalList);
+      }
+
+      for (final platform in [
+        TargetPlatform.macOS,
+        TargetPlatform.windows,
+        TargetPlatform.linux,
+      ]) {
+        debugDefaultTargetPlatformOverride = platform;
+        SharedPreferences.setMockInitialValues({});
+        final prefs = await SharedPreferences.getInstance();
+        final settings = SettingsService(prefs);
+
+        expect(settings.artistZoomScale, kFolderZoomTierLargeGrid,
+            reason: 'Should default to largeGrid on $platform');
+        expect(settings.remoteArtistZoomScale, kFolderZoomTierLargeGrid,
+            reason: 'Should default to largeGrid on $platform');
+      }
+
+      debugDefaultTargetPlatformOverride = null;
+    });
+
+    test('local and remote master-detail toggles are isolated per page', () async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final settings = SettingsService(prefs);
+
+      settings.setMasterDetailFor(LibraryZoomScope.artist, false);
+      expect(settings.artistMasterDetail, isFalse);
+      expect(settings.remoteArtistMasterDetail, isTrue);
+      expect(settings.genreMasterDetail, isTrue);
+      expect(settings.yearMasterDetail, isTrue);
+
+      settings.setMasterDetailFor(LibraryZoomScope.remoteGenre, false);
+      expect(settings.remoteGenreMasterDetail, isFalse);
+      expect(settings.genreMasterDetail, isTrue);
+
+      final reloaded = SettingsService(prefs);
+      expect(reloaded.artistMasterDetail, isFalse);
+      expect(reloaded.remoteArtistMasterDetail, isTrue);
+      expect(reloaded.remoteGenreMasterDetail, isFalse);
+      expect(reloaded.genreMasterDetail, isTrue);
+    });
+
+    test('local and remote zoom scales are isolated per page', () async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final settings = SettingsService(prefs);
+
+      settings.setZoomScale(LibraryZoomScope.artist, kFolderZoomTierMinimalList);
+      expect(settings.artistZoomScale, kFolderZoomTierMinimalList);
+      expect(settings.remoteArtistZoomScale, kFolderZoomTierLargeGrid);
+
+      settings.setZoomScale(LibraryZoomScope.remoteAlbum, kFolderZoomTierStandardList);
+      expect(settings.remoteAlbumZoomScale, kFolderZoomTierStandardList);
+      expect(settings.albumZoomScale, kFolderZoomTierLargeGrid);
+
+      settings.setZoomScale(LibraryZoomScope.remoteFolder, kFolderZoomTierMinimalList);
+      expect(settings.remoteFolderZoomScale, kFolderZoomTierMinimalList);
+      expect(settings.folderZoomScale, kFolderZoomTierLargeGrid);
+
+      settings.setZoomScale(LibraryZoomScope.remotePlaylist, kFolderZoomTierStandardList);
+      settings.setZoomScale(LibraryZoomScope.remotePlaylistDetail, kFolderZoomTierMinimalList);
+      expect(settings.remotePlaylistZoomScale, kFolderZoomTierStandardList);
+      expect(settings.remotePlaylistDetailZoomScale, kFolderZoomTierMinimalList);
+      expect(settings.folderZoomScale, kFolderZoomTierLargeGrid);
+
       debugDefaultTargetPlatformOverride = null;
     });
   });

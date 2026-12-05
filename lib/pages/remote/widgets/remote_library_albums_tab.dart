@@ -135,7 +135,8 @@ class RemoteLibraryAlbumsToolbar extends StatelessWidget {
           options: sortOptions,
           onSelected: (field, _) => onSortTypeChanged(field),
         ),
-        remoteZoomAction(label: l10n.listView, scope: LibraryZoomScope.album),
+        remoteZoomAction(
+            label: l10n.listView, scope: LibraryZoomScope.remoteAlbum),
       ],
     );
   }
@@ -243,7 +244,7 @@ class _RemoteLibraryAlbumsViewState
     }
 
     final albumZoomScale = ref.watch(
-      settingsServiceProvider.select((s) => s.albumZoomScale),
+      settingsServiceProvider.select((s) => s.remoteAlbumZoomScale),
     );
     final topPadding = LibrarySubHostScope.maybeOf(context)?.topPadding ?? 0.0;
     final isLandscape = ref.watch(
@@ -257,7 +258,7 @@ class _RemoteLibraryAlbumsViewState
         : const <String, int>{};
 
     return FolderZoomGestureLayer(
-      scope: LibraryZoomScope.album,
+      scope: LibraryZoomScope.remoteAlbum,
       child: Stack(
         children: [
           LayoutBuilder(

@@ -77,6 +77,27 @@ enum LibraryZoomScope {
 
   /// 年份页卡片（与其它视图分开记忆）。
   year,
+
+  /// 远程目录页（WebDAV 目录浏览器与搜索）。
+  remoteFolder,
+
+  /// 远程媒体库：专辑页。
+  remoteAlbum,
+
+  /// 远程媒体库：艺术家页。
+  remoteArtist,
+
+  /// 远程媒体库：歌曲页。
+  remoteSong,
+
+  /// 远程媒体库：流派页。
+  remoteGenre,
+
+  /// 远程媒体库：歌单列表页。
+  remotePlaylist,
+
+  /// 远程媒体库：歌单详情页。
+  remotePlaylistDetail,
 }
 
 /// 各记忆域**允许**的档位区间。
@@ -109,7 +130,9 @@ extension LibraryZoomScopeRange on LibraryZoomScope {
   bool get supportsMasterDetail =>
       this == LibraryZoomScope.artist ||
       this == LibraryZoomScope.genre ||
-      this == LibraryZoomScope.year;
+      this == LibraryZoomScope.year ||
+      this == LibraryZoomScope.remoteArtist ||
+      this == LibraryZoomScope.remoteGenre;
 
   /// 本域可用的档位，从低到高。弹窗只为这些档位画滑杆刻度与预设按钮。
   List<double> get allowedZoomTiers => [
@@ -889,11 +912,15 @@ class SettingsService extends ChangeNotifier {
   static const String _keyAlbumZoomScale = 'album_zoom_scale';
   static const double defaultAlbumZoomScale = kFolderZoomTierLargeGrid;
 
-  /// 艺术家页卡片的档位（竖屏），与其它视图分开记忆。
+  /// 艺术家页卡片的默认档位（关闭主从视图或竖屏时），与其它视图分开记忆。
   ///
-  /// 默认落在 `mediumGrid`：手机竖屏约 3 列圆形头像，观感轻快紧凑。
+  /// Android / iOS 默认落在 `mediumGrid`（网格视图·中）；桌面端默认落在 `largeGrid`（网格视图·大）。
   static const String _keyArtistZoomScale = 'artist_zoom_scale';
-  static const double defaultArtistZoomScale = kFolderZoomTierMediumGrid;
+  static double get defaultArtistZoomScale =>
+      (defaultTargetPlatform == TargetPlatform.android ||
+              defaultTargetPlatform == TargetPlatform.iOS)
+          ? kFolderZoomTierMediumGrid
+          : kFolderZoomTierLargeGrid;
 
   /// 播放队列页条目的档位，限制在列表4档。
   ///
@@ -912,18 +939,47 @@ class SettingsService extends ChangeNotifier {
   static const double defaultInsightAlbumZoomScale =
       kFolderZoomTierStandardList;
 
-  /// 流派页卡片的档位，与其它视图分开记忆。
+  /// 流派页卡片的档位，与其它视图分开记忆（默认无缩略图列表）。
   static const String _keyGenreZoomScale = 'genre_zoom_scale';
-  static const double defaultGenreZoomScale = kFolderZoomTierStandardList;
+  static const double defaultGenreZoomScale = kFolderZoomTierMinimalList;
 
-  /// 年份页卡片的档位，与其它视图分开记忆。
+  /// 年份页卡片的档位，与其它视图分开记忆（默认无缩略图列表）。
   static const String _keyYearZoomScale = 'year_zoom_scale';
-  static const double defaultYearZoomScale = kFolderZoomTierStandardList;
+  static const double defaultYearZoomScale = kFolderZoomTierMinimalList;
 
   /// 宽屏/横屏下各分类页是否启用主从分栏视图（各自独立记忆，默认开启）。
   static const String _keyArtistMasterDetail = 'artist_master_detail';
   static const String _keyGenreMasterDetail = 'genre_master_detail';
   static const String _keyYearMasterDetail = 'year_master_detail';
+
+  /// 远程媒体库各页面独立的缩放档位与主从视图开关。
+  static const String _keyRemoteFolderZoomScale = 'remote_folder_zoom_scale';
+  static const double defaultRemoteFolderZoomScale = kFolderZoomTierLargeGrid;
+
+  static const String _keyRemoteAlbumZoomScale = 'remote_album_zoom_scale';
+  static const double defaultRemoteAlbumZoomScale = kFolderZoomTierLargeGrid;
+
+  static const String _keyRemoteArtistZoomScale = 'remote_artist_zoom_scale';
+  static double get defaultRemoteArtistZoomScale => defaultArtistZoomScale;
+
+  static const String _keyRemoteSongZoomScale = 'remote_song_zoom_scale';
+  static const double defaultRemoteSongZoomScale = kFolderZoomTierStandardList;
+
+  static const String _keyRemoteGenreZoomScale = 'remote_genre_zoom_scale';
+  static const double defaultRemoteGenreZoomScale = kFolderZoomTierMinimalList;
+
+  static const String _keyRemotePlaylistZoomScale = 'remote_playlist_zoom_scale';
+  static const double defaultRemotePlaylistZoomScale = kFolderZoomTierLargeGrid;
+
+  static const String _keyRemotePlaylistDetailZoomScale =
+      'remote_playlist_detail_zoom_scale';
+  static const double defaultRemotePlaylistDetailZoomScale =
+      kFolderZoomTierLargeGrid;
+
+  static const String _keyRemoteArtistMasterDetail =
+      'remote_artist_master_detail';
+  static const String _keyRemoteGenreMasterDetail =
+      'remote_genre_master_detail';
 
   static const String _keyRemoteCacheMaxSizeBytes = 'remote_cache_max_size_bytes';
   static const int defaultRemoteCacheMaxSizeBytes = 2 * 1024 * 1024 * 1024; // 2 GB (0 = unlimited)
@@ -1276,6 +1332,71 @@ class SettingsService extends ChangeNotifier {
     prefs: _prefs,
     onChanged: notifyListeners,
   );
+
+  late final _remoteFolderZoomScaleProperty = _createSnappedZoomScaleProperty(
+    _keyRemoteFolderZoomScale,
+    defaultRemoteFolderZoomScale,
+  );
+
+  late final _remoteAlbumZoomScaleProperty = _createSnappedZoomScaleProperty(
+    _keyRemoteAlbumZoomScale,
+    defaultRemoteAlbumZoomScale,
+  );
+
+  late final _remoteArtistZoomScaleProperty = _createSnappedZoomScaleProperty(
+    _keyRemoteArtistZoomScale,
+    defaultRemoteArtistZoomScale,
+  );
+
+  late final _remoteSongZoomScaleProperty = _createSnappedZoomScaleProperty(
+    _keyRemoteSongZoomScale,
+    defaultRemoteSongZoomScale,
+  );
+
+  late final _remoteGenreZoomScaleProperty = _createSnappedZoomScaleProperty(
+    _keyRemoteGenreZoomScale,
+    defaultRemoteGenreZoomScale,
+  );
+
+  late final _remotePlaylistZoomScaleProperty = _createSnappedZoomScaleProperty(
+    _keyRemotePlaylistZoomScale,
+    defaultRemotePlaylistZoomScale,
+  );
+
+  late final _remotePlaylistDetailZoomScaleProperty =
+      _createSnappedZoomScaleProperty(
+    _keyRemotePlaylistDetailZoomScale,
+    defaultRemotePlaylistDetailZoomScale,
+  );
+
+  late final _remoteArtistMasterDetailProperty = SettingProperty<bool>(
+    key: _keyRemoteArtistMasterDetail,
+    defaultValue: true,
+    prefs: _prefs,
+    onChanged: notifyListeners,
+  );
+
+  late final _remoteGenreMasterDetailProperty = SettingProperty<bool>(
+    key: _keyRemoteGenreMasterDetail,
+    defaultValue: true,
+    prefs: _prefs,
+    onChanged: notifyListeners,
+  );
+
+  SettingProperty<double> _createSnappedZoomScaleProperty(
+    String key,
+    double defaultValue,
+  ) =>
+      SettingProperty<double>(
+        key: key,
+        defaultValue: defaultValue,
+        prefs: _prefs,
+        onChanged: notifyListeners,
+        customRead: (prefs, k, def) =>
+            snapFolderZoomScale(prefs.getDouble(k) ?? def),
+        customWrite: (prefs, k, val) =>
+            prefs.setDouble(k, snapFolderZoomScale(val)),
+      );
 
   late final _albumSortFieldProperty = SettingProperty<AlbumSortField>(
     key: _keyAlbumSortField,
@@ -3942,11 +4063,50 @@ class SettingsService extends ChangeNotifier {
   set yearMasterDetail(bool value) =>
       _yearMasterDetailProperty.value = value;
 
+  double get remoteFolderZoomScale => _remoteFolderZoomScaleProperty.value;
+  set remoteFolderZoomScale(double value) =>
+      _remoteFolderZoomScaleProperty.value = snapFolderZoomScale(value);
+
+  double get remoteAlbumZoomScale => _remoteAlbumZoomScaleProperty.value;
+  set remoteAlbumZoomScale(double value) =>
+      _remoteAlbumZoomScaleProperty.value = snapFolderZoomScale(value);
+
+  double get remoteArtistZoomScale => _remoteArtistZoomScaleProperty.value;
+  set remoteArtistZoomScale(double value) =>
+      _remoteArtistZoomScaleProperty.value = snapFolderZoomScale(value);
+
+  double get remoteSongZoomScale => _remoteSongZoomScaleProperty.value;
+  set remoteSongZoomScale(double value) =>
+      _remoteSongZoomScaleProperty.value = snapFolderZoomScale(value);
+
+  double get remoteGenreZoomScale => _remoteGenreZoomScaleProperty.value;
+  set remoteGenreZoomScale(double value) =>
+      _remoteGenreZoomScaleProperty.value = snapFolderZoomScale(value);
+
+  double get remotePlaylistZoomScale => _remotePlaylistZoomScaleProperty.value;
+  set remotePlaylistZoomScale(double value) =>
+      _remotePlaylistZoomScaleProperty.value = snapFolderZoomScale(value);
+
+  double get remotePlaylistDetailZoomScale =>
+      _remotePlaylistDetailZoomScaleProperty.value;
+  set remotePlaylistDetailZoomScale(double value) =>
+      _remotePlaylistDetailZoomScaleProperty.value = snapFolderZoomScale(value);
+
+  bool get remoteArtistMasterDetail => _remoteArtistMasterDetailProperty.value;
+  set remoteArtistMasterDetail(bool value) =>
+      _remoteArtistMasterDetailProperty.value = value;
+
+  bool get remoteGenreMasterDetail => _remoteGenreMasterDetailProperty.value;
+  set remoteGenreMasterDetail(bool value) =>
+      _remoteGenreMasterDetailProperty.value = value;
+
   /// 指定记忆域在宽屏下是否启用主从分栏视图。
   bool isMasterDetailFor(LibraryZoomScope scope) => switch (scope) {
         LibraryZoomScope.artist => artistMasterDetail,
         LibraryZoomScope.genre => genreMasterDetail,
         LibraryZoomScope.year => yearMasterDetail,
+        LibraryZoomScope.remoteArtist => remoteArtistMasterDetail,
+        LibraryZoomScope.remoteGenre => remoteGenreMasterDetail,
         _ => false,
       };
 
@@ -3959,6 +4119,10 @@ class SettingsService extends ChangeNotifier {
         genreMasterDetail = enabled;
       case LibraryZoomScope.year:
         yearMasterDetail = enabled;
+      case LibraryZoomScope.remoteArtist:
+        remoteArtistMasterDetail = enabled;
+      case LibraryZoomScope.remoteGenre:
+        remoteGenreMasterDetail = enabled;
       default:
         break;
     }
@@ -3974,6 +4138,13 @@ class SettingsService extends ChangeNotifier {
         LibraryZoomScope.insightAlbum => insightAlbumZoomScale,
         LibraryZoomScope.genre => genreZoomScale,
         LibraryZoomScope.year => yearZoomScale,
+        LibraryZoomScope.remoteFolder => remoteFolderZoomScale,
+        LibraryZoomScope.remoteAlbum => remoteAlbumZoomScale,
+        LibraryZoomScope.remoteArtist => remoteArtistZoomScale,
+        LibraryZoomScope.remoteSong => remoteSongZoomScale,
+        LibraryZoomScope.remoteGenre => remoteGenreZoomScale,
+        LibraryZoomScope.remotePlaylist => remotePlaylistZoomScale,
+        LibraryZoomScope.remotePlaylistDetail => remotePlaylistDetailZoomScale,
       };
 
   /// 按记忆域写入档位（内部已夹到最近的离散档）。
@@ -3995,6 +4166,20 @@ class SettingsService extends ChangeNotifier {
         genreZoomScale = value;
       case LibraryZoomScope.year:
         yearZoomScale = value;
+      case LibraryZoomScope.remoteFolder:
+        remoteFolderZoomScale = value;
+      case LibraryZoomScope.remoteAlbum:
+        remoteAlbumZoomScale = value;
+      case LibraryZoomScope.remoteArtist:
+        remoteArtistZoomScale = value;
+      case LibraryZoomScope.remoteSong:
+        remoteSongZoomScale = value;
+      case LibraryZoomScope.remoteGenre:
+        remoteGenreZoomScale = value;
+      case LibraryZoomScope.remotePlaylist:
+        remotePlaylistZoomScale = value;
+      case LibraryZoomScope.remotePlaylistDetail:
+        remotePlaylistDetailZoomScale = value;
     }
   }
 

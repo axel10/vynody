@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/music_file.dart';
 import '../../player/audio/audio_riverpod.dart';
+import '../../player/settings/settings_service.dart' show LibraryZoomScope;
 import '../../player/audio/playback_source.dart';
 import '../../player/platform/right_queue_drawer_controller.dart';
 import '../../player/remote/clients/smb_client.dart';
@@ -397,8 +398,8 @@ class _RemoteFolderSearchPageState
     final currentMusic = ref.watch(audioCurrentMusicProvider);
     final isAudioPlaying = ref.watch(audioIsPlayingProvider);
     final settings = ref.watch(settingsServiceProvider);
-    final zoomScale = settings.effectiveFolderItemZoomScale;
-    final songZoomScale = settings.effectiveFolderSongZoomScale;
+    final zoomScale = settings.remoteFolderZoomScale;
+    final songZoomScale = settings.remoteFolderZoomScale;
     final session = ref.watch(activeRemoteSessionProvider);
     final metadataMap = session?.webDavMetadataCache ?? const {};
 
@@ -464,6 +465,7 @@ class _RemoteFolderSearchPageState
                             final crossAxisExtent = constraints.maxWidth;
                             const sectionHPad = kGridHorizontalPadding;
                             return FolderZoomGestureLayer(
+                              scope: LibraryZoomScope.remoteFolder,
                               child: FolderZoomSliverBuilder(
                                 zoomScale: snapFolderZoomScale(zoomScale),
                                 width: crossAxisExtent,

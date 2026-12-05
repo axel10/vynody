@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -5,12 +7,17 @@ import '../../../dialogs/sort_options_dialog.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../player/audio/audio_riverpod.dart';
 import '../../../player/remote/remote_server_models.dart';
+import '../../../player/settings/settings_service.dart';
 import '../../../utils/alphabet_index_utils.dart';
 import '../../../utils/remote_library_playback.dart';
 import '../../../widgets/alphabet_index_bar.dart';
+import '../../../widgets/category_zoom_item.dart';
+import '../../../widgets/folder_layout_utils.dart';
+import '../../../widgets/folder_zoom_gesture_layer.dart';
 import '../../../widgets/library_action_bar.dart';
 import '../../../widgets/library_large_title.dart';
 import '../../../widgets/library_master_pane_header.dart';
+import '../../../widgets/library_zoom_popover.dart';
 import '../../../widgets/master_detail_scaffold.dart';
 import '../../../widgets/remote_artwork_widget.dart';
 import '../remote_genre_detail_page.dart';
@@ -60,7 +67,7 @@ class _RemoteLibraryGenresViewState
     extends ConsumerState<RemoteLibraryGenresView> {
   final ScrollController _scrollController = ScrollController();
   final TextEditingController _searchController = TextEditingController();
-  final GlobalKey _firstItemKey = GlobalKey();
+  FolderZoomLayoutMetrics? _latestMetrics;
   String _searchQuery = '';
   String _sortField = 'name'; // 'name' | 'songCount'
   bool _sortAsc = true;
@@ -146,6 +153,12 @@ class _RemoteLibraryGenresViewState
     final hasPlayingMusic = ref.watch(
       audioCurrentMusicProvider.select((m) => m != null),
     );
+    final genreZoomScale = ref.watch(
+      settingsServiceProvider.select((s) => s.remoteGenreZoomScale),
+    );
+    final isMasterDetail = ref.watch(
+      settingsServiceProvider.select((s) => s.remoteGenreMasterDetail),
+    );
     final isZh = Localizations.localeOf(context).languageCode == 'zh';
 
     if (widget.isLoading) {
@@ -167,6 +180,7 @@ class _RemoteLibraryGenresViewState
         : '${visible.length} ${l10n.genres}';
 
     return MasterDetailScaffold<Map<String, dynamic>>(
+      enableSplitView: isMasterDetail,
       items: visible,
       itemKey: _genreId,
       selectedKey: _selectedGenreId,
@@ -191,20 +205,95 @@ class _RemoteLibraryGenresViewState
         },
         onSortPressed: () => _openSortDialog(headerContext, l10n),
       ),
-      masterToolbarBuilder: (context, isWide) =>
-          _buildToolbar(context, l10n, isWide: isWide, countLabel: countLabel),
+      masterToolbarBuilder: (context, isWide) => _buildToolbar(
+        context,
+        l10n,
+        isWide: isWide,
+        isMasterDetail: isMasterDetail,
+        countLabel: countLabel,
+      ),
+      portraitScrollWrapper: (context, child) => FolderZoomGestureLayer(
+        scope: LibraryZoomScope.remoteGenre,
+        child: child,
+      ),
+      portraitSliverBuilder: (context, items, constraints, bottomPadding) {
+        final contentWidth = math.min(
+          constraints.maxWidth,
+          kFolderPageMaxWidth,
+        );
+        final outerPad = math.max(0.0, (constraints.maxWidth - contentWidth) / 2);
+
+        return [
+          FolderZoomSliverBuilder(
+            zoomScale: snapFolderZoomScale(genreZoomScale),
+            width: contentWidth,
+            builder: (context, metrics) {
+              _latestMetrics = metrics;
+              return SliverPadding(
+                padding: EdgeInsets.fromLTRB(
+                  outerPad + kGridHorizontalPadding,
+                  16,
+                  outerPad + kGridHorizontalPadding,
+                  bottomPadding,
+                ),
+                sliver: SliverGrid(
+                  gridDelegate: SliverAnimatedZoomGridDelegate(metrics: metrics),
+                  delegate: SliverChildBuilderDelegate(
+                    (context, index) {
+                      final genre = items[index];
+                      final name = genre['name'] as String? ?? l10n.genres;
+                      final songCount =
+                          (genre['songCount'] as num?)?.toInt() ?? 0;
+                      final coverArtId = genre['coverArt'] as String?;
+
+                      return CategoryZoomItem(
+                        title: name,
+                        subtitle: l10n.songCount(songCount),
+                        songs: const [],
+                        fallbackIcon: Icons.style_rounded,
+                        metrics: metrics,
+                        customCover: RemoteArtworkWidget(
+                          server: widget.server,
+                          password: widget.password,
+                          coverArtId: coverArtId,
+                          size: 250,
+                          width: double.infinity,
+                          height: double.infinity,
+                          fallbackIcon: Icons.style_rounded,
+                        ),
+                        onTap: () {
+                          Navigator.of(context).push(
+                            MaterialPageRoute(
+                              settings: const RouteSettings(
+                                name: 'remote_genre_detail',
+                              ),
+                              builder: (_) => RemoteGenreDetailPage(
+                                server: widget.server,
+                                password: widget.password,
+                                genreId: _genreId(genre),
+                                genreName: name,
+                              ),
+                            ),
+                          );
+                        },
+                      );
+                    },
+                    childCount: items.length,
+                  ),
+                ),
+              );
+            },
+          ),
+        ];
+      },
       masterItemBuilder: (context, genre, index, isSelected, isWide, onTap) {
-        final item = _RemoteGenreItem(
+        return _RemoteGenreItem(
           server: widget.server,
           password: widget.password,
           genre: genre,
           selected: isWide && isSelected,
           onTap: onTap,
         );
-        if (!isWide && index == 0) {
-          return KeyedSubtree(key: _firstItemKey, child: item);
-        }
-        return item;
       },
       portraitOverlayBuilder: (context, bottomOffset, measureToolbar) {
         final showAlphabetBar = _sortField == 'name' && visible.length >= 12;
@@ -224,14 +313,17 @@ class _RemoteLibraryGenresViewState
             topPadding: barTopPadding,
           ),
           onLetterSelected: (letter) {
+            final metrics = _latestMetrics;
             final idx = alphabetIndexMap[letter];
-            if (idx == null || !_scrollController.hasClients) return;
-            final itemHeight = measureWidgetHeight(
-              _firstItemKey,
-              fallback: 52.0,
-            );
+            if (metrics == null || idx == null || !_scrollController.hasClients) {
+              return;
+            }
             final leadingOffset = topPadding + measureToolbar() + 16.0;
-            final targetOffset = leadingOffset + idx * (itemHeight + 8.0);
+            final targetOffset = computeZoomGridItemOffset(
+              itemIndex: idx,
+              metrics: metrics,
+              leadingOffset: leadingOffset,
+            );
             final maxExtent = _scrollController.position.maxScrollExtent;
             _scrollController.jumpTo(targetOffset.clamp(0.0, maxExtent));
           },
@@ -288,8 +380,10 @@ class _RemoteLibraryGenresViewState
     BuildContext context,
     AppLocalizations l10n, {
     required bool isWide,
+    required bool isMasterDetail,
     String? countLabel,
   }) {
+    final isSplitWide = isWide && isMasterDetail;
     return RemoteLibraryActionBar(
       searchController: _searchController,
       searchQuery: _searchQuery,
@@ -302,14 +396,14 @@ class _RemoteLibraryGenresViewState
       title: widget.title,
       onBack: widget.onBack,
       countLabel: countLabel,
-      showSearch: !isWide,
-      showSortActionInWide: false,
+      showSearch: !isSplitWide,
+      showSortActionInWide: !isMasterDetail,
       trailingActions: widget.trailingActions,
       onPlayAll: _visibleGenres.isEmpty ? null : () => _playAllVisible(),
       onShufflePlay:
           _visibleGenres.isEmpty ? null : () => _playAllVisible(shuffle: true),
       actions: [
-        if (!isWide)
+        if (!isSplitWide)
           remoteSortAction<String>(
             context: context,
             label: l10n.sort,
@@ -323,6 +417,10 @@ class _RemoteLibraryGenresViewState
               });
             },
           ),
+        remoteZoomAction(
+          label: l10n.listView,
+          scope: LibraryZoomScope.remoteGenre,
+        ),
       ],
     );
   }

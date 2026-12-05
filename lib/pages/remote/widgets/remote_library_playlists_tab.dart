@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:oktoast/oktoast.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../player/audio/audio_riverpod.dart';
+import '../../../player/settings/settings_service.dart' show LibraryZoomScope;
 import '../../../player/platform/right_queue_drawer_controller.dart';
 import '../../../player/remote/clients/remote_media_library_client.dart';
 import '../../../player/remote/remote_library_navigation.dart';
@@ -479,8 +480,9 @@ class _RemoteLibraryPlaylistsViewState
     // 默认沿用服务端返回原序；只有用户主动选了排序字段才在展示层排，
     // 不落盘、不回写服务端，也不提供拖拽重排。
     final entries = _sortEntries(_resolveEntries(widget.playlists));
-    final zoomScale =
-        snapFolderZoomScale(ref.watch(settingsServiceProvider).folderZoomScale);
+    final zoomScale = snapFolderZoomScale(
+      ref.watch(settingsServiceProvider).remotePlaylistZoomScale,
+    );
     final isPortrait =
         MediaQuery.orientationOf(context) == Orientation.portrait;
     final topPadding = LibrarySubHostScope.maybeOf(context)?.topPadding ?? 0.0;
@@ -501,6 +503,7 @@ class _RemoteLibraryPlaylistsViewState
     }
 
     return FolderZoomGestureLayer(
+      scope: LibraryZoomScope.remotePlaylist,
       zoomGesturesEnabled: !widget.isSelectionMode,
       child: Stack(
         children: [

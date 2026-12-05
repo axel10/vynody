@@ -642,6 +642,23 @@ class RemoteGenreDetailContentState
           // 远程流派页暂不支持多选，长按先留空。
           onSongLongPress: (_, _) {},
           onOpenAlbum: album.canOpen ? () => _openAlbum(context, album) : null,
+          onAlbumSecondaryTapDown: album.canOpen
+              ? (_, details) {
+                  showRemoteAlbumContextMenu(
+                    context: context,
+                    globalPosition: details.globalPosition,
+                    ref: ref,
+                    server: widget.server,
+                    password: widget.password,
+                    albumId: album.id,
+                    albumTitle: album.title,
+                    artistName: album.artist,
+                    coverArtId: album.coverArtId,
+                    songs: album.songs,
+                    onViewDetails: () => _openAlbum(context, album),
+                  );
+                }
+              : null,
           // 整页都是远程内容，封面上的云朵角标没有区分意义，去掉。
           showRemoteBadge: false,
           playbackSourceBuilder: (_) => PlaybackSource(

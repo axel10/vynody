@@ -132,7 +132,8 @@ class RemoteLibrarySongsToolbar extends StatelessWidget {
           onPressed: onSortPressed,
         ),
         // 视图档位：横屏平铺、竖屏进「更多」。此前竖屏直接隐藏，只能捏合。
-        remoteZoomAction(label: l10n.listView, scope: LibraryZoomScope.song),
+        remoteZoomAction(
+            label: l10n.listView, scope: LibraryZoomScope.remoteSong),
       ],
     );
   }
@@ -417,7 +418,7 @@ class _RemoteLibrarySongsViewState
     // 且**与缩放档位无关** —— 跟 gridMorph 走的话切到列表视图两侧会从 16
     // 缩到 8，顶部与曲目一起「变宽」，还会比其它 tab 宽出一截。
     final songZoomScale = ref.watch(
-      settingsServiceProvider.select((s) => s.songZoomScale),
+      settingsServiceProvider.select((s) => s.remoteSongZoomScale),
     );
     final topPadding = LibrarySubHostScope.maybeOf(context)?.topPadding ?? 0.0;
     final isLandscape = ref.watch(
@@ -433,7 +434,7 @@ class _RemoteLibrarySongsViewState
         : const <String, int>{};
 
     return FolderZoomGestureLayer(
-      scope: LibraryZoomScope.song,
+      scope: LibraryZoomScope.remoteSong,
       child: Stack(
         children: [
           LayoutBuilder(

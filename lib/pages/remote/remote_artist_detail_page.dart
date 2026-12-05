@@ -840,7 +840,7 @@ class RemoteArtistDetailContentState
         _artistInfo?['mediumImageUrl'] ??
         _albumSections.firstOrNull?.coverArt;
     final albumZoomScale = ref.watch(
-      settingsServiceProvider.select((s) => s.albumZoomScale),
+      settingsServiceProvider.select((s) => s.remoteAlbumZoomScale),
     );
 
     return DetailContentScaffold(
@@ -851,7 +851,7 @@ class RemoteArtistDetailContentState
       isLoading: _isLoading,
       errorWidget: errorWidget,
       onRefresh: () => _loadArtistData(forceRefresh: true),
-      portraitZoomScope: LibraryZoomScope.album,
+      portraitZoomScope: LibraryZoomScope.remoteAlbum,
       isSearchOpen: _searchOpen,
       searchField: DetailSearchBox(
         isOpen: _searchOpen,
@@ -1162,6 +1162,11 @@ class RemoteArtistDetailContentState
               artistName: sec.artist,
               coverArtId: sec.coverArt,
             );
+          },
+          onAlbumSecondaryTapDown: (_, details) {
+            if (!isSelectionMode) {
+              _showAlbumContextMenu(details.globalPosition, sec);
+            }
           },
           playbackSourceBuilder: (_) => PlaybackSource(
             type: PlaybackSourceType.album,

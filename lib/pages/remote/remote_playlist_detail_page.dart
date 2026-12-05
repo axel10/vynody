@@ -8,6 +8,7 @@ import 'package:oktoast/oktoast.dart';
 import '../../models/music_file.dart';
 import '../../player/metadata/metadata_database.dart';
 import '../../player/audio/audio_riverpod.dart';
+import '../../player/settings/settings_service.dart' show LibraryZoomScope;
 import '../../player/audio/playback_source.dart';
 import '../../player/remote/remote_server_models.dart';
 import '../../player/remote/remote_server_riverpod.dart';
@@ -957,7 +958,7 @@ class _RemotePlaylistDetailContentState
     final currentMusic = ref.watch(audioCurrentMusicProvider);
     final isAudioPlaying = ref.watch(audioIsPlayingProvider);
     final settings = ref.watch(settingsServiceProvider);
-    final zoomScale = settings.folderZoomScale;
+    final zoomScale = settings.remotePlaylistDetailZoomScale;
 
     final size = MediaQuery.sizeOf(context);
     final isLandscape = ref.watch(isEffectiveLandscapeProvider(size));
@@ -1280,6 +1281,7 @@ class _RemotePlaylistDetailContentState
       scrollBody = RefreshIndicator(
         onRefresh: () => _loadPlaylistDetails(forceRefresh: true),
         child: FolderZoomGestureLayer(
+        scope: LibraryZoomScope.remotePlaylistDetail,
         reorderActive: _reorderController.reorderActive,
         zoomGesturesEnabled: !isSelectionMode,
         child: LayoutBuilder(

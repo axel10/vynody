@@ -57,7 +57,7 @@ Future<void> _openRemoteArtistSortDialog({
   }
 }
 
-class RemoteLibraryArtistsToolbar extends StatelessWidget {
+class RemoteLibraryArtistsToolbar extends ConsumerWidget {
   final TextEditingController searchController;
   final FocusNode? searchFocusNode;
   final String searchQuery;
@@ -108,9 +108,13 @@ class RemoteLibraryArtistsToolbar extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
     final isZh = Localizations.localeOf(context).languageCode == 'zh';
+    final isMasterDetail = ref.watch(
+      settingsServiceProvider.select((s) => s.remoteArtistMasterDetail),
+    );
+    final isSplitWide = isMasterDetailWide && isMasterDetail;
 
     final countLabel = totalCount == null
         ? null
@@ -129,10 +133,10 @@ class RemoteLibraryArtistsToolbar extends StatelessWidget {
       onPlayAll: onPlayAll,
       onShufflePlay: onShufflePlay,
       countLabel: countLabel,
-      showSearch: !isMasterDetailWide,
-      showSortActionInWide: false,
+      showSearch: !isSplitWide,
+      showSortActionInWide: !isMasterDetail,
       actions: [
-        if (!isMasterDetailWide) ...[
+        if (!isSplitWide) ...[
           remoteStarAction(
             active: starredOnly,
             label: l10n.starredArtists,
@@ -146,11 +150,11 @@ class RemoteLibraryArtistsToolbar extends StatelessWidget {
             options: _remoteArtistSortOptions(l10n),
             onSelected: onSortChanged,
           ),
-          remoteZoomAction(
-            label: l10n.listView,
-            scope: LibraryZoomScope.artist,
-          ),
         ],
+        remoteZoomAction(
+          label: l10n.listView,
+          scope: LibraryZoomScope.remoteArtist,
+        ),
       ],
     );
   }
@@ -270,7 +274,10 @@ class _RemoteLibraryArtistsViewState
     final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
     final artistZoomScale = ref.watch(
-      settingsServiceProvider.select((s) => s.artistZoomScale),
+      settingsServiceProvider.select((s) => s.remoteArtistZoomScale),
+    );
+    final isMasterDetail = ref.watch(
+      settingsServiceProvider.select((s) => s.remoteArtistMasterDetail),
     );
     final hasPlayingMusic = ref.watch(
       audioCurrentMusicProvider.select((m) => m != null),
@@ -290,6 +297,7 @@ class _RemoteLibraryArtistsViewState
     }
 
     return MasterDetailScaffold<Map<String, dynamic>>(
+      enableSplitView: isMasterDetail,
       items: artists,
       itemKey: (artist) => artist['id'] as String? ?? '',
       selectedKey: selectedArtistId,
@@ -341,7 +349,7 @@ class _RemoteLibraryArtistsViewState
           toolbar ??
           const SizedBox.shrink(),
       portraitScrollWrapper: (context, child) => FolderZoomGestureLayer(
-        scope: LibraryZoomScope.artist,
+        scope: LibraryZoomScope.remoteArtist,
         child: child,
       ),
       portraitOverlayBuilder: (context, bottomOffset, measureToolbar) {

@@ -153,7 +153,7 @@ class _RemoteFolderBrowserPageState
   @override
   void initState() {
     super.initState();
-    _initialZoomScale = ref.read(settingsServiceProvider).folderZoomScale;
+    _initialZoomScale = ref.read(settingsServiceProvider).remoteFolderZoomScale;
     _selectionScopeNotifier =
         ref.read(librarySelectionScopeProvider.notifier);
     if (widget.server.type == RemoteServerType.smb) {
@@ -1259,12 +1259,12 @@ class _RemoteFolderBrowserPageState
       final folderPolicy = FolderZoomPolicy.resolve(
         context: context,
         outerWidth: outerWidth,
-        zoomScale: settings.effectiveFolderItemZoomScale,
+        zoomScale: settings.remoteFolderZoomScale,
       );
       final songPolicy = FolderZoomPolicy.resolve(
         context: context,
         outerWidth: outerWidth,
-        zoomScale: settings.effectiveFolderSongZoomScale,
+        zoomScale: settings.remoteFolderZoomScale,
       );
 
       double fileOffset = folderContentTopOffset(
@@ -1302,8 +1302,8 @@ class _RemoteFolderBrowserPageState
     final theme = Theme.of(context);
     final l10n = AppLocalizations.of(context)!;
     final settings = ref.watch(settingsServiceProvider);
-    final zoomScale = settings.effectiveFolderItemZoomScale;
-    final songZoomScale = settings.effectiveFolderSongZoomScale;
+    final zoomScale = settings.remoteFolderZoomScale;
+    final songZoomScale = settings.remoteFolderZoomScale;
     final currentMusic = ref.watch(audioCurrentMusicProvider);
     final isAudioPlaying = ref.watch(audioIsPlayingProvider);
     final isPortrait =
@@ -1712,6 +1712,7 @@ class _RemoteFolderBrowserPageState
                     return NotificationListener<ScrollNotification>(
                       onNotification: _handleScrollNotification,
                       child: FolderZoomGestureLayer(
+                        scope: LibraryZoomScope.remoteFolder,
                         child: FolderZoomSliverBuilder(
                           zoomScale: snapFolderZoomScale(
                             matchedFolders.isEmpty && matchedFiles.isNotEmpty
@@ -1774,7 +1775,10 @@ class _RemoteFolderBrowserPageState
                           _showSortDialog(context);
                           break;
                         case 'view_mode':
-                          showFolderZoomPopover(menuContext);
+                          showLibraryZoomPopover(
+                            menuContext,
+                            scope: LibraryZoomScope.remoteFolder,
+                          );
                           break;
                         case 'refresh':
                           _loadDirectory(_currentPath, forceRefresh: true);
@@ -1816,16 +1820,16 @@ class _RemoteFolderBrowserPageState
                         child: Row(
                           children: [
                             LibraryZoomModeIcon(
-                              zoomScale: settings.folderZoomScale,
-                              isHybrid: settings.folderHybridView,
+                              zoomScale: settings.remoteFolderZoomScale,
+                              isHybrid: false,
                               size: 20,
                             ),
                             const SizedBox(width: 12),
                             Text(
                               libraryZoomModeLabel(
                                 l10n,
-                                settings.folderZoomScale,
-                                isHybrid: settings.folderHybridView,
+                                settings.remoteFolderZoomScale,
+                                isHybrid: false,
                               ),
                             ),
                           ],
@@ -2129,7 +2133,7 @@ class _RemoteFolderBrowserPageState
             topHeader: topHeader,
             heroTag: 'webdav-cover-$_currentPath',
             isHeroModeEnabled: isCoverVisible &&
-                (ref.watch(settingsServiceProvider).folderZoomScale -
+                (ref.watch(settingsServiceProvider).remoteFolderZoomScale -
                             _initialZoomScale)
                         .abs() <=
                     1e-4,
@@ -2251,7 +2255,10 @@ class _RemoteFolderBrowserPageState
                 } else if (value == 'sort') {
                   _showSortDialog(context);
                 } else if (value == 'view_mode') {
-                  showFolderZoomPopover(menuContext);
+                  showLibraryZoomPopover(
+                    menuContext,
+                    scope: LibraryZoomScope.remoteFolder,
+                  );
                 } else if (value == 'refresh') {
                   _loadDirectory(_currentPath, forceRefresh: true);
                 } else if (value == 'downloads') {
@@ -2299,16 +2306,16 @@ class _RemoteFolderBrowserPageState
                 child: Row(
                   children: [
                     LibraryZoomModeIcon(
-                      zoomScale: settings.folderZoomScale,
-                      isHybrid: settings.folderHybridView,
+                      zoomScale: settings.remoteFolderZoomScale,
+                      isHybrid: false,
                       size: 20,
                     ),
                     const SizedBox(width: 12),
                     Text(
                       libraryZoomModeLabel(
                         l10n,
-                        settings.folderZoomScale,
-                        isHybrid: settings.folderHybridView,
+                        settings.remoteFolderZoomScale,
+                        isHybrid: false,
                       ),
                     ),
                   ],

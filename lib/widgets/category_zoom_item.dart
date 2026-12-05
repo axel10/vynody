@@ -23,6 +23,7 @@ class CategoryZoomItem extends StatelessWidget {
     this.onSecondaryTapDown,
     this.onToggleSelect,
     this.onPlay,
+    this.customCover,
   });
 
   final String title;
@@ -37,6 +38,7 @@ class CategoryZoomItem extends StatelessWidget {
   final void Function(TapDownDetails details)? onSecondaryTapDown;
   final VoidCallback? onToggleSelect;
   final VoidCallback? onPlay;
+  final Widget? customCover;
 
   @override
   Widget build(BuildContext context) {
@@ -44,27 +46,28 @@ class CategoryZoomItem extends StatelessWidget {
     final gridMorph = metrics.gridMorph;
     final representativeSong = songs.isNotEmpty ? songs.first : null;
 
-    final Widget rawCover = representativeSong != null
-        ? RemoteMediaBadge.wrapCover(
-            songs: songs,
-            title: title,
-            top: 4.0,
-            right: 4.0,
-            child: SongThumbnail.fromSong(
-              representativeSong,
-              size: 250,
-              width: double.infinity,
-              height: double.infinity,
-            ),
-          )
-        : Container(
-            color: theme.colorScheme.surfaceContainerHighest,
-            alignment: Alignment.center,
-            child: Icon(
-              fallbackIcon,
-              color: theme.colorScheme.onSurfaceVariant,
-            ),
-          );
+    final Widget rawCover = customCover ??
+        (representativeSong != null
+            ? RemoteMediaBadge.wrapCover(
+                songs: songs,
+                title: title,
+                top: 4.0,
+                right: 4.0,
+                child: SongThumbnail.fromSong(
+                  representativeSong,
+                  size: 250,
+                  width: double.infinity,
+                  height: double.infinity,
+                ),
+              )
+            : Container(
+                color: theme.colorScheme.surfaceContainerHighest,
+                alignment: Alignment.center,
+                child: Icon(
+                  fallbackIcon,
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ));
 
     final cover = ZoomItemCover(
       metrics: metrics,
