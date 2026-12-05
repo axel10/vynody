@@ -21,6 +21,7 @@ class DetailPageShell extends ConsumerStatefulWidget {
     required this.contentBuilder,
     this.onGoBack,
     this.contentMaxWidth = kFolderPageMaxWidth,
+    this.alwaysFloatingCapsule = false,
   });
 
   final String title;
@@ -34,6 +35,9 @@ class DetailPageShell extends ConsumerStatefulWidget {
 
   /// 内容区最大宽度限制（使顶部胶囊返回按钮在大屏下与内容区左对齐）。
   final double? contentMaxWidth;
+
+  /// 是否始终以左上角浮动胶囊形态显示顶部返回按钮（不渲染整行顶部栏）。
+  final bool alwaysFloatingCapsule;
 
   /// 内容区构建器：传入滚动控制器与内容顶部内边距（避让导航栏）。
   final Widget Function(
@@ -95,7 +99,8 @@ class _DetailPageShellState extends ConsumerState<DetailPageShell> {
                         title: widget.title,
                         parentTitle: widget.parentTitle,
                         titleKey: widget.titleKey,
-                        isFloatingCapsule: isPastTop,
+                        isFloatingCapsule:
+                            widget.alwaysFloatingCapsule || isPastTop,
                         contentMaxWidth: widget.contentMaxWidth,
                         onBack:
                             widget.onGoBack ?? () => Navigator.of(context).maybePop(),

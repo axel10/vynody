@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 import 'dart:math' as math;
+import 'dart:ui' show ImageFilter;
 
 import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
@@ -98,6 +99,7 @@ class ArtistDetailPage extends StatelessWidget {
           title: artist.name,
           parentTitle: l10n?.artists,
           titleKey: const ValueKey('album_title'),
+          alwaysFloatingCapsule: true,
           onGoBack: onGoBack,
           contentBuilder: (context, scrollController, topPadding) =>
               ArtistDetailContent(
@@ -180,7 +182,9 @@ class _ArtistDetailContentState extends ConsumerState<ArtistDetailContent>
   LibrarySelectionScope get selectionScope => LibrarySelectionScope.library;
 
   String? _cachedImagePath;
+  String? _backgroundImagePath;
   StreamSubscription<String>? _imageUpdateSub;
+  StreamSubscription<String>? _backgroundUpdateSub;
 
   final AlbumSectionsCache _albumCache = AlbumSectionsCache();
 
@@ -204,7 +208,15 @@ class _ArtistDetailContentState extends ConsumerState<ArtistDetailContent>
         _refreshImage();
       }
     });
+    _backgroundUpdateSub = TheAudioDbArtistService
+        .instance.onArtistBackgroundUpdated
+        .listen((queryKey) {
+      if (queryKey == widget.artist.queryKey && mounted) {
+        _fetchArtistBackgroundIfNeeded();
+      }
+    });
     _fetchArtistImageIfNeeded();
+    _fetchArtistBackgroundIfNeeded();
   }
 
   @override
@@ -213,6 +225,7 @@ class _ArtistDetailContentState extends ConsumerState<ArtistDetailContent>
     _queryController.dispose();
     _queryFocus.dispose();
     _imageUpdateSub?.cancel();
+    _backgroundUpdateSub?.cancel();
     super.dispose();
   }
 
@@ -226,7 +239,9 @@ class _ArtistDetailContentState extends ConsumerState<ArtistDetailContent>
       _query = '';
       _searchOpen = false;
       _cachedImagePath = widget.artist.cachedImagePath;
+      _backgroundImagePath = null;
       _fetchArtistImageIfNeeded();
+      _fetchArtistBackgroundIfNeeded();
     } else if (widget.artist.cachedImagePath != null &&
         widget.artist.cachedImagePath != _cachedImagePath) {
       _cachedImagePath = widget.artist.cachedImagePath;
@@ -308,6 +323,106 @@ class _ArtistDetailContentState extends ConsumerState<ArtistDetailContent>
       });
       ref.invalidate(artistLibraryProvider);
     }
+  }
+
+  Future<void> _fetchArtistBackgroundIfNeeded() async {
+    if (_backgroundImagePath != null &&
+        _backgroundImagePath!.isNotEmpty &&
+        File(_backgroundImagePath!).existsSync()) {
+      return;
+    }
+    final bgPath = await TheAudioDbArtistService.instance
+        .fetchAndCacheArtistBackground(widget.artist, priority: true);
+    if (!mounted) return;
+    if (bgPath != null &&
+        bgPath.isNotEmpty &&
+        bgPath != _backgroundImagePath) {
+      setState(() {
+        _backgroundImagePath = bgPath;
+      });
+    }
+  }
+
+  String? _resolveFallbackBackgroundPath() {
+    final candidates = <String?>[
+      _cachedImagePath ?? widget.artist.cachedImagePath,
+      widget.artist.representativeSong.artworkPath,
+      widget.artist.representativeSong.thumbnailPath,
+    ];
+    for (final path in candidates) {
+      if (path != null && path.trim().isNotEmpty && File(path).existsSync()) {
+        return path;
+      }
+    }
+    return null;
+  }
+
+  Widget? _buildHeroBackground(
+    BuildContext context,
+    bool isPortrait,
+    double heroHeight,
+  ) {
+    final hasFanart = _backgroundImagePath != null &&
+        _backgroundImagePath!.isNotEmpty &&
+        File(_backgroundImagePath!).existsSync();
+    final imagePath =
+        hasFanart ? _backgroundImagePath : _resolveFallbackBackgroundPath();
+    if (imagePath == null) return null;
+
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final bgColor = theme.scaffoldBackgroundColor;
+
+    Widget imageLayer = Image.file(
+      File(imagePath),
+      key: ValueKey<String>('$imagePath:${hasFanart ? 'fanart' : 'blur'}'),
+      fit: BoxFit.cover,
+      alignment: hasFanart ? const Alignment(0, -0.35) : Alignment.center,
+      errorBuilder: (_, _, _) => const SizedBox.shrink(),
+    );
+
+    if (!hasFanart) {
+      imageLayer = Transform.scale(
+        scale: 1.08,
+        child: ImageFiltered(
+          imageFilter: ImageFilter.blur(sigmaX: 28, sigmaY: 28),
+          child: imageLayer,
+        ),
+      );
+    }
+
+    return ClipRect(
+      child: SizedBox(
+        height: heroHeight,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            AnimatedSwitcher(
+              duration: const Duration(milliseconds: 350),
+              child: SizedBox.expand(
+                key: ValueKey<String>(imagePath),
+                child: imageLayer,
+              ),
+            ),
+            DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  stops: const [0.0, 0.35, 0.72, 1.0],
+                  colors: [
+                    bgColor.withValues(alpha: isDark ? 0.35 : 0.45),
+                    bgColor.withValues(alpha: isDark ? 0.50 : 0.62),
+                    bgColor.withValues(alpha: isDark ? 0.85 : 0.90),
+                    bgColor,
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   PlaybackSource get _artistSource => PlaybackSource(
@@ -490,6 +605,7 @@ class _ArtistDetailContentState extends ConsumerState<ArtistDetailContent>
           onClear: _clearQuery,
         ),
       ),
+      headerBackgroundBuilder: _buildHeroBackground,
       headerBuilder: (context, isPortrait) => _buildArtistHeader(
         l10n: l10n,
         audio: audio,

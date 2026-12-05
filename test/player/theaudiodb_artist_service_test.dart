@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:dio/dio.dart';
@@ -623,6 +624,155 @@ void main() {
       // Promoted artist should have been pulled to the front ahead of normal_1
       expect(executedOrder.first, equals('promoted_artist'));
     });
+
+    test(
+      'extractBackgroundUrlFromArtistJson prefers Fanart over WideThumb',
+      () {
+        expect(
+          TheAudioDbArtistService.extractBackgroundUrlFromArtistJson({
+            'strArtistFanart': 'https://example.com/fanart1.jpg',
+            'strArtistFanart2': 'https://example.com/fanart2.jpg',
+            'strArtistWideThumb': 'https://example.com/wide.jpg',
+          }),
+          equals('https://example.com/fanart1.jpg'),
+        );
+
+        expect(
+          TheAudioDbArtistService.extractBackgroundUrlFromArtistJson({
+            'strArtistFanart': '',
+            'strArtistFanart2': '  https://example.com/fanart2.jpg  ',
+            'strArtistWideThumb': 'https://example.com/wide.jpg',
+          }),
+          equals('https://example.com/fanart2.jpg'),
+        );
+
+        expect(
+          TheAudioDbArtistService.extractBackgroundUrlFromArtistJson({
+            'strArtistFanart': null,
+            'strArtistWideThumb': 'https://example.com/wide.jpg',
+          }),
+          equals('https://example.com/wide.jpg'),
+        );
+
+        expect(
+          TheAudioDbArtistService.extractBackgroundUrlFromArtistJson({
+            'strArtistThumb': 'https://example.com/thumb.jpg',
+          }),
+          isNull,
+        );
+      },
+    );
+
+    test(
+      'fetchAndCacheArtistBackground downloads from cached rawSearchJson without re-querying API',
+      () async {
+        final db = MetadataDatabase();
+        await db.insertOrUpdateArtistCache(
+          ArtistCacheRecord(
+            queryKey: 'fanart_cached_artist',
+            artistId: '111222',
+            artistName: 'Cached Artist',
+            rawSearchJson: jsonEncode({
+              'idArtist': '111222',
+              'strArtist': 'Cached Artist',
+              'strArtistThumb': 'https://example.com/thumb.jpg',
+              'strArtistFanart': 'https://example.com/fanart.jpg',
+            }),
+            noData: false,
+            imageFetchCompleted: true,
+            updatedAtMillis: DateTime.now().millisecondsSinceEpoch,
+          ),
+        );
+
+        final requestedUrls = <String>[];
+        final mockClient = _MockNetworkClient((url) {
+          requestedUrls.add(url);
+          if (url == 'https://example.com/fanart.jpg') {
+            return <int>[1, 2, 3, 4, 5];
+          }
+          return null;
+        });
+
+        final service = TheAudioDbArtistService(
+          networkClient: mockClient,
+          database: db,
+          musicBrainzRateLimitDelay: Duration.zero,
+        );
+
+        const artist = ArtistSummary(
+          queryKey: 'fanart_cached_artist',
+          name: 'Cached Artist',
+          songs: <MusicFile>[],
+          representativeSong: MusicFile(path: '/dummy.mp3', name: 'dummy'),
+          songCount: 1,
+        );
+
+        final bgPath = await service.fetchAndCacheArtistBackground(artist);
+        expect(bgPath, isNotNull);
+        expect(File(bgPath!).existsSync(), isTrue);
+        expect(bgPath.contains('artist_backgrounds'), isTrue);
+        // Should only download the fanart image, no MusicBrainz / TheAudioDB JSON calls
+        expect(requestedUrls, equals(['https://example.com/fanart.jpg']));
+
+        // Second call should hit disk cache directly with zero network calls
+        requestedUrls.clear();
+        final cachedBgPath = await service.fetchAndCacheArtistBackground(artist);
+        expect(cachedBgPath, equals(bgPath));
+        expect(requestedUrls, isEmpty);
+      },
+    );
+
+    test(
+      'fetchAndCacheArtistImage also downloads strArtistFanart into artist_backgrounds',
+      () async {
+        final db = MetadataDatabase();
+        final mockClient = _MockNetworkClient((url) {
+          if (url.contains('artist-mb.php')) {
+            return {
+              'artists': [
+                {
+                  'idArtist': '999888',
+                  'strArtist': 'Dual Image Artist',
+                  'strArtistThumb': 'https://example.com/dual_thumb.jpg',
+                  'strArtistWideThumb': 'https://example.com/dual_wide.png',
+                },
+              ],
+            };
+          }
+          if (url == 'https://example.com/dual_thumb.jpg') {
+            return <int>[10, 20, 30];
+          }
+          if (url == 'https://example.com/dual_wide.png') {
+            return <int>[40, 50, 60];
+          }
+          return null;
+        });
+
+        final service = TheAudioDbArtistService(
+          networkClient: mockClient,
+          database: db,
+          musicBrainzRateLimitDelay: Duration.zero,
+        );
+
+        const artist = ArtistSummary(
+          queryKey: 'dual_image_artist',
+          name: 'Dual Image Artist',
+          artistId: '55555555-5555-5555-5555-555555555555',
+          songs: <MusicFile>[],
+          representativeSong: MusicFile(path: '/dummy.mp3', name: 'dummy'),
+          songCount: 1,
+        );
+
+        final thumbPath = await service.fetchAndCacheArtistImage(artist);
+        expect(thumbPath, isNotNull);
+        expect(File(thumbPath!).existsSync(), isTrue);
+
+        final bgPath = await service.fetchAndCacheArtistBackground(artist);
+        expect(bgPath, isNotNull);
+        expect(File(bgPath!).existsSync(), isTrue);
+        expect(bgPath.endsWith('.png'), isTrue);
+      },
+    );
   });
 }
 

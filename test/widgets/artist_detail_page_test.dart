@@ -159,12 +159,11 @@ void main() {
     expect(find.byIcon(Icons.play_arrow), findsWidgets);
     expect(find.byIcon(Icons.shuffle), findsWidgets);
 
-    // Verify top nav bar is present
+    // Verify floating capsule back button is always present in portrait (no full-width top bar)
     expect(find.byType(AppTopNavBar), findsOneWidget);
+    expect(find.byKey(const ValueKey('app_top_nav_bar_capsule')), findsOneWidget);
     expect(find.byIcon(kAppBackIcon), findsOneWidget);
-
-    // Verify title in top bar is present
-    expect(find.byKey(const ValueKey('album_title')), findsOneWidget);
+    expect(find.byKey(const ValueKey('album_title')), findsNothing);
   });
 
   testWidgets('ArtistDetailPage - back button pops route', (tester) async {

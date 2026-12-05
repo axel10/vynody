@@ -58,11 +58,44 @@ class TheAudioDbArtistService {
   /// 正在进行的请求去重映射
   final Map<String, Future<String?>> _inFlightFetches =
       <String, Future<String?>>{};
+  final Map<String, Future<String?>> _inFlightBackgroundFetches =
+      <String, Future<String?>>{};
 
   /// 艺术家头像获取并持久化成功时的通知事件流（携带 queryKey）
   final StreamController<String> _imageUpdatedController =
       StreamController<String>.broadcast();
   Stream<String> get onArtistImageUpdated => _imageUpdatedController.stream;
+
+  /// 艺术家背景图（Fanart / WideThumb）获取并持久化成功时的通知事件流（携带 queryKey）
+  final StreamController<String> _backgroundUpdatedController =
+      StreamController<String>.broadcast();
+  Stream<String> get onArtistBackgroundUpdated =>
+      _backgroundUpdatedController.stream;
+
+  /// 从 TheAudioDB 艺人 JSON 中按优先级提取适合详情页背景的宽屏图片 URL。
+  /// 优先选用 `strArtistFanart`（16:9 舞台/写真大图），其次 `strArtistFanart2~4`，
+  /// 最后回退到 `strArtistWideThumb`。
+  static String? extractBackgroundUrlFromArtistJson(
+    Map<String, dynamic> artistJson,
+  ) {
+    const candidateKeys = <String>[
+      'strArtistFanart',
+      'strArtistFanart2',
+      'strArtistFanart3',
+      'strArtistFanart4',
+      'strArtistWideThumb',
+    ];
+    for (final key in candidateKeys) {
+      final raw = artistJson[key];
+      if (raw is String) {
+        final trimmed = raw.trim();
+        if (trimmed.isNotEmpty) {
+          return trimmed;
+        }
+      }
+    }
+    return null;
+  }
 
   /// 网络并发限制（最多允许 2 个并发网络请求，避免被 TheAudioDB 免费接口限流）
   int _activeNetworkRequests = 0;
@@ -193,6 +226,113 @@ class TheAudioDbArtistService {
     }
   }
 
+  /// 异步查询并缓存艺术家详情页背景图（`strArtistFanart` / `strArtistWideThumb`），
+  /// 返回本地磁盘路径或 null。
+  ///
+  /// 优先从本地 `artist_backgrounds` 磁盘缓存读取；若未下载但 `artist_cache` 中
+  /// 已有 `rawSearchJson`，则直接解析 URL 并下载背景图，避免重复查询 MusicBrainz/TheAudioDB。
+  Future<String?> fetchAndCacheArtistBackground(
+    ArtistSummary artist, {
+    bool forceRefresh = false,
+    bool priority = false,
+  }) async {
+    final queryKey = artist.queryKey.trim();
+    if (queryKey.isEmpty || artist.isUnknownArtist) {
+      return null;
+    }
+
+    final inFlight = _inFlightBackgroundFetches[queryKey];
+    if (inFlight != null) {
+      return inFlight;
+    }
+
+    final future = _doFetchAndCacheArtistBackground(
+      artist,
+      forceRefresh: forceRefresh,
+      priority: priority,
+    );
+    _inFlightBackgroundFetches[queryKey] = future;
+
+    try {
+      return await future;
+    } finally {
+      _inFlightBackgroundFetches.remove(queryKey);
+    }
+  }
+
+  Future<String?> _doFetchAndCacheArtistBackground(
+    ArtistSummary artist, {
+    bool forceRefresh = false,
+    bool priority = false,
+  }) async {
+    final queryKey = artist.queryKey.trim();
+
+    if (!forceRefresh) {
+      final diskCached = await _findCachedBackgroundPath(queryKey);
+      if (diskCached != null) {
+        return diskCached;
+      }
+
+      final existingCache = await _db.getArtistCache(queryKey);
+      if (existingCache != null) {
+        final rawJson = existingCache.rawSearchJson;
+        if (rawJson != null && rawJson.trim().isNotEmpty) {
+          try {
+            final decoded = jsonDecode(rawJson);
+            if (decoded is Map<String, dynamic>) {
+              final bgUrl = extractBackgroundUrlFromArtistJson(decoded);
+              if (bgUrl != null) {
+                final hasSlot =
+                    await _acquireNetworkSlot(queryKey, priority: priority);
+                if (!hasSlot) return null;
+                try {
+                  final downloaded = await _downloadAndSaveImage(
+                    queryKey,
+                    bgUrl,
+                    subdirectory: 'artist_backgrounds',
+                  );
+                  if (downloaded != null) {
+                    _backgroundUpdatedController.add(queryKey);
+                  }
+                  return downloaded;
+                } finally {
+                  _releaseNetworkSlot();
+                }
+              }
+              // 已有 TheAudioDB 艺人完整数据但确实没有 Fanart / WideThumb，无需重复联网查询
+              if (decoded.containsKey('idArtist') ||
+                  decoded.containsKey('strArtist')) {
+                return null;
+              }
+            }
+          } catch (_) {}
+        }
+
+        if (existingCache.noData) {
+          final isModernNoData = existingCache.rawSearchJson != null &&
+              existingCache.rawSearchJson!.contains('"mbid_queried":true');
+          if (isModernNoData) {
+            final now = DateTime.now().millisecondsSinceEpoch;
+            final elapsedDays =
+                (now - existingCache.updatedAtMillis) / (1000 * 60 * 60 * 24);
+            if (elapsedDays < 7) {
+              return null;
+            }
+          }
+        }
+      }
+    }
+
+    // 尚未缓存过该艺人的 TheAudioDB 元数据：复用 fetchAndCacheArtistImage 的去重链路
+    // 一次性拉取并保存 rawSearchJson、头像与背景图。
+    await fetchAndCacheArtistImage(
+      artist,
+      forceRefresh: forceRefresh,
+      priority: priority,
+    );
+    return _findCachedBackgroundPath(queryKey);
+  }
+
   Future<String?> _doFetchAndCacheArtistImage(
     ArtistSummary artist, {
     bool forceRefresh = false,
@@ -298,6 +438,7 @@ class TheAudioDbArtistService {
       }
 
       final thumbUrl = firstArtist['strArtistThumb'] as String?;
+      final bgUrl = extractBackgroundUrlFromArtistJson(firstArtist);
       if (thumbUrl == null || thumbUrl.trim().isEmpty) {
         debugPrint(
           '[TheAudioDB] Artist found for "${artist.name}" but strArtistThumb is empty',
@@ -307,12 +448,34 @@ class TheAudioDbArtistService {
           artist.name,
           rawJson: jsonEncode(firstArtist),
         );
+        if (bgUrl != null) {
+          final bgPath = await _downloadAndSaveImage(
+            queryKey,
+            bgUrl,
+            subdirectory: 'artist_backgrounds',
+          );
+          if (bgPath != null) {
+            _backgroundUpdatedController.add(queryKey);
+          }
+        }
         return null;
       }
 
-      // 4. 下载图片保存到本地
-      final downloadedPath =
-          await _downloadAndSaveImage(queryKey, thumbUrl.trim());
+      // 4. 下载头像与背景图保存到本地
+      final thumbFuture = _downloadAndSaveImage(queryKey, thumbUrl.trim());
+      final bgFuture = bgUrl != null
+          ? _downloadAndSaveImage(
+              queryKey,
+              bgUrl,
+              subdirectory: 'artist_backgrounds',
+            )
+          : Future<String?>.value(null);
+
+      final downloadedPath = await thumbFuture;
+      final downloadedBgPath = await bgFuture;
+      if (downloadedBgPath != null) {
+        _backgroundUpdatedController.add(queryKey);
+      }
       if (downloadedPath == null) {
         _recentFailureTimestamps[queryKey] =
             DateTime.now().millisecondsSinceEpoch;
@@ -562,7 +725,31 @@ class TheAudioDbArtistService {
     );
   }
 
-  Future<String?> _downloadAndSaveImage(String queryKey, String url) async {
+  Future<String?> _findCachedBackgroundPath(String queryKey) async {
+    try {
+      final supportDir = await getApplicationSupportDirectory();
+      final bgDir = Directory(p.join(supportDir.path, 'artist_backgrounds'));
+      if (!await bgDir.exists()) return null;
+
+      final hash = md5.convert(utf8.encode(queryKey.toLowerCase())).toString();
+      const extensions = <String>['.jpg', '.jpeg', '.png', '.webp'];
+      for (final ext in extensions) {
+        final candidate = File(p.join(bgDir.path, '$hash$ext'));
+        if (await candidate.exists() && await candidate.length() > 0) {
+          return candidate.path;
+        }
+      }
+      return null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<String?> _downloadAndSaveImage(
+    String queryKey,
+    String url, {
+    String subdirectory = 'artist_images',
+  }) async {
     try {
       final response = await _networkClient.get<List<int>>(
         url,
@@ -580,7 +767,7 @@ class TheAudioDbArtistService {
 
       final supportDir = await getApplicationSupportDirectory();
       final artistImagesDir =
-          Directory(p.join(supportDir.path, 'artist_images'));
+          Directory(p.join(supportDir.path, subdirectory));
       if (!await artistImagesDir.exists()) {
         await artistImagesDir.create(recursive: true);
       }

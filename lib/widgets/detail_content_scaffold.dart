@@ -31,6 +31,7 @@ class DetailContentScaffold extends StatelessWidget {
     this.portraitZoomScope,
     this.isSearchOpen = false,
     this.searchField,
+    this.headerBackgroundBuilder,
   });
 
   final ScrollController? scrollController;
@@ -46,6 +47,11 @@ class DetailContentScaffold extends StatelessWidget {
   final LibraryZoomScope? portraitZoomScope;
   final bool isSearchOpen;
   final Widget? searchField;
+  final Widget? Function(
+    BuildContext context,
+    bool isPortrait,
+    double heroHeight,
+  )? headerBackgroundBuilder;
   final Widget Function(BuildContext context, bool isPortrait) headerBuilder;
   final List<Widget> Function(
     BuildContext context,
@@ -137,8 +143,40 @@ class DetailContentScaffold extends StatelessWidget {
               )
             : refreshable;
 
+        final heroHeight =
+            (topPadding > 0 ? topPadding + 12 : 24) + (isPortrait ? 340.0 : 210.0);
+        final headerBg = headerBackgroundBuilder?.call(
+          context,
+          isPortrait,
+          heroHeight,
+        );
+
         return Stack(
           children: [
+            if (headerBg != null)
+              Positioned(
+                top: 0,
+                left: 0,
+                right: 0,
+                height: heroHeight,
+                child: IgnorePointer(
+                  child: scrollController != null
+                      ? ListenableBuilder(
+                          listenable: scrollController!,
+                          builder: (context, child) {
+                            final offset = scrollController!.hasClients
+                                ? scrollController!.offset
+                                : 0.0;
+                            return Transform.translate(
+                              offset: Offset(0, -math.max(0.0, offset)),
+                              child: child,
+                            );
+                          },
+                          child: headerBg,
+                        )
+                      : headerBg,
+                ),
+              ),
             Positioned.fill(child: scrollContent),
             if (selectionPanel != null)
               AnimatedSelectionPanel(
