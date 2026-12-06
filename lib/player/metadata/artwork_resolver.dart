@@ -89,6 +89,16 @@ class ArtworkResolver {
     _recordNegative(resolvedSongPath, signature);
   }
 
+  /// 清除指定曲目的缩略图内存缓存与负缓存（用于底层封面重新生成后的失效）。
+  static void invalidateCacheForPath(String path) {
+    final resolvedSongPath = ScannerPathUtils.resolveIosSandboxPath(path);
+    final cachedThumb = _thumbnailCache.remove(resolvedSongPath);
+    if (cachedThumb != null) {
+      _verifiedPaths.remove(cachedThumb);
+    }
+    _negativeCache.remove(resolvedSongPath);
+  }
+
   static Future<RemoteMediaResolver?> _getDefaultRemoteResolver() async {
     try {
       final prefs = await SharedPreferences.getInstance();
@@ -133,6 +143,30 @@ class ArtworkResolver {
     final isRemote = RemoteMediaResolver.isRemoteUri(path);
 
     if (!isRemote) {
+      if (path.startsWith('ipod-library://')) {
+        if (Platform.isIOS) {
+          final persistentId =
+              Uri.tryParse(path)?.queryParameters['id']?.trim() ??
+              (id != null && id > 0 ? id.toString() : null);
+          if (persistentId != null && persistentId.isNotEmpty) {
+            try {
+              final controller = audioController ?? AudioCoreController();
+              final iosBytes = await controller.extractIosMediaArtwork(
+                persistentId,
+                assetUri: path,
+                maxSize: 0,
+              );
+              if (iosBytes != null && iosBytes.isNotEmpty) {
+                return RawArtwork(bytes: iosBytes);
+              }
+            } catch (e) {
+              debugPrint('[ArtworkResolver] Error extracting iOS artwork: $e');
+            }
+          }
+        }
+        return null;
+      }
+
       // 2. 音频内嵌封面 (decodeEmbeddedArtwork)
       try {
         final canAccess =

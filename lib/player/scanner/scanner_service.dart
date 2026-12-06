@@ -29,6 +29,7 @@ import 'package:vynody/player/scanner/scanner_scan_support.dart';
 import 'package:vynody/player/metadata/metadata_database.dart';
 import 'package:vynody/player/metadata/metadata_helper.dart';
 import 'package:vynody/player/metadata/artwork_constants.dart';
+import 'package:vynody/player/metadata/artwork_resolver.dart';
 import 'package:vynody/player/library/music_file_utils.dart';
 import 'package:vynody/player/settings/settings_service.dart';
 import 'package:vynody/player/settings/track_artwork_theme_service.dart';
@@ -2770,6 +2771,10 @@ class ScannerService extends ChangeNotifier with WidgetsBindingObserver {
     unawaited(_refreshFolderCoversForRoots(['system']));
   }
 
+  static const int _iosArtworkCacheVersion = 2;
+  static const String _iosArtworkVersionPrefsKey =
+      'ios_media_artwork_cache_version';
+
   Future<void> _saveIosEntriesMetadataBatch(
     List<IosMediaLibraryEntry> entries,
   ) async {
@@ -2786,6 +2791,15 @@ class ScannerService extends ChangeNotifier with WidgetsBindingObserver {
       thumbnailsDirPath = dir.path;
     } catch (_) {}
 
+    SharedPreferences? prefs;
+    var forceRefreshArtwork = false;
+    try {
+      prefs = await SharedPreferences.getInstance();
+      forceRefreshArtwork =
+          (prefs.getInt(_iosArtworkVersionPrefsKey) ?? 0) <
+          _iosArtworkCacheVersion;
+    } catch (_) {}
+
     final paths = entries
         .map((e) => e.uri.trim())
         .where((p) => p.isNotEmpty)
@@ -2794,31 +2808,84 @@ class ScannerService extends ChangeNotifier with WidgetsBindingObserver {
         ? <String, SongMetadata>{}
         : await MetadataDatabase().getSongMetadataByPaths(paths);
 
+    final updatedByPath = Map<String, SongMetadata>.from(existingByPath);
+    var anyArtworkUpdated = false;
+    var pendingUiUpdates = 0;
+    var lastUiFlushAt = DateTime.now();
     final nowMs = DateTime.now().millisecondsSinceEpoch;
-    for (final entry in entries) {
+    const int artworkConcurrency = 4;
+    var nextIndex = 0;
+
+    void publishProgress({bool clearImageCache = false}) {
+      if (clearImageCache) {
+        PaintingBinding.instance.imageCache.clear();
+      }
+      _setSystemMediaFolder(
+        _treeBuilder.buildIosMediaLibrary(
+          entries,
+          updatedByPath,
+          _compareNaturally,
+          unknownArtist: _l10n().unknownArtist,
+          unknownAlbum: _l10n().unknownAlbum,
+        ),
+      );
+      if (_systemMediaFolder != null) {
+        _folderSorter.sortFolderRecursiveForTree(
+          _systemMediaFolder!,
+          resolveSettings: _resolveSortSettingsForFolder,
+        );
+      }
+      notifyListeners();
+      unawaited(_refreshFolderCoversForRoots(['system']));
+    }
+
+    Future<void> processEntry(IosMediaLibraryEntry entry) async {
       await _waitUntilResumed();
       final path = entry.uri.trim();
-      if (path.isEmpty) continue;
+      if (path.isEmpty) return;
 
       try {
         final existing = existingByPath[path];
         String? thumbnailPath = existing?.thumbnailPath;
         bool? hasArtwork = existing?.hasArtwork;
+        final isAppModified = existing?.isAppModified ?? false;
+        final thumbMissing =
+            thumbnailPath == null || !File(thumbnailPath).existsSync(); // scoped_file_access: allow-private-io
 
-        if ((thumbnailPath == null || !File(thumbnailPath).existsSync()) && // scoped_file_access: allow-private-io
-            thumbnailsDirPath != null &&
-            hasArtwork != false) {
+        final thumbDir = thumbnailsDirPath;
+        final shouldExtractArtwork =
+            thumbDir != null &&
+            ((forceRefreshArtwork && !isAppModified) ||
+                (thumbMissing && hasArtwork != false));
+
+        if (shouldExtractArtwork) {
           final bytes = await player.extractIosMediaArtwork(
             entry.id,
+            assetUri: path,
             maxSize: vynodyArtworkThumbnailSize,
           );
           if (bytes != null && bytes.isNotEmpty) {
             final safeId = entry.id.replaceAll(RegExp(r'[^a-zA-Z0-9_-]'), '_');
-            final thumbFile = File(p.join(thumbnailsDirPath, 'ios_$safeId.jpg')); // scoped_file_access: allow-private-io
-            await thumbFile.writeAsBytes(bytes, flush: true);
+            final thumbFile = File(p.join(thumbDir, 'ios_$safeId.jpg')); // scoped_file_access: allow-private-io
+            await thumbFile.writeAsBytes(bytes);
             thumbnailPath = thumbFile.path;
             hasArtwork = true;
+            ArtworkResolver.invalidateCacheForPath(path);
+            anyArtworkUpdated = true;
+            pendingUiUpdates++;
           } else {
+            if (forceRefreshArtwork && thumbnailPath != null) {
+              try {
+                final oldThumb = File(thumbnailPath); // scoped_file_access: allow-private-io
+                if (oldThumb.existsSync()) {
+                  await oldThumb.delete();
+                }
+              } catch (_) {}
+              thumbnailPath = null;
+              ArtworkResolver.invalidateCacheForPath(path);
+              anyArtworkUpdated = true;
+              pendingUiUpdates++;
+            }
             hasArtwork = false;
           }
         }
@@ -2855,11 +2922,44 @@ class ScannerService extends ChangeNotifier with WidgetsBindingObserver {
           metadataImgScanned: 1,
           createdAt: base.createdAt ?? nowMs,
         );
-        await MetadataDatabase().insertOrUpdateSong(metadata);
+        if (existing == null || metadata != existing) {
+          await MetadataDatabase().insertOrUpdateSong(metadata);
+        }
         _metadataStore.cacheMetadata(metadata);
+        updatedByPath[path] = metadata;
+
+        if (pendingUiUpdates >= 40 &&
+            DateTime.now().difference(lastUiFlushAt).inMilliseconds >= 800) {
+          pendingUiUpdates = 0;
+          lastUiFlushAt = DateTime.now();
+          publishProgress(clearImageCache: forceRefreshArtwork);
+        }
       } catch (e) {
         debugPrint('iOS background metadata save error for $path: $e');
       }
+    }
+
+    final workerCount =
+        entries.length < artworkConcurrency ? entries.length : artworkConcurrency;
+    if (workerCount > 0) {
+      await Future.wait(
+        List.generate(workerCount, (_) async {
+          while (nextIndex < entries.length) {
+            final entry = entries[nextIndex++];
+            await processEntry(entry);
+          }
+        }),
+      );
+    }
+
+    if (forceRefreshArtwork && prefs != null) {
+      try {
+        await prefs.setInt(_iosArtworkVersionPrefsKey, _iosArtworkCacheVersion);
+      } catch (_) {}
+    }
+
+    if (anyArtworkUpdated) {
+      publishProgress(clearImageCache: true);
     }
   }
 

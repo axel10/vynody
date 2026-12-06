@@ -1375,6 +1375,21 @@ class MetadataHelper {
         filePath.startsWith('smb://')) {
       return null;
     }
+    if (filePath.startsWith('ipod-library://')) {
+      if (!Platform.isIOS) return null;
+      final persistentId = Uri.tryParse(filePath)?.queryParameters['id']?.trim();
+      if (persistentId == null || persistentId.isEmpty) return null;
+      try {
+        return await AudioCoreController().extractIosMediaArtwork(
+          persistentId,
+          assetUri: filePath,
+          maxSize: 0,
+        );
+      } catch (e) {
+        debugPrint('Error decoding iOS media artwork for $filePath: $e');
+        return null;
+      }
+    }
     if (!await canAccessAudioFile(filePath)) {
       return null;
     }
