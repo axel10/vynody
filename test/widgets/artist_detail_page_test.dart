@@ -281,4 +281,32 @@ void main() {
       findsOneWidget,
     );
   });
+
+  testWidgets(
+      'ArtistDetailContent - omits header background in landscape (master-detail pane)',
+      (tester) async {
+    tester.view.physicalSize = const Size(1200 * 3, 600 * 3);
+    tester.view.devicePixelRatio = 3.0;
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
+
+    await tester.pumpWidget(
+      buildTestApp(
+        child: Scaffold(
+          body: ArtistDetailContent(
+            artist: sampleArtist,
+            showSelectionPanel: false,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(
+      find.byKey(const ValueKey('detail_header_background')),
+      findsNothing,
+    );
+  });
 }

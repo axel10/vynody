@@ -418,11 +418,12 @@ class _ArtistDetailContentState extends ConsumerState<ArtistDetailContent>
   /// 不带图片路径：同模式内换图交给 [StaticBlurredArtwork] 自己的交叉淡化处理
   /// （新位图就绪前它保留上一张），按路径做 key 会让新 child 从空 fallback 起步，
   /// 表现为「旧图消失 → 空一帧 → 新图淡入」。
-  Widget _buildHeroBackground(
+  Widget? _buildHeroBackground(
     BuildContext context,
     bool isPortrait,
     double heroHeight,
   ) {
+    if (!isPortrait) return null;
     final hasFanart = _backgroundImagePath != null &&
         _backgroundImagePath!.isNotEmpty &&
         File(_backgroundImagePath!).existsSync();
