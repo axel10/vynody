@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/legacy.dart';
 import 'package:path/path.dart' as p;
 import 'package:vynody/player/metadata/metadata_database.dart';
+import 'package:vynody/player/remote/proxy/remote_media_resolver.dart';
 import 'package:vynody/player/scanner/scanner_path_utils.dart';
 
 /// Service responsible for managing song ratings (0-5 stars).
@@ -43,7 +44,12 @@ class SongRatingService extends ChangeNotifier {
 
   String _normalizeKey(String path) {
     if (path.isEmpty) return '';
-    final resolved = ScannerPathUtils.resolveIosSandboxPath(path);
+    final trimmed = path.trim();
+    if (RemoteMediaResolver.isRemoteUri(trimmed) ||
+        ScannerPathUtils.isPlatformMediaUri(trimmed)) {
+      return trimmed;
+    }
+    final resolved = ScannerPathUtils.resolveIosSandboxPath(trimmed);
     return p.normalize(resolved);
   }
 

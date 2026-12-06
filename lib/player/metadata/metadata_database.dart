@@ -1134,7 +1134,8 @@ class MetadataDatabase {
 
 String _normalizePath(String path) {
   final trimmed = path.trim();
-  if (RemoteMediaResolver.isRemoteUri(trimmed)) {
+  if (RemoteMediaResolver.isRemoteUri(trimmed) ||
+      ScannerPathUtils.isPlatformMediaUri(trimmed)) {
     return trimmed;
   }
   var normalized = p.normalize(trimmed);

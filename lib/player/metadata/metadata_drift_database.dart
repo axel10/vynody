@@ -26,7 +26,7 @@ class MetadataDriftDatabase extends _$MetadataDriftDatabase {
   static final MetadataDriftDatabase instance = MetadataDriftDatabase._();
 
   @override
-  int get schemaVersion => 51;
+  int get schemaVersion => 52;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -563,6 +563,9 @@ class MetadataDriftDatabase extends _$MetadataDriftDatabase {
         await _addColumnIfMissing(m, 'songs', 'loudnessSource', 'INTEGER');
         await _addColumnIfMissing(m, 'songs', 'loudnessAnalyzedAt', 'INTEGER');
       }
+      if (from < 52) {
+        await _repairCollapsedIpodLibraryUris();
+      }
     },
   );
 
@@ -824,6 +827,50 @@ class MetadataDriftDatabase extends _$MetadataDriftDatabase {
       await customStatement('DROP TABLE lyrics_translation_cache');
       await customStatement('ALTER TABLE lyrics_translation_cache_new RENAME TO lyrics_translation_cache');
       await customStatement('CREATE INDEX IF NOT EXISTS idx_lyrics_trans_key ON lyrics_translation_cache(cacheKey)');
+    }
+  }
+
+  @visibleForTesting
+  Future<void> repairCollapsedIpodLibraryUrisForTest() =>
+      _repairCollapsedIpodLibraryUris();
+
+  /// 修复历史版本因 `p.normalize` 误将 `ipod-library://` 折叠为单斜杠
+  /// `ipod-library:/` 而写入数据库的路径。
+  Future<void> _repairCollapsedIpodLibraryUris() async {
+    const uniqueKeyTables = <(String, String)>[
+      ('songs', 'path'),
+      ('song_roots', 'song_path'),
+      ('lyrics_cache', 'cacheKey'),
+      ('lyrics_translation_cache', 'cacheKey'),
+      ('song_ratings', 'songPath'),
+    ];
+    for (final (table, column) in uniqueKeyTables) {
+      await customStatement('''
+        UPDATE OR IGNORE $table
+        SET $column = 'ipod-library://' || substr($column, 15)
+        WHERE $column LIKE 'ipod-library:/%'
+          AND $column NOT LIKE 'ipod-library://%'
+      ''');
+      await customStatement('''
+        DELETE FROM $table
+        WHERE $column LIKE 'ipod-library:/%'
+          AND $column NOT LIKE 'ipod-library://%'
+      ''');
+    }
+
+    const nonUniqueTables = <(String, String)>[
+      ('song_play_history', 'songPath'),
+      ('lyrics_history', 'cacheKey'),
+      ('folder_entries', 'coverSongPath'),
+      ('scrobble_queue', 'songPath'),
+    ];
+    for (final (table, column) in nonUniqueTables) {
+      await customStatement('''
+        UPDATE $table
+        SET $column = 'ipod-library://' || substr($column, 15)
+        WHERE $column LIKE 'ipod-library:/%'
+          AND $column NOT LIKE 'ipod-library://%'
+      ''');
     }
   }
 

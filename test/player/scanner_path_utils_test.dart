@@ -70,5 +70,18 @@ void main() {
         isFalse,
       );
     });
+
+    test('normalizePath preserves platform media and remote URIs', () {
+      const ipodUri = 'ipod-library://item/item.m4a?id=123456789';
+      const contentUri = 'content://media/external/audio/media/42';
+      const remoteUri = 'subsonic://server-1/song/99';
+
+      expect(ScannerPathUtils.normalizePath('  $ipodUri  '), ipodUri);
+      expect(ScannerPathUtils.normalizePath(contentUri), contentUri);
+      expect(ScannerPathUtils.normalizePath(remoteUri), remoteUri);
+      expect(ScannerPathUtils.isPlatformMediaUri(ipodUri), isTrue);
+      expect(ScannerPathUtils.isPlatformMediaUri(contentUri), isTrue);
+      expect(ScannerPathUtils.isPlatformMediaUri('/a/b/c.mp3'), isFalse);
+    });
   });
 }

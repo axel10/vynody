@@ -2,8 +2,11 @@ import 'dart:io';
 
 import 'package:path/path.dart' as p;
 import 'package:scoped_file_access/scoped_file_access.dart';
+import 'package:vynody/player/remote/proxy/remote_media_resolver.dart';
 
 class ScannerPathUtils {
+  static bool isPlatformMediaUri(String path) =>
+      path.startsWith('ipod-library://') || path.startsWith('content://');
   static bool isLikelyPackagedWindowsApp() {
     if (!Platform.isWindows) return false;
     try {
@@ -17,6 +20,10 @@ class ScannerPathUtils {
   static String normalizePath(String path) {
     final trimmed = path.trim();
     if (trimmed.isEmpty) return trimmed;
+    if (RemoteMediaResolver.isRemoteUri(trimmed) ||
+        isPlatformMediaUri(trimmed)) {
+      return trimmed;
+    }
 
     if (Platform.isWindows) {
       if (!trimmed.contains('/') &&
