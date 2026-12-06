@@ -1,5 +1,4 @@
 import 'dart:math' as math;
-import 'dart:ui' show lerpDouble;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
@@ -10,9 +9,7 @@ import 'playback/playback_cover_flight.dart';
 
 const double _kCoverFlipBackGestureWidth = 20.0;
 const double _kCoverFlipMinFlingVelocity = 1.0;
-const int _kCoverFlipMaxDroppedSwipePageForwardAnimationTime = 800;
-const int _kCoverFlipMaxPageBackAnimationTime = 300;
-const int _kCoverFlipMinFlingBackAnimationTime = 120;
+const Duration _kCoverFlipDroppedSwipeDuration = Duration(milliseconds: 350);
 
 /// 封面 FLIP 转场的起点快照。
 ///
@@ -758,7 +755,7 @@ class _CoverFlipBackGestureController<T> {
   }
 
   void dragEnd(double velocity) {
-    const Curve animationCurve = Curves.fastLinearToSlowEaseIn;
+    const Curve animationCurve = Curves.fastEaseInToSlowEaseOut;
     final bool isCurrent = getIsCurrent();
     final bool animateForward;
 
@@ -771,18 +768,9 @@ class _CoverFlipBackGestureController<T> {
     }
 
     if (animateForward) {
-      final int droppedPageForwardAnimationTime = math.min(
-        lerpDouble(
-          _kCoverFlipMaxDroppedSwipePageForwardAnimationTime,
-          0,
-          controller.value,
-        )!
-            .floor(),
-        _kCoverFlipMaxPageBackAnimationTime,
-      );
       controller.animateTo(
         1.0,
-        duration: Duration(milliseconds: droppedPageForwardAnimationTime),
+        duration: _kCoverFlipDroppedSwipeDuration,
         curve: animationCurve,
       );
     } else {
@@ -790,30 +778,9 @@ class _CoverFlipBackGestureController<T> {
         navigator.pop();
       }
       if (controller.isAnimating) {
-        final int distanceTime = math.min(
-          lerpDouble(
-            0,
-            _kCoverFlipMaxDroppedSwipePageForwardAnimationTime,
-            controller.value,
-          )!
-              .floor(),
-          _kCoverFlipMaxPageBackAnimationTime,
-        );
-        final int droppedPageBackAnimationTime;
-        if (velocity >= _kCoverFlipMinFlingVelocity && distanceTime > 0) {
-          final int velocityTime = ((controller.value / velocity) * 1000)
-              .round()
-              .clamp(
-                _kCoverFlipMinFlingBackAnimationTime,
-                _kCoverFlipMaxPageBackAnimationTime,
-              );
-          droppedPageBackAnimationTime = math.min(distanceTime, velocityTime);
-        } else {
-          droppedPageBackAnimationTime = distanceTime;
-        }
         controller.animateBack(
           0.0,
-          duration: Duration(milliseconds: droppedPageBackAnimationTime),
+          duration: _kCoverFlipDroppedSwipeDuration,
           curve: animationCurve,
         );
       }

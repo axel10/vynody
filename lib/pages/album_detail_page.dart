@@ -105,7 +105,6 @@ class _AlbumDetailPageState extends ConsumerState<AlbumDetailPage>
   Offset _overlayOrigin = Offset.zero;
   bool _isFlipActive = false;
   bool _useFallbackFadePop = false;
-  bool _isPastTop = false;
   bool _isPopping = false;
   bool? _lastReportedDetailActive;
   double? _lastReportedExtraLeft;
@@ -793,19 +792,10 @@ class _AlbumDetailPageState extends ConsumerState<AlbumDetailPage>
         ? 0.0
         : ref.watch(effectiveSidebarRailWidthProvider(mediaSize));
 
-    final page = NotificationListener<ScrollNotification>(
-      onNotification: (notification) {
-        if (notification.metrics.axis != Axis.vertical) return false;
-        final past = notification.metrics.pixels > 36.0;
-        if (_isPastTop != past) {
-          setState(() => _isPastTop = past);
-        }
-        return false;
-      },
-      child: AutoHideHeaderScope(
-        enabled: false,
-        forceVisible: isSelectionMode,
-        builder: (context, isHeaderVisible) {
+    final page = AutoHideHeaderScope(
+      enabled: false,
+      forceVisible: isSelectionMode,
+      builder: (context, isHeaderVisible) {
           final Widget content = Scaffold(
             backgroundColor: isTransitioningFlip ? Colors.transparent : null,
             body: Padding(
@@ -824,7 +814,7 @@ class _AlbumDetailPageState extends ConsumerState<AlbumDetailPage>
                           title: widget.album.title,
                           parentTitle: l10n.albums,
                           titleKey: const ValueKey('album_title'),
-                          isFloatingCapsule: _isPastTop,
+                          isFloatingCapsule: true,
                           contentMaxWidth: kSingleColumnContentMaxWidth,
                           enableBlur: isTransitioningFlip ? false : null,
                           onBack: _handleBack,
@@ -998,9 +988,8 @@ class _AlbumDetailPageState extends ConsumerState<AlbumDetailPage>
           child: bodyRoot,
         );
       },
-    ),
-  );
-  return page;
+    );
+    return page;
 }
 }
 

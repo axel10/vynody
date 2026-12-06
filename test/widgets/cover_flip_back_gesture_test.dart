@@ -496,53 +496,6 @@ void main() {
   });
 
   testWidgets(
-      'iOS CoverFlipPageRoute small swipe-back snaps back in under 150ms',
-      (tester) async {
-    setPortraitPhoneViewport(tester);
-
-    await tester.pumpWidget(
-      buildApp(ArtistDetailPage(artist: sampleArtist)),
-    );
-    await tester.pumpAndSettle();
-
-    await tester.tap(find.byType(AlbumZoomItem).first);
-    await tester.pumpAndSettle();
-    expect(find.byType(AlbumDetailPage), findsOneWidget);
-
-    // 拖出约 10% 屏宽后松手，动态时长应明显短于固定 350ms（150ms 内完成回弹）。
-    final gesture = await tester.startGesture(const Offset(8, 400));
-    await gesture.moveBy(const Offset(30, 0));
-    await tester.pump();
-    await gesture.moveBy(const Offset(27, 0));
-    await tester.pump();
-
-    final draggedRect = _transformedGlobalRect(
-      tester,
-      find.byType(AlbumDetailPage),
-    );
-    expect(draggedRect.left, greaterThan(0.0));
-    expect(draggedRect.left, lessThan(60.0));
-
-    await gesture.up();
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 150));
-
-    final settledRect = _transformedGlobalRect(
-      tester,
-      find.byType(AlbumDetailPage),
-    );
-    expect(settledRect.left, closeTo(0.0, 0.5));
-    expect(
-      CoverFlipPageRoute.isSwipeBackInProgressOf(
-        ModalRoute.of(tester.element(find.byType(AlbumDetailPage))),
-      ),
-      isFalse,
-    );
-
-    await tester.pumpAndSettle();
-  });
-
-  testWidgets(
       'iOS CoverFlipPageRoute reverse drag at left edge does not trigger swipe back',
       (tester) async {
     setPortraitPhoneViewport(tester);

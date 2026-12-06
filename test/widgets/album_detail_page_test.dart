@@ -158,12 +158,11 @@ void main() {
     expect(find.byIcon(Icons.play_arrow), findsOneWidget);
     expect(find.byIcon(Icons.shuffle), findsOneWidget);
 
-    // Verify back button in top navigation bar
+    // Verify floating capsule back button is always present in portrait (no full-width top bar or title)
     expect(find.byType(AppTopNavBar), findsOneWidget);
+    expect(find.byKey(const ValueKey('app_top_nav_bar_capsule')), findsOneWidget);
     expect(find.byIcon(kAppBackIcon), findsOneWidget);
-
-    // Verify that the title in the top bar is rendered
-    expect(find.byKey(const ValueKey('album_title')), findsOneWidget);
+    expect(find.byKey(const ValueKey('album_title')), findsNothing);
   });
 
   testWidgets('AlbumDetailPage - landscape mode renders banner aligned with track list', (tester) async {
