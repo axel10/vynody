@@ -845,6 +845,7 @@ class MetadataDriftDatabase extends _$MetadataDriftDatabase {
       ('song_ratings', 'songPath'),
     ];
     for (final (table, column) in uniqueKeyTables) {
+      if (!await _tableExists(table)) continue;
       await customStatement('''
         UPDATE OR IGNORE $table
         SET $column = 'ipod-library://' || substr($column, 15)
@@ -865,6 +866,7 @@ class MetadataDriftDatabase extends _$MetadataDriftDatabase {
       ('scrobble_queue', 'songPath'),
     ];
     for (final (table, column) in nonUniqueTables) {
+      if (!await _tableExists(table)) continue;
       await customStatement('''
         UPDATE $table
         SET $column = 'ipod-library://' || substr($column, 15)

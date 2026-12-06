@@ -174,7 +174,7 @@ void main() {
       SharedPreferences.setMockInitialValues({});
       final prefs = await SharedPreferences.getInstance();
       settingsService = TestSettingsService(prefs);
-      settingsService.albumZoomScale = 0.0; // list mode
+      settingsService.remoteAlbumZoomScale = 0.0; // list mode
     });
 
     Widget buildTestApp({required Size size}) {
