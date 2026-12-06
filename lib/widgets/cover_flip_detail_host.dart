@@ -94,6 +94,7 @@ class _CoverFlipDetailHostState extends State<CoverFlipDetailHost> {
   Offset _overlayOrigin = Offset.zero;
   bool _isFlipActive = true;
   bool _useFallbackFadePop = false;
+  ModalRoute<dynamic>? _modalRoute;
   Animation<double>? _routeAnimation;
 
   @override
@@ -109,6 +110,9 @@ class _CoverFlipDetailHostState extends State<CoverFlipDetailHost> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     final modalRoute = ModalRoute.of(context);
+    if (modalRoute != null) {
+      _modalRoute = modalRoute;
+    }
     if (modalRoute != null && modalRoute.animation != _routeAnimation) {
       _routeAnimation?.removeStatusListener(_onRouteAnimationStatus);
       _routeAnimation = modalRoute.animation;
@@ -191,6 +195,16 @@ class _CoverFlipDetailHostState extends State<CoverFlipDetailHost> {
     if (!mounted) return;
     switch (status) {
       case AnimationStatus.reverse:
+        if (CoverFlipPageRoute.isSwipeBackInProgressOf(_modalRoute)) {
+          widget.origin.setSourceHidden(false);
+          if (_isFlipActive || _useFallbackFadePop) {
+            setState(() {
+              _isFlipActive = false;
+              _useFallbackFadePop = false;
+            });
+          }
+          return;
+        }
         final mediaSize = MediaQuery.sizeOf(context);
         final bool sameWindow = mediaSize == widget.origin.windowSize;
         final measured = sameWindow ? _measureTarget() : null;

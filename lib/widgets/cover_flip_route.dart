@@ -1,7 +1,18 @@
+import 'dart:math' as math;
+import 'dart:ui' show lerpDouble;
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 
 import 'playback/playback_cover_flight.dart';
+
+const double _kCoverFlipBackGestureWidth = 20.0;
+const double _kCoverFlipMinFlingVelocity = 1.0;
+const int _kCoverFlipMaxDroppedSwipePageForwardAnimationTime = 800;
+const int _kCoverFlipMaxPageBackAnimationTime = 300;
+const int _kCoverFlipMinFlingBackAnimationTime = 120;
 
 /// 封面 FLIP 转场的起点快照。
 ///
@@ -327,8 +338,10 @@ class _CoverFlipSourceState extends State<CoverFlipSource> {
 
 /// 配合详情页内部 FLIP 动画使用的页面路由。
 ///
-/// 不对整页施加平移或整体淡入，使目标封面能够从第一帧起由 [CoverFlipOrigin]
-/// 的位置直接飞入目标槽位；当路由被销毁时确保恢复源封面的可见性。
+/// 正常推入与点击返回时不对整页施加平移或整体淡入，使目标封面能够从第一帧起由
+/// [CoverFlipOrigin] 的位置直接飞入目标槽位；在支持边缘侧滑返回的平台（iOS /
+/// macOS / Android）上挂载左缘水平拖拽手势，侧滑期间切换为跟手横向平移退场，
+/// 并确保源封面恢复可见。
 class CoverFlipPageRoute<T> extends PageRouteBuilder<T> {
   CoverFlipPageRoute({
     super.settings,
@@ -345,10 +358,477 @@ class CoverFlipPageRoute<T> extends PageRouteBuilder<T> {
 
   final CoverFlipOrigin origin;
 
+  final ValueNotifier<bool> _swipeBackInProgressNotifier =
+      ValueNotifier<bool>(false);
+  final ValueNotifier<bool> _secondaryParallaxEnabledNotifier =
+      ValueNotifier<bool>(false);
+  CoverFlipPageRoute<dynamic>? _observedNextFlipRoute;
+  Route<dynamic>? _nextRoute;
+  bool _isDisposed = false;
+
+  /// 当前是否正处于边缘侧滑退场（包括松手后的回弹/滑出动画阶段）。
+  bool get isSwipeBackInProgress => _swipeBackInProgressNotifier.value;
+
+  /// 侧滑状态变化通知，供转场包装层监听。
+  ValueListenable<bool> get swipeBackInProgressListenable =>
+      _swipeBackInProgressNotifier;
+
+  /// 判断给定 [route] 是否为正在执行侧滑退场的 [CoverFlipPageRoute]。
+  static bool isSwipeBackInProgressOf(ModalRoute<dynamic>? route) =>
+      route is CoverFlipPageRoute && route.isSwipeBackInProgress;
+
+  void _setSwipeBackInProgress(bool value) {
+    if (_isDisposed) return;
+    if (_swipeBackInProgressNotifier.value != value) {
+      _swipeBackInProgressNotifier.value = value;
+    }
+    if (value) {
+      origin.setSourceHidden(false);
+    }
+  }
+
+  void _syncSecondaryParallax() {
+    if (_isDisposed) return;
+    final bool enabled = _observedNextFlipRoute != null
+        ? _observedNextFlipRoute!.isSwipeBackInProgress
+        : _nextRoute is PageRoute;
+    if (_secondaryParallaxEnabledNotifier.value != enabled) {
+      _secondaryParallaxEnabledNotifier.value = enabled;
+    }
+  }
+
+  @override
+  void didChangeNext(Route<dynamic>? nextRoute) {
+    super.didChangeNext(nextRoute);
+    _observedNextFlipRoute?.swipeBackInProgressListenable
+        .removeListener(_syncSecondaryParallax);
+    _observedNextFlipRoute = null;
+    _nextRoute = nextRoute;
+    if (nextRoute is CoverFlipPageRoute) {
+      _observedNextFlipRoute = nextRoute;
+      nextRoute.swipeBackInProgressListenable
+          .addListener(_syncSecondaryParallax);
+    }
+    _syncSecondaryParallax();
+  }
+
+  bool _supportsBackGesture(BuildContext context) {
+    switch (Theme.of(context).platform) {
+      case TargetPlatform.iOS:
+      case TargetPlatform.macOS:
+      case TargetPlatform.android:
+        return true;
+      case TargetPlatform.fuchsia:
+      case TargetPlatform.linux:
+      case TargetPlatform.windows:
+        return false;
+    }
+  }
+
+  bool _canStartPopGesture(BuildContext context) {
+    return _supportsBackGesture(context) &&
+        popGestureEnabled &&
+        isCurrent &&
+        navigator != null &&
+        !navigator!.userGestureInProgress;
+  }
+
+  _CoverFlipBackGestureController<T> _startPopGesture() {
+    assert(popGestureEnabled);
+    assert(navigator != null);
+    assert(controller != null);
+    _setSwipeBackInProgress(true);
+    return _CoverFlipBackGestureController<T>(
+      navigator: navigator!,
+      controller: controller!,
+      getIsActive: () => isActive,
+      getIsCurrent: () => isCurrent,
+      onFinished: () => _setSwipeBackInProgress(false),
+    );
+  }
+
+  @override
+  Widget buildTransitions(
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    Widget child,
+  ) {
+    // 包装层结构必须保持恒定，禁止按平台或侧滑状态切换根 widget 类型，
+    // 否则详情页子树会在手势起止瞬间被销毁重建。
+    return _CoverFlipSwipeTransition(
+      animation: animation,
+      secondaryAnimation: secondaryAnimation,
+      swipeBackListenable: _swipeBackInProgressNotifier,
+      secondaryParallaxListenable: _secondaryParallaxEnabledNotifier,
+      supportsBackGesture: _supportsBackGesture(context),
+      child: _CoverFlipBackGestureDetector<T>(
+        enabledCallback: () => _canStartPopGesture(context),
+        onStartPopGesture: _startPopGesture,
+        child: child,
+      ),
+    );
+  }
+
   @override
   void dispose() {
+    _isDisposed = true;
+    _observedNextFlipRoute?.swipeBackInProgressListenable
+        .removeListener(_syncSecondaryParallax);
+    _observedNextFlipRoute = null;
+    _nextRoute = null;
     origin.setSourceHidden(false);
+    _swipeBackInProgressNotifier.dispose();
+    _secondaryParallaxEnabledNotifier.dispose();
     super.dispose();
+  }
+}
+
+class _CoverFlipSwipeTransition extends StatefulWidget {
+  const _CoverFlipSwipeTransition({
+    required this.animation,
+    required this.secondaryAnimation,
+    required this.swipeBackListenable,
+    required this.secondaryParallaxListenable,
+    required this.supportsBackGesture,
+    required this.child,
+  });
+
+  final Animation<double> animation;
+  final Animation<double> secondaryAnimation;
+  final ValueListenable<bool> swipeBackListenable;
+  final ValueListenable<bool> secondaryParallaxListenable;
+  final bool supportsBackGesture;
+  final Widget child;
+
+  @override
+  State<_CoverFlipSwipeTransition> createState() =>
+      _CoverFlipSwipeTransitionState();
+}
+
+class _CoverFlipSwipeTransitionState extends State<_CoverFlipSwipeTransition> {
+  late Listenable _listenable;
+
+  @override
+  void initState() {
+    super.initState();
+    _listenable = Listenable.merge([
+      widget.animation,
+      widget.secondaryAnimation,
+      widget.swipeBackListenable,
+      widget.secondaryParallaxListenable,
+    ]);
+  }
+
+  @override
+  void didUpdateWidget(covariant _CoverFlipSwipeTransition oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.animation != widget.animation ||
+        oldWidget.secondaryAnimation != widget.secondaryAnimation ||
+        oldWidget.swipeBackListenable != widget.swipeBackListenable ||
+        oldWidget.secondaryParallaxListenable !=
+            widget.secondaryParallaxListenable) {
+      _listenable = Listenable.merge([
+        widget.animation,
+        widget.secondaryAnimation,
+        widget.swipeBackListenable,
+        widget.secondaryParallaxListenable,
+      ]);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _listenable,
+      child: widget.child,
+      builder: (context, child) {
+        final bool isSwiping = widget.swipeBackListenable.value;
+        final bool isSecondaryParallax = !isSwiping &&
+            widget.supportsBackGesture &&
+            widget.secondaryParallaxListenable.value;
+        final double progress = widget.animation.value.clamp(0.0, 1.0);
+        final double secondaryProgress =
+            widget.secondaryAnimation.value.clamp(0.0, 1.0);
+        final bool isRtl = Directionality.of(context) == TextDirection.rtl;
+        final double primarySlideDx = isSwiping ? (1.0 - progress) : 0.0;
+        final double secondarySlideDx =
+            isSecondaryParallax ? (-secondaryProgress / 3.0) : 0.0;
+        final double totalDx = primarySlideDx + secondarySlideDx;
+        final double signedDx = isRtl ? -totalDx : totalDx;
+        final double scrimAlpha =
+            isSwiping ? (0.12 * progress).clamp(0.0, 0.12) : 0.0;
+        final double shadowAlpha =
+            isSwiping ? (0.14 * progress).clamp(0.0, 0.14) : 0.0;
+
+        return Stack(
+          fit: StackFit.expand,
+          children: [
+            Positioned.fill(
+              child: IgnorePointer(
+                child: ColoredBox(
+                  color: scrimAlpha <= 0.0
+                      ? Colors.transparent
+                      : Colors.black.withValues(alpha: scrimAlpha),
+                ),
+              ),
+            ),
+            FractionalTranslation(
+              translation: Offset(signedDx, 0.0),
+              child: DecoratedBox(
+                position: DecorationPosition.background,
+                decoration: shadowAlpha <= 0.0
+                    ? const BoxDecoration()
+                    : BoxDecoration(
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: shadowAlpha),
+                            blurRadius: 18.0,
+                            offset: Offset(isRtl ? 4.0 : -4.0, 0.0),
+                          ),
+                        ],
+                      ),
+                child: child,
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+class _CoverFlipBackGestureDetector<T> extends StatefulWidget {
+  const _CoverFlipBackGestureDetector({
+    required this.enabledCallback,
+    required this.onStartPopGesture,
+    required this.child,
+  });
+
+  final Widget child;
+  final ValueGetter<bool> enabledCallback;
+  final ValueGetter<_CoverFlipBackGestureController<T>> onStartPopGesture;
+
+  @override
+  State<_CoverFlipBackGestureDetector<T>> createState() =>
+      _CoverFlipBackGestureDetectorState<T>();
+}
+
+class _CoverFlipBackGestureDetectorState<T>
+    extends State<_CoverFlipBackGestureDetector<T>> {
+  _CoverFlipBackGestureController<T>? _backGestureController;
+  late final HorizontalDragGestureRecognizer _recognizer;
+
+  @override
+  void initState() {
+    super.initState();
+    _recognizer = HorizontalDragGestureRecognizer(debugOwner: this)
+      ..onStart = _handleDragStart
+      ..onUpdate = _handleDragUpdate
+      ..onEnd = _handleDragEnd
+      ..onCancel = _handleDragCancel;
+  }
+
+  @override
+  void dispose() {
+    _recognizer.dispose();
+    final controller = _backGestureController;
+    _backGestureController = null;
+    if (controller != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        controller.abort();
+      });
+    }
+    super.dispose();
+  }
+
+  void _handleDragStart(DragStartDetails details) {
+    assert(mounted);
+    assert(_backGestureController == null);
+  }
+
+  void _handleDragUpdate(DragUpdateDetails details) {
+    assert(mounted);
+    final double? width = context.size?.width;
+    if (width == null || width <= 0.0) return;
+    final double delta = details.primaryDelta ?? 0.0;
+    final double logicalDelta = _convertToLogical(delta / width);
+    var controller = _backGestureController;
+    if (controller == null) {
+      if (logicalDelta <= 0.0 || !widget.enabledCallback()) return;
+      controller = widget.onStartPopGesture();
+      _backGestureController = controller;
+    }
+    controller.dragUpdate(logicalDelta);
+  }
+
+  void _handleDragEnd(DragEndDetails details) {
+    assert(mounted);
+    final controller = _backGestureController;
+    _backGestureController = null;
+    if (controller == null) return;
+    final double? width = context.size?.width;
+    final double velocity = (width != null && width > 0.0)
+        ? details.velocity.pixelsPerSecond.dx / width
+        : 0.0;
+    controller.dragEnd(_convertToLogical(velocity));
+  }
+
+  void _handleDragCancel() {
+    assert(mounted);
+    final controller = _backGestureController;
+    _backGestureController = null;
+    if (controller == null) return;
+    controller.dragEnd(0.0);
+  }
+
+  void _handlePointerDown(PointerDownEvent event) {
+    if (widget.enabledCallback()) {
+      _recognizer.addPointer(event);
+    }
+  }
+
+  double _convertToLogical(double value) {
+    return switch (Directionality.of(context)) {
+      TextDirection.rtl => -value,
+      TextDirection.ltr => value,
+    };
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    assert(debugCheckHasDirectionality(context));
+    final double dragAreaWidth = switch (Directionality.of(context)) {
+      TextDirection.rtl => MediaQuery.paddingOf(context).right,
+      TextDirection.ltr => MediaQuery.paddingOf(context).left,
+    };
+    return Stack(
+      fit: StackFit.passthrough,
+      children: [
+        widget.child,
+        PositionedDirectional(
+          start: 0.0,
+          width: math.max(dragAreaWidth, _kCoverFlipBackGestureWidth),
+          top: 0.0,
+          bottom: 0.0,
+          child: Listener(
+            onPointerDown: _handlePointerDown,
+            behavior: HitTestBehavior.translucent,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _CoverFlipBackGestureController<T> {
+  _CoverFlipBackGestureController({
+    required this.navigator,
+    required this.controller,
+    required this.getIsActive,
+    required this.getIsCurrent,
+    required this.onFinished,
+  }) {
+    navigator.didStartUserGesture();
+  }
+
+  final AnimationController controller;
+  final NavigatorState navigator;
+  final ValueGetter<bool> getIsActive;
+  final ValueGetter<bool> getIsCurrent;
+  final VoidCallback onFinished;
+
+  bool _finished = false;
+
+  void _finish() {
+    if (_finished) return;
+    _finished = true;
+    if (navigator.mounted) {
+      navigator.didStopUserGesture();
+    }
+    onFinished();
+  }
+
+  void abort() {
+    _finish();
+  }
+
+  void dragUpdate(double delta) {
+    controller.value -= delta;
+  }
+
+  void dragEnd(double velocity) {
+    const Curve animationCurve = Curves.fastLinearToSlowEaseIn;
+    final bool isCurrent = getIsCurrent();
+    final bool animateForward;
+
+    if (!isCurrent) {
+      animateForward = getIsActive();
+    } else if (velocity.abs() >= _kCoverFlipMinFlingVelocity) {
+      animateForward = velocity <= 0;
+    } else {
+      animateForward = controller.value > 0.5;
+    }
+
+    if (animateForward) {
+      final int droppedPageForwardAnimationTime = math.min(
+        lerpDouble(
+          _kCoverFlipMaxDroppedSwipePageForwardAnimationTime,
+          0,
+          controller.value,
+        )!
+            .floor(),
+        _kCoverFlipMaxPageBackAnimationTime,
+      );
+      controller.animateTo(
+        1.0,
+        duration: Duration(milliseconds: droppedPageForwardAnimationTime),
+        curve: animationCurve,
+      );
+    } else {
+      if (isCurrent) {
+        navigator.pop();
+      }
+      if (controller.isAnimating) {
+        final int distanceTime = math.min(
+          lerpDouble(
+            0,
+            _kCoverFlipMaxDroppedSwipePageForwardAnimationTime,
+            controller.value,
+          )!
+              .floor(),
+          _kCoverFlipMaxPageBackAnimationTime,
+        );
+        final int droppedPageBackAnimationTime;
+        if (velocity >= _kCoverFlipMinFlingVelocity && distanceTime > 0) {
+          final int velocityTime = ((controller.value / velocity) * 1000)
+              .round()
+              .clamp(
+                _kCoverFlipMinFlingBackAnimationTime,
+                _kCoverFlipMaxPageBackAnimationTime,
+              );
+          droppedPageBackAnimationTime = math.min(distanceTime, velocityTime);
+        } else {
+          droppedPageBackAnimationTime = distanceTime;
+        }
+        controller.animateBack(
+          0.0,
+          duration: Duration(milliseconds: droppedPageBackAnimationTime),
+          curve: animationCurve,
+        );
+      }
+    }
+
+    if (controller.isAnimating) {
+      late AnimationStatusListener animationStatusCallback;
+      animationStatusCallback = (AnimationStatus status) {
+        controller.removeStatusListener(animationStatusCallback);
+        _finish();
+      };
+      controller.addStatusListener(animationStatusCallback);
+    } else {
+      _finish();
+    }
   }
 }
 

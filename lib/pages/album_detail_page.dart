@@ -109,6 +109,7 @@ class _AlbumDetailPageState extends ConsumerState<AlbumDetailPage>
   bool _isPopping = false;
   bool? _lastReportedDetailActive;
   double? _lastReportedExtraLeft;
+  ModalRoute<dynamic>? _modalRoute;
   Animation<double>? _routeAnimation;
 
   @override
@@ -203,6 +204,9 @@ class _AlbumDetailPageState extends ConsumerState<AlbumDetailPage>
   void didChangeDependencies() {
     super.didChangeDependencies();
     final modalRoute = ModalRoute.of(context);
+    if (modalRoute != null) {
+      _modalRoute = modalRoute;
+    }
     if (modalRoute != null && modalRoute.animation != _routeAnimation) {
       _routeAnimation?.removeStatusListener(_onRouteAnimationStatus);
       _routeAnimation = modalRoute.animation;
@@ -216,6 +220,16 @@ class _AlbumDetailPageState extends ConsumerState<AlbumDetailPage>
       _isAlbumDetailActiveNotifier.set(false);
       _landscapeMiniPlayerExtraLeftNotifier.set(0.0);
       if (widget.coverOrigin != null && mounted) {
+        if (CoverFlipPageRoute.isSwipeBackInProgressOf(_modalRoute)) {
+          widget.coverOrigin!.setSourceHidden(false);
+          if (_isFlipActive || _useFallbackFadePop) {
+            setState(() {
+              _isFlipActive = false;
+              _useFallbackFadePop = false;
+            });
+          }
+          return;
+        }
         final mediaSize = MediaQuery.sizeOf(context);
         final bool sameWindow = mediaSize == widget.coverOrigin!.windowSize;
         final measured = sameWindow ? _measureCoverSlotRect() : null;
@@ -849,16 +863,22 @@ class _AlbumDetailPageState extends ConsumerState<AlbumDetailPage>
             key: _flightLayerKey,
             fit: StackFit.expand,
             children: [
-              if (isTransitioningFlip)
-                Positioned.fill(
+              // 遮罩层与外层 Opacity 必须常驻（与 CoverFlipDetailHost 一致），
+              // 避免转场收尾帧因 Stack 子树结构或包装 widget 类型变化而重建 content。
+              Positioned.fill(
+                child: IgnorePointer(
                   child: AnimatedBuilder(
                     animation: routeAnim,
                     builder: (context, _) {
                       final double p =
                           Curves.fastOutSlowIn.transform(routeAnim.value);
-                      final double bgAlpha = isAnimatingFallback
-                          ? p
-                          : PlaybackCoverFlightGeometry.computeBackdropOpacity(p);
+                      final double bgAlpha = !isTransitioningFlip
+                          ? 0.0
+                          : isAnimatingFallback
+                              ? p
+                              : PlaybackCoverFlightGeometry
+                                  .computeBackdropOpacity(p);
+                      if (bgAlpha <= 0.0) return const SizedBox.shrink();
                       return ColoredBox(
                         color: theme.colorScheme.surface
                             .withValues(alpha: bgAlpha),
@@ -866,23 +886,24 @@ class _AlbumDetailPageState extends ConsumerState<AlbumDetailPage>
                     },
                   ),
                 ),
+              ),
               AnimatedBuilder(
                 animation: routeAnim,
                 child: RepaintBoundary(child: wrapped),
                 builder: (context, childWidget) {
-                  if (!isTransitioningFlip) return childWidget!;
                   final double p =
                       Curves.fastOutSlowIn.transform(routeAnim.value);
-                  if (isAnimatingFallback) {
-                    return Opacity(opacity: p, child: childWidget);
-                  }
-                  final double chromeOpacity =
-                      PlaybackCoverFlightGeometry.computeChromeOpacity(p);
-                  if (chromeOpacity >= 0.9999) {
-                    return childWidget!;
+                  final double opacity;
+                  if (!isTransitioningFlip) {
+                    opacity = 1.0;
+                  } else if (isAnimatingFallback) {
+                    opacity = p;
+                  } else {
+                    opacity =
+                        PlaybackCoverFlightGeometry.computeChromeOpacity(p);
                   }
                   return Opacity(
-                    opacity: chromeOpacity,
+                    opacity: opacity,
                     child: childWidget,
                   );
                 },
