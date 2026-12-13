@@ -11270,6 +11270,162 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'切换为 {type}'**
   String switchToServerType(String type);
+
+  /// No description provided for @cueFilesSectionTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'CUE 索引文件（{count}）'**
+  String cueFilesSectionTitle(int count);
+
+  /// No description provided for @cueParseAction.
+  ///
+  /// In zh, this message translates to:
+  /// **'解析'**
+  String get cueParseAction;
+
+  /// No description provided for @cueDialogTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'CUE 解析与分割'**
+  String get cueDialogTitle;
+
+  /// No description provided for @cueTextEncoding.
+  ///
+  /// In zh, this message translates to:
+  /// **'文本编码'**
+  String get cueTextEncoding;
+
+  /// No description provided for @cueEncodingAuto.
+  ///
+  /// In zh, this message translates to:
+  /// **'自动检测'**
+  String get cueEncodingAuto;
+
+  /// No description provided for @cueDetectedEncodingHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前识别：{encoding}'**
+  String cueDetectedEncodingHint(String encoding);
+
+  /// No description provided for @cueSourceAudio.
+  ///
+  /// In zh, this message translates to:
+  /// **'关联音频'**
+  String get cueSourceAudio;
+
+  /// No description provided for @cueSourceAudioMissing.
+  ///
+  /// In zh, this message translates to:
+  /// **'未匹配到源音频文件'**
+  String get cueSourceAudioMissing;
+
+  /// No description provided for @cueSourceAudioFallbackHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'已通过同目录同名匹配：{fileName}'**
+  String cueSourceAudioFallbackHint(String fileName);
+
+  /// No description provided for @cueSelectSourceAudio.
+  ///
+  /// In zh, this message translates to:
+  /// **'选择音频文件'**
+  String get cueSelectSourceAudio;
+
+  /// No description provided for @cueTracksSelected.
+  ///
+  /// In zh, this message translates to:
+  /// **'已选择 {selected}/{total} 首曲目'**
+  String cueTracksSelected(int selected, int total);
+
+  /// No description provided for @cueSelectAllTracks.
+  ///
+  /// In zh, this message translates to:
+  /// **'全选'**
+  String get cueSelectAllTracks;
+
+  /// No description provided for @cueDeselectAllTracks.
+  ///
+  /// In zh, this message translates to:
+  /// **'取消全选'**
+  String get cueDeselectAllTracks;
+
+  /// No description provided for @cueEditTrackTooltip.
+  ///
+  /// In zh, this message translates to:
+  /// **'编辑曲目信息'**
+  String get cueEditTrackTooltip;
+
+  /// No description provided for @cueCreateAlbumSubfolder.
+  ///
+  /// In zh, this message translates to:
+  /// **'按专辑名称创建子目录'**
+  String get cueCreateAlbumSubfolder;
+
+  /// No description provided for @cueCopyCoverArt.
+  ///
+  /// In zh, this message translates to:
+  /// **'继承专辑封面'**
+  String get cueCopyCoverArt;
+
+  /// No description provided for @cueKeepOriginalHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'原始 CUE 与整轨音频文件将完整保留，不会被修改或删除。'**
+  String get cueKeepOriginalHint;
+
+  /// No description provided for @cueStartSplit.
+  ///
+  /// In zh, this message translates to:
+  /// **'开始分割'**
+  String get cueStartSplit;
+
+  /// No description provided for @cueSplittingProgress.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在分割 {current}/{total}'**
+  String cueSplittingProgress(int current, int total);
+
+  /// No description provided for @cueSplitCompleted.
+  ///
+  /// In zh, this message translates to:
+  /// **'分割完成，共导出 {count} 首曲目'**
+  String cueSplitCompleted(int count);
+
+  /// No description provided for @cueSplitCompletedWithFailures.
+  ///
+  /// In zh, this message translates to:
+  /// **'已导出 {success} 首，失败 {failed} 首'**
+  String cueSplitCompletedWithFailures(int success, int failed);
+
+  /// No description provided for @cueSplitCancelled.
+  ///
+  /// In zh, this message translates to:
+  /// **'已取消分割（已导出 {count} 首）'**
+  String cueSplitCancelled(int count);
+
+  /// No description provided for @cueNoTracksFound.
+  ///
+  /// In zh, this message translates to:
+  /// **'未能从该 CUE 文件解析出有效音轨'**
+  String get cueNoTracksFound;
+
+  /// No description provided for @cueLoadFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'读取或解析 CUE 文件失败'**
+  String get cueLoadFailed;
+
+  /// No description provided for @cueUnknownAlbum.
+  ///
+  /// In zh, this message translates to:
+  /// **'未知专辑'**
+  String get cueUnknownAlbum;
+
+  /// No description provided for @cueUnknownArtist.
+  ///
+  /// In zh, this message translates to:
+  /// **'未知艺术家'**
+  String get cueUnknownArtist;
 }
 
 class _AppLocalizationsDelegate

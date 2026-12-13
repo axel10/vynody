@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:path/path.dart' as p;
 import 'package:vynody/l10n/app_localizations.dart';
 import 'package:vynody/models/music_file.dart';
 import 'package:vynody/models/music_folder.dart';
@@ -608,4 +609,134 @@ Widget buildFolderReorderPreview(BuildContext context, int count) {
     icon: Icons.folder_rounded,
     count: count,
   );
+}
+
+/// Renders `.cue` sheet files discovered directly inside the current directory.
+class FolderCueFilesSliver extends StatelessWidget {
+  const FolderCueFilesSliver({
+    super.key,
+    required this.cueFilePaths,
+    required this.onParseCue,
+    required this.onCueSecondaryTapDown,
+  });
+
+  final List<String> cueFilePaths;
+  final void Function(String cuePath) onParseCue;
+  final void Function(String cuePath, TapDownDetails details)
+      onCueSecondaryTapDown;
+
+  @override
+  Widget build(BuildContext context) {
+    if (cueFilePaths.isEmpty) {
+      return const SliverToBoxAdapter(child: SizedBox.shrink());
+    }
+
+    final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context)!;
+
+    return SliverPadding(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      sliver: SliverList.separated(
+        itemCount: cueFilePaths.length,
+        separatorBuilder: (_, _) => const SizedBox(height: 6),
+        itemBuilder: (context, index) {
+          final cuePath = cueFilePaths[index];
+          final fileName = p.basename(cuePath);
+
+          return Material(
+            color: theme.colorScheme.surfaceContainerHighest.withValues(
+              alpha: 0.28,
+            ),
+            borderRadius: BorderRadius.circular(12),
+            clipBehavior: Clip.antiAlias,
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onSecondaryTapDown: (details) =>
+                  onCueSecondaryTapDown(cuePath, details),
+              child: InkWell(
+                onTap: () => onParseCue(cuePath),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 10,
+                  ),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 40,
+                        height: 40,
+                        decoration: BoxDecoration(
+                          color: theme.colorScheme.primaryContainer.withValues(
+                            alpha: 0.55,
+                          ),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Icon(
+                          Icons.album_outlined,
+                          size: 22,
+                          color: theme.colorScheme.primary,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              fileName,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.textTheme.bodyMedium?.copyWith(
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              'CUE Sheet',
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: theme.colorScheme.onSurfaceVariant,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      PopupMenuButton<String>(
+                        tooltip: l10n.more,
+                        icon: Icon(
+                          Icons.more_horiz_rounded,
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                        onSelected: (value) {
+                          if (value == 'parse') {
+                            onParseCue(cuePath);
+                          }
+                        },
+                        itemBuilder: (_) => [
+                          PopupMenuItem<String>(
+                            value: 'parse',
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  Icons.content_cut_rounded,
+                                  size: 18,
+                                  color: theme.colorScheme.onSurfaceVariant,
+                                ),
+                                const SizedBox(width: 10),
+                                Text(l10n.cueParseAction),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
 }

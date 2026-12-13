@@ -2766,5 +2766,96 @@
         "type": "String"
       }
     }
-  }
+  },
+  "cueFilesSectionTitle": "CUE Sheets ({count})",
+  "@cueFilesSectionTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "cueParseAction": "Parse",
+  "cueDialogTitle": "CUE Parse & Split",
+  "cueTextEncoding": "Text Encoding",
+  "cueEncodingAuto": "Auto Detect",
+  "cueDetectedEncodingHint": "Detected: {encoding}",
+  "@cueDetectedEncodingHint": {
+    "placeholders": {
+      "encoding": {
+        "type": "String"
+      }
+    }
+  },
+  "cueSourceAudio": "Source Audio",
+  "cueSourceAudioMissing": "Matching audio file not found",
+  "cueSourceAudioFallbackHint": "Matched by stem fallback: {fileName}",
+  "@cueSourceAudioFallbackHint": {
+    "placeholders": {
+      "fileName": {
+        "type": "String"
+      }
+    }
+  },
+  "cueSelectSourceAudio": "Select Audio File",
+  "cueTracksSelected": "{selected} / {total} tracks selected",
+  "@cueTracksSelected": {
+    "placeholders": {
+      "selected": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "cueSelectAllTracks": "Select All",
+  "cueDeselectAllTracks": "Deselect All",
+  "cueEditTrackTooltip": "Edit track info",
+  "cueCreateAlbumSubfolder": "Create album subfolder",
+  "cueCopyCoverArt": "Inherit album artwork",
+  "cueKeepOriginalHint": "Original CUE sheet and source audio files will be preserved untouched.",
+  "cueStartSplit": "Start Split",
+  "cueSplittingProgress": "Splitting {current}/{total}",
+  "@cueSplittingProgress": {
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "cueSplitCompleted": "Split completed: {count} tracks exported",
+  "@cueSplitCompleted": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "cueSplitCompletedWithFailures": "Exported {success} tracks, {failed} failed",
+  "@cueSplitCompletedWithFailures": {
+    "placeholders": {
+      "success": {
+        "type": "int"
+      },
+      "failed": {
+        "type": "int"
+      }
+    }
+  },
+  "cueSplitCancelled": "Split cancelled ({count} exported)",
+  "@cueSplitCancelled": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "cueNoTracksFound": "No valid audio tracks found in this CUE sheet",
+  "cueLoadFailed": "Failed to read or parse CUE file",
+  "cueUnknownAlbum": "Unknown Album",
+  "cueUnknownArtist": "Unknown Artist"
 }

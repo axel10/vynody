@@ -4348,5 +4348,96 @@
         "type": "String"
       }
     }
-  }
+  },
+  "cueFilesSectionTitle": "CUE 索引文件（{count}）",
+  "@cueFilesSectionTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "cueParseAction": "解析",
+  "cueDialogTitle": "CUE 解析与分割",
+  "cueTextEncoding": "文本编码",
+  "cueEncodingAuto": "自动检测",
+  "cueDetectedEncodingHint": "当前识别：{encoding}",
+  "@cueDetectedEncodingHint": {
+    "placeholders": {
+      "encoding": {
+        "type": "String"
+      }
+    }
+  },
+  "cueSourceAudio": "关联音频",
+  "cueSourceAudioMissing": "未匹配到源音频文件",
+  "cueSourceAudioFallbackHint": "已通过同目录同名匹配：{fileName}",
+  "@cueSourceAudioFallbackHint": {
+    "placeholders": {
+      "fileName": {
+        "type": "String"
+      }
+    }
+  },
+  "cueSelectSourceAudio": "选择音频文件",
+  "cueTracksSelected": "已选择 {selected}/{total} 首曲目",
+  "@cueTracksSelected": {
+    "placeholders": {
+      "selected": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "cueSelectAllTracks": "全选",
+  "cueDeselectAllTracks": "取消全选",
+  "cueEditTrackTooltip": "编辑曲目信息",
+  "cueCreateAlbumSubfolder": "按专辑名称创建子目录",
+  "cueCopyCoverArt": "继承专辑封面",
+  "cueKeepOriginalHint": "原始 CUE 与整轨音频文件将完整保留，不会被修改或删除。",
+  "cueStartSplit": "开始分割",
+  "cueSplittingProgress": "正在分割 {current}/{total}",
+  "@cueSplittingProgress": {
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "cueSplitCompleted": "分割完成，共导出 {count} 首曲目",
+  "@cueSplitCompleted": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "cueSplitCompletedWithFailures": "已导出 {success} 首，失败 {failed} 首",
+  "@cueSplitCompletedWithFailures": {
+    "placeholders": {
+      "success": {
+        "type": "int"
+      },
+      "failed": {
+        "type": "int"
+      }
+    }
+  },
+  "cueSplitCancelled": "已取消分割（已导出 {count} 首）",
+  "@cueSplitCancelled": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "cueNoTracksFound": "未能从该 CUE 文件解析出有效音轨",
+  "cueLoadFailed": "读取或解析 CUE 文件失败",
+  "cueUnknownAlbum": "未知专辑",
+  "cueUnknownArtist": "未知艺术家"
 }

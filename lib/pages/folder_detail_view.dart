@@ -6,14 +6,18 @@ import 'package:flutter/rendering.dart' show ScrollCacheExtent;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
+import 'package:scoped_file_access/scoped_file_access.dart';
 import '../l10n/app_localizations.dart';
 import 'package:vynody/models/music_file.dart';
 import 'package:vynody/models/music_folder.dart';
 import 'package:vynody/player/audio/audio_riverpod.dart';
 import 'package:vynody/player/audio/playback_source.dart';
+import 'package:vynody/player/library/music_file_utils.dart';
 import 'package:vynody/player/scanner/scanner_service.dart';
 import 'package:vynody/player/scanner/scanner_path_utils.dart';
 import 'package:vynody/utils/song_context_menu_utils.dart';
+import 'package:vynody/widgets/app_context_menu.dart';
+import '../dialogs/cue_parse_split_dialog.dart';
 import '../dialogs/folder_sort_sheet.dart';
 import '../widgets/library_selection_panel.dart';
 import '../widgets/folder_header_banner.dart';
@@ -100,6 +104,9 @@ class _FolderDetailViewState extends ConsumerState<FolderDetailView> {
   int? _lastSongAnchorIndex;
   int? _lastFolderAnchorIndex;
   late final double _initialZoomScale;
+  List<String> _cueFilePaths = const <String>[];
+  String? _loadedCueFolderPath;
+  int _cueLoadGeneration = 0;
 
   void _handleLocateCurrentSong() {
     if (widget.onLocateCurrentSong != null) {
@@ -169,6 +176,97 @@ class _FolderDetailViewState extends ConsumerState<FolderDetailView> {
       await scanner.scanSystemMedia();
     } else {
       await scanner.rescanDirectory(currentPath);
+      await _loadCueFilesForCurrentFolder(force: true);
+    }
+  }
+
+  Future<void> _loadCueFilesForCurrentFolder({bool force = false}) async {
+    final folderPath = _effectiveFolder.path;
+    if (folderPath == 'system' || folderPath.startsWith('system/')) {
+      if (_cueFilePaths.isNotEmpty || _loadedCueFolderPath != folderPath) {
+        setState(() {
+          _cueFilePaths = const <String>[];
+          _loadedCueFolderPath = folderPath;
+        });
+      }
+      return;
+    }
+
+    if (!force &&
+        _loadedCueFolderPath != null &&
+        ScannerPathUtils.pathsEqual(_loadedCueFolderPath!, folderPath)) {
+      return;
+    }
+
+    final generation = ++_cueLoadGeneration;
+    if (_loadedCueFolderPath == null ||
+        !ScannerPathUtils.pathsEqual(_loadedCueFolderPath!, folderPath)) {
+      setState(() {
+        _cueFilePaths = const <String>[];
+        _loadedCueFolderPath = folderPath;
+      });
+    }
+
+    final discovered = <String>[];
+    try {
+      await for (final entry in ScopedFileAccess.streamEntries(
+        folderPath,
+        recursive: false,
+        extensions: const ['cue'],
+      )) {
+        if (MusicFileUtils.isAppleDoubleFilePath(entry.path)) {
+          continue;
+        }
+        discovered.add(entry.path);
+      }
+      discovered.sort(
+        (a, b) => p.basename(a).toLowerCase().compareTo(
+              p.basename(b).toLowerCase(),
+            ),
+      );
+    } catch (e) {
+      debugPrint('[FolderDetailView] Failed to list CUE files in $folderPath: $e');
+    }
+
+    if (!mounted || generation != _cueLoadGeneration) return;
+    setState(() {
+      _cueFilePaths = List<String>.unmodifiable(discovered);
+      _loadedCueFolderPath = folderPath;
+    });
+  }
+
+  Future<void> _showCueContextMenu(
+    BuildContext context,
+    Offset position,
+    String cuePath,
+  ) async {
+    final l10n = AppLocalizations.of(context)!;
+    final isDesktop =
+        Platform.isWindows || Platform.isMacOS || Platform.isLinux;
+    final selected = await AppContextMenu.show<String>(
+      context: context,
+      position: position,
+      items: [
+        buildContextMenuItem<String>(
+          value: 'parse',
+          label: l10n.cueParseAction,
+          icon: Icons.content_cut_rounded,
+          context: context,
+        ),
+        if (isDesktop)
+          buildContextMenuItem<String>(
+            value: 'open_location',
+            label: l10n.openFileLocation,
+            icon: Icons.folder_open_rounded,
+            context: context,
+          ),
+      ],
+    );
+    if (!context.mounted || selected == null) return;
+    if (selected == 'parse') {
+      await showCueParseSplitModal(context, cuePath: cuePath);
+    } else if (selected == 'open_location') {
+      await openSongFileLocation(cuePath);
     }
   }
 
@@ -190,11 +288,15 @@ class _FolderDetailViewState extends ConsumerState<FolderDetailView> {
         (_) => _scrollToHighlightedSong(initialHighlight),
       );
     }
+    unawaited(_loadCueFilesForCurrentFolder());
   }
 
   @override
   void didUpdateWidget(FolderDetailView oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (!ScannerPathUtils.pathsEqual(oldWidget.folder.path, widget.folder.path)) {
+      unawaited(_loadCueFilesForCurrentFolder());
+    }
     if (widget.highlightedSongPath != null &&
         widget.highlightedSongPath != _lastHighlightedPath) {
       _lastHighlightedPath = widget.highlightedSongPath;
@@ -241,6 +343,14 @@ class _FolderDetailViewState extends ConsumerState<FolderDetailView> {
     if (songPath == null) return;
 
     final folder = _effectiveFolder;
+    if (_loadedCueFolderPath == null ||
+        !ScannerPathUtils.pathsEqual(_loadedCueFolderPath!, folder.path)) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          unawaited(_loadCueFilesForCurrentFolder());
+        }
+      });
+    }
     final fileIndex = folder.files.indexWhere((file) => p.equals(file.path, songPath));
     if (fileIndex == -1) return;
 
@@ -312,6 +422,14 @@ class _FolderDetailViewState extends ConsumerState<FolderDetailView> {
   List<MusicFile> _getSelectedSongs() {
     final songs = <MusicFile>[];
     final folder = _effectiveFolder;
+    if (_loadedCueFolderPath == null ||
+        !ScannerPathUtils.pathsEqual(_loadedCueFolderPath!, folder.path)) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          unawaited(_loadCueFilesForCurrentFolder());
+        }
+      });
+    }
     songs.addAll(
       folder.allSongs.where(
         (file) => widget.selectedSongPaths.contains(file.path),
@@ -344,6 +462,14 @@ class _FolderDetailViewState extends ConsumerState<FolderDetailView> {
     // 只会刷新各自 SongThumbnail，不再触发整页重建。
     ref.watch(scannerServiceProvider.select((s) => s.structureRevision));
     final folder = _effectiveFolder;
+    if (_loadedCueFolderPath == null ||
+        !ScannerPathUtils.pathsEqual(_loadedCueFolderPath!, folder.path)) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          unawaited(_loadCueFilesForCurrentFolder());
+        }
+      });
+    }
     final scanner = ref.read(scannerServiceProvider);
     final settings = ref.watch(settingsServiceProvider);
     final l10n = AppLocalizations.of(context)!;
@@ -644,6 +770,22 @@ class _FolderDetailViewState extends ConsumerState<FolderDetailView> {
             },
             bottomPadding: 0,
           ),
+        if (_cueFilePaths.isNotEmpty) ...[
+          FolderSectionHeaderSliver(
+            title: l10n.cueFilesSectionTitle(_cueFilePaths.length),
+          ),
+          FolderCueFilesSliver(
+            cueFilePaths: _cueFilePaths,
+            onParseCue: (cuePath) {
+              unawaited(showCueParseSplitModal(context, cuePath: cuePath));
+            },
+            onCueSecondaryTapDown: (cuePath, details) {
+              unawaited(
+                _showCueContextMenu(context, details.globalPosition, cuePath),
+              );
+            },
+          ),
+        ],
         SliverPadding(
           padding: EdgeInsets.only(bottom: folderListBottomPadding),
         ),

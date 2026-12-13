@@ -6394,4 +6394,100 @@ class AppLocalizationsEn extends AppLocalizations {
   String switchToServerType(String type) {
     return 'Switch to $type';
   }
+
+  @override
+  String cueFilesSectionTitle(int count) {
+    return 'CUE Sheets ($count)';
+  }
+
+  @override
+  String get cueParseAction => 'Parse';
+
+  @override
+  String get cueDialogTitle => 'CUE Parse & Split';
+
+  @override
+  String get cueTextEncoding => 'Text Encoding';
+
+  @override
+  String get cueEncodingAuto => 'Auto Detect';
+
+  @override
+  String cueDetectedEncodingHint(String encoding) {
+    return 'Detected: $encoding';
+  }
+
+  @override
+  String get cueSourceAudio => 'Source Audio';
+
+  @override
+  String get cueSourceAudioMissing => 'Matching audio file not found';
+
+  @override
+  String cueSourceAudioFallbackHint(String fileName) {
+    return 'Matched by stem fallback: $fileName';
+  }
+
+  @override
+  String get cueSelectSourceAudio => 'Select Audio File';
+
+  @override
+  String cueTracksSelected(int selected, int total) {
+    return '$selected / $total tracks selected';
+  }
+
+  @override
+  String get cueSelectAllTracks => 'Select All';
+
+  @override
+  String get cueDeselectAllTracks => 'Deselect All';
+
+  @override
+  String get cueEditTrackTooltip => 'Edit track info';
+
+  @override
+  String get cueCreateAlbumSubfolder => 'Create album subfolder';
+
+  @override
+  String get cueCopyCoverArt => 'Inherit album artwork';
+
+  @override
+  String get cueKeepOriginalHint =>
+      'Original CUE sheet and source audio files will be preserved untouched.';
+
+  @override
+  String get cueStartSplit => 'Start Split';
+
+  @override
+  String cueSplittingProgress(int current, int total) {
+    return 'Splitting $current/$total';
+  }
+
+  @override
+  String cueSplitCompleted(int count) {
+    return 'Split completed: $count tracks exported';
+  }
+
+  @override
+  String cueSplitCompletedWithFailures(int success, int failed) {
+    return 'Exported $success tracks, $failed failed';
+  }
+
+  @override
+  String cueSplitCancelled(int count) {
+    return 'Split cancelled ($count exported)';
+  }
+
+  @override
+  String get cueNoTracksFound =>
+      'No valid audio tracks found in this CUE sheet';
+
+  @override
+  String get cueLoadFailed => 'Failed to read or parse CUE file';
+
+  @override
+  String get cueUnknownAlbum => 'Unknown Album';
+
+  @override
+  String get cueUnknownArtist => 'Unknown Artist';
 }
