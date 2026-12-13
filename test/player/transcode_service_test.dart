@@ -38,6 +38,9 @@ class _RecordingAudioConverter extends Fake implements AudioConverter {
     Map<String, String>? extraOptions,
     List<String>? customArgs,
     bool useSystemEncoder = false,
+    int? startMs,
+    int? endMs,
+    String? outputFileName,
     AudioConverterProgressCallback? onProgress,
     bool overwrite = false,
   }) async {
