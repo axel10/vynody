@@ -301,7 +301,7 @@ class _QueuePageState extends ConsumerState<QueuePage>
     _queueReorderController.syncLength(displayQueue.length);
     final isPortrait =
         MediaQuery.orientationOf(context) == Orientation.portrait;
-    final headerHorizontalPadding = isPortrait ? 20.0 : 32.0;
+    final headerHorizontalPadding = isPortrait ? kGridHorizontalPadding : 32.0;
     final headerIconColor =
         theme.colorScheme.onSurface.withValues(alpha: 0.85);
     final l10n = AppLocalizations.of(context)!;
@@ -613,8 +613,8 @@ class _QueuePageState extends ConsumerState<QueuePage>
                                     horizontal:
                                         MediaQuery.orientationOf(context) ==
                                             Orientation.portrait
-                                        ? 8
-                                        : 16,
+                                        ? 0.0
+                                        : kGridHorizontalPadding,
                                   ),
                                   child: SizedBox(
                                     height: metrics.animatedListExtent,
