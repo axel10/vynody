@@ -12302,4 +12302,98 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String switchToServerType(String type) {
     return '切換為 $type';
   }
+
+  @override
+  String cueFilesSectionTitle(int count) {
+    return 'CUE 索引檔案（$count）';
+  }
+
+  @override
+  String get cueParseAction => '解析';
+
+  @override
+  String get cueDialogTitle => 'CUE 解析與分割';
+
+  @override
+  String get cueTextEncoding => '文字編碼';
+
+  @override
+  String get cueEncodingAuto => '自動偵測';
+
+  @override
+  String cueDetectedEncodingHint(String encoding) {
+    return '目前識別：$encoding';
+  }
+
+  @override
+  String get cueSourceAudio => '關聯音訊';
+
+  @override
+  String get cueSourceAudioMissing => '未比對到來源音訊檔案';
+
+  @override
+  String cueSourceAudioFallbackHint(String fileName) {
+    return '已透過同目錄同名比對：$fileName';
+  }
+
+  @override
+  String get cueSelectSourceAudio => '選擇音訊檔案';
+
+  @override
+  String cueTracksSelected(int selected, int total) {
+    return '已選擇 $selected/$total 首曲目';
+  }
+
+  @override
+  String get cueSelectAllTracks => '全選';
+
+  @override
+  String get cueDeselectAllTracks => '取消全選';
+
+  @override
+  String get cueEditTrackTooltip => '編輯曲目資訊';
+
+  @override
+  String get cueCreateAlbumSubfolder => '依專輯名稱建立子目錄';
+
+  @override
+  String get cueCopyCoverArt => '繼承專輯封面';
+
+  @override
+  String get cueKeepOriginalHint => '原始 CUE 與整軌音訊檔案將完整保留，不會被修改或刪除。';
+
+  @override
+  String get cueStartSplit => '開始分割';
+
+  @override
+  String cueSplittingProgress(int current, int total) {
+    return '正在分割 $current/$total';
+  }
+
+  @override
+  String cueSplitCompleted(int count) {
+    return '分割完成，共匯出 $count 首曲目';
+  }
+
+  @override
+  String cueSplitCompletedWithFailures(int success, int failed) {
+    return '已匯出 $success 首，失敗 $failed 首';
+  }
+
+  @override
+  String cueSplitCancelled(int count) {
+    return '已取消分割（已匯出 $count 首）';
+  }
+
+  @override
+  String get cueNoTracksFound => '未能從該 CUE 檔案解析出有效音軌';
+
+  @override
+  String get cueLoadFailed => '讀取或解析 CUE 檔案失敗';
+
+  @override
+  String get cueUnknownAlbum => '未知專輯';
+
+  @override
+  String get cueUnknownArtist => '未知藝術家';
 }

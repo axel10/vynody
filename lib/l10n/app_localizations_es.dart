@@ -6501,95 +6501,98 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String cueFilesSectionTitle(int count) {
-    return 'CUE 索引文件（$count）';
+    return 'Hojas CUE ($count)';
   }
 
   @override
-  String get cueParseAction => '解析';
+  String get cueParseAction => 'Analizar';
 
   @override
-  String get cueDialogTitle => 'CUE 解析与分割';
+  String get cueDialogTitle => 'Analizar y dividir CUE';
 
   @override
-  String get cueTextEncoding => '文本编码';
+  String get cueTextEncoding => 'Codificación de texto';
 
   @override
-  String get cueEncodingAuto => '自动检测';
+  String get cueEncodingAuto => 'Detección automática';
 
   @override
   String cueDetectedEncodingHint(String encoding) {
-    return '当前识别：$encoding';
+    return 'Detectado: $encoding';
   }
 
   @override
-  String get cueSourceAudio => '关联音频';
+  String get cueSourceAudio => 'Audio de origen';
 
   @override
-  String get cueSourceAudioMissing => '未匹配到源音频文件';
+  String get cueSourceAudioMissing =>
+      'No se encontró el archivo de audio correspondiente';
 
   @override
   String cueSourceAudioFallbackHint(String fileName) {
-    return '已通过同目录同名匹配：$fileName';
+    return 'Coincidencia por nombre base: $fileName';
   }
 
   @override
-  String get cueSelectSourceAudio => '选择音频文件';
+  String get cueSelectSourceAudio => 'Seleccionar archivo de audio';
 
   @override
   String cueTracksSelected(int selected, int total) {
-    return '已选择 $selected/$total 首曲目';
+    return '$selected / $total pistas seleccionadas';
   }
 
   @override
-  String get cueSelectAllTracks => '全选';
+  String get cueSelectAllTracks => 'Seleccionar todo';
 
   @override
-  String get cueDeselectAllTracks => '取消全选';
+  String get cueDeselectAllTracks => 'Deseleccionar todo';
 
   @override
-  String get cueEditTrackTooltip => '编辑曲目信息';
+  String get cueEditTrackTooltip => 'Editar información de la pista';
 
   @override
-  String get cueCreateAlbumSubfolder => '按专辑名称创建子目录';
+  String get cueCreateAlbumSubfolder => 'Crear subcarpeta del álbum';
 
   @override
-  String get cueCopyCoverArt => '继承专辑封面';
+  String get cueCopyCoverArt => 'Heredar carátula del álbum';
 
   @override
-  String get cueKeepOriginalHint => '原始 CUE 与整轨音频文件将完整保留，不会被修改或删除。';
+  String get cueKeepOriginalHint =>
+      'La hoja CUE original y los archivos de audio de origen se conservarán intactos.';
 
   @override
-  String get cueStartSplit => '开始分割';
+  String get cueStartSplit => 'Iniciar división';
 
   @override
   String cueSplittingProgress(int current, int total) {
-    return '正在分割 $current/$total';
+    return 'Dividiendo $current/$total';
   }
 
   @override
   String cueSplitCompleted(int count) {
-    return '分割完成，共导出 $count 首曲目';
+    return 'División completada: $count pistas exportadas';
   }
 
   @override
   String cueSplitCompletedWithFailures(int success, int failed) {
-    return '已导出 $success 首，失败 $failed 首';
+    return '$success pistas exportadas, $failed con error';
   }
 
   @override
   String cueSplitCancelled(int count) {
-    return '已取消分割（已导出 $count 首）';
+    return 'División cancelada ($count exportadas)';
   }
 
   @override
-  String get cueNoTracksFound => '未能从该 CUE 文件解析出有效音轨';
+  String get cueNoTracksFound =>
+      'No se encontraron pistas de audio válidas en esta hoja CUE';
 
   @override
-  String get cueLoadFailed => '读取或解析 CUE 文件失败';
+  String get cueLoadFailed => 'Error al leer o analizar el archivo CUE';
 
   @override
-  String get cueUnknownAlbum => '未知专辑';
+  String get cueUnknownAlbum => 'Álbum desconocido';
 
   @override
-  String get cueUnknownArtist => '未知艺术家';
+  String get cueUnknownArtist => 'Artista desconocido';
 }

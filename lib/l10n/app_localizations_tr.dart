@@ -6440,95 +6440,97 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String cueFilesSectionTitle(int count) {
-    return 'CUE 索引文件（$count）';
+    return 'CUE Dosyaları ($count)';
   }
 
   @override
-  String get cueParseAction => '解析';
+  String get cueParseAction => 'Ayrıştır';
 
   @override
-  String get cueDialogTitle => 'CUE 解析与分割';
+  String get cueDialogTitle => 'CUE Ayrıştır ve Böl';
 
   @override
-  String get cueTextEncoding => '文本编码';
+  String get cueTextEncoding => 'Metin Kodlaması';
 
   @override
-  String get cueEncodingAuto => '自动检测';
+  String get cueEncodingAuto => 'Otomatik Algıla';
 
   @override
   String cueDetectedEncodingHint(String encoding) {
-    return '当前识别：$encoding';
+    return 'Algılanan: $encoding';
   }
 
   @override
-  String get cueSourceAudio => '关联音频';
+  String get cueSourceAudio => 'Kaynak Ses';
 
   @override
-  String get cueSourceAudioMissing => '未匹配到源音频文件';
+  String get cueSourceAudioMissing => 'Eşleşen ses dosyası bulunamadı';
 
   @override
   String cueSourceAudioFallbackHint(String fileName) {
-    return '已通过同目录同名匹配：$fileName';
+    return 'Dosya adıyla eşleştirildi: $fileName';
   }
 
   @override
-  String get cueSelectSourceAudio => '选择音频文件';
+  String get cueSelectSourceAudio => 'Ses Dosyası Seç';
 
   @override
   String cueTracksSelected(int selected, int total) {
-    return '已选择 $selected/$total 首曲目';
+    return '$selected / $total parça seçildi';
   }
 
   @override
-  String get cueSelectAllTracks => '全选';
+  String get cueSelectAllTracks => 'Tümünü Seç';
 
   @override
-  String get cueDeselectAllTracks => '取消全选';
+  String get cueDeselectAllTracks => 'Seçimi Kaldır';
 
   @override
-  String get cueEditTrackTooltip => '编辑曲目信息';
+  String get cueEditTrackTooltip => 'Parça bilgisini düzenle';
 
   @override
-  String get cueCreateAlbumSubfolder => '按专辑名称创建子目录';
+  String get cueCreateAlbumSubfolder => 'Albüm alt klasörü oluştur';
 
   @override
-  String get cueCopyCoverArt => '继承专辑封面';
+  String get cueCopyCoverArt => 'Albüm kapağını koru';
 
   @override
-  String get cueKeepOriginalHint => '原始 CUE 与整轨音频文件将完整保留，不会被修改或删除。';
+  String get cueKeepOriginalHint =>
+      'Orijinal CUE dosyası ve kaynak ses dosyaları değiştirilmeden veya silinmeden korunacaktır.';
 
   @override
-  String get cueStartSplit => '开始分割';
+  String get cueStartSplit => 'Bölmeyi Başlat';
 
   @override
   String cueSplittingProgress(int current, int total) {
-    return '正在分割 $current/$total';
+    return 'Bölünüyor $current/$total';
   }
 
   @override
   String cueSplitCompleted(int count) {
-    return '分割完成，共导出 $count 首曲目';
+    return 'Bölme tamamlandı: $count parça dışa aktarıldı';
   }
 
   @override
   String cueSplitCompletedWithFailures(int success, int failed) {
-    return '已导出 $success 首，失败 $failed 首';
+    return '$success parça dışa aktarıldı, $failed başarısız';
   }
 
   @override
   String cueSplitCancelled(int count) {
-    return '已取消分割（已导出 $count 首）';
+    return 'Bölme iptal edildi ($count dışa aktarıldı)';
   }
 
   @override
-  String get cueNoTracksFound => '未能从该 CUE 文件解析出有效音轨';
+  String get cueNoTracksFound =>
+      'Bu CUE dosyasında geçerli ses parçası bulunamadı';
 
   @override
-  String get cueLoadFailed => '读取或解析 CUE 文件失败';
+  String get cueLoadFailed => 'CUE dosyası okunamadı veya ayrıştırılamadı';
 
   @override
-  String get cueUnknownAlbum => '未知专辑';
+  String get cueUnknownAlbum => 'Bilinmeyen Albüm';
 
   @override
-  String get cueUnknownArtist => '未知艺术家';
+  String get cueUnknownArtist => 'Bilinmeyen Sanatçı';
 }
