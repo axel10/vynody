@@ -2932,6 +2932,10 @@ class AppLocalizationsDe extends AppLocalizations {
   String get customApiProvider => 'Benutzerdefinierter API-Anbieter';
 
   @override
+  String get customLyricsProcessingApi =>
+      'Benutzerdefinierte API für Liedtextverarbeitung';
+
+  @override
   String get clearedGoogleAiStudioApiKey =>
       'Google AI Studio-API-Schlüssel gelöscht';
 

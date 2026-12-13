@@ -235,7 +235,7 @@ void main() {
       );
     });
 
-    test('DeepSeek and Custom reject non-translation purposes gracefully without network call', () async {
+    test('DeepSeek rejects non-translation purposes gracefully without network call', () async {
       var called = false;
       final client = _MockNetworkClient((path, query, options) {
         called = true;
@@ -250,6 +250,37 @@ void main() {
       );
       expect(dsGen.success, isTrue);
       expect(dsGen.models, isEmpty);
+      expect(called, isFalse);
+    });
+
+    test('Custom fetches models for non-translation purposes based on URL protocol', () async {
+      final requestedPaths = <String>[];
+      final client = _MockNetworkClient((path, query, options) {
+        requestedPaths.add(path);
+        if (path.contains('generativelanguage.googleapis.com')) {
+          return Response(
+            requestOptions: RequestOptions(path: path),
+            data: {
+              'models': [
+                {
+                  'name': 'models/gemini-2.5-flash',
+                  'displayName': 'Gemini 2.5 Flash',
+                  'supportedGenerationMethods': ['generateContent'],
+                },
+              ],
+            },
+          );
+        }
+        return Response(
+          requestOptions: RequestOptions(path: path),
+          data: {
+            'data': [
+              {'id': 'custom-audio-model', 'name': 'Custom Audio Model'},
+            ],
+          },
+        );
+      });
+      final catalog = LyricsModelCatalogService(client: client);
 
       final customKaraoke = await catalog.fetchModels(
         provider: LyricsAiProvider.custom,
@@ -258,8 +289,20 @@ void main() {
         baseUrl: 'https://api.example.com/v1',
       );
       expect(customKaraoke.success, isTrue);
-      expect(customKaraoke.models, isEmpty);
-      expect(called, isFalse);
+      expect(customKaraoke.models.map((m) => m.id), ['custom-audio-model']);
+
+      final googleCustomGen = await catalog.fetchModels(
+        provider: LyricsAiProvider.custom,
+        purpose: LyricsAiModelPurpose.generation,
+        apiKey: 'k',
+        baseUrl: 'https://generativelanguage.googleapis.com/v1beta',
+      );
+      expect(googleCustomGen.success, isTrue);
+      expect(googleCustomGen.models.map((m) => m.id), ['gemini-2.5-flash']);
+      expect(requestedPaths, [
+        'https://api.example.com/v1/models',
+        'https://generativelanguage.googleapis.com/v1beta/models',
+      ]);
     });
   });
 

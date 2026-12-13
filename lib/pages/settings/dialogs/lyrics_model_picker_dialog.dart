@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:vynody/l10n/app_localizations.dart';
 import 'package:vynody/player/ai/lyrics_model_catalog_service.dart';
 import 'package:vynody/player/audio/audio_riverpod.dart';
+import 'package:vynody/player/pro/app_channel.dart';
 import 'package:vynody/player/settings/settings_service.dart';
 import 'package:vynody/widgets/lyrics_provider_icon.dart';
 import '../widgets/settings_dropdown_tile.dart';
@@ -48,8 +49,10 @@ class _LyricsModelPickerDialogState
   @override
   void initState() {
     super.initState();
-    _provider = widget.initialSelection.provider;
-    _selection = widget.initialSelection;
+    _provider = AppFeatures.aiCustomProviderOnly
+        ? LyricsAiProvider.custom
+        : widget.initialSelection.provider;
+    _selection = widget.initialSelection.copyWith(provider: _provider);
     _fetchModels();
   }
 
@@ -154,15 +157,18 @@ class _LyricsModelPickerDialogState
     final l10n = AppLocalizations.of(context)!;
     final settings = ref.watch(settingsServiceProvider);
     final availableProviders = settings.availableLyricsModelProviders;
-    final availableTabs = [
-      LyricsAiProvider.googleAiStudio,
-      LyricsAiProvider.openRouter,
-      LyricsAiProvider.doubao,
-      if (widget.purpose == LyricsAiModelPurpose.translation) ...[
-        LyricsAiProvider.deepseek,
-        LyricsAiProvider.custom,
-      ],
-    ].where(availableProviders.contains).toList(growable: false);
+    final availableTabs = (AppFeatures.aiCustomProviderOnly
+            ? const [LyricsAiProvider.custom]
+            : [
+                LyricsAiProvider.googleAiStudio,
+                LyricsAiProvider.openRouter,
+                LyricsAiProvider.doubao,
+                if (widget.purpose == LyricsAiModelPurpose.translation)
+                  LyricsAiProvider.deepseek,
+                LyricsAiProvider.custom,
+              ])
+        .where(availableProviders.contains)
+        .toList(growable: false);
     final canSave =
         widget.slot == LyricsAiModelSlot.fallback ||
         _selection.modelId.trim().isNotEmpty;
@@ -189,7 +195,7 @@ class _LyricsModelPickerDialogState
                 padding: const EdgeInsets.symmetric(vertical: 4),
                 child: Text(l10n.fillApiKeyFirstEnablesModels),
               )
-            else
+            else if (!AppFeatures.aiCustomProviderOnly)
               SettingsDropdownTile<LyricsAiProvider>(
                 title: l10n.platform,
                 value: effectiveProvider,
@@ -313,7 +319,9 @@ class _LyricsModelPickerDialogState
                           child: CircularProgressIndicator(),
                         ),
                       )
-                    : _filteredModels.isEmpty
+                    : _filteredModels.isEmpty &&
+                          !(effectiveProvider == LyricsAiProvider.custom &&
+                              _searchQuery.trim().isNotEmpty)
                     ? Center(
                         child: Padding(
                           padding: const EdgeInsets.all(24),
@@ -332,7 +340,26 @@ class _LyricsModelPickerDialogState
                               onChanged: (value) {
                                 setState(() {
                                   _selection = LyricsAiModelSelection(
-                                    provider: _provider,
+                                    provider: effectiveProvider,
+                                    modelId: value ?? '',
+                                  );
+                                });
+                              },
+                            ),
+                          if (effectiveProvider == LyricsAiProvider.custom &&
+                              _searchQuery.trim().isNotEmpty &&
+                              !_filteredModels.any(
+                                (m) => m.id == _searchQuery.trim(),
+                              ))
+                            RadioListTile<String>(
+                              value: _searchQuery.trim(),
+                              groupValue: _selection.modelId,
+                              title: Text(_searchQuery.trim()),
+                              subtitle: Text(l10n.custom),
+                              onChanged: (value) {
+                                setState(() {
+                                  _selection = LyricsAiModelSelection(
+                                    provider: effectiveProvider,
                                     modelId: value ?? '',
                                   );
                                 });
@@ -353,7 +380,7 @@ class _LyricsModelPickerDialogState
                               onChanged: (value) {
                                 setState(() {
                                   _selection = LyricsAiModelSelection(
-                                    provider: _provider,
+                                    provider: effectiveProvider,
                                     modelId: value ?? '',
                                   );
                                 });

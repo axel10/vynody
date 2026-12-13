@@ -1037,6 +1037,7 @@
   "onlyForLyricTranslation": "Solo para traducción de letras",
   "fillApiKeyFirstEnablesModels": "Primero completa al menos una clave API para habilitar la selección de modelos.",
   "customApiProvider": "Proveedor de API personalizado",
+  "customLyricsProcessingApi": "API personalizada de procesamiento de letras",
   "clearedGoogleAiStudioApiKey": "Clave API de Google AI Studio borrada",
   "clearedOpenRouterApiKey": "Clave API de OpenRouter borrada",
   "clearedDoubaoApiKey": "Clave API de Doubao borrada",

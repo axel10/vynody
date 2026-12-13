@@ -1,6 +1,8 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:vynody/l10n/app_localizations.dart';
+import 'package:vynody/player/ai/custom_ai_protocol.dart';
+import 'package:vynody/player/pro/app_channel.dart';
 
 final class CustomProviderConfig {
   const CustomProviderConfig({
@@ -100,25 +102,42 @@ class _CustomProviderConfigDialogState
     });
 
     try {
-      final modelsUrl = baseUrl.endsWith('/')
-          ? '${baseUrl}models'
-          : '$baseUrl/models';
-      final response = await Dio().get(
-        modelsUrl,
-        options: Options(headers: {
-          'Authorization': 'Bearer $apiKey',
-        }),
-      );
-      if (response.data is Map) {
-        final data = response.data as Map;
-        final models = data['data'];
-        if (models is List) {
-          setState(() {
-            _isTesting = false;
-            _statusSuccess = true;
-            _statusText = l10n.connectionSuccessDetectedModels(models.length);
-          });
-          return;
+      final protocol = resolveCustomAiProtocol(baseUrl);
+      if (protocol == CustomAiProtocol.googleAiStudio) {
+        final response = await Dio().get(
+          CustomAiEndpoints.googleModelsUrl(baseUrl),
+          queryParameters: {'key': apiKey},
+        );
+        if (response.data is Map) {
+          final data = response.data as Map;
+          final models = data['models'];
+          if (models is List) {
+            setState(() {
+              _isTesting = false;
+              _statusSuccess = true;
+              _statusText = l10n.connectionSuccessDetectedModels(models.length);
+            });
+            return;
+          }
+        }
+      } else {
+        final response = await Dio().get(
+          CustomAiEndpoints.openAiModelsUrl(baseUrl),
+          options: Options(headers: {
+            'Authorization': 'Bearer $apiKey',
+          }),
+        );
+        if (response.data is Map) {
+          final data = response.data as Map;
+          final models = data['data'];
+          if (models is List) {
+            setState(() {
+              _isTesting = false;
+              _statusSuccess = true;
+              _statusText = l10n.connectionSuccessDetectedModels(models.length);
+            });
+            return;
+          }
         }
       }
       setState(() {
@@ -145,7 +164,11 @@ class _CustomProviderConfigDialogState
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     return AlertDialog(
-      title: Text(l10n.customApiProvider),
+      title: Text(
+        AppFeatures.aiCustomProviderOnly
+            ? l10n.customLyricsProcessingApi
+            : l10n.customApiProvider,
+      ),
       content: SizedBox(
         width: 480,
         child: Column(
@@ -157,42 +180,49 @@ class _CustomProviderConfigDialogState
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 16),
-                      child: Row(
-                        children: [
-                          Icon(Icons.info_outline_rounded,
-                              size: 18,
-                              color: Theme.of(context).hintColor),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Text(
-                              l10n.customProviderOnlyTranslation,
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .bodySmall
-                                  ?.copyWith(color: Theme.of(context).hintColor),
+                    if (!AppFeatures.aiCustomProviderOnly)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 16),
+                        child: Row(
+                          children: [
+                            Icon(Icons.info_outline_rounded,
+                                size: 18,
+                                color: Theme.of(context).hintColor),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                l10n.customProviderOnlyTranslation,
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .bodySmall
+                                    ?.copyWith(color: Theme.of(context).hintColor),
+                              ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
-                    ),
-                    TextField(
-                      controller: _nameController,
-                      decoration: InputDecoration(
-                        labelText: l10n.providerLabel,
-                        hintText: 'My Provider',
-                        border: const OutlineInputBorder(),
+                    if (!AppFeatures.aiCustomProviderOnly) ...[
+                      TextField(
+                        controller: _nameController,
+                        decoration: InputDecoration(
+                          labelText: l10n.providerLabel,
+                          hintText: 'My Provider',
+                          border: const OutlineInputBorder(),
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 16),
+                      const SizedBox(height: 16),
+                    ],
                     TextField(
                       controller: _baseUrlController,
                       decoration: InputDecoration(
                         labelText: l10n.baseUrl,
-                        hintText: 'https://api.openai.com/v1',
+                        hintText: AppFeatures.aiCustomProviderOnly
+                            ? 'https://api.example.com/v1'
+                            : 'https://api.openai.com/v1',
                         border: const OutlineInputBorder(),
-                        helperText: l10n.openaiCompatibleEndpoint,
+                        helperText: AppFeatures.aiCustomProviderOnly
+                            ? null
+                            : l10n.openaiCompatibleEndpoint,
                       ),
                     ),
                     const SizedBox(height: 16),
@@ -336,7 +366,9 @@ class _CustomProviderConfigDialogState
               CustomProviderConfig(
                 baseUrl: _baseUrlController.text.trim(),
                 apiKey: _apiKeyController.text.trim(),
-                name: _nameController.text.trim(),
+                name: AppFeatures.aiCustomProviderOnly
+                    ? ''
+                    : _nameController.text.trim(),
               ),
             );
           },

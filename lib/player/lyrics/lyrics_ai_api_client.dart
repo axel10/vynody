@@ -4,6 +4,7 @@ import 'package:dio/dio.dart' show CancelToken, DioException, DioExceptionType, 
 import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as p;
 
+import 'package:vynody/player/ai/custom_ai_protocol.dart';
 import 'package:vynody/player/lyrics/lyrics_ai_shared.dart';
 import 'package:scoped_file_access/scoped_file_access.dart';
 import 'package:vynody/utils/network_client.dart';
@@ -31,6 +32,7 @@ class GeminiLyricsApiClient {
     required File file,
     required String apiKey,
     required String mimeType,
+    String? baseUrl,
     void Function(double progress)? onUploadProgress,
     CancelToken? cancelToken,
   }) async {
@@ -54,7 +56,7 @@ class GeminiLyricsApiClient {
     );
 
     final initResponse = await _client.post(
-      'https://generativelanguage.googleapis.com/upload/v1beta/files',
+      CustomAiEndpoints.googleUploadFilesUrl(baseUrl ?? ''),
       queryParameters: {'key': apiKey},
       options: Options(
         headers: {
@@ -116,6 +118,7 @@ class GeminiLyricsApiClient {
     required String fileName,
     required String apiKey,
     String? initialState,
+    String? baseUrl,
     CancelToken? cancelToken,
   }) async {
     final normalizedInitialState = initialState?.trim().toUpperCase();
@@ -141,7 +144,12 @@ class GeminiLyricsApiClient {
         );
       }
 
-      final info = await fetchFileInfo(fileName, apiKey, cancelToken: cancelToken);
+      final info = await fetchFileInfo(
+        fileName,
+        apiKey,
+        baseUrl: baseUrl,
+        cancelToken: cancelToken,
+      );
       final state = info?.state?.trim().toUpperCase();
       if (state == null || state == 'ACTIVE') {
         return true;
@@ -157,10 +165,11 @@ class GeminiLyricsApiClient {
   Future<GeminiFileUploadResult?> fetchFileInfo(
     String fileName,
     String apiKey, {
+    String? baseUrl,
     CancelToken? cancelToken,
   }) async {
     final response = await _client.get(
-      'https://generativelanguage.googleapis.com/v1beta/$fileName',
+      CustomAiEndpoints.googleFileStatusUrl(baseUrl ?? '', fileName),
       queryParameters: {'key': apiKey},
       cancelToken: cancelToken,
     );

@@ -1,3 +1,4 @@
+import 'package:vynody/player/ai/custom_ai_protocol.dart';
 import 'package:vynody/player/settings/settings_service.dart';
 import 'package:vynody/utils/network_client.dart';
 
@@ -226,20 +227,27 @@ class LyricsModelCatalogService {
       );
     }
 
-    if (purpose != LyricsAiModelPurpose.translation) {
-      return LyricsModelCatalogResult(
-        success: true,
-        message: _l10n().customProviderOnlyTranslation,
-        models: const [],
-      );
-    }
-
     try {
-      final modelsUrl = normalizedUrl.endsWith('/')
-          ? '${normalizedUrl}models'
-          : '$normalizedUrl/models';
+      final protocol = resolveCustomAiProtocol(normalizedUrl);
+      if (protocol == CustomAiProtocol.googleAiStudio) {
+        final response = await _client.get(
+          CustomAiEndpoints.googleModelsUrl(normalizedUrl),
+          queryParameters: {'key': normalizedKey},
+        );
+        final models = _extractGoogleModels(
+          response.data,
+          purpose,
+          provider: LyricsAiProvider.custom,
+        );
+        return LyricsModelCatalogResult(
+          success: true,
+          message: _l10n().fetchedCountModels(models.length),
+          models: models,
+        );
+      }
+
       final response = await _client.get(
-        modelsUrl,
+        CustomAiEndpoints.openAiModelsUrl(normalizedUrl),
         options: Options(headers: {
           'Authorization': 'Bearer $normalizedKey',
         }),
@@ -287,8 +295,9 @@ class LyricsModelCatalogService {
 
   List<LyricsModelInfo> _extractGoogleModels(
     dynamic data,
-    LyricsAiModelPurpose purpose,
-  ) {
+    LyricsAiModelPurpose purpose, {
+    LyricsAiProvider provider = LyricsAiProvider.googleAiStudio,
+  }) {
     if (data is! Map) {
       return const [];
     }
@@ -335,7 +344,7 @@ class LyricsModelCatalogService {
           return LyricsModelInfo(
             id: modelId,
             displayName: displayName,
-            provider: LyricsAiProvider.googleAiStudio,
+            provider: provider,
           );
         })
         .whereType<LyricsModelInfo>()

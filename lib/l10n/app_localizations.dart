@@ -5313,6 +5313,12 @@ abstract class AppLocalizations {
   /// **'自定义 API 供应商'**
   String get customApiProvider;
 
+  /// No description provided for @customLyricsProcessingApi.
+  ///
+  /// In zh, this message translates to:
+  /// **'自定义歌词处理 API'**
+  String get customLyricsProcessingApi;
+
   /// No description provided for @clearedGoogleAiStudioApiKey.
   ///
   /// In zh, this message translates to:

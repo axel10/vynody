@@ -908,6 +908,7 @@
   "onlyForLyricTranslation": "僅用於歌詞翻譯",
   "fillApiKeyFirstEnablesModels": "請先填寫至少一個 API Key，模型選擇才會啟用。",
   "customApiProvider": "自訂 API 供應商",
+  "customLyricsProcessingApi": "自訂歌詞處理 API",
   "clearedGoogleAiStudioApiKey": "已清空 Google AI Studio API Key",
   "clearedOpenRouterApiKey": "已清空 OpenRouter API Key",
   "clearedDoubaoApiKey": "已清空豆包 API Key",

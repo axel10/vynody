@@ -9,6 +9,7 @@ import 'package:vynody/utils/secure_storage.dart';
 
 import 'package:vynody/player/audio/equalizer_presets.dart';
 import 'package:vynody/player/audio/spatial_audio_mode.dart';
+import 'package:vynody/player/pro/app_channel.dart';
 import 'package:vynody/player/settings/shortcut_bindings.dart';
 import 'package:vynody/transcode/transcode_models.dart';
 import 'package:vynody/utils/language_code_utils.dart';
@@ -3256,54 +3257,68 @@ class SettingsService extends ChangeNotifier {
   bool get isLyricsAiAutoSwitchEnabled => false;
   set isLyricsAiAutoSwitchEnabled(bool value) {}
 
-  LyricsAiModelSelection get generationPrimaryModel => LyricsAiModelSelection(
-    provider: _generationPrimaryProviderProperty.value,
-    modelId: _generationPrimaryModelIdProperty.value,
+  LyricsAiModelSelection _effectiveModelSelection(
+    LyricsAiProvider provider,
+    String modelId,
+  ) {
+    if (AppFeatures.aiCustomProviderOnly &&
+        provider != LyricsAiProvider.custom) {
+      return const LyricsAiModelSelection(
+        provider: LyricsAiProvider.custom,
+        modelId: '',
+      );
+    }
+    return LyricsAiModelSelection(provider: provider, modelId: modelId);
+  }
+
+  LyricsAiModelSelection get generationPrimaryModel => _effectiveModelSelection(
+    _generationPrimaryProviderProperty.value,
+    _generationPrimaryModelIdProperty.value,
   );
   set generationPrimaryModel(LyricsAiModelSelection value) {
     _generationPrimaryProviderProperty.value = value.provider;
     _generationPrimaryModelIdProperty.value = value.modelId.trim();
   }
 
-  LyricsAiModelSelection get generationFallbackModel => LyricsAiModelSelection(
-    provider: _generationFallbackProviderProperty.value,
-    modelId: _generationFallbackModelIdProperty.value,
+  LyricsAiModelSelection get generationFallbackModel => _effectiveModelSelection(
+    _generationFallbackProviderProperty.value,
+    _generationFallbackModelIdProperty.value,
   );
   set generationFallbackModel(LyricsAiModelSelection value) {
     _generationFallbackProviderProperty.value = value.provider;
     _generationFallbackModelIdProperty.value = value.modelId.trim();
   }
 
-  LyricsAiModelSelection get karaokePrimaryModel => LyricsAiModelSelection(
-    provider: _karaokePrimaryProviderProperty.value,
-    modelId: _karaokePrimaryModelIdProperty.value,
+  LyricsAiModelSelection get karaokePrimaryModel => _effectiveModelSelection(
+    _karaokePrimaryProviderProperty.value,
+    _karaokePrimaryModelIdProperty.value,
   );
   set karaokePrimaryModel(LyricsAiModelSelection value) {
     _karaokePrimaryProviderProperty.value = value.provider;
     _karaokePrimaryModelIdProperty.value = value.modelId.trim();
   }
 
-  LyricsAiModelSelection get karaokeFallbackModel => LyricsAiModelSelection(
-    provider: _karaokeFallbackProviderProperty.value,
-    modelId: _karaokeFallbackModelIdProperty.value,
+  LyricsAiModelSelection get karaokeFallbackModel => _effectiveModelSelection(
+    _karaokeFallbackProviderProperty.value,
+    _karaokeFallbackModelIdProperty.value,
   );
   set karaokeFallbackModel(LyricsAiModelSelection value) {
     _karaokeFallbackProviderProperty.value = value.provider;
     _karaokeFallbackModelIdProperty.value = value.modelId.trim();
   }
 
-  LyricsAiModelSelection get translationPrimaryModel => LyricsAiModelSelection(
-    provider: _translationPrimaryProviderProperty.value,
-    modelId: _translationPrimaryModelIdProperty.value,
+  LyricsAiModelSelection get translationPrimaryModel => _effectiveModelSelection(
+    _translationPrimaryProviderProperty.value,
+    _translationPrimaryModelIdProperty.value,
   );
   set translationPrimaryModel(LyricsAiModelSelection value) {
     _translationPrimaryProviderProperty.value = value.provider;
     _translationPrimaryModelIdProperty.value = value.modelId.trim();
   }
 
-  LyricsAiModelSelection get translationFallbackModel => LyricsAiModelSelection(
-    provider: _translationFallbackProviderProperty.value,
-    modelId: _translationFallbackModelIdProperty.value,
+  LyricsAiModelSelection get translationFallbackModel => _effectiveModelSelection(
+    _translationFallbackProviderProperty.value,
+    _translationFallbackModelIdProperty.value,
   );
   set translationFallbackModel(LyricsAiModelSelection value) {
     _translationFallbackProviderProperty.value = value.provider;
@@ -3541,7 +3556,10 @@ class SettingsService extends ChangeNotifier {
   }
 
   List<LyricsAiProvider> get availableLyricsModelProviders {
-    return LyricsAiProvider.values
+    final providers = AppFeatures.aiCustomProviderOnly
+        ? const [LyricsAiProvider.custom]
+        : LyricsAiProvider.values;
+    return providers
         .where(hasApiKeyForProvider)
         .toList(growable: false);
   }

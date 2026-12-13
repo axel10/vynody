@@ -1037,6 +1037,7 @@
   "onlyForLyricTranslation": "Nur für Übersetzung",
   "fillApiKeyFirstEnablesModels": "Füllen Sie mindestens einen API-Schlüssel aus, um die Modellauswahl zu aktivieren.",
   "customApiProvider": "Benutzerdefinierter API-Anbieter",
+  "customLyricsProcessingApi": "Benutzerdefinierte API für Liedtextverarbeitung",
   "clearedGoogleAiStudioApiKey": "Google AI Studio-API-Schlüssel gelöscht",
   "clearedOpenRouterApiKey": "OpenRouter-API-Schlüssel gelöscht",
   "clearedDoubaoApiKey": "Doubao-API-Schlüssel gelöscht",

@@ -17,6 +17,7 @@ import 'package:path/path.dart' as p;
 import 'package:vynody/utils/lrc_utils.dart';
 import 'package:vynody/utils/network_client.dart';
 import 'package:vynody/utils/localized_text.dart';
+import 'package:vynody/player/ai/custom_ai_protocol.dart';
 import 'package:vynody/player/lyrics/lyrics_ai_shared.dart';
 import 'package:vynody/player/lyrics/lyrics_ai_stream_parser.dart';
 import 'package:vynody/player/lyrics/lyrics_generation_result.dart';
@@ -48,6 +49,8 @@ class LyricsAiOpenRouterClient {
     required String apiKey,
     required String filePath,
     required String modelId,
+    String? baseUrl,
+    bool enableReasoning = true,
     String? songTitle,
     void Function(double progress)? onUploadProgress,
     void Function(String stage)? onStageChanged,
@@ -76,6 +79,7 @@ class LyricsAiOpenRouterClient {
         audioBase64: base64Encode(fileBytes),
         audioFormat: audioFormat,
         stream: true,
+        enableReasoning: enableReasoning,
       );
       _logRequest(
         action: 'generate_lyrics',
@@ -94,6 +98,7 @@ class LyricsAiOpenRouterClient {
       var sawRefusalLikeText = false;
       await _streamTextResponse(
         apiKey: apiKey,
+        baseUrl: baseUrl,
         requestData: requestData,
         onStageChanged: onStageChanged,
         cancelToken: cancelToken,
@@ -153,6 +158,8 @@ class LyricsAiOpenRouterClient {
     required String filePath,
     required String lyrics,
     required String modelId,
+    String? baseUrl,
+    bool enableReasoning = true,
     void Function(double progress)? onUploadProgress,
     void Function(String stage)? onStageChanged,
     void Function(String partialText, bool isFinal)? onProgress,
@@ -191,6 +198,7 @@ class LyricsAiOpenRouterClient {
           audioBase64: base64Encode(fileBytes),
           audioFormat: audioFormat,
           stream: true,
+          enableReasoning: enableReasoning,
         ),
       };
       _logRequest(
@@ -210,6 +218,7 @@ class LyricsAiOpenRouterClient {
       var sawRefusalLikeText = false;
       await _streamTextResponse(
         apiKey: apiKey,
+        baseUrl: baseUrl,
         requestData: requestData,
         onStageChanged: onStageChanged,
         cancelToken: cancelToken,
@@ -272,6 +281,8 @@ class LyricsAiOpenRouterClient {
     required String filePath,
     required String lyrics,
     required String modelId,
+    String? baseUrl,
+    bool enableReasoning = true,
     void Function(double progress)? onUploadProgress,
     void Function(String stage)? onStageChanged,
     void Function(String partialText, bool isFinal)? onProgress,
@@ -310,6 +321,7 @@ class LyricsAiOpenRouterClient {
           audioBase64: base64Encode(fileBytes),
           audioFormat: audioFormat,
           stream: true,
+          enableReasoning: enableReasoning,
         ),
       };
       _logRequest(
@@ -329,6 +341,7 @@ class LyricsAiOpenRouterClient {
       var sawRefusalLikeText = false;
       await _streamTextResponse(
         apiKey: apiKey,
+        baseUrl: baseUrl,
         requestData: requestData,
         onStageChanged: onStageChanged,
         cancelToken: cancelToken,
@@ -422,6 +435,7 @@ class LyricsAiOpenRouterClient {
 
   Future<void> _streamTextResponse({
     required String apiKey,
+    String? baseUrl,
     required Map<String, dynamic> requestData,
     void Function(String stage)? onStageChanged,
     required void Function(String chunk) onChunk,
@@ -434,7 +448,7 @@ class LyricsAiOpenRouterClient {
       'stream=${requestData['stream']}',
     );
     final response = await _client.post(
-      'https://openrouter.ai/api/v1/chat/completions',
+      CustomAiEndpoints.openAiChatCompletionsUrl(baseUrl ?? ''),
       data: requestData,
       options: Options(
         responseType: ResponseType.stream,

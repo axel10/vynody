@@ -1683,6 +1683,7 @@
   "onlyForLyricTranslation": "仅用于歌词翻译",
   "fillApiKeyFirstEnablesModels": "请先填写至少一个 API Key，模型选择才会启用。",
   "customApiProvider": "自定义 API 供应商",
+  "customLyricsProcessingApi": "自定义歌词处理 API",
   "clearedGoogleAiStudioApiKey": "已清空 Google AI Studio API Key",
   "clearedOpenRouterApiKey": "已清空 OpenRouter API Key",
   "clearedDoubaoApiKey": "已清空豆包 API Key",

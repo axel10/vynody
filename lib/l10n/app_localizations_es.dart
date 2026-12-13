@@ -2929,6 +2929,10 @@ class AppLocalizationsEs extends AppLocalizations {
   String get customApiProvider => 'Proveedor de API personalizado';
 
   @override
+  String get customLyricsProcessingApi =>
+      'API personalizada de procesamiento de letras';
+
+  @override
   String get clearedGoogleAiStudioApiKey =>
       'Clave API de Google AI Studio borrada';
 

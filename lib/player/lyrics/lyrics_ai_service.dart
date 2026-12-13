@@ -16,6 +16,7 @@ import 'package:flutter/foundation.dart';
 import 'package:vynody/utils/lrc_utils.dart';
 import 'package:vynody/utils/localized_text.dart';
 import 'package:vynody/utils/network_client.dart';
+import 'package:vynody/player/ai/custom_ai_protocol.dart';
 import 'package:vynody/player/lyrics/lyrics_ai_api_client.dart';
 import 'package:vynody/player/lyrics/lyrics_ai_doubao.dart';
 import 'package:vynody/player/lyrics/lyrics_ai_openrouter.dart';
@@ -319,17 +320,32 @@ class LyricsAiService {
           onProgress: onProgress,
           cancelToken: cancelToken,
         ),
-        LyricsAiProvider.custom => _translateWithCustomProvider(
-          apiKey: apiKey,
-          modelId: candidate.modelId,
-          prompt: prompt,
-          sourceLines: sourceLines,
-          blankLineIndexes: blankLineIndexes,
-          targetLineCount: targetLineCount,
-          onStageChanged: onStageChanged,
-          onProgress: onProgress,
-          cancelToken: cancelToken,
-        ),
+        LyricsAiProvider.custom =>
+          resolveCustomAiProtocol(_config.customProviderBaseUrl) ==
+                  CustomAiProtocol.googleAiStudio
+              ? _translateWithGoogleAiStudio(
+                apiKey: apiKey,
+                modelId: candidate.modelId,
+                baseUrl: _config.customProviderBaseUrl,
+                prompt: prompt,
+                sourceLines: sourceLines,
+                blankLineIndexes: blankLineIndexes,
+                targetLineCount: targetLineCount,
+                onStageChanged: onStageChanged,
+                onProgress: onProgress,
+                cancelToken: cancelToken,
+              )
+              : _translateWithCustomProvider(
+                apiKey: apiKey,
+                modelId: candidate.modelId,
+                prompt: prompt,
+                sourceLines: sourceLines,
+                blankLineIndexes: blankLineIndexes,
+                targetLineCount: targetLineCount,
+                onStageChanged: onStageChanged,
+                onProgress: onProgress,
+                cancelToken: cancelToken,
+              ),
       };
       if (error == null) {
         return null;
@@ -434,8 +450,16 @@ class LyricsAiService {
           LyricsAiProvider.deepseek => LyricsGenerationResult.failure(
             _l10n().deepseekOnlyTranslation,
           ),
-          LyricsAiProvider.custom => LyricsGenerationResult.failure(
-            _l10n().customProviderOnlyTranslation,
+          LyricsAiProvider.custom => await _generateWithCustomProvider(
+            apiKey: apiKey,
+            file: activeFile,
+            modelId: candidate.modelId,
+            prompt: prompt,
+            songTitle: songTitle,
+            onStageChanged: onStageChanged,
+            onUploadProgress: onUploadProgress,
+            onProgress: onProgress,
+            cancelToken: cancelToken,
           ),
         };
         if (result.isSuccess) {
@@ -553,8 +577,16 @@ class LyricsAiService {
           LyricsAiProvider.deepseek => LyricsGenerationResult.failure(
             _l10n().deepseekOnlyTranslation,
           ),
-          LyricsAiProvider.custom => LyricsGenerationResult.failure(
-            _l10n().customProviderOnlyTranslation,
+          LyricsAiProvider.custom => await _generateTimelineWithCustomProvider(
+            apiKey: apiKey,
+            file: activeFile,
+            modelId: candidate.modelId,
+            lyrics: lyrics,
+            prompt: prompt,
+            onStageChanged: onStageChanged,
+            onUploadProgress: onUploadProgress,
+            onProgress: onProgress,
+            cancelToken: cancelToken,
           ),
         };
         if (result.isSuccess) {
@@ -682,8 +714,16 @@ class LyricsAiService {
           LyricsAiProvider.deepseek => LyricsGenerationResult.failure(
             _l10n().deepseekOnlyTranslation,
           ),
-          LyricsAiProvider.custom => LyricsGenerationResult.failure(
-            _l10n().customProviderOnlyTranslation,
+          LyricsAiProvider.custom => await _generateKaraokeWithCustomProvider(
+            apiKey: apiKey,
+            file: activeFile,
+            modelId: candidate.modelId,
+            lyrics: normalizedLyrics,
+            prompt: prompt,
+            onStageChanged: onStageChanged,
+            onUploadProgress: onUploadProgress,
+            onProgress: onProgress,
+            cancelToken: cancelToken,
           ),
         };
         if (result.isSuccess) {
@@ -707,6 +747,7 @@ class LyricsAiService {
   Future<LyricsGenerationResult> _generateFromUploadedFile({
     required File file,
     required String apiKey,
+    String? baseUrl,
     required String mimeType,
     required String modelId,
     required String primaryModelId,
@@ -732,6 +773,7 @@ class LyricsAiService {
       final uploadedFile = await _geminiApiClient.uploadFile(
         file: file,
         apiKey: apiKey,
+        baseUrl: baseUrl,
         mimeType: mimeType,
         onUploadProgress: onUploadProgress,
         cancelToken: cancelToken,
@@ -761,6 +803,7 @@ class LyricsAiService {
       final isActive = await _geminiApiClient.waitForFileActive(
         fileName: fileName,
         apiKey: apiKey,
+        baseUrl: baseUrl,
         initialState: uploadedFile.state,
         cancelToken: cancelToken,
       );
@@ -787,6 +830,7 @@ class LyricsAiService {
       onStageChanged?.call('requesting');
       final generationOutcome = await _generateWithUploadedFileUri(
         apiKey: apiKey,
+        baseUrl: baseUrl,
         fileUri: fileUri,
         filePath: filePath,
         fileName: fileName,
@@ -836,6 +880,7 @@ class LyricsAiService {
   Future<LyricsGenerationResult> _generateWithGoogleAiStudio({
     required File file,
     required String apiKey,
+    String? baseUrl,
     required String modelId,
     required String prompt,
     required bool preserveTimestamps,
@@ -850,6 +895,7 @@ class LyricsAiService {
     final result = await _generateFromUploadedFile(
       file: file,
       apiKey: apiKey,
+      baseUrl: baseUrl,
       mimeType: mimeType,
       modelId: modelId,
       primaryModelId: modelId,
@@ -871,9 +917,213 @@ class LyricsAiService {
     );
   }
 
+  Future<LyricsGenerationResult> _generateWithCustomProvider({
+    required String apiKey,
+    required File file,
+    required String modelId,
+    required String prompt,
+    String? songTitle,
+    void Function(double progress)? onUploadProgress,
+    void Function(String stage)? onStageChanged,
+    void Function(String partialText, bool isFinal)? onProgress,
+    CancelToken? cancelToken,
+  }) async {
+    final baseUrl = _config.customProviderBaseUrl.trim();
+    if (baseUrl.isEmpty) {
+      return LyricsGenerationResult.failure(_l10n().customProviderNoBaseUrl);
+    }
+    return switch (resolveCustomAiProtocol(baseUrl)) {
+      CustomAiProtocol.googleAiStudio => _generateWithGoogleAiStudio(
+        file: file,
+        apiKey: apiKey,
+        baseUrl: baseUrl,
+        modelId: modelId,
+        prompt: prompt,
+        preserveTimestamps: true,
+        onStageChanged: onStageChanged,
+        onUploadProgress: onUploadProgress,
+        onProgress: onProgress,
+        cancelToken: cancelToken,
+      ),
+      CustomAiProtocol.doubao => _doubaoClient.generateLyricsFromFile(
+        apiKey: apiKey,
+        baseUrl: baseUrl,
+        modelId: modelId,
+        filePath: file.path,
+        songTitle: songTitle,
+        onUploadProgress: onUploadProgress,
+        onStageChanged: onStageChanged,
+        onProgress: onProgress,
+        cancelToken: cancelToken,
+      ),
+      CustomAiProtocol.openRouter => _openRouterClient.generateLyricsFromFile(
+        apiKey: apiKey,
+        baseUrl: baseUrl,
+        enableReasoning: true,
+        modelId: modelId,
+        filePath: file.path,
+        songTitle: songTitle,
+        onUploadProgress: onUploadProgress,
+        onStageChanged: onStageChanged,
+        onProgress: onProgress,
+        cancelToken: cancelToken,
+      ),
+      CustomAiProtocol.openAiCompatible => _openRouterClient.generateLyricsFromFile(
+        apiKey: apiKey,
+        baseUrl: baseUrl,
+        enableReasoning: false,
+        modelId: modelId,
+        filePath: file.path,
+        songTitle: songTitle,
+        onUploadProgress: onUploadProgress,
+        onStageChanged: onStageChanged,
+        onProgress: onProgress,
+        cancelToken: cancelToken,
+      ),
+    };
+  }
+
+  Future<LyricsGenerationResult> _generateTimelineWithCustomProvider({
+    required String apiKey,
+    required File file,
+    required String modelId,
+    required String lyrics,
+    required String prompt,
+    void Function(double progress)? onUploadProgress,
+    void Function(String stage)? onStageChanged,
+    void Function(String partialText, bool isFinal)? onProgress,
+    CancelToken? cancelToken,
+  }) async {
+    final baseUrl = _config.customProviderBaseUrl.trim();
+    if (baseUrl.isEmpty) {
+      return LyricsGenerationResult.failure(_l10n().customProviderNoBaseUrl);
+    }
+    return switch (resolveCustomAiProtocol(baseUrl)) {
+      CustomAiProtocol.googleAiStudio => _generateWithGoogleAiStudio(
+        file: file,
+        apiKey: apiKey,
+        baseUrl: baseUrl,
+        modelId: modelId,
+        prompt: prompt,
+        preserveTimestamps: true,
+        onStageChanged: onStageChanged,
+        onUploadProgress: onUploadProgress,
+        onProgress: onProgress,
+        cancelToken: cancelToken,
+      ),
+      CustomAiProtocol.doubao => _doubaoClient.generateTimelineFromLyrics(
+        apiKey: apiKey,
+        baseUrl: baseUrl,
+        modelId: modelId,
+        filePath: file.path,
+        lyrics: lyrics,
+        onUploadProgress: onUploadProgress,
+        onStageChanged: onStageChanged,
+        onProgress: onProgress,
+        cancelToken: cancelToken,
+      ),
+      CustomAiProtocol.openRouter => _openRouterClient.generateTimelineFromLyrics(
+        apiKey: apiKey,
+        baseUrl: baseUrl,
+        enableReasoning: true,
+        modelId: modelId,
+        filePath: file.path,
+        lyrics: lyrics,
+        onUploadProgress: onUploadProgress,
+        onStageChanged: onStageChanged,
+        onProgress: onProgress,
+        cancelToken: cancelToken,
+      ),
+      CustomAiProtocol.openAiCompatible =>
+        _openRouterClient.generateTimelineFromLyrics(
+          apiKey: apiKey,
+          baseUrl: baseUrl,
+          enableReasoning: false,
+          modelId: modelId,
+          filePath: file.path,
+          lyrics: lyrics,
+          onUploadProgress: onUploadProgress,
+          onStageChanged: onStageChanged,
+          onProgress: onProgress,
+          cancelToken: cancelToken,
+        ),
+    };
+  }
+
+  Future<LyricsGenerationResult> _generateKaraokeWithCustomProvider({
+    required String apiKey,
+    required File file,
+    required String modelId,
+    required String lyrics,
+    required String prompt,
+    void Function(double progress)? onUploadProgress,
+    void Function(String stage)? onStageChanged,
+    void Function(String partialText, bool isFinal)? onProgress,
+    CancelToken? cancelToken,
+  }) async {
+    final baseUrl = _config.customProviderBaseUrl.trim();
+    if (baseUrl.isEmpty) {
+      return LyricsGenerationResult.failure(_l10n().customProviderNoBaseUrl);
+    }
+    return switch (resolveCustomAiProtocol(baseUrl)) {
+      CustomAiProtocol.googleAiStudio => _generateWithGoogleAiStudio(
+        file: file,
+        apiKey: apiKey,
+        baseUrl: baseUrl,
+        modelId: modelId,
+        prompt: prompt,
+        preserveTimestamps: true,
+        preserveKaraokeLineStructure: true,
+        originalLyrics: lyrics,
+        onStageChanged: onStageChanged,
+        onUploadProgress: onUploadProgress,
+        onProgress: onProgress,
+        cancelToken: cancelToken,
+      ),
+      CustomAiProtocol.doubao => _doubaoClient.generateKaraokeLyricsFromLyrics(
+        apiKey: apiKey,
+        baseUrl: baseUrl,
+        modelId: modelId,
+        filePath: file.path,
+        lyrics: lyrics,
+        onUploadProgress: onUploadProgress,
+        onStageChanged: onStageChanged,
+        onProgress: onProgress,
+        cancelToken: cancelToken,
+      ),
+      CustomAiProtocol.openRouter =>
+        _openRouterClient.generateKaraokeLyricsFromLyrics(
+          apiKey: apiKey,
+          baseUrl: baseUrl,
+          enableReasoning: true,
+          modelId: modelId,
+          filePath: file.path,
+          lyrics: lyrics,
+          onUploadProgress: onUploadProgress,
+          onStageChanged: onStageChanged,
+          onProgress: onProgress,
+          cancelToken: cancelToken,
+        ),
+      CustomAiProtocol.openAiCompatible =>
+        _openRouterClient.generateKaraokeLyricsFromLyrics(
+          apiKey: apiKey,
+          baseUrl: baseUrl,
+          enableReasoning: false,
+          modelId: modelId,
+          filePath: file.path,
+          lyrics: lyrics,
+          onUploadProgress: onUploadProgress,
+          onStageChanged: onStageChanged,
+          onProgress: onProgress,
+          cancelToken: cancelToken,
+        ),
+    };
+  }
+
   Future<String?> _translateWithGoogleAiStudio({
     required String apiKey,
     required String modelId,
+    String? baseUrl,
     required String prompt,
     required List<String> sourceLines,
     required List<int> blankLineIndexes,
@@ -908,8 +1158,10 @@ class LyricsAiService {
         {'googleSearch': {}},
       ],
     };
-    final url =
-        'https://generativelanguage.googleapis.com/v1beta/models/$modelId:streamGenerateContent';
+    final url = CustomAiEndpoints.googleStreamGenerateContentUrl(
+      baseUrl ?? '',
+      modelId,
+    );
 
     try {
       LyricsAiLogger.logRequest(
@@ -1302,9 +1554,7 @@ class LyricsAiService {
         data: requestData,
         extra: {'baseUrl': baseUrl},
       );
-      final apiUrl = baseUrl.endsWith('/')
-          ? '${baseUrl}chat/completions'
-          : '$baseUrl/chat/completions';
+      final apiUrl = CustomAiEndpoints.openAiChatCompletionsUrl(baseUrl);
       onStageChanged?.call('requesting');
       final response = await _client.post(
         apiUrl,
@@ -1387,6 +1637,7 @@ class LyricsAiService {
 
   Future<_LyricsGenerationOutcome> _generateWithUploadedFileUri({
     required String apiKey,
+    String? baseUrl,
     required String fileUri,
     required String filePath,
     required String fileName,
@@ -1451,7 +1702,10 @@ class LyricsAiService {
         try {
           onStageChanged?.call('requesting');
           final response = await _client.post(
-            'https://generativelanguage.googleapis.com/v1beta/models/$effectiveModelId:streamGenerateContent',
+            CustomAiEndpoints.googleStreamGenerateContentUrl(
+              baseUrl ?? '',
+              effectiveModelId,
+            ),
             queryParameters: {'key': apiKey},
             data: requestData,
             options: Options(

@@ -2760,6 +2760,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get customApiProvider => '自定义 API 供应商';
 
   @override
+  String get customLyricsProcessingApi => '自定义歌词处理 API';
+
+  @override
   String get clearedGoogleAiStudioApiKey => '已清空 Google AI Studio API Key';
 
   @override
@@ -8955,6 +8958,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get customApiProvider => '自訂 API 供應商';
+
+  @override
+  String get customLyricsProcessingApi => '自訂歌詞處理 API';
 
   @override
   String get clearedGoogleAiStudioApiKey => '已清空 Google AI Studio API Key';

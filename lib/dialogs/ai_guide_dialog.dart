@@ -3,8 +3,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../l10n/app_localizations.dart';
 import 'package:vynody/player/audio/audio_riverpod.dart';
+import 'package:vynody/player/pro/app_channel.dart';
 import 'package:vynody/player/settings/settings_service.dart';
 import 'package:url_launcher/url_launcher_string.dart';
+import 'package:vynody/pages/settings/dialogs/custom_provider_config_dialog.dart';
+import 'package:vynody/pages/settings/dialogs/lyrics_model_picker_dialog.dart';
 import 'package:vynody/player/ai/lyrics_model_catalog_service.dart';
 import 'package:vynody/widgets/lyrics_provider_icon.dart';
 
@@ -501,10 +504,78 @@ Future<String?> showLyricsProviderApiKeyDialog(
   };
 }
 
+Future<bool> _ensureCustomProviderAndModel(
+  BuildContext context,
+  WidgetRef ref, {
+  required LyricsAiModelPurpose purpose,
+}) async {
+  final settings = ref.read(settingsServiceProvider);
+  if (settings.customProviderApiKey.trim().isEmpty ||
+      settings.customProviderBaseUrl.trim().isEmpty) {
+    final config = await showCustomProviderDialog(
+      context,
+      initialBaseUrl: settings.customProviderBaseUrl,
+      initialApiKey: settings.customProviderApiKey,
+      initialName: settings.customProviderName,
+    );
+    if (config == null) {
+      return false;
+    }
+    settings.customProviderBaseUrl = config.baseUrl;
+    settings.customProviderApiKey = config.apiKey;
+    settings.customProviderName = config.name;
+    if (config.apiKey.trim().isEmpty || config.baseUrl.trim().isEmpty) {
+      return false;
+    }
+  }
+
+  final currentSelection = purpose == LyricsAiModelPurpose.translation
+      ? settings.translationPrimaryModel
+      : settings.generationPrimaryModel;
+  if (currentSelection.modelId.trim().isNotEmpty) {
+    return true;
+  }
+  if (!context.mounted) {
+    return false;
+  }
+
+  final selected = await showDialog<LyricsAiModelSelection>(
+    context: context,
+    builder: (dialogContext) {
+      return LyricsModelPickerDialog(
+        ref: ref,
+        purpose: purpose,
+        slot: LyricsAiModelSlot.primary,
+        initialSelection: const LyricsAiModelSelection(
+          provider: LyricsAiProvider.custom,
+          modelId: '',
+        ),
+      );
+    },
+  );
+  if (selected == null || selected.modelId.trim().isEmpty) {
+    return false;
+  }
+
+  if (purpose == LyricsAiModelPurpose.translation) {
+    settings.translationPrimaryModel = selected;
+  } else {
+    settings.generationPrimaryModel = selected;
+  }
+  return true;
+}
+
 Future<bool> ensureLyricsGenerationApiKey(
   BuildContext context,
   WidgetRef ref,
 ) async {
+  if (AppFeatures.aiCustomProviderOnly) {
+    return _ensureCustomProviderAndModel(
+      context,
+      ref,
+      purpose: LyricsAiModelPurpose.generation,
+    );
+  }
   final settings = ref.read(settingsServiceProvider);
   final providers = <LyricsAiProvider>{
     settings.generationPrimaryModel.provider,
@@ -527,6 +598,13 @@ Future<bool> ensureLyricsApiKey(BuildContext context, WidgetRef ref) async {
 }
 
 Future<bool> ensureGeminiApiKey(BuildContext context, WidgetRef ref) async {
+  if (AppFeatures.aiCustomProviderOnly) {
+    return _ensureCustomProviderAndModel(
+      context,
+      ref,
+      purpose: LyricsAiModelPurpose.translation,
+    );
+  }
   final settings = ref.read(settingsServiceProvider);
   final providers = <LyricsAiProvider>{
     settings.translationPrimaryModel.provider,
@@ -549,6 +627,23 @@ Future<bool> _showLyricsApiKeyWizard(
   WidgetRef ref, {
   required LyricsAiModelPurpose purpose,
 }) async {
+  if (AppFeatures.aiCustomProviderOnly) {
+    final settings = ref.read(settingsServiceProvider);
+    final config = await showCustomProviderDialog(
+      context,
+      initialBaseUrl: settings.customProviderBaseUrl,
+      initialApiKey: settings.customProviderApiKey,
+      initialName: settings.customProviderName,
+    );
+    if (config == null) {
+      return false;
+    }
+    settings.customProviderBaseUrl = config.baseUrl;
+    settings.customProviderApiKey = config.apiKey;
+    settings.customProviderName = config.name;
+    return config.apiKey.trim().isNotEmpty &&
+        config.baseUrl.trim().isNotEmpty;
+  }
   final result = await showDialog<bool>(
     context: context,
     builder: (dialogContext) {

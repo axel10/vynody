@@ -2806,6 +2806,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get customApiProvider => 'カスタムAPIプロバイダ';
 
   @override
+  String get customLyricsProcessingApi => 'カスタム歌詞処理 API';
+
+  @override
   String get clearedGoogleAiStudioApiKey => 'Google AI Studio APIキーをクリアしました';
 
   @override

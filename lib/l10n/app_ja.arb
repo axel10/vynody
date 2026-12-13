@@ -1090,6 +1090,7 @@
   "onlyForLyricTranslation": "歌詞翻訳のみ",
   "fillApiKeyFirstEnablesModels": "少なくとも1つのAPIキーを入力してモデル選択を有効にしてください。",
   "customApiProvider": "カスタムAPIプロバイダ",
+  "customLyricsProcessingApi": "カスタム歌詞処理 API",
   "clearedGoogleAiStudioApiKey": "Google AI Studio APIキーをクリアしました",
   "clearedOpenRouterApiKey": "OpenRouter APIキーをクリアしました",
   "clearedDoubaoApiKey": "Doubao APIキーをクリアしました",

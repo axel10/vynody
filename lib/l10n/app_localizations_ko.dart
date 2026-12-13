@@ -2809,6 +2809,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get customApiProvider => '사용자 지정 API 제공자';
 
   @override
+  String get customLyricsProcessingApi => '사용자 지정 가사 처리 API';
+
+  @override
   String get clearedGoogleAiStudioApiKey => 'Google AI Studio API 키가 지워졌습니다';
 
   @override

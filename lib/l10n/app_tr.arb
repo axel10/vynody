@@ -1123,6 +1123,7 @@
   "onlyForLyricTranslation": "Yalnızca şarkı sözü çevirisi için",
   "fillApiKeyFirstEnablesModels": "Model seçimini etkinleştirmek için lütfen en az bir API anahtarı girin.",
   "customApiProvider": "Özel API Sağlayıcı",
+  "customLyricsProcessingApi": "Özel Şarkı Sözü İşleme API'si",
   "clearedGoogleAiStudioApiKey": "Google AI Studio API anahtarı temizlendi",
   "clearedOpenRouterApiKey": "OpenRouter API anahtarı temizlendi",
   "clearedDoubaoApiKey": "Doubao API anahtarı temizlendi",

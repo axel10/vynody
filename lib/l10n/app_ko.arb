@@ -1037,6 +1037,7 @@
   "onlyForLyricTranslation": "가사 번역 전용",
   "fillApiKeyFirstEnablesModels": "하나 이상의 API 키를 입력해야 모델 선택이 가능합니다.",
   "customApiProvider": "사용자 지정 API 제공자",
+  "customLyricsProcessingApi": "사용자 지정 가사 처리 API",
   "clearedGoogleAiStudioApiKey": "Google AI Studio API 키가 지워졌습니다",
   "clearedOpenRouterApiKey": "OpenRouter API 키가 지워졌습니다",
   "clearedDoubaoApiKey": "Doubao API 키가 지워졌습니다",

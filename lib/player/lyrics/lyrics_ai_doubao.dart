@@ -20,6 +20,7 @@ import 'package:audio_core/audio_core.dart';
 
 import 'package:vynody/utils/localized_text.dart';
 import 'package:vynody/player/lyrics/lyrics_ai_stream_parser.dart';
+import 'package:vynody/player/ai/custom_ai_protocol.dart';
 import 'package:vynody/player/lyrics/lyrics_ai_shared.dart';
 import 'package:vynody/player/lyrics/lyrics_ai_temp_files.dart';
 import 'package:vynody/player/lyrics/lyrics_generation_result.dart';
@@ -56,6 +57,7 @@ class LyricsAiDoubaoClient {
   Future<DoubaoFileUploadResult?> uploadFile({
     required File file,
     required String apiKey,
+    String? baseUrl,
     void Function(double progress)? onUploadProgress,
     CancelToken? cancelToken,
   }) async {
@@ -79,7 +81,7 @@ class LyricsAiDoubaoClient {
     );
 
     final response = await _client.post(
-      'https://ark.cn-beijing.volces.com/api/v3/files',
+      CustomAiEndpoints.doubaoFilesUrl(baseUrl ?? ''),
       data: formData,
       options: Options(
         headers: {
@@ -104,6 +106,7 @@ class LyricsAiDoubaoClient {
     required String fileId,
     required String apiKey,
     String? initialStatus,
+    String? baseUrl,
     CancelToken? cancelToken,
   }) async {
     final normalizedInitialStatus = initialStatus?.trim().toLowerCase();
@@ -137,6 +140,7 @@ class LyricsAiDoubaoClient {
       final info = await fetchFileInfo(
         fileId,
         apiKey,
+        baseUrl: baseUrl,
         cancelToken: cancelToken,
       );
       final status = info?.status.trim().toLowerCase();
@@ -157,10 +161,11 @@ class LyricsAiDoubaoClient {
   Future<DoubaoFileUploadResult?> fetchFileInfo(
     String fileId,
     String apiKey, {
+    String? baseUrl,
     CancelToken? cancelToken,
   }) async {
     final response = await _client.get(
-      'https://ark.cn-beijing.volces.com/api/v3/files/$fileId',
+      CustomAiEndpoints.doubaoFileStatusUrl(baseUrl ?? '', fileId),
       options: Options(headers: {'Authorization': 'Bearer $apiKey'}),
       cancelToken: cancelToken,
     );
@@ -171,6 +176,7 @@ class LyricsAiDoubaoClient {
     required String apiKey,
     required String filePath,
     required String modelId,
+    String? baseUrl,
     String? songTitle,
     void Function(double progress)? onUploadProgress,
     void Function(String stage)? onStageChanged,
@@ -201,6 +207,7 @@ class LyricsAiDoubaoClient {
         apiKey: apiKey,
         file: preparedUpload.file,
         modelId: modelId,
+        baseUrl: baseUrl,
         prompt: prompt,
         onUploadProgress: onUploadProgress,
         onStageChanged: onStageChanged,
@@ -218,6 +225,7 @@ class LyricsAiDoubaoClient {
     required String filePath,
     required String lyrics,
     required String modelId,
+    String? baseUrl,
     void Function(double progress)? onUploadProgress,
     void Function(String stage)? onStageChanged,
     void Function(String partialText, bool isFinal)? onProgress,
@@ -246,6 +254,7 @@ class LyricsAiDoubaoClient {
       apiKey: apiKey,
       file: file,
       modelId: modelId,
+      baseUrl: baseUrl,
       prompt: prompt,
       action: 'generate_timeline',
       onUploadProgress: onUploadProgress,
@@ -261,6 +270,7 @@ class LyricsAiDoubaoClient {
     required String filePath,
     required String lyrics,
     required String modelId,
+    String? baseUrl,
     void Function(double progress)? onUploadProgress,
     void Function(String stage)? onStageChanged,
     void Function(String partialText, bool isFinal)? onProgress,
@@ -289,6 +299,7 @@ class LyricsAiDoubaoClient {
       apiKey: apiKey,
       file: file,
       modelId: modelId,
+      baseUrl: baseUrl,
       prompt: prompt,
       action: 'convert_to_karaoke',
       onUploadProgress: onUploadProgress,
@@ -384,6 +395,7 @@ class LyricsAiDoubaoClient {
     required String apiKey,
     required String lyrics,
     required String modelId,
+    String? baseUrl,
     String targetLanguageCode = 'zh',
     void Function(String stage)? onStageChanged,
     void Function(List<String> translatedLines, String translatedText)?
@@ -435,7 +447,7 @@ class LyricsAiDoubaoClient {
       );
       onStageChanged?.call('requesting');
       final response = await _client.post(
-        'https://ark.cn-beijing.volces.com/api/v3/responses',
+        CustomAiEndpoints.doubaoResponsesUrl(baseUrl ?? ''),
         data: requestData,
         options: Options(
           responseType: ResponseType.stream,
@@ -511,6 +523,7 @@ class LyricsAiDoubaoClient {
     required String apiKey,
     required File file,
     required String modelId,
+    String? baseUrl,
     required String prompt,
     required bool preserveTimestamps,
     bool preserveKaraokeLineStructure = false,
@@ -527,6 +540,7 @@ class LyricsAiDoubaoClient {
       final uploadedFile = await uploadFile(
         file: file,
         apiKey: apiKey,
+        baseUrl: baseUrl,
         onUploadProgress: onUploadProgress,
         cancelToken: cancelToken,
       );
@@ -542,6 +556,7 @@ class LyricsAiDoubaoClient {
         fileId: fileId,
         apiKey: apiKey,
         initialStatus: uploadedFile.status,
+        baseUrl: baseUrl,
         cancelToken: cancelToken,
       );
       if (readyFile == null) {
@@ -578,7 +593,7 @@ class LyricsAiDoubaoClient {
       );
 
       final response = await _client.post(
-        'https://ark.cn-beijing.volces.com/api/v3/responses',
+        CustomAiEndpoints.doubaoResponsesUrl(baseUrl ?? ''),
         data: requestData,
         options: Options(
           responseType: ResponseType.stream,

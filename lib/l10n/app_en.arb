@@ -1084,6 +1084,7 @@
   "onlyForLyricTranslation": "Only for lyric translation",
   "fillApiKeyFirstEnablesModels": "Please fill in at least one API key to enable model selection.",
   "customApiProvider": "Custom API Provider",
+  "customLyricsProcessingApi": "Custom Lyrics Processing API",
   "clearedGoogleAiStudioApiKey": "Cleared Google AI Studio API Key",
   "clearedOpenRouterApiKey": "Cleared OpenRouter API Key",
   "clearedDoubaoApiKey": "Cleared Doubao API Key",

@@ -945,9 +945,12 @@ class LyricsSection extends ConsumerWidget {
         ),
         if (AppFeatures.enableAi) ...[
           SettingsGroupCard(
-            title: l10n.platformApiKeysSectionTitle,
+            title: AppFeatures.aiCustomProviderOnly
+                ? l10n.customLyricsProcessingApi
+                : l10n.platformApiKeysSectionTitle,
           icon: Icons.key_rounded,
           children: [
+            if (!AppFeatures.aiCustomProviderOnly) ...[
             ListTile(
               leading: _buildProviderIcon(LyricsAiProvider.googleAiStudio),
               title: Text(l10n.googleAiStudioApiKey),
@@ -1097,13 +1100,22 @@ class LyricsSection extends ConsumerWidget {
                 ),
               ),
             ),
+            ],
             ListTile(
               leading: _buildProviderIcon(LyricsAiProvider.custom),
-              title: Text(settings.customProviderName.trim().isEmpty
-                  ? l10n.customApiProvider
-                  : settings.customProviderName.trim()),
+              title: Text(
+                AppFeatures.aiCustomProviderOnly
+                    ? l10n.customLyricsProcessingApi
+                    : (settings.customProviderName.trim().isEmpty
+                        ? l10n.customApiProvider
+                        : settings.customProviderName.trim()),
+              ),
               subtitle: Text(
-                '${settings.customProviderApiKey.trim().isEmpty ? l10n.apiKeyMissingStatus : l10n.apiKeySavedStatus}  ·  ${l10n.onlyForLyricTranslation}',
+                AppFeatures.aiCustomProviderOnly
+                    ? (settings.customProviderApiKey.trim().isEmpty
+                        ? l10n.apiKeyMissingStatus
+                        : l10n.apiKeySavedStatus)
+                    : '${settings.customProviderApiKey.trim().isEmpty ? l10n.apiKeyMissingStatus : l10n.apiKeySavedStatus}  ·  ${l10n.onlyForLyricTranslation}',
               ),
               trailing: FilledButton.tonal(
                 onPressed: () async {

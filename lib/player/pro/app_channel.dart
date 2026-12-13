@@ -66,6 +66,13 @@ class AppFeatures {
     'ENABLE_AI',
     defaultValue: true,
   );
+
+  /// Whether AI features should hide built-in provider brands/preset models
+  /// and expose only a single generic custom API configuration.
+  static const bool aiCustomProviderOnly = bool.fromEnvironment(
+    'AI_CUSTOM_PROVIDER_ONLY',
+    defaultValue: false,
+  );
 }
 
 /// Global configuration for Pro tier and trial periods.

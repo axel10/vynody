@@ -2904,6 +2904,9 @@ class AppLocalizationsTr extends AppLocalizations {
   String get customApiProvider => 'Özel API Sağlayıcı';
 
   @override
+  String get customLyricsProcessingApi => 'Özel Şarkı Sözü İşleme API\'si';
+
+  @override
   String get clearedGoogleAiStudioApiKey =>
       'Google AI Studio API anahtarı temizlendi';
 
