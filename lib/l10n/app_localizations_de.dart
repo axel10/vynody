@@ -813,6 +813,19 @@ class AppLocalizationsDe extends AppLocalizations {
       'Sternebewertung unten links auf dem Cover der Wiedergabeseite anzeigen';
 
   @override
+  String get playbackCoverDisplayMode => 'Cover-Anzeigemodus';
+
+  @override
+  String get playbackCoverDisplayModeDescription =>
+      'Anpassung von Covern mit abweichendem Seitenverhältnis festlegen';
+
+  @override
+  String get playbackCoverDisplayModeContain => 'Vollständig anzeigen';
+
+  @override
+  String get playbackCoverDisplayModeCover => 'Zentriert zuschneiden';
+
+  @override
   String get topDragHandleSectionTitle => 'Oberer Indikatorbalken';
 
   @override

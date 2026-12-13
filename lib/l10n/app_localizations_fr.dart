@@ -814,6 +814,19 @@ class AppLocalizationsFr extends AppLocalizations {
       'Afficher la note à cinq étoiles en bas à gauche de la pochette';
 
   @override
+  String get playbackCoverDisplayMode => 'Mode d\'affichage de la pochette';
+
+  @override
+  String get playbackCoverDisplayModeDescription =>
+      'Choisir l\'ajustement des pochettes non carrées dans le carrousel';
+
+  @override
+  String get playbackCoverDisplayModeContain => 'Afficher en entier';
+
+  @override
+  String get playbackCoverDisplayModeCover => 'Recadrage centré';
+
+  @override
   String get topDragHandleSectionTitle => 'Barre d\'indication supérieure';
 
   @override

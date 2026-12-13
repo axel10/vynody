@@ -312,6 +312,28 @@ extension RatedSongSortFieldX on RatedSongSortField {
 
 enum ProgressBarStyle { standard, fullWaveform, scrollingWaveform }
 
+enum PlaybackCoverDisplayMode { contain, cover }
+
+extension PlaybackCoverDisplayModeX on PlaybackCoverDisplayMode {
+  String get storageValue => name;
+
+  BoxFit get boxFit => switch (this) {
+    PlaybackCoverDisplayMode.contain => BoxFit.contain,
+    PlaybackCoverDisplayMode.cover => BoxFit.cover,
+  };
+
+  static PlaybackCoverDisplayMode fromStorageValue(
+    String? value, {
+    PlaybackCoverDisplayMode defaultValue = PlaybackCoverDisplayMode.contain,
+  }) {
+    if (value == null) return defaultValue;
+    return PlaybackCoverDisplayMode.values.firstWhere(
+      (e) => e.name == value,
+      orElse: () => defaultValue,
+    );
+  }
+}
+
 extension ProgressBarStyleX on ProgressBarStyle {
   String get storageValue => name;
 
@@ -811,6 +833,8 @@ class SettingsService extends ChangeNotifier {
   static const String _keyProgressBarStyle = 'progress_bar_style';
   static const String _keyShowPlaybackAudioInfo = 'show_playback_audio_info';
   static const String _keyShowSongRating = 'show_song_rating';
+  static const String _keyPlaybackCoverDisplayMode =
+      'playback_cover_display_mode';
   static const String _keyShowPlaybackTopDragHandle =
       'show_playback_top_drag_handle';
   static const String _keyProxyMode = 'proxy_mode';
@@ -2529,6 +2553,22 @@ class SettingsService extends ChangeNotifier {
     onChanged: notifyListeners,
   );
 
+  late final _playbackCoverDisplayModeProperty =
+      SettingProperty<PlaybackCoverDisplayMode>(
+        key: _keyPlaybackCoverDisplayMode,
+        defaultValue: PlaybackCoverDisplayMode.contain,
+        prefs: _prefs,
+        onChanged: notifyListeners,
+        customRead: (prefs, key, def) =>
+            PlaybackCoverDisplayModeX.fromStorageValue(
+              prefs.getString(key),
+              defaultValue: def,
+            ),
+        customWrite: (prefs, key, val) {
+          prefs.setString(key, val.storageValue);
+        },
+      );
+
   late final _isWaveformProgressBarEnabledProperty = SettingProperty<bool>(
     key: _keyIsWaveformProgressBarEnabled,
     defaultValue: true,
@@ -3812,6 +3852,11 @@ class SettingsService extends ChangeNotifier {
   bool get showSongRating => _showSongRatingProperty.value;
   set showSongRating(bool value) => _showSongRatingProperty.value = value;
 
+  PlaybackCoverDisplayMode get playbackCoverDisplayMode =>
+      _playbackCoverDisplayModeProperty.value;
+  set playbackCoverDisplayMode(PlaybackCoverDisplayMode value) =>
+      _playbackCoverDisplayModeProperty.value = value;
+
   bool get isWaveformProgressBarEnabled =>
       progressBarStyle != ProgressBarStyle.standard;
   set isWaveformProgressBarEnabled(bool value) {
@@ -4420,6 +4465,7 @@ class SettingsService extends ChangeNotifier {
     _showPlaybackAudioInfoProperty.reset();
     _showPlaybackTopDragHandleProperty.reset();
     _showSongRatingProperty.reset();
+    _playbackCoverDisplayModeProperty.reset();
     _isWaveformProgressBarEnabledProperty.reset();
     _showDeveloperOptionsProperty.reset();
     _randomRangeProperty.reset();

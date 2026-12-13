@@ -1605,6 +1605,30 @@ abstract class AppLocalizations {
   /// **'在播放页封面左下角显示五星评分组件'**
   String get showSongRatingDescription;
 
+  /// No description provided for @playbackCoverDisplayMode.
+  ///
+  /// In zh, this message translates to:
+  /// **'封面展示模式'**
+  String get playbackCoverDisplayMode;
+
+  /// No description provided for @playbackCoverDisplayModeDescription.
+  ///
+  /// In zh, this message translates to:
+  /// **'选择非 1:1 比例封面在轮播区域的适配方式'**
+  String get playbackCoverDisplayModeDescription;
+
+  /// No description provided for @playbackCoverDisplayModeContain.
+  ///
+  /// In zh, this message translates to:
+  /// **'完整展示'**
+  String get playbackCoverDisplayModeContain;
+
+  /// No description provided for @playbackCoverDisplayModeCover.
+  ///
+  /// In zh, this message translates to:
+  /// **'居中裁剪'**
+  String get playbackCoverDisplayModeCover;
+
   /// No description provided for @topDragHandleSectionTitle.
   ///
   /// In zh, this message translates to:

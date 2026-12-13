@@ -20,6 +20,7 @@ class SettingsDropdownTile<T> extends StatelessWidget {
   final String title;
   final String? subtitle;
   final IconData? icon;
+  final Widget? leading;
   final T value;
   final List<SettingsDropdownOption<T>> options;
   final ValueChanged<T?>? onChanged;
@@ -32,6 +33,7 @@ class SettingsDropdownTile<T> extends StatelessWidget {
     required this.title,
     this.subtitle,
     this.icon,
+    this.leading,
     required this.value,
     required this.options,
     required this.onChanged,
@@ -59,7 +61,7 @@ class SettingsDropdownTile<T> extends StatelessWidget {
 
     return ListTile(
       contentPadding: contentPadding ?? const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-      leading: icon != null ? Icon(icon) : null,
+      leading: leading ?? (icon != null ? Icon(icon) : null),
       title: Text(
         title,
         style: titleStyle ??

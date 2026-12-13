@@ -814,6 +814,19 @@ class AppLocalizationsEs extends AppLocalizations {
       'Mostrar la valoración de cinco estrellas en la esquina inferior izquierda de la portada';
 
   @override
+  String get playbackCoverDisplayMode => 'Modo de visualización de carátula';
+
+  @override
+  String get playbackCoverDisplayModeDescription =>
+      'Elige cómo se ajustan las carátulas que no son 1:1 en el carrusel';
+
+  @override
+  String get playbackCoverDisplayModeContain => 'Mostrar completa';
+
+  @override
+  String get playbackCoverDisplayModeCover => 'Recorte centrado';
+
+  @override
   String get topDragHandleSectionTitle => 'Barra indicadora superior';
 
   @override

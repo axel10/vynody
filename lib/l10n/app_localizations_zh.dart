@@ -788,6 +788,18 @@ class AppLocalizationsZh extends AppLocalizations {
   String get showSongRatingDescription => '在播放页封面左下角显示五星评分组件';
 
   @override
+  String get playbackCoverDisplayMode => '封面展示模式';
+
+  @override
+  String get playbackCoverDisplayModeDescription => '选择非 1:1 比例封面在轮播区域的适配方式';
+
+  @override
+  String get playbackCoverDisplayModeContain => '完整展示';
+
+  @override
+  String get playbackCoverDisplayModeCover => '居中裁剪';
+
+  @override
   String get topDragHandleSectionTitle => '顶部指示条';
 
   @override
@@ -6971,6 +6983,18 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get showSongRatingDescription => '在播放頁封面左下角顯示五星評分元件';
+
+  @override
+  String get playbackCoverDisplayMode => '封面展示模式';
+
+  @override
+  String get playbackCoverDisplayModeDescription => '選擇非 1:1 比例封面在輪播區域的適配方式';
+
+  @override
+  String get playbackCoverDisplayModeContain => '完整展示';
+
+  @override
+  String get playbackCoverDisplayModeCover => '置中裁切';
 
   @override
   String get topDragHandleSectionTitle => '頂部指示條';

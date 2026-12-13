@@ -716,6 +716,55 @@ class VisualizerOptionsDialog extends ConsumerWidget {
                       setDialogState(() {});
                     },
                   ),
+                  Divider(
+                    height: 1,
+                    thickness: 1,
+                    indent: 16,
+                    endIndent: 16,
+                    color: isDark ? Colors.white10 : Colors.black.withValues(alpha: 0.06),
+                  ),
+                  SettingsDropdownTile<PlaybackCoverDisplayMode>(
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 4,
+                    ),
+                    leading: Container(
+                      padding: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(
+                        color: theme.colorScheme.primary.withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Icon(
+                        Icons.aspect_ratio_rounded,
+                        color: theme.colorScheme.primary,
+                        size: 20,
+                      ),
+                    ),
+                    title: l10n.playbackCoverDisplayMode,
+                    titleStyle: TextStyle(
+                      color: isDark ? Colors.white : theme.colorScheme.onSurface,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                    ),
+                    subtitle: l10n.playbackCoverDisplayModeDescription,
+                    value: settings.playbackCoverDisplayMode,
+                    options: [
+                      SettingsDropdownOption(
+                        value: PlaybackCoverDisplayMode.contain,
+                        label: l10n.playbackCoverDisplayModeContain,
+                      ),
+                      SettingsDropdownOption(
+                        value: PlaybackCoverDisplayMode.cover,
+                        label: l10n.playbackCoverDisplayModeCover,
+                      ),
+                    ],
+                    onChanged: (val) {
+                      if (val != null) {
+                        settings.playbackCoverDisplayMode = val;
+                        setDialogState(() {});
+                      }
+                    },
+                  ),
                   if (Platform.isAndroid || Platform.isIOS) ...[
                     Divider(
                       height: 1,

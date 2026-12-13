@@ -13,6 +13,7 @@ import 'package:vynody/player/metadata/artwork_resolver.dart';
 import 'package:vynody/player/metadata/metadata_helper.dart';
 import 'package:vynody/models/music_file.dart';
 import 'package:vynody/player/scanner/scanner_path_utils.dart';
+import 'package:vynody/player/settings/settings_service.dart';
 import 'package:vynody/utils/memory_trace.dart';
 import 'package:vynody/widgets/playback/playback_cover_flight.dart';
 import 'package:vynody/widgets/playback/song_rating_overlay.dart';
@@ -752,7 +753,10 @@ class _CoverItemState extends ConsumerState<_CoverItem> {
         widget.musicFile.artworkWidth ?? meta?.artworkWidth;
     final int? effectiveArtH =
         widget.musicFile.artworkHeight ?? meta?.artworkHeight;
-    final coverImage = _buildCoverImage();
+    final coverDisplayMode = ref.watch(
+      settingsServiceProvider.select((s) => s.playbackCoverDisplayMode),
+    );
+    final coverImage = _buildCoverImage(coverDisplayMode.boxFit);
     final bool showRating =
         (widget.displaySize == null || widget.displaySize! >= 180) &&
         ref.watch(settingsServiceProvider.select((s) => s.showSongRating));
@@ -769,7 +773,11 @@ class _CoverItemState extends ConsumerState<_CoverItem> {
           builder: (context, imgChild) {
             final double fp = flightController.coverFlightProgressNotifier.value;
             final origin = flightController.originNotifier.value;
-            if (origin == null || fp >= 0.9999) return imgChild!;
+            if (origin == null ||
+                fp >= 0.9999 ||
+                coverDisplayMode == PlaybackCoverDisplayMode.cover) {
+              return imgChild!;
+            }
             final double fitScale =
                 PlaybackCoverFlightGeometry.computeBoxFitCoverToContainScale(
                   artworkWidth: effectiveArtW,
@@ -953,7 +961,7 @@ class _CoverItemState extends ConsumerState<_CoverItem> {
     );
   }
 
-  Widget _buildCoverImage() {
+  Widget _buildCoverImage(BoxFit fit) {
     final bool isLowMidEnd = ref.read(isLowMidEndDeviceProvider);
     final int finalCacheWidth = PlaybackArtworkTuning.calculateCoverCacheWidth(
       context,
@@ -970,7 +978,7 @@ class _CoverItemState extends ConsumerState<_CoverItem> {
     if (cachedBytes != null) {
       return Image.memory(
         cachedBytes,
-        fit: BoxFit.contain,
+        fit: fit,
         width: double.infinity,
         height: double.infinity,
         gaplessPlayback: true,
@@ -988,7 +996,7 @@ class _CoverItemState extends ConsumerState<_CoverItem> {
         widget.audioService.currentMusic?.artworkBytes != null) {
       return Image.memory(
         widget.audioService.currentMusic!.artworkBytes!,
-        fit: BoxFit.contain,
+        fit: fit,
         width: double.infinity,
         height: double.infinity,
         gaplessPlayback: true,
@@ -1000,7 +1008,7 @@ class _CoverItemState extends ConsumerState<_CoverItem> {
     if (_artworkBytes != null) {
       return Image.memory(
         _artworkBytes!,
-        fit: BoxFit.contain,
+        fit: fit,
         width: double.infinity,
         height: double.infinity,
         gaplessPlayback: true,
@@ -1022,7 +1030,7 @@ class _CoverItemState extends ConsumerState<_CoverItem> {
         if (MetadataHelper.isFileReadable(imagePath)) {
           return Image.file(
             file,
-            fit: BoxFit.contain,
+            fit: fit,
             width: double.infinity,
             height: double.infinity,
             gaplessPlayback: true,
@@ -1049,7 +1057,7 @@ class _CoverItemState extends ConsumerState<_CoverItem> {
         if (MetadataHelper.isFileReadable(thumbPath)) {
           return Image.file(
             file,
-            fit: BoxFit.contain,
+            fit: fit,
             width: double.infinity,
             height: double.infinity,
             gaplessPlayback: true,
@@ -1063,7 +1071,7 @@ class _CoverItemState extends ConsumerState<_CoverItem> {
       if (_remoteArtworkUrl != null && _remoteArtworkUrl!.isNotEmpty) {
         return Image.network(
           _remoteArtworkUrl!,
-          fit: BoxFit.contain,
+          fit: fit,
           width: double.infinity,
           height: double.infinity,
           gaplessPlayback: true,

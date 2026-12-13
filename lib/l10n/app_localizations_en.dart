@@ -807,6 +807,19 @@ class AppLocalizationsEn extends AppLocalizations {
       'Display the five-star rating control at the bottom-left of the cover';
 
   @override
+  String get playbackCoverDisplayMode => 'Cover Display Mode';
+
+  @override
+  String get playbackCoverDisplayModeDescription =>
+      'Choose how non-1:1 covers fit inside the carousel';
+
+  @override
+  String get playbackCoverDisplayModeContain => 'Fit Entire Cover';
+
+  @override
+  String get playbackCoverDisplayModeCover => 'Center Crop';
+
+  @override
   String get topDragHandleSectionTitle => 'Top Indicator Bar';
 
   @override

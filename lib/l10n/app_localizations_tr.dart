@@ -808,6 +808,19 @@ class AppLocalizationsTr extends AppLocalizations {
       'Oynatma sayfasındaki kapak görselinin sol alt köşesinde beş yıldızlı puanlamayı göster';
 
   @override
+  String get playbackCoverDisplayMode => 'Kapak Görüntüleme Modu';
+
+  @override
+  String get playbackCoverDisplayModeDescription =>
+      '1:1 olmayan kapakların döngü alanına nasıl sığdırılacağını seçin';
+
+  @override
+  String get playbackCoverDisplayModeContain => 'Tamamını Göster';
+
+  @override
+  String get playbackCoverDisplayModeCover => 'Ortadan Kırp';
+
+  @override
   String get topDragHandleSectionTitle => 'Üst Gösterge Çubuğu';
 
   @override

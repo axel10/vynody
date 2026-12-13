@@ -793,6 +793,19 @@ class AppLocalizationsKo extends AppLocalizations {
   String get showSongRatingDescription => '재생 페이지 커버 왼쪽 아래에 별 5개 평점을 표시합니다';
 
   @override
+  String get playbackCoverDisplayMode => '커버 표시 모드';
+
+  @override
+  String get playbackCoverDisplayModeDescription =>
+      '1:1 비율이 아닌 커버를 캐러셀 영역에 맞추는 방식을 선택합니다';
+
+  @override
+  String get playbackCoverDisplayModeContain => '전체 표시';
+
+  @override
+  String get playbackCoverDisplayModeCover => '가운데 자르기';
+
+  @override
   String get topDragHandleSectionTitle => '상단 표시줄';
 
   @override

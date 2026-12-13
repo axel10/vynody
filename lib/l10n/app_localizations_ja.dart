@@ -792,6 +792,19 @@ class AppLocalizationsJa extends AppLocalizations {
   String get showSongRatingDescription => '再生ページのジャケット左下に 5 段階の評価スターを表示します';
 
   @override
+  String get playbackCoverDisplayMode => 'ジャケット表示モード';
+
+  @override
+  String get playbackCoverDisplayModeDescription =>
+      '1:1 以外のジャケット画像をカルーセル内に合わせる方法を選択します';
+
+  @override
+  String get playbackCoverDisplayModeContain => '全体を表示';
+
+  @override
+  String get playbackCoverDisplayModeCover => '中央で切り抜き';
+
+  @override
   String get topDragHandleSectionTitle => '上部インジケーターバー';
 
   @override
