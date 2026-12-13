@@ -236,6 +236,11 @@ class ScannerService extends ChangeNotifier with WidgetsBindingObserver {
     stepSw?.reset();
 
     if (cachedFolder == null) {
+      await _clearFolderStatsUnderRoot(normalized);
+      _loadedRootPaths.add(normalized);
+      _rebuildDisplayedRootFolders();
+      _syncNavigationStateToLatestTree(affectedRootPath: normalized);
+      notifyListeners();
       if (!kReleaseMode) {
         debugPrint(
           '[ScannerService][timing] loadRootFolderSongs abort $normalized '
@@ -3530,6 +3535,32 @@ class ScannerService extends ChangeNotifier with WidgetsBindingObserver {
   }
 
 
+  /// Clears in-memory and persisted folder stats/covers for a root that now
+  /// contains no songs (e.g. all files deleted before a rescan).
+  Future<void> _clearFolderStatsUnderRoot(String rootPath) async {
+    final normalized = _normalizePath(rootPath);
+    if (normalized.isEmpty) return;
+
+    _scannedRootFolders.removeWhere(
+      (existing) => _pathsEqual(existing.path, normalized),
+    );
+    bool matchesRoot(String path) =>
+        _pathsEqual(path, normalized) || _pathContains(normalized, path);
+
+    _folderSongCounts.removeWhere((path, _) => matchesRoot(path));
+    _folderSongDurations.removeWhere((path, _) => matchesRoot(path));
+    _folderRepresentativeSongs.removeWhere((path, _) => matchesRoot(path));
+    _folderRepresentativeSongPaths.removeWhere((path, _) => matchesRoot(path));
+
+    try {
+      await _repository.removeFolderEntriesUnderRoots([normalized]);
+    } catch (e) {
+      debugPrint(
+        '[ScannerService] Failed to clear folder entries for empty root $normalized: $e',
+      );
+    }
+  }
+
   void _removeRootsFromScannedTree(Iterable<String> roots) {
     final normalizedRoots = _normalizeDeclaredRootPaths(roots);
     if (normalizedRoots.isEmpty) return;
@@ -3688,9 +3719,7 @@ class ScannerService extends ChangeNotifier with WidgetsBindingObserver {
     );
 
     if (metadataByLookupKey.isEmpty) {
-      _scannedRootFolders.removeWhere(
-        (existing) => _pathsEqual(existing.path, rootPath),
-      );
+      await _clearFolderStatsUnderRoot(rootPath);
       return;
     }
 
@@ -4133,6 +4162,14 @@ class ScannerService extends ChangeNotifier with WidgetsBindingObserver {
           _scannedRootFolders.removeWhere(
             (existing) => _pathsEqual(existing.path, path),
           );
+          continue;
+        }
+
+        if (discoveredPaths.isEmpty) {
+          await _clearFolderStatsUnderRoot(path);
+          _rebuildDisplayedRootFolders();
+          _syncNavigationStateToLatestTree(affectedRootPath: path);
+          notifyListeners();
           continue;
         }
 
