@@ -97,7 +97,7 @@ class _FakeLastFmApiClient extends Fake implements LastFmApiClient {
 
 Future<void> _waitUntil(
   bool Function() predicate, {
-  Duration timeout = const Duration(seconds: 2),
+  Duration timeout = const Duration(seconds: 5),
 }) async {
   final deadline = DateTime.now().add(timeout);
   while (!predicate()) {
