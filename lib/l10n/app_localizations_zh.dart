@@ -536,6 +536,15 @@ class AppLocalizationsZh extends AppLocalizations {
   String get themeModeDark => '暗色';
 
   @override
+  String get iconStyle => '图标风格';
+
+  @override
+  String get iconStyleDesktop => '桌面版';
+
+  @override
+  String get iconStyleMobile => '移动端';
+
+  @override
   String get themeColor => '主题色';
 
   @override
@@ -6734,6 +6743,15 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get themeModeDark => '暗色';
+
+  @override
+  String get iconStyle => '圖示風格';
+
+  @override
+  String get iconStyleDesktop => '桌面版';
+
+  @override
+  String get iconStyleMobile => '行動版';
 
   @override
   String get themeColor => '主題色';

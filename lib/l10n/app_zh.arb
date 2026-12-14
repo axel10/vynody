@@ -666,6 +666,18 @@
   "@themeModeDark": {
     "description": "Theme mode option for dark mode"
   },
+  "iconStyle": "图标风格",
+  "@iconStyle": {
+    "description": "Icon style label"
+  },
+  "iconStyleDesktop": "桌面版",
+  "@iconStyleDesktop": {
+    "description": "Icon style option for desktop icons"
+  },
+  "iconStyleMobile": "移动端",
+  "@iconStyleMobile": {
+    "description": "Icon style option for mobile icons"
+  },
   "themeColor": "主题色",
   "@themeColor": {
     "description": "Theme color label"

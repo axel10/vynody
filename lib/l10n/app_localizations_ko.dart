@@ -538,6 +538,15 @@ class AppLocalizationsKo extends AppLocalizations {
   String get themeModeDark => '다크';
 
   @override
+  String get iconStyle => '아이콘 스타일';
+
+  @override
+  String get iconStyleDesktop => '데스크톱';
+
+  @override
+  String get iconStyleMobile => '모바일';
+
+  @override
   String get themeColor => '테마 색상';
 
   @override

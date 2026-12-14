@@ -45,6 +45,12 @@ final List<SettingSearchItem> settingsSearchRegistry = [
     title: (l10n) => l10n.themeMode,
   ),
   SettingSearchItem(
+    id: 'general.icon_style',
+    section: SettingsSection.general,
+    icon: Icons.style_outlined,
+    title: (l10n) => l10n.iconStyle,
+  ),
+  SettingSearchItem(
     id: 'general.theme_color',
     section: SettingsSection.general,
     icon: Icons.palette_outlined,

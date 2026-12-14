@@ -17,6 +17,7 @@ import 'package:vynody/pages/settings/sections/about_section.dart';
 import 'package:vynody/pages/settings/sections/acoustid_section.dart';
 import 'package:vynody/pages/settings/sections/audio_section.dart';
 import 'package:vynody/pages/settings/sections/general_section.dart';
+import 'package:vynody/utils/app_icons.dart';
 import 'package:vynody/pages/settings/sections/proxy_section.dart';
 import 'package:vynody/pages/settings/sections/shortcuts_section.dart';
 import 'package:vynody/pages/settings/sections/tags_section.dart';
@@ -362,6 +363,40 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(settings.rewindToStartOnPrevious, isTrue);
+  });
+
+  testWidgets('GeneralSection renders iconStyle dropdown and switches style', (tester) async {
+    addTearDown(() => AppIcons.setUseDesktopIcons(null));
+    final prefs = await SharedPreferences.getInstance();
+    final settings = SettingsService(prefs);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          settingsServiceProvider.overrideWith((ref) => settings),
+        ],
+        child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          locale: const Locale('zh'),
+          home: Scaffold(
+            body: GeneralSection(settings: settings),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final l10n = await AppLocalizations.delegate.load(const Locale('zh'));
+    expect(find.text(l10n.iconStyle), findsOneWidget);
+
+    await tester.tap(find.text(l10n.iconStyleDesktop));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(l10n.iconStyleMobile).last);
+    await tester.pumpAndSettle();
+
+    expect(settings.iconStyle, AppIconStyle.mobile);
+    expect(AppIcons.isDesktopPlatform, isFalse);
   });
 
   testWidgets('ProxySection renders correctly', (tester) async {

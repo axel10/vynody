@@ -539,6 +539,15 @@ class AppLocalizationsJa extends AppLocalizations {
   String get themeModeDark => 'ダーク';
 
   @override
+  String get iconStyle => 'アイコンスタイル';
+
+  @override
+  String get iconStyleDesktop => 'デスクトップ';
+
+  @override
+  String get iconStyleMobile => 'モバイル';
+
+  @override
   String get themeColor => 'テーマカラー';
 
   @override

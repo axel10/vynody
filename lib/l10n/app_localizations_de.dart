@@ -550,6 +550,15 @@ class AppLocalizationsDe extends AppLocalizations {
   String get themeModeDark => 'Dunkel';
 
   @override
+  String get iconStyle => 'Symbolstil';
+
+  @override
+  String get iconStyleDesktop => 'Desktop';
+
+  @override
+  String get iconStyleMobile => 'Mobil';
+
+  @override
   String get themeColor => 'Designfarbe';
 
   @override

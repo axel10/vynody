@@ -551,6 +551,15 @@ class AppLocalizationsEs extends AppLocalizations {
   String get themeModeDark => 'Oscuro';
 
   @override
+  String get iconStyle => 'Estilo de iconos';
+
+  @override
+  String get iconStyleDesktop => 'Escritorio';
+
+  @override
+  String get iconStyleMobile => 'Móvil';
+
+  @override
   String get themeColor => 'Color del tema';
 
   @override

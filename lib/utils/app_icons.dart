@@ -16,10 +16,22 @@ const IconData kAppBackIcon = Icons.chevron_left_rounded;
 /// 统一使用 Regular（细线）与 Fill（实心）成对变体，避免 Material Rounded
 /// 图标在桌面端高分屏下的厚重感，并保证激活态与未激活态的线条一致性。
 abstract final class AppIcons {
-  static bool get isDesktopPlatform =>
+  static bool get _nativeDesktopPlatform =>
       !kIsWeb && (Platform.isWindows || Platform.isLinux || Platform.isMacOS);
 
-  /// 根据当前运行平台选择图标：仅桌面系统返回 [desktop]，移动端返回 [mobile]。
+  /// 由设置项控制的图标风格覆盖；为 `null` 时回退到当前运行平台默认风格。
+  static bool? _useDesktopIconsOverride;
+
+  /// 同步图标风格偏好到全局静态入口，供各处 [pick] 与图标尺寸判断读取。
+  static void setUseDesktopIcons(bool? useDesktop) {
+    _useDesktopIconsOverride = useDesktop;
+  }
+
+  /// 当前是否应使用桌面端（Phosphor）图标风格与尺寸。
+  static bool get isDesktopPlatform =>
+      _useDesktopIconsOverride ?? _nativeDesktopPlatform;
+
+  /// 根据当前图标风格选择图标：桌面风格返回 [desktop]，移动端风格返回 [mobile]。
   static IconData pick(IconData desktop, IconData mobile) =>
       isDesktopPlatform ? desktop : mobile;
 

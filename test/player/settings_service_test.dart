@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:vynody/player/audio/equalizer_presets.dart';
 import 'package:vynody/player/settings/settings_service.dart';
+import 'package:vynody/utils/app_icons.dart';
 import 'package:vynody/utils/device_info_utils.dart';
 import 'package:vynody/utils/secure_storage.dart';
 import 'package:vynody/widgets/folder_layout_utils.dart'
@@ -876,6 +877,60 @@ void main() {
       expect(settings.folderZoomScale, kFolderZoomTierLargeGrid);
 
       debugDefaultTargetPlatformOverride = null;
+    });
+  });
+
+  group('SettingsService - IconStyle', () {
+    tearDown(() {
+      AppIcons.setUseDesktopIcons(null);
+    });
+
+    test('defaults to platform icon style and syncs AppIcons', () async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final settings = SettingsService(prefs);
+
+      final expectedDefault = AppIconStyleX.defaultForPlatform();
+      expect(settings.iconStyle, expectedDefault);
+      expect(
+        AppIcons.isDesktopPlatform,
+        expectedDefault == AppIconStyle.desktop,
+      );
+    });
+
+    test('persists iconStyle and updates AppIcons.pick immediately', () async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final settings = SettingsService(prefs);
+
+      settings.iconStyle = AppIconStyle.mobile;
+      expect(settings.iconStyle, AppIconStyle.mobile);
+      expect(AppIcons.isDesktopPlatform, isFalse);
+      expect(
+        AppIcons.pick(AppIcons.settings, Icons.settings),
+        Icons.settings,
+      );
+
+      final reloaded = SettingsService(prefs);
+      expect(reloaded.iconStyle, AppIconStyle.mobile);
+      expect(AppIcons.isDesktopPlatform, isFalse);
+
+      reloaded.iconStyle = AppIconStyle.desktop;
+      expect(reloaded.iconStyle, AppIconStyle.desktop);
+      expect(AppIcons.isDesktopPlatform, isTrue);
+      expect(
+        AppIcons.pick(AppIcons.settings, Icons.settings),
+        AppIcons.settings,
+      );
+    });
+
+    test('falls back to platform default on invalid stored value', () {
+      expect(
+        AppIconStyleX.fromStorageValue('unknown_style'),
+        AppIconStyleX.defaultForPlatform(),
+      );
+      expect(AppIconStyleX.fromStorageValue('desktop'), AppIconStyle.desktop);
+      expect(AppIconStyleX.fromStorageValue('mobile'), AppIconStyle.mobile);
     });
   });
 }

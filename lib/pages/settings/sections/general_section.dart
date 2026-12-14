@@ -53,6 +53,32 @@ class GeneralSection extends ConsumerWidget {
     );
   }
 
+  Widget _buildIconStyleSection(
+    BuildContext context,
+    SettingsService settings,
+  ) {
+    final l10n = AppLocalizations.of(context)!;
+
+    return SettingsDropdownTile<AppIconStyle>(
+      title: l10n.iconStyle,
+      value: settings.iconStyle,
+      options: [
+        SettingsDropdownOption(
+          value: AppIconStyle.desktop,
+          label: l10n.iconStyleDesktop,
+        ),
+        SettingsDropdownOption(
+          value: AppIconStyle.mobile,
+          label: l10n.iconStyleMobile,
+        ),
+      ],
+      onChanged: (value) {
+        if (value == null) return;
+        settings.iconStyle = value;
+      },
+    );
+  }
+
   void _pickCustomThemeColor(
     BuildContext context,
     SettingsService settings,
@@ -536,6 +562,7 @@ class GeneralSection extends ConsumerWidget {
           icon: Icons.palette_outlined,
           children: [
             _buildThemeModeSection(context, settings),
+            _buildIconStyleSection(context, settings),
             _buildThemeColorSection(context, ref, settings),
             _buildLanguageSection(context, settings),
             _buildUiScaleSection(context, settings),

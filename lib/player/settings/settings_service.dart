@@ -20,6 +20,7 @@ import 'package:vynody/player/library/playlist_service.dart';
 import 'package:vynody/player/library/genre_library.dart';
 import 'package:vynody/player/library/year_library.dart';
 import 'package:vynody/player/lyrics/timeline/lyrics_timeline_repository.dart';
+import 'package:vynody/utils/app_icons.dart';
 import 'package:vynody/utils/app_proxy_manager.dart';
 import 'package:vynody/utils/device_info_utils.dart';
 import 'package:vynody/utils/localized_text.dart';
@@ -366,6 +367,34 @@ extension ProgressBarStyleX on ProgressBarStyle {
   }
 }
 
+enum AppIconStyle { desktop, mobile }
+
+extension AppIconStyleX on AppIconStyle {
+  String get storageValue => name;
+
+  static AppIconStyle defaultForPlatform() {
+    return (!kIsWeb &&
+            (Platform.isWindows || Platform.isLinux || Platform.isMacOS))
+        ? AppIconStyle.desktop
+        : AppIconStyle.mobile;
+  }
+
+  static AppIconStyle fromStorageValue(
+    String? value, [
+    AppIconStyle? defaultValue,
+  ]) {
+    final def = defaultValue ?? defaultForPlatform();
+    switch (value?.trim().toLowerCase()) {
+      case 'desktop':
+        return AppIconStyle.desktop;
+      case 'mobile':
+        return AppIconStyle.mobile;
+      default:
+        return def;
+    }
+  }
+}
+
 extension ThemeModeX on ThemeMode {
   String get storageValue => switch (this) {
     ThemeMode.system => 'system',
@@ -585,6 +614,7 @@ class SettingsService extends ChangeNotifier {
     Color(0xFF607D8B), // 典雅灰 (Slate Grey)
   ];
   static const String _keyThemeMode = 'theme_mode';
+  static const String _keyIconStyle = 'icon_style';
   static const String _keyLocale = 'app_locale';
   static const String _keyEnableFadeEffect = 'enable_fade_effect';
   static const String _keyWindowsAutoRepairShortcut =
@@ -1632,6 +1662,20 @@ class SettingsService extends ChangeNotifier {
     onChanged: notifyListeners,
     customRead: (prefs, key, def) =>
         ThemeModeX.fromStorageValue(prefs.getString(key), def),
+    customWrite: (prefs, key, val) => prefs.setString(key, val.storageValue),
+  );
+
+  late final SettingProperty<AppIconStyle> _iconStyleProperty =
+      SettingProperty<AppIconStyle>(
+    key: _keyIconStyle,
+    defaultValue: AppIconStyleX.defaultForPlatform(),
+    prefs: _prefs,
+    onChanged: () {
+      AppIcons.setUseDesktopIcons(_iconStyleProperty.value == AppIconStyle.desktop);
+      notifyListeners();
+    },
+    customRead: (prefs, key, def) =>
+        AppIconStyleX.fromStorageValue(prefs.getString(key), def),
     customWrite: (prefs, key, val) => prefs.setString(key, val.storageValue),
   );
 
@@ -2971,6 +3015,7 @@ class SettingsService extends ChangeNotifier {
         _prefs.getString(customProviderNameStorageKey)?.trim() ?? '';
     LocalizedText.overrideLanguageCode =
         _prefs.getString(_keyLocale) ?? 'system';
+    AppIcons.setUseDesktopIcons(iconStyle == AppIconStyle.desktop);
     _syncProxyToManager();
     LyricsTimelineRepository.globalMaxCountProvider =
         () => lyricsTimelineMaxHistoryCount;
@@ -3038,6 +3083,9 @@ class SettingsService extends ChangeNotifier {
 
   ThemeMode get themeMode => _themeModeProperty.value;
   set themeMode(ThemeMode value) => _themeModeProperty.value = value;
+
+  AppIconStyle get iconStyle => _iconStyleProperty.value;
+  set iconStyle(AppIconStyle value) => _iconStyleProperty.value = value;
 
   Color get themeColor => _themeColorProperty.value;
   set themeColor(Color value) => _themeColorProperty.value = value;

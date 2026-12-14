@@ -551,6 +551,15 @@ class AppLocalizationsFr extends AppLocalizations {
   String get themeModeDark => 'Sombre';
 
   @override
+  String get iconStyle => 'Style d\'icônes';
+
+  @override
+  String get iconStyleDesktop => 'Bureau';
+
+  @override
+  String get iconStyleMobile => 'Mobile';
+
+  @override
   String get themeColor => 'Couleur du thème';
 
   @override

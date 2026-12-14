@@ -721,6 +721,9 @@ class _MyAppState extends ConsumerState<MyApp>
     final themeMode = ref.watch(
       settingsServiceProvider.select((s) => s.themeMode),
     );
+    ref.watch(
+      settingsServiceProvider.select((s) => s.iconStyle),
+    );
     final scale = ref.watch(
       settingsServiceProvider.select((s) => s.uiScale),
     );

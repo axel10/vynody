@@ -545,6 +545,15 @@ class AppLocalizationsTr extends AppLocalizations {
   String get themeModeDark => 'Koyu';
 
   @override
+  String get iconStyle => 'Simge Stili';
+
+  @override
+  String get iconStyleDesktop => 'Masaüstü';
+
+  @override
+  String get iconStyleMobile => 'Mobil';
+
+  @override
   String get themeColor => 'Tema Rengi';
 
   @override

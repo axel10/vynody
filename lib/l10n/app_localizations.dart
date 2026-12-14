@@ -1107,6 +1107,24 @@ abstract class AppLocalizations {
   /// **'暗色'**
   String get themeModeDark;
 
+  /// Icon style label
+  ///
+  /// In zh, this message translates to:
+  /// **'图标风格'**
+  String get iconStyle;
+
+  /// Icon style option for desktop icons
+  ///
+  /// In zh, this message translates to:
+  /// **'桌面版'**
+  String get iconStyleDesktop;
+
+  /// Icon style option for mobile icons
+  ///
+  /// In zh, this message translates to:
+  /// **'移动端'**
+  String get iconStyleMobile;
+
   /// Theme color label
   ///
   /// In zh, this message translates to:
