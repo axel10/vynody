@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:vynody/utils/app_icons.dart';
 import 'package:vynody/utils/blur_constants.dart';
 import 'package:vynody/player/audio/audio_riverpod.dart';
 import 'package:vynody/widgets/animated_play_pause_button.dart';
@@ -50,14 +51,19 @@ class MiniPlayerCard extends ConsumerWidget {
     final windowWidth = MediaQuery.sizeOf(context).width;
     final isLandscape =
         MediaQuery.orientationOf(context) == Orientation.landscape;
+    final isDesktop = AppIcons.isDesktopPlatform;
     final showVolume = windowWidth >= 568.0 || isLandscape;
     final double infoMaxWidth =
         isLandscape || windowWidth >= 568.0 ? (windowWidth >= 800 ? 380.0 : 320.0) : 220.0;
 
-    final double prevNextIconSize = isLandscape ? 28.0 : 20.0;
-    final double playPauseIconSize = isLandscape ? 34.0 : 28.0;
-    final double secondaryIconSize = isLandscape ? 21.0 : 18.0;
-    final double controlsSpacing = isLandscape ? 2.0 : 1.0;
+    final double prevNextIconSize =
+        isDesktop ? 20.0 : (isLandscape ? 28.0 : 20.0);
+    final double playPauseIconSize =
+        isDesktop ? (isLandscape ? 24.0 : 26.0) : (isLandscape ? 34.0 : 28.0);
+    final double secondaryIconSize =
+        isDesktop ? 18.0 : (isLandscape ? 21.0 : 18.0);
+    final double controlsSpacing =
+        isDesktop ? (isLandscape ? 4.0 : 1.0) : (isLandscape ? 2.0 : 1.0);
 
     final playControls = Padding(
       padding: const EdgeInsets.only(bottom: 11),
@@ -66,7 +72,9 @@ class MiniPlayerCard extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           MiniControlButton(
-            icon: Icons.skip_previous_rounded,
+            icon: isDesktop
+                ? AppIcons.skipPrevious
+                : Icons.skip_previous_rounded,
             onPressed: onPrevious,
             tooltip: l10n.previous,
             iconSize: prevNextIconSize,
@@ -82,10 +90,11 @@ class MiniPlayerCard extends ConsumerWidget {
             padding: const EdgeInsets.all(4.0),
             materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
             tooltip: isPlaying ? l10n.pause : l10n.play,
+            useModernIcon: isDesktop,
           ),
           SizedBox(width: controlsSpacing),
           MiniControlButton(
-            icon: Icons.skip_next_rounded,
+            icon: isDesktop ? AppIcons.skipNext : Icons.skip_next_rounded,
             onPressed: onNext,
             tooltip: l10n.next,
             iconSize: prevNextIconSize,
@@ -123,13 +132,16 @@ class MiniPlayerCard extends ConsumerWidget {
             onScroll: onVolumeScroll,
             tooltip: l10n.volume,
             iconSize: secondaryIconSize,
+            useModernIcon: isDesktop,
           ),
           if (currentMusic != null) ...[
             SizedBox(width: controlsSpacing),
             MiniControlButton(
-              icon: isFavorite
-                  ? Icons.favorite_rounded
-                  : Icons.favorite_border_rounded,
+              icon: isDesktop
+                  ? (isFavorite ? AppIcons.favoriteActive : AppIcons.favorite)
+                  : (isFavorite
+                        ? Icons.favorite_rounded
+                        : Icons.favorite_border_rounded),
               onPressed: () async {
                 await playlistService.toggleFavoriteSong(currentMusic);
               },

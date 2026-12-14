@@ -1,5 +1,6 @@
 import 'package:vynody/player/audio/app_playback_mode.dart';
 import 'package:flutter/material.dart';
+import 'package:vynody/utils/app_icons.dart';
 import '../l10n/app_localizations.dart';
 
 String formatDuration(Duration d) {
@@ -43,4 +44,11 @@ IconData getVolumeIcon(double volume, {bool isMuted = false}) {
   if (volume <= 0) return Icons.volume_mute;
   if (volume < 75) return Icons.volume_down;
   return Icons.volume_up;
+}
+
+IconData getModernVolumeIcon(double volume, {bool isMuted = false}) {
+  if (isMuted) return AppIcons.volumeMute;
+  if (volume <= 0) return AppIcons.volumeNone;
+  if (volume < 75) return AppIcons.volumeLow;
+  return AppIcons.volumeHigh;
 }

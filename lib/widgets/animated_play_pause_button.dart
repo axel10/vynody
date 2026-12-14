@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:vynody/utils/app_icons.dart';
 import 'package:vynody/widgets/app_tooltip.dart';
 
 class AnimatedPlayPauseButton extends StatefulWidget {
@@ -10,6 +11,7 @@ class AnimatedPlayPauseButton extends StatefulWidget {
   final String? tooltip;
   final EdgeInsetsGeometry padding;
   final MaterialTapTargetSize? materialTapTargetSize;
+  final bool useModernIcon;
 
   const AnimatedPlayPauseButton({
     super.key,
@@ -21,6 +23,7 @@ class AnimatedPlayPauseButton extends StatefulWidget {
     this.tooltip,
     this.padding = EdgeInsets.zero,
     this.materialTapTargetSize,
+    this.useModernIcon = false,
   });
 
   @override
@@ -78,6 +81,15 @@ class _AnimatedPlayPauseButtonState extends State<AnimatedPlayPauseButton>
                     strokeWidth: (widget.size * 0.075).clamp(1.8, 3.2),
                     valueColor: AlwaysStoppedAnimation<Color>(widget.color),
                   ),
+                ),
+              )
+            : widget.useModernIcon
+            ? Center(
+                key: ValueKey('modern-${widget.isPlaying}'),
+                child: Icon(
+                  widget.isPlaying ? AppIcons.pause : AppIcons.play,
+                  color: widget.color,
+                  size: widget.size,
                 ),
               )
             : Center(

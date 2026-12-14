@@ -12,6 +12,7 @@ import '../pages/settings_page.dart';
 import '../player/platform/standalone_queue_window_manager.dart';
 import '../player/platform/right_queue_drawer_controller.dart';
 import '../l10n/app_localizations.dart';
+import '../utils/app_icons.dart';
 
 class DesktopWindowTitleBar extends ConsumerStatefulWidget {
   const DesktopWindowTitleBar({
@@ -165,9 +166,9 @@ class _DesktopWindowTitleBarState extends ConsumerState<DesktopWindowTitleBar>
                     if (showMiniButton)
                       _MacosCapsuleItemData(
                         icon: isSmallWindowMode
-                            ? Icons.open_in_full
-                            : Icons.picture_in_picture_alt,
-                        iconSize: 16,
+                            ? AppIcons.restoreWindow
+                            : AppIcons.miniMode,
+                        iconSize: 15,
                         tooltip: isSmallWindowMode
                             ? (l10n?.restoreWindow ?? 'Restore Window')
                             : (l10n?.miniMode ?? 'Mini Mode'),
@@ -178,9 +179,9 @@ class _DesktopWindowTitleBarState extends ConsumerState<DesktopWindowTitleBar>
                       ),
                     _MacosCapsuleItemData(
                       icon: settings.enableDesktopLyrics
-                          ? Icons.subtitles
-                          : Icons.subtitles_outlined,
-                      iconSize: 16,
+                          ? AppIcons.desktopLyricsActive
+                          : AppIcons.desktopLyrics,
+                      iconSize: 15,
                       tooltip: settings.enableDesktopLyrics
                           ? (l10n?.closeDesktopLyrics ?? 'Close Desktop Lyrics')
                           : (l10n?.desktopLyrics ?? 'Desktop Lyrics'),
@@ -196,9 +197,9 @@ class _DesktopWindowTitleBarState extends ConsumerState<DesktopWindowTitleBar>
                       _MacosCapsuleItemData(
                         icon: (ref.watch(isStandaloneQueueWindowOpenProvider) ||
                                 ref.watch(rightQueueDrawerProvider))
-                            ? Icons.queue_music
-                            : Icons.queue_music_outlined,
-                        iconSize: 16,
+                            ? AppIcons.queueActive
+                            : AppIcons.queue,
+                        iconSize: 15,
                         tooltip: ref.watch(isStandaloneQueueWindowOpenProvider)
                             ? (l10n?.closeStandaloneQueue ?? 'Close Standalone Queue')
                             : (ref.watch(rightQueueDrawerProvider)
@@ -221,9 +222,9 @@ class _DesktopWindowTitleBarState extends ConsumerState<DesktopWindowTitleBar>
                     if (isSmallWindowMode) ...[
                       _MacosCapsuleItemData(
                         icon: settings.isSmallWindowAlwaysOnTop
-                            ? Icons.push_pin
-                            : Icons.push_pin_outlined,
-                        iconSize: 16,
+                            ? AppIcons.pinActive
+                            : AppIcons.pin,
+                        iconSize: 15,
                         tooltip: l10n?.alwaysOnTop ?? 'Always on Top',
                         color: settings.isSmallWindowAlwaysOnTop
                             ? Theme.of(context).colorScheme.primary
@@ -235,8 +236,10 @@ class _DesktopWindowTitleBarState extends ConsumerState<DesktopWindowTitleBar>
                         },
                       ),
                       _MacosCapsuleItemData(
-                        icon: Icons.queue_music,
-                        iconSize: 16,
+                        icon: settings.isSmallWindowQueueExpanded
+                            ? AppIcons.queueActive
+                            : AppIcons.queue,
+                        iconSize: 15,
                         tooltip: l10n?.playQueue ?? 'Play Queue',
                         color: settings.isSmallWindowQueueExpanded
                             ? Theme.of(context).colorScheme.primary
@@ -248,8 +251,8 @@ class _DesktopWindowTitleBarState extends ConsumerState<DesktopWindowTitleBar>
                         },
                       ),
                       _MacosCapsuleItemData(
-                        icon: Icons.text_snippet_outlined,
-                        iconSize: 16,
+                        icon: AppIcons.lyrics,
+                        iconSize: 15,
                         tooltip: l10n?.lyrics ?? 'Lyrics',
                         color: settings.isSmallWindowLyricsExpanded
                             ? Theme.of(context).colorScheme.primary
@@ -296,9 +299,9 @@ class _DesktopWindowTitleBarState extends ConsumerState<DesktopWindowTitleBar>
                     if (showMiniButton)
                       _CapsuleButtonData(
                         icon: isSmallWindowMode
-                            ? Icons.open_in_full
-                            : Icons.picture_in_picture_alt,
-                        iconSize: isSmallWindowMode ? 14 : 16,
+                            ? AppIcons.restoreWindow
+                            : AppIcons.miniMode,
+                        iconSize: isSmallWindowMode ? 14 : 15,
                         tooltip: isSmallWindowMode
                             ? (l10n?.restoreWindow ?? 'Restore Window')
                             : (l10n?.miniMode ?? 'Mini Mode'),
@@ -310,9 +313,9 @@ class _DesktopWindowTitleBarState extends ConsumerState<DesktopWindowTitleBar>
                     if (!Platform.isLinux)
                       _CapsuleButtonData(
                         icon: settings.enableDesktopLyrics
-                            ? Icons.subtitles
-                            : Icons.subtitles_outlined,
-                        iconSize: isSmallWindowMode ? 14 : 16,
+                            ? AppIcons.desktopLyricsActive
+                            : AppIcons.desktopLyrics,
+                        iconSize: isSmallWindowMode ? 14 : 15,
                         tooltip: settings.enableDesktopLyrics
                             ? (l10n?.closeDesktopLyrics ?? 'Close Desktop Lyrics')
                             : (l10n?.desktopLyrics ?? 'Desktop Lyrics'),
@@ -326,12 +329,11 @@ class _DesktopWindowTitleBarState extends ConsumerState<DesktopWindowTitleBar>
                       ),
                     if (!isSmallWindowMode)
                       _CapsuleButtonData(
-                        icon: ref.watch(isStandaloneQueueWindowOpenProvider)
-                            ? Icons.queue_music
-                            : (ref.watch(rightQueueDrawerProvider)
-                                ? Icons.queue_music
-                                : Icons.queue_music_outlined),
-                        iconSize: 16,
+                        icon: (ref.watch(isStandaloneQueueWindowOpenProvider) ||
+                                ref.watch(rightQueueDrawerProvider))
+                            ? AppIcons.queueActive
+                            : AppIcons.queue,
+                        iconSize: 15,
                         tooltip: ref.watch(isStandaloneQueueWindowOpenProvider)
                             ? (l10n?.closeStandaloneQueue ?? 'Close Standalone Queue')
                             : (ref.watch(rightQueueDrawerProvider)
@@ -354,8 +356,8 @@ class _DesktopWindowTitleBarState extends ConsumerState<DesktopWindowTitleBar>
                     if (isSmallWindowMode) ...[
                       _CapsuleButtonData(
                         icon: settings.isSmallWindowAlwaysOnTop
-                            ? Icons.push_pin
-                            : Icons.push_pin_outlined,
+                            ? AppIcons.pinActive
+                            : AppIcons.pin,
                         iconSize: 14,
                         tooltip:
                             l10n?.alwaysOnTop ??
@@ -371,7 +373,9 @@ class _DesktopWindowTitleBarState extends ConsumerState<DesktopWindowTitleBar>
                         },
                       ),
                       _CapsuleButtonData(
-                        icon: Icons.queue_music,
+                        icon: settings.isSmallWindowQueueExpanded
+                            ? AppIcons.queueActive
+                            : AppIcons.queue,
                         iconSize: 14,
                         tooltip: l10n?.playQueue ?? 'Play Queue',
                         color: settings.isSmallWindowQueueExpanded
@@ -384,7 +388,7 @@ class _DesktopWindowTitleBarState extends ConsumerState<DesktopWindowTitleBar>
                         },
                       ),
                       _CapsuleButtonData(
-                        icon: Icons.text_snippet_outlined,
+                        icon: AppIcons.lyrics,
                         iconSize: 14,
                         tooltip: l10n?.lyrics ?? 'Lyrics',
                         color: settings.isSmallWindowLyricsExpanded
@@ -400,16 +404,16 @@ class _DesktopWindowTitleBarState extends ConsumerState<DesktopWindowTitleBar>
                     if (!isSmallWindowMode) ...[
                       _CapsuleButtonData(
                         icon: isFullScreen
-                            ? Icons.fullscreen_exit
-                            : Icons.fullscreen,
-                        iconSize: 16,
+                            ? AppIcons.fullscreenExit
+                            : AppIcons.fullscreen,
+                        iconSize: 15,
                         onPressed: () async {
                           await _setFullScreen(!isFullScreen);
                         },
                       ),
                       _CapsuleButtonData(
-                        icon: Icons.remove,
-                        iconSize: 16,
+                        icon: AppIcons.windowMinimize,
+                        iconSize: 15,
                         onPressed: () async {
                           if (isFullScreen) {
                             await _setFullScreen(false);
@@ -419,9 +423,9 @@ class _DesktopWindowTitleBarState extends ConsumerState<DesktopWindowTitleBar>
                       ),
                       _CapsuleButtonData(
                         icon: _isMaximized
-                            ? Icons.filter_none
-                            : Icons.crop_square,
-                        iconSize: 12,
+                            ? AppIcons.windowRestore
+                            : AppIcons.windowMaximize,
+                        iconSize: 13,
                         onPressed: () async {
                           if (isFullScreen) {
                             await _setFullScreen(false);
@@ -434,8 +438,8 @@ class _DesktopWindowTitleBarState extends ConsumerState<DesktopWindowTitleBar>
                       ),
                     ],
                     _CapsuleButtonData(
-                      icon: Icons.close,
-                      iconSize: 16,
+                      icon: AppIcons.windowClose,
+                      iconSize: 15,
                       isClose: true,
                       onPressed: windowManager.close,
                     ),

@@ -162,6 +162,7 @@ class MiniInlineVolumeControl extends StatelessWidget {
     this.onScroll,
     this.tooltip,
     this.iconSize = 18.0,
+    this.useModernIcon = false,
   });
 
   final double volume;
@@ -172,6 +173,7 @@ class MiniInlineVolumeControl extends StatelessWidget {
   final ValueChanged<double>? onScroll;
   final String? tooltip;
   final double iconSize;
+  final bool useModernIcon;
 
   @override
   Widget build(BuildContext context) {
@@ -188,7 +190,9 @@ class MiniInlineVolumeControl extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           MiniControlButton(
-            icon: getVolumeIcon(volume, isMuted: isMuted),
+            icon: useModernIcon
+                ? getModernVolumeIcon(volume, isMuted: isMuted)
+                : getVolumeIcon(volume, isMuted: isMuted),
             onPressed: onTap,
             tooltip: buttonTooltip,
             iconSize: iconSize,

@@ -15,6 +15,7 @@ import 'package:window_manager/window_manager.dart';
 
 import '../l10n/app_localizations.dart';
 import '../main.dart' show navigatorKey;
+import '../utils/app_icons.dart';
 import '../utils/app_log.dart';
 import '../utils/app_orientation_manager.dart';
 import 'package:vynody/utils/blur_constants.dart';
@@ -2142,6 +2143,7 @@ class _SlidingNavigationRailState extends ConsumerState<SlidingNavigationRail> {
     final theme = Theme.of(context);
     final settings = ref.watch(settingsServiceProvider);
     final isDark = theme.brightness == Brightness.dark;
+    final isDesktop = AppIcons.isDesktopPlatform;
 
     // 远程媒体库是「有活跃会话才存在」的一级栏目：会话断开后条目与 Rail 上
     // 的整段小节（含子分类）一起消失，不会留下点进去是空白的入口。
@@ -2154,39 +2156,40 @@ class _SlidingNavigationRailState extends ConsumerState<SlidingNavigationRail> {
       (
         index: kMainTabFolders,
         label: l10n.scanDirectory,
-        icon: Icons.folder_outlined,
-        selectedIcon: Icons.folder,
+        icon: isDesktop ? AppIcons.folder : Icons.folder_outlined,
+        selectedIcon: isDesktop ? AppIcons.folderActive : Icons.folder,
       ),
       if (hasRemoteLibrary)
         (
           index: kMainTabRemoteLibrary,
           label: l10n.remoteLibrary,
-          icon: Icons.cloud_outlined,
-          selectedIcon: Icons.cloud,
+          icon: isDesktop ? AppIcons.cloud : Icons.cloud_outlined,
+          selectedIcon: isDesktop ? AppIcons.cloudActive : Icons.cloud,
         ),
       (
         index: kMainTabLibrary,
         label: l10n.homeTab,
-        icon: Icons.playlist_play_outlined,
-        selectedIcon: Icons.playlist_play,
+        icon: isDesktop ? AppIcons.libraryHome : Icons.playlist_play_outlined,
+        selectedIcon:
+            isDesktop ? AppIcons.libraryHomeActive : Icons.playlist_play,
       ),
       (
         index: kMainTabQueue,
         label: l10n.queueTab,
-        icon: Icons.queue_music_outlined,
-        selectedIcon: Icons.queue_music,
+        icon: isDesktop ? AppIcons.queue : Icons.queue_music_outlined,
+        selectedIcon: isDesktop ? AppIcons.queueActive : Icons.queue_music,
       ),
       (
         index: kMainTabSharing,
         label: l10n.share,
-        icon: Icons.share_outlined,
-        selectedIcon: Icons.share,
+        icon: isDesktop ? AppIcons.share : Icons.share_outlined,
+        selectedIcon: isDesktop ? AppIcons.shareActive : Icons.share,
       ),
       (
         index: kMainTabSettings,
         label: l10n.settings,
-        icon: Icons.settings_outlined,
-        selectedIcon: Icons.settings,
+        icon: isDesktop ? AppIcons.settings : Icons.settings_outlined,
+        selectedIcon: isDesktop ? AppIcons.settingsActive : Icons.settings,
       ),
     ];
 
@@ -2196,38 +2199,41 @@ class _SlidingNavigationRailState extends ConsumerState<SlidingNavigationRail> {
       (
         index: 0,
         label: l10n.albums,
-        icon: Icons.album_outlined,
-        selectedIcon: Icons.album_rounded,
+        icon: isDesktop ? AppIcons.album : Icons.album_outlined,
+        selectedIcon: isDesktop ? AppIcons.albumActive : Icons.album_rounded,
       ),
       (
         index: 1,
         label: l10n.artists,
-        icon: Icons.mic_external_on_outlined,
-        selectedIcon: Icons.mic_external_on_rounded,
+        icon: isDesktop ? AppIcons.artist : Icons.mic_external_on_outlined,
+        selectedIcon:
+            isDesktop ? AppIcons.artistActive : Icons.mic_external_on_rounded,
       ),
       (
         index: 2,
         label: l10n.genres,
-        icon: Icons.style_outlined,
-        selectedIcon: Icons.style_rounded,
+        icon: isDesktop ? AppIcons.genre : Icons.style_outlined,
+        selectedIcon: isDesktop ? AppIcons.genreActive : Icons.style_rounded,
       ),
       (
         index: 3,
         label: l10n.songs,
-        icon: Icons.music_note_outlined,
-        selectedIcon: Icons.music_note_rounded,
+        icon: isDesktop ? AppIcons.song : Icons.music_note_outlined,
+        selectedIcon:
+            isDesktop ? AppIcons.songActive : Icons.music_note_rounded,
       ),
       (
         index: 4,
         label: l10n.playlists,
-        icon: Icons.queue_music_outlined,
-        selectedIcon: Icons.queue_music_rounded,
+        icon: isDesktop ? AppIcons.playlist : Icons.queue_music_outlined,
+        selectedIcon:
+            isDesktop ? AppIcons.playlistActive : Icons.queue_music_rounded,
       ),
       (
         index: 5,
         label: l10n.search,
-        icon: Icons.search_rounded,
-        selectedIcon: Icons.search_rounded,
+        icon: isDesktop ? AppIcons.search : Icons.search_rounded,
+        selectedIcon: isDesktop ? AppIcons.searchActive : Icons.search_rounded,
       ),
     ];
 
@@ -2237,64 +2243,73 @@ class _SlidingNavigationRailState extends ConsumerState<SlidingNavigationRail> {
         id: 'recentlyPlayed',
         index: 1,
         label: l10n.recentlyPlayed,
-        icon: Icons.history_rounded,
-        selectedIcon: Icons.history_rounded,
+        icon: isDesktop ? AppIcons.recentlyPlayed : Icons.history_rounded,
+        selectedIcon:
+            isDesktop ? AppIcons.recentlyPlayedActive : Icons.history_rounded,
       ),
       (
         id: 'mostPlayed',
         index: 2,
         label: l10n.mostPlayed,
-        icon: Icons.local_fire_department_rounded,
-        selectedIcon: Icons.local_fire_department_rounded,
+        icon:
+            isDesktop ? AppIcons.mostPlayed : Icons.local_fire_department_rounded,
+        selectedIcon: isDesktop
+            ? AppIcons.mostPlayedActive
+            : Icons.local_fire_department_rounded,
       ),
       (
         id: 'recentlyAdded',
         index: 3,
         label: l10n.recentlyAdded,
-        icon: Icons.auto_awesome_rounded,
-        selectedIcon: Icons.auto_awesome_rounded,
+        icon: isDesktop ? AppIcons.recentlyAdded : Icons.auto_awesome_rounded,
+        selectedIcon: isDesktop
+            ? AppIcons.recentlyAddedActive
+            : Icons.auto_awesome_rounded,
       ),
       (
         id: 'albums',
         index: 4,
         label: l10n.albums,
-        icon: Icons.album_rounded,
-        selectedIcon: Icons.album_rounded,
+        icon: isDesktop ? AppIcons.album : Icons.album_rounded,
+        selectedIcon: isDesktop ? AppIcons.albumActive : Icons.album_rounded,
       ),
       (
         id: 'artists',
         index: 5,
         label: l10n.artists,
-        icon: Icons.mic_external_on_rounded,
-        selectedIcon: Icons.mic_external_on_rounded,
+        icon: isDesktop ? AppIcons.artist : Icons.mic_external_on_rounded,
+        selectedIcon:
+            isDesktop ? AppIcons.artistActive : Icons.mic_external_on_rounded,
       ),
       (
         id: 'ratedSongs',
         index: 6,
         label: l10n.ratedSongs,
-        icon: Icons.star_outline_rounded,
-        selectedIcon: Icons.star_rounded,
+        icon: isDesktop ? AppIcons.ratedSongs : Icons.star_outline_rounded,
+        selectedIcon:
+            isDesktop ? AppIcons.ratedSongsActive : Icons.star_rounded,
       ),
       (
         id: 'genres',
         index: 7,
         label: l10n.genres,
-        icon: Icons.style_outlined,
-        selectedIcon: Icons.style_rounded,
+        icon: isDesktop ? AppIcons.genre : Icons.style_outlined,
+        selectedIcon: isDesktop ? AppIcons.genreActive : Icons.style_rounded,
       ),
       (
         id: 'years',
         index: 8,
         label: l10n.years,
-        icon: Icons.calendar_month_outlined,
-        selectedIcon: Icons.calendar_month_rounded,
+        icon: isDesktop ? AppIcons.years : Icons.calendar_month_outlined,
+        selectedIcon:
+            isDesktop ? AppIcons.yearsActive : Icons.calendar_month_rounded,
       ),
       (
         id: 'search',
         index: 9,
         label: l10n.search,
-        icon: Icons.search_rounded,
-        selectedIcon: Icons.search_rounded,
+        icon: isDesktop ? AppIcons.search : Icons.search_rounded,
+        selectedIcon: isDesktop ? AppIcons.searchActive : Icons.search_rounded,
       ),
     ];
 
@@ -2607,8 +2622,9 @@ class _SlidingNavigationRailState extends ConsumerState<SlidingNavigationRail> {
         _RailRow(
           height: subItemHeight,
           child: _buildTile(
-            icon: Icons.library_music_outlined,
-            selectedIcon: Icons.library_music_rounded,
+            icon: isDesktop ? AppIcons.playlist : Icons.library_music_outlined,
+            selectedIcon:
+                isDesktop ? AppIcons.playlistActive : Icons.library_music_rounded,
             label: l10n.allPlaylists,
             isSelected: isAllPlaylistsSelected,
             activeColor: activeColor,
@@ -2642,11 +2658,11 @@ class _SlidingNavigationRailState extends ConsumerState<SlidingNavigationRail> {
             height: subItemHeight,
             child: _buildTile(
               icon: isFav
-                  ? Icons.favorite_border_rounded
-                  : Icons.queue_music_rounded,
+                  ? (isDesktop ? AppIcons.favorite : Icons.favorite_border_rounded)
+                  : (isDesktop ? AppIcons.queue : Icons.queue_music_rounded),
               selectedIcon: isFav
-                  ? Icons.favorite_rounded
-                  : Icons.queue_music_rounded,
+                  ? (isDesktop ? AppIcons.favoriteActive : Icons.favorite_rounded)
+                  : (isDesktop ? AppIcons.queueActive : Icons.queue_music_rounded),
               label: localizedPlaylistName(context, pl),
               isSelected: isPlSelected,
               activeColor: activeColor,
@@ -3047,10 +3063,14 @@ class _SlidingNavigationRailState extends ConsumerState<SlidingNavigationRail> {
                   child: Padding(
                     padding: const EdgeInsets.all(3.0),
                     child: Icon(
-                      isExpanded
-                          ? Icons.keyboard_arrow_down_rounded
-                          : Icons.keyboard_arrow_right_rounded,
-                      size: 16.0,
+                      AppIcons.isDesktopPlatform
+                          ? (isExpanded
+                              ? AppIcons.chevronDown
+                              : AppIcons.chevronRight)
+                          : (isExpanded
+                              ? Icons.keyboard_arrow_down_rounded
+                              : Icons.keyboard_arrow_right_rounded),
+                      size: AppIcons.isDesktopPlatform ? 14.0 : 16.0,
                       color: inactiveColor,
                     ),
                   ),
@@ -3080,7 +3100,13 @@ class _SlidingNavigationRailState extends ConsumerState<SlidingNavigationRail> {
       ),
       alignment: Alignment.center,
       child: isChecked
-          ? const Icon(Icons.check_rounded, size: 12, color: Colors.white)
+          ? Icon(
+              AppIcons.isDesktopPlatform
+                  ? AppIcons.check
+                  : Icons.check_rounded,
+              size: AppIcons.isDesktopPlatform ? 11 : 12,
+              color: Colors.white,
+            )
           : null,
     );
   }
@@ -3125,7 +3151,7 @@ class _SlidingNavigationRailState extends ConsumerState<SlidingNavigationRail> {
     ValueChanged<bool>? onHover,
   }) {
     final Color color = isSelected ? activeColor : inactiveColor;
-    const double iconSize = 20.0;
+    final double iconSize = AppIcons.isDesktopPlatform ? 18.0 : 20.0;
 
     final Widget content;
     if (widget.extended) {
