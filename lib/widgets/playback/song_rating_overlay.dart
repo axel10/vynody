@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:vynody/player/rating/song_rating_service.dart';
+import 'package:vynody/utils/app_icons.dart';
 import 'package:vynody/utils/blur_constants.dart';
 
 /// Overlay widget placed at the bottom-left of the album cover carousel
@@ -146,7 +147,9 @@ class _SongRatingOverlayState extends ConsumerState<SongRatingOverlay>
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
         Icon(
-          hasRating ? Icons.star_rounded : Icons.star_outline_rounded,
+          hasRating
+              ? AppIcons.pick(AppIcons.ratedSongsActive, Icons.star_rounded)
+              : AppIcons.pick(AppIcons.ratedSongs, Icons.star_outline_rounded),
           size: 19,
           color: hasRating
               ? const Color(0xFFFFC107)
@@ -203,7 +206,9 @@ class _SongRatingOverlayState extends ConsumerState<SongRatingOverlay>
                 scale: (_hoverPreviewStar == starValue) ? 1.15 : 1.0,
                 duration: const Duration(milliseconds: 140),
                 child: Icon(
-                  isHighlighted ? Icons.star_rounded : Icons.star_outline_rounded,
+                  isHighlighted
+                      ? AppIcons.pick(AppIcons.ratedSongsActive, Icons.star_rounded)
+                      : AppIcons.pick(AppIcons.ratedSongs, Icons.star_outline_rounded),
                   size: 20,
                   color: isHighlighted
                       ? const Color(0xFFFFC107)

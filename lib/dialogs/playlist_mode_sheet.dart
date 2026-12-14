@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../l10n/app_localizations.dart';
 import 'package:vynody/player/audio/app_playback_mode.dart';
 import 'package:vynody/player/audio/audio_riverpod.dart';
+import 'package:vynody/utils/app_icons.dart';
 import 'package:vynody/utils/playback_utils.dart';
 import '../widgets/app_bottom_sheet.dart';
 
@@ -95,7 +96,7 @@ class PlaylistModeSheet extends ConsumerWidget {
                             ),
                             if (isSelected)
                               Icon(
-                                Icons.check_circle_rounded,
+                                AppIcons.pick(AppIcons.checkCircle, Icons.check_circle_rounded),
                                 color: theme.colorScheme.primary,
                                 size: 20,
                               ),

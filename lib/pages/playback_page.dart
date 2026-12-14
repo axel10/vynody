@@ -13,6 +13,7 @@ import 'package:vynody/player/audio/android_usb_exclusive_controller.dart';
 import 'package:vynody/player/audio/audio_riverpod.dart';
 import 'package:vynody/player/audio/audio_service.dart';
 import 'package:vynody/player/audio/app_playback_mode.dart';
+import 'package:vynody/utils/app_icons.dart';
 import 'package:vynody/player/lyrics/lyrics_riverpod.dart';
 import 'package:vynody/player/settings/settings_service.dart';
 import 'package:vynody/player/metadata/metadata_helper.dart';
@@ -249,11 +250,11 @@ class _PlaybackPageState extends ConsumerState<PlaybackPage> {
           child: InkWell(
             borderRadius: BorderRadius.circular(22),
             onTap: () => _triggerCollapse(animated: true),
-            child: const Center(
+            child: Center(
               child: Icon(
-                Icons.keyboard_arrow_down_rounded,
+                AppIcons.pick(AppIcons.chevronDown, Icons.keyboard_arrow_down_rounded),
                 color: Colors.white,
-                size: 26,
+                size: AppIcons.isDesktopPlatform ? 22 : 26,
               ),
             ),
           ),
@@ -710,7 +711,7 @@ class _PlaybackPageState extends ConsumerState<PlaybackPage> {
           children: [
             ListTile(
               leading: Icon(
-                Icons.edit_rounded,
+                AppIcons.pick(AppIcons.edit, Icons.edit_rounded),
                 color: isEditEnabled
                     ? Colors.orangeAccent
                     : (isDark ? Colors.white30 : theme.disabledColor),
@@ -732,7 +733,7 @@ class _PlaybackPageState extends ConsumerState<PlaybackPage> {
             const Divider(height: 1),
             ListTile(
               leading: Icon(
-                Icons.music_note,
+                AppIcons.pick(AppIcons.song, Icons.music_note),
                 color: isSaveEnabled
                     ? Colors.blueAccent
                     : (isDark ? Colors.white30 : theme.disabledColor),
@@ -753,7 +754,7 @@ class _PlaybackPageState extends ConsumerState<PlaybackPage> {
             ),
             ListTile(
               leading: Icon(
-                Icons.queue_music,
+                AppIcons.pick(AppIcons.queue, Icons.queue_music),
                 color: isQueueEnabled
                     ? Colors.greenAccent
                     : (isDark ? Colors.white30 : theme.disabledColor),
@@ -1609,7 +1610,9 @@ class _PlaybackPageState extends ConsumerState<PlaybackPage> {
                         setState(() => _showVolumeSlider = false);
                       },
                       isLandscape: isLandscape,
-                      getVolumeIcon: getVolumeIcon,
+                      getVolumeIcon: AppIcons.isDesktopPlatform
+                          ? getModernVolumeIcon
+                          : getVolumeIcon,
                       onDrag: (delta) {
                         _startVolumeSliderTimer();
                         _adjustVolumeFromDrag(
@@ -1782,9 +1785,9 @@ class _PlaybackPageState extends ConsumerState<PlaybackPage> {
                 color: Colors.black,
                 width: double.infinity,
                 height: double.infinity,
-                child: const Center(
+                child: Center(
                   child: Icon(
-                    Icons.broken_image_rounded,
+                    AppIcons.pick(AppIcons.imageBroken, Icons.broken_image_rounded),
                     color: Colors.white24,
                     size: 48,
                   ),

@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:pasteboard/pasteboard.dart';
 import 'package:vynody/models/music_file.dart';
 import 'package:vynody/player/audio/audio_riverpod.dart';
+import 'package:vynody/utils/app_icons.dart';
 import 'package:vynody/utils/app_snack_bar.dart';
 import 'package:vynody/utils/artwork_export_helper.dart';
 import 'package:vynody/widgets/cover_carousel.dart';
@@ -59,14 +60,14 @@ class PlaybackAlbumArt extends ConsumerWidget {
           value: 'copy_cover',
           enabled: hasCover,
           label: l10n.copyCover,
-          icon: Icons.image_outlined,
+          icon: AppIcons.pick(AppIcons.image, Icons.image_outlined),
           context: context,
         ),
         buildContextMenuItem<String>(
           value: 'export_cover',
           enabled: hasCover,
           label: l10n.exportArtwork,
-          icon: Icons.file_download_outlined,
+          icon: AppIcons.pick(AppIcons.download, Icons.file_download_outlined),
           context: context,
         ),
       ],
@@ -180,7 +181,11 @@ class PlaybackAlbumArt extends ConsumerWidget {
               ),
             ],
           ),
-          child: const Icon(Icons.music_note, size: 80, color: Colors.white54),
+          child: Icon(
+            AppIcons.pick(AppIcons.song, Icons.music_note),
+            size: 80,
+            color: Colors.white54,
+          ),
         ),
       );
     }

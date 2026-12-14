@@ -1,5 +1,6 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:vynody/utils/app_icons.dart';
 import 'package:vynody/utils/blur_constants.dart';
 import '../l10n/app_localizations.dart';
 
@@ -95,7 +96,9 @@ class VolumeSliderOverlay extends StatelessWidget {
                                                       onToggleMute?.call();
                                                     },
                                                     child: Icon(
-                                                      isMuted ? Icons.volume_off : getVolumeIcon(volume),
+                                                      isMuted
+                                                          ? AppIcons.pick(AppIcons.volumeMute, Icons.volume_off)
+                                                          : getVolumeIcon(volume),
                                                       color: color,
                                                       size: 20,
                                                     ),

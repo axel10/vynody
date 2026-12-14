@@ -11,6 +11,7 @@ import 'package:vynody/player/lyrics/lyrics_riverpod.dart';
 import 'package:vynody/player/lyrics/lyrics_song_task_state.dart';
 import 'package:vynody/player/pro/app_channel.dart';
 import 'package:vynody/player/pro/pro_license_service.dart';
+import 'package:vynody/utils/app_icons.dart';
 import 'package:vynody/utils/playback_utils.dart';
 import 'package:vynody/widgets/animated_play_pause_button.dart';
 import 'package:vynody/widgets/app_tooltip.dart';
@@ -181,7 +182,7 @@ class PlaybackControls extends ConsumerWidget {
                 tapTargetSize: MaterialTapTargetSize.shrinkWrap,
               ),
               icon: Icon(
-                Icons.more_horiz,
+                AppIcons.pick(AppIcons.moreHorizontal, Icons.more_horiz),
                 size: PlaybackHeroCardUiTuning.topButtonsIconSize * controlsScale,
                 color: Colors.white70,
               ),
@@ -201,7 +202,9 @@ class PlaybackControls extends ConsumerWidget {
                 tapTargetSize: MaterialTapTargetSize.shrinkWrap,
               ),
               icon: Icon(
-                isFavorite ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+                isFavorite
+                    ? AppIcons.pick(AppIcons.favoriteActive, Icons.favorite_rounded)
+                    : AppIcons.pick(AppIcons.favorite, Icons.favorite_border_rounded),
                 size: PlaybackHeroCardUiTuning.topButtonsIconSize * controlsScale,
                 color: isFavorite ? Colors.redAccent : Colors.white70,
               ),
@@ -247,7 +250,7 @@ class PlaybackControls extends ConsumerWidget {
                 tapTargetSize: MaterialTapTargetSize.shrinkWrap,
               ),
               icon: Icon(
-                Icons.shuffle_rounded,
+                AppIcons.pick(AppIcons.shuffle, Icons.shuffle_rounded),
                 size: PlaybackHeroCardUiTuning.topButtonsIconSize * controlsScale,
                 color: isRandomMode ? Theme.of(context).colorScheme.primary : Colors.white70,
               ),
@@ -283,7 +286,7 @@ class PlaybackControls extends ConsumerWidget {
                 enableFeedback: false,
               ),
               icon: Icon(
-                Icons.auto_fix_high_rounded,
+                AppIcons.pick(AppIcons.magicWand, Icons.auto_fix_high_rounded),
                 size: PlaybackHeroCardUiTuning.topButtonsIconSize * controlsScale,
                 color: Colors.white70,
               ),
@@ -317,7 +320,9 @@ class PlaybackControls extends ConsumerWidget {
                   mainAxisAlignment: MainAxisAlignment.start,
                   children: [
                     Icon(
-                      Icons.bedtime_rounded,
+                      sleepTimerRemaining != null
+                          ? AppIcons.pick(AppIcons.moonActive, Icons.bedtime_rounded)
+                          : AppIcons.pick(AppIcons.moon, Icons.bedtime_rounded),
                       size: PlaybackHeroCardUiTuning.topButtonsIconSize * controlsScale,
                       color: sleepTimerRemaining != null
                           ? Theme.of(context).colorScheme.primary
@@ -362,7 +367,7 @@ class PlaybackControls extends ConsumerWidget {
                 tapTargetSize: MaterialTapTargetSize.shrinkWrap,
               ),
               icon: Icon(
-                Icons.tune_rounded,
+                AppIcons.pick(AppIcons.sliders, Icons.tune_rounded),
                 size: PlaybackHeroCardUiTuning.topButtonsIconSize * controlsScale,
                 color: Colors.white70,
               ),
@@ -382,7 +387,9 @@ class PlaybackControls extends ConsumerWidget {
                 tapTargetSize: MaterialTapTargetSize.shrinkWrap,
               ),
               icon: Icon(
-                showVisualizerToggle ? Icons.analytics : Icons.analytics_outlined,
+                showVisualizerToggle
+                    ? AppIcons.pick(AppIcons.visualizerActive, Icons.analytics)
+                    : AppIcons.pick(AppIcons.visualizer, Icons.analytics_outlined),
                 size: PlaybackHeroCardUiTuning.topButtonsIconSize * controlsScale,
                 color: showVisualizerToggle ? Theme.of(context).colorScheme.primary : Colors.white70,
               ),
@@ -414,7 +421,9 @@ class PlaybackControls extends ConsumerWidget {
                     tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                   ),
                   icon: Icon(
-                    getVolumeIcon(volume, isMuted: ref.watch(audioIsMutedProvider)),
+                    AppIcons.isDesktopPlatform
+                        ? getModernVolumeIcon(volume, isMuted: ref.watch(audioIsMutedProvider))
+                        : getVolumeIcon(volume, isMuted: ref.watch(audioIsMutedProvider)),
                     size: PlaybackHeroCardUiTuning.topButtonsIconSize * controlsScale,
                     color: Colors.white70,
                   ),
@@ -553,7 +562,7 @@ class PlaybackControls extends ConsumerWidget {
       children: [
         if (hasTranslation || AppFeatures.enableAi)
           buildLyricsTopButton(
-            icon: Icons.translate_rounded,
+            icon: AppIcons.pick(AppIcons.translate, Icons.translate_rounded),
             isActive: showLyricsTranslation,
             isLoading: isTranslating,
             hasData: hasTranslation,
@@ -566,7 +575,9 @@ class PlaybackControls extends ConsumerWidget {
           const SizedBox.shrink(),
         if (hasWordByWord || AppFeatures.enableAi)
           buildLyricsTopButton(
-            icon: Icons.mic_external_on_rounded,
+            icon: showLyricsWordByWord
+                ? AppIcons.pick(AppIcons.microphoneActive, Icons.mic_external_on_rounded)
+                : AppIcons.pick(AppIcons.microphone, Icons.mic_external_on_rounded),
             isActive: showLyricsWordByWord,
             isLoading: isGeneratingKaraoke,
             hasData: hasWordByWord,
@@ -697,8 +708,8 @@ class PlaybackControls extends ConsumerWidget {
             circleSize: (useOverlayStyle ? 42 : 40),
             iconBuilder: (color, isWhiteBg) => Icon(
               showVisualizerToggle
-                  ? Icons.analytics
-                  : Icons.analytics_outlined,
+                  ? AppIcons.pick(AppIcons.visualizerActive, Icons.analytics)
+                  : AppIcons.pick(AppIcons.visualizer, Icons.analytics_outlined),
               size: (isWhiteBg ? 22 : 24) * controlsScale,
               color: showVisualizerToggle
                   ? color
@@ -710,14 +721,17 @@ class PlaybackControls extends ConsumerWidget {
         case 'volume':
           final volumeButton = buildSecondaryControl(
             circleSize: (useOverlayStyle ? 42 : 40),
-            iconBuilder: (color, isWhiteBg) => Icon(
-              getVolumeIcon(
-                ref.watch(audioVolumeProvider),
-                isMuted: ref.watch(audioIsMutedProvider),
-              ),
-              size: (isWhiteBg ? 22 : 24) * controlsScale,
-              color: color,
-            ),
+            iconBuilder: (color, isWhiteBg) {
+              final volume = ref.watch(audioVolumeProvider);
+              final isMuted = ref.watch(audioIsMutedProvider);
+              return Icon(
+                AppIcons.isDesktopPlatform
+                    ? getModernVolumeIcon(volume, isMuted: isMuted)
+                    : getVolumeIcon(volume, isMuted: isMuted),
+                size: (isWhiteBg ? 22 : 24) * controlsScale,
+                color: color,
+              );
+            },
             onPressed: onVolumeTap,
             tooltip: l10n.volume,
           );
@@ -739,7 +753,7 @@ class PlaybackControls extends ConsumerWidget {
           return buildSecondaryControl(
             circleSize: (useOverlayStyle ? 42 : 40),
             iconBuilder: (color, isWhiteBg) => Icon(
-              Icons.more_horiz,
+              AppIcons.pick(AppIcons.moreHorizontal, Icons.more_horiz),
               size: (isWhiteBg ? 22 : 24) * controlsScale,
               color: color,
             ),
@@ -750,7 +764,9 @@ class PlaybackControls extends ConsumerWidget {
           return buildSecondaryControl(
             circleSize: (useOverlayStyle ? 42 : 40),
             iconBuilder: (color, isWhiteBg) => Icon(
-              isFavorite ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+              isFavorite
+                  ? AppIcons.pick(AppIcons.favoriteActive, Icons.favorite_rounded)
+                  : AppIcons.pick(AppIcons.favorite, Icons.favorite_border_rounded),
               size: (isWhiteBg ? 22 : 24) * controlsScale,
               color: isFavorite ? Colors.redAccent : color,
             ),
@@ -778,7 +794,7 @@ class PlaybackControls extends ConsumerWidget {
           return buildSecondaryControl(
             circleSize: (useOverlayStyle ? 42 : 40),
             iconBuilder: (color, isWhiteBg) => Icon(
-              Icons.shuffle_rounded,
+              AppIcons.pick(AppIcons.shuffle, Icons.shuffle_rounded),
               size: (isWhiteBg ? 22 : 24) * controlsScale,
               color: isRandomMode
                   ? (isWhiteBg ? color : Theme.of(context).colorScheme.primary)
@@ -806,7 +822,7 @@ class PlaybackControls extends ConsumerWidget {
           return buildSecondaryControl(
             circleSize: (useOverlayStyle ? 42 : 40),
             iconBuilder: (color, isWhiteBg) => Icon(
-              Icons.auto_fix_high_rounded,
+              AppIcons.pick(AppIcons.magicWand, Icons.auto_fix_high_rounded),
               size: (isWhiteBg ? 22 : 24) * controlsScale,
               color: color,
             ),
@@ -818,7 +834,9 @@ class PlaybackControls extends ConsumerWidget {
           return buildSecondaryControl(
             circleSize: (useOverlayStyle ? 42 : 40),
             iconBuilder: (color, isWhiteBg) => Icon(
-              Icons.bedtime_rounded,
+              sleepTimerRemaining != null
+                  ? AppIcons.pick(AppIcons.moonActive, Icons.bedtime_rounded)
+                  : AppIcons.pick(AppIcons.moon, Icons.bedtime_rounded),
               size: (isWhiteBg ? 22 : 24) * controlsScale,
               color: sleepTimerRemaining != null
                   ? (isWhiteBg ? color : Theme.of(context).colorScheme.primary)
@@ -833,7 +851,7 @@ class PlaybackControls extends ConsumerWidget {
           return buildSecondaryControl(
             circleSize: (useOverlayStyle ? 42 : 40),
             iconBuilder: (color, isWhiteBg) => Icon(
-              Icons.tune_rounded,
+              AppIcons.pick(AppIcons.sliders, Icons.tune_rounded),
               size: (isWhiteBg ? 22 : 24) * controlsScale,
               color: color,
             ),
@@ -844,7 +862,9 @@ class PlaybackControls extends ConsumerWidget {
           return buildSecondaryControl(
             circleSize: (useOverlayStyle ? 42 : 40),
             iconBuilder: (color, isWhiteBg) => Icon(
-              showVisualizerToggle ? Icons.analytics : Icons.analytics_outlined,
+              showVisualizerToggle
+                  ? AppIcons.pick(AppIcons.visualizerActive, Icons.analytics)
+                  : AppIcons.pick(AppIcons.visualizer, Icons.analytics_outlined),
               size: (isWhiteBg ? 22 : 24) * controlsScale,
               color: color,
             ),
@@ -862,8 +882,11 @@ class PlaybackControls extends ConsumerWidget {
         buildSecondaryControl(
           circleSize: (useOverlayStyle ? 56 : 60),
           iconBuilder: (color, isWhiteBg) => Icon(
-            Icons.skip_previous_rounded,
-            size: (isWhiteBg ? 34 : 52) * controlsScale,
+            AppIcons.pick(AppIcons.skipPrevious, Icons.skip_previous_rounded),
+            size: (AppIcons.isDesktopPlatform
+                    ? (isWhiteBg ? 28 : 38)
+                    : (isWhiteBg ? 34 : 52)) *
+                controlsScale,
             color: color,
           ),
           onPressed: onPrevious,
@@ -885,9 +908,10 @@ class PlaybackControls extends ConsumerWidget {
                   isLoading: isBuffering,
                   onPressed: onPlayPause,
                   color: controlIconColor,
-                  size: 42 * controlsScale,
+                  size: (AppIcons.isDesktopPlatform ? 34 : 42) * controlsScale,
                   materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                   tooltip: isPlaying ? l10n.pause : l10n.play,
+                  useModernIcon: AppIcons.isDesktopPlatform,
                 ),
               )
             : SizedBox(
@@ -898,16 +922,20 @@ class PlaybackControls extends ConsumerWidget {
                   isLoading: isBuffering,
                   onPressed: onPlayPause,
                   color: Colors.white,
-                  size: 52 * controlsScale,
+                  size: (AppIcons.isDesktopPlatform ? 42 : 52) * controlsScale,
                   materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                   tooltip: isPlaying ? l10n.pause : l10n.play,
+                  useModernIcon: AppIcons.isDesktopPlatform,
                 ),
               ),
         buildSecondaryControl(
           circleSize: (useOverlayStyle ? 56 : 60),
           iconBuilder: (color, isWhiteBg) => Icon(
-            Icons.skip_next_rounded,
-            size: (isWhiteBg ? 34 : 48) * controlsScale,
+            AppIcons.pick(AppIcons.skipNext, Icons.skip_next_rounded),
+            size: (AppIcons.isDesktopPlatform
+                    ? (isWhiteBg ? 28 : 38)
+                    : (isWhiteBg ? 34 : 48)) *
+                controlsScale,
             color: color,
           ),
           onPressed: onNext,

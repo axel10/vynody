@@ -121,6 +121,10 @@ abstract final class AppIcons {
   static const IconData locate = IconData(0xe1d6, fontFamily: _kRegularFont, matchTextDirection: true);
   static const IconData moreHorizontal = IconData(0xe1fe, fontFamily: _kRegularFont, matchTextDirection: true);
   static const IconData moreVertical = IconData(0xe208, fontFamily: _kRegularFont, matchTextDirection: true);
+  static const IconData swap = IconData(0xe83c, fontFamily: _kRegularFont, matchTextDirection: true);
+  static const IconData dragHandle = IconData(0xeae2, fontFamily: _kRegularFont, matchTextDirection: true);
+  static const IconData image = IconData(0xe2ca, fontFamily: _kRegularFont, matchTextDirection: true);
+  static const IconData imageBroken = IconData(0xe7a8, fontFamily: _kRegularFont, matchTextDirection: true);
 
   // ── 播控与音频 ────────────────────────────────────────────────────────────
   static const IconData play = IconData(0xe3d0, fontFamily: _kFillFont, matchTextDirection: true);
@@ -134,11 +138,19 @@ abstract final class AppIcons {
   static const IconData shuffle = IconData(0xe422, fontFamily: _kRegularFont, matchTextDirection: true);
   static const IconData repeat = IconData(0xe3f6, fontFamily: _kRegularFont, matchTextDirection: true);
   static const IconData repeatOne = IconData(0xe3f8, fontFamily: _kRegularFont, matchTextDirection: true);
+  static const IconData numberCircleOne = IconData(0xe36a, fontFamily: _kRegularFont, matchTextDirection: true);
+  static const IconData infinity = IconData(0xe634, fontFamily: _kRegularFont, matchTextDirection: true);
   static const IconData volumeMute = IconData(0xe45a, fontFamily: _kRegularFont, matchTextDirection: true);
   static const IconData volumeNone = IconData(0xe44e, fontFamily: _kRegularFont, matchTextDirection: true);
   static const IconData volumeLow = IconData(0xe44c, fontFamily: _kRegularFont, matchTextDirection: true);
   static const IconData volumeHigh = IconData(0xe44a, fontFamily: _kRegularFont, matchTextDirection: true);
   static const IconData waveform = IconData(0xe802, fontFamily: _kRegularFont, matchTextDirection: true);
+  static const IconData visualizer = IconData(0xe150, fontFamily: _kRegularFont, matchTextDirection: true);
+  static const IconData visualizerActive = IconData(0xe150, fontFamily: _kFillFont, matchTextDirection: true);
+  static const IconData moon = IconData(0xe330, fontFamily: _kRegularFont, matchTextDirection: true);
+  static const IconData moonActive = IconData(0xe330, fontFamily: _kFillFont, matchTextDirection: true);
+  static const IconData microphone = IconData(0xe326, fontFamily: _kRegularFont, matchTextDirection: true);
+  static const IconData microphoneActive = IconData(0xe326, fontFamily: _kFillFont, matchTextDirection: true);
   static const IconData sliders = IconData(0xe434, fontFamily: _kRegularFont, matchTextDirection: true);
   static const IconData faders = IconData(0xe228, fontFamily: _kRegularFont, matchTextDirection: true);
   static const IconData headphones = IconData(0xe2a6, fontFamily: _kRegularFont, matchTextDirection: true);

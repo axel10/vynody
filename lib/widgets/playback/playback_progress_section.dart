@@ -10,6 +10,7 @@ import 'package:vynody/player/audio/android_usb_exclusive_controller.dart';
 import 'package:vynody/player/audio/audio_riverpod.dart';
 import 'package:vynody/player/pro/pro_license_service.dart';
 import 'package:vynody/player/settings/settings_service.dart';
+import 'package:vynody/utils/app_icons.dart';
 import 'package:vynody/utils/playback_utils.dart';
 import 'package:vynody/widgets/app_tooltip.dart';
 import 'package:vynody/widgets/mini_player_widgets.dart';
@@ -499,7 +500,7 @@ class PlaybackAudioInfoLabel extends ConsumerWidget {
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               Icon(
-                Icons.graphic_eq_rounded,
+                AppIcons.pick(AppIcons.waveform, Icons.graphic_eq_rounded),
                 size: badgeIconSize,
                 color: badgeFg,
               ),

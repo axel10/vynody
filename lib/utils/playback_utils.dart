@@ -12,15 +12,15 @@ String formatDuration(Duration d) {
 IconData getPlaylistModeIcon(AppPlaybackMode mode) {
   switch (mode) {
     case AppPlaybackMode.single:
-      return Icons.looks_one_outlined;
+      return AppIcons.pick(AppIcons.numberCircleOne, Icons.looks_one_outlined);
     case AppPlaybackMode.singleLoop:
-      return Icons.repeat_one_rounded;
+      return AppIcons.pick(AppIcons.repeatOne, Icons.repeat_one_rounded);
     case AppPlaybackMode.queue:
-      return Icons.reorder_rounded;
+      return AppIcons.pick(AppIcons.list, Icons.reorder_rounded);
     case AppPlaybackMode.queueLoop:
-      return Icons.repeat_rounded;
+      return AppIcons.pick(AppIcons.repeat, Icons.repeat_rounded);
     case AppPlaybackMode.autoQueueLoop:
-      return Icons.all_inclusive_rounded;
+      return AppIcons.pick(AppIcons.infinity, Icons.all_inclusive_rounded);
   }
 }
 

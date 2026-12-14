@@ -8,6 +8,7 @@ import 'package:vynody/player/audio/audio_riverpod.dart';
 import 'package:vynody/player/audio/app_playback_mode.dart';
 import 'package:vynody/player/lyrics/lyrics_riverpod.dart';
 import 'package:vynody/player/pro/app_channel.dart';
+import 'package:vynody/utils/app_icons.dart';
 import 'package:vynody/utils/playback_utils.dart';
 import 'package:vynody/utils/song_context_menu_utils.dart';
 import 'package:vynody/widgets/app_context_menu.dart';
@@ -107,13 +108,15 @@ class PlaybackTrackInfo extends ConsumerWidget {
 
     switch (headerKey) {
       case 'more':
-        iconData = Icons.more_horiz;
+        iconData = AppIcons.pick(AppIcons.moreHorizontal, Icons.more_horiz);
         tooltipMsg = l10n.more;
         onTapAction = onShowMoreMenu;
         iconColor = Colors.white70;
         break;
       case 'favorite':
-        iconData = isFavorite ? Icons.favorite_rounded : Icons.favorite_border_rounded;
+        iconData = isFavorite
+            ? AppIcons.pick(AppIcons.favoriteActive, Icons.favorite_rounded)
+            : AppIcons.pick(AppIcons.favorite, Icons.favorite_border_rounded);
         tooltipMsg = isFavorite ? l10n.removeFromFavorites : l10n.addToFavorites;
         final songForFav = currentMusic;
         onTapAction = songForFav == null
@@ -130,7 +133,7 @@ class PlaybackTrackInfo extends ConsumerWidget {
         iconColor = Colors.white70;
         break;
       case 'shuffle':
-        iconData = Icons.shuffle_rounded;
+        iconData = AppIcons.pick(AppIcons.shuffle, Icons.shuffle_rounded);
         tooltipMsg = l10n.randomMode;
         onTapAction = () {
           final audio = ref.read(audioServiceProvider);
@@ -150,13 +153,15 @@ class PlaybackTrackInfo extends ConsumerWidget {
         iconColor = isRandomMode ? Theme.of(context).colorScheme.primary : Colors.white70;
         break;
       case 'tag_completion':
-        iconData = Icons.auto_fix_high_rounded;
+        iconData = AppIcons.pick(AppIcons.magicWand, Icons.auto_fix_high_rounded);
         tooltipMsg = l10n.tagCompletion;
         onTapAction = onTagCompletionTap;
         iconColor = Colors.white70;
         break;
       case 'sleep_timer':
-        iconData = Icons.bedtime_rounded;
+        iconData = sleepTimerRemaining != null
+            ? AppIcons.pick(AppIcons.moonActive, Icons.bedtime_rounded)
+            : AppIcons.pick(AppIcons.moon, Icons.bedtime_rounded);
         tooltipMsg = sleepTimerRemaining != null
             ? l10n.sleepTimerRemaining(
                 _formatSleepTimer(sleepTimerRemaining),
@@ -168,28 +173,33 @@ class PlaybackTrackInfo extends ConsumerWidget {
             : Colors.white70;
         break;
       case 'equalizer':
-        iconData = Icons.tune_rounded;
+        iconData = AppIcons.pick(AppIcons.sliders, Icons.tune_rounded);
         tooltipMsg = l10n.effects;
         onTapAction = onEqualizerTap;
         iconColor = Colors.white70;
         break;
       case 'visualizer':
-        iconData = showVisualizerToggle ? Icons.analytics : Icons.analytics_outlined;
+        iconData = showVisualizerToggle
+            ? AppIcons.pick(AppIcons.visualizerActive, Icons.analytics)
+            : AppIcons.pick(AppIcons.visualizer, Icons.analytics_outlined);
         tooltipMsg = l10n.visualizer;
         onTapAction = onToggleVisualizer;
         iconColor = showVisualizerToggle ? Theme.of(context).colorScheme.primary : Colors.white70;
         break;
       case 'volume':
-        iconData = getVolumeIcon(
-          ref.watch(audioVolumeProvider),
-          isMuted: ref.watch(audioIsMutedProvider),
-        );
+        final volume = ref.watch(audioVolumeProvider);
+        final isMuted = ref.watch(audioIsMutedProvider);
+        iconData = AppIcons.isDesktopPlatform
+            ? getModernVolumeIcon(volume, isMuted: isMuted)
+            : getVolumeIcon(volume, isMuted: isMuted);
         tooltipMsg = l10n.volume;
         onTapAction = onVolumeTap;
         iconColor = Colors.white70;
         break;
       default:
-        iconData = isFavorite ? Icons.favorite_rounded : Icons.favorite_border_rounded;
+        iconData = isFavorite
+            ? AppIcons.pick(AppIcons.favoriteActive, Icons.favorite_rounded)
+            : AppIcons.pick(AppIcons.favorite, Icons.favorite_border_rounded);
         tooltipMsg = isFavorite ? l10n.removeFromFavorites : l10n.addToFavorites;
         final songForDefaultFav = currentMusic;
         onTapAction = songForDefaultFav == null
@@ -506,7 +516,7 @@ class PlaybackTrackInfo extends ConsumerWidget {
                           crossAxisAlignment: CrossAxisAlignment.center,
                           children: [
                             Icon(
-                              Icons.bedtime_rounded,
+                              AppIcons.pick(AppIcons.moonActive, Icons.bedtime_rounded),
                               size: PlaybackHeroCardUiTuning.lLyricsTitleIconSize *
                                   buttonControlsScale,
                               color: Theme.of(context).colorScheme.primary,
@@ -603,7 +613,7 @@ class PlaybackTrackInfo extends ConsumerWidget {
                           padding: EdgeInsets.zero,
                         ),
                         icon: Icon(
-                          Icons.more_horiz,
+                          AppIcons.pick(AppIcons.moreHorizontal, Icons.more_horiz),
                           size: moreIconSize,
                           color: Colors.white70,
                         ),
@@ -675,7 +685,7 @@ class PlaybackTrackInfo extends ConsumerWidget {
                                   ? l10n.disableLyricsTranslation
                                   : l10n.enableLyricsTranslation)
                             : l10n.generateLyricsTranslation,
-                        icon: Icons.translate_rounded,
+                        icon: AppIcons.pick(AppIcons.translate, Icons.translate_rounded),
                         context: context,
                         iconColor: showLyricsTranslation
                             ? Theme.of(context).colorScheme.primary
@@ -689,7 +699,9 @@ class PlaybackTrackInfo extends ConsumerWidget {
                                   ? l10n.disableWordByWordLyrics
                                   : l10n.enableWordByWordLyrics)
                             : l10n.generateWordByWordLyrics,
-                        icon: Icons.mic_external_on_rounded,
+                        icon: showLyricsWordByWord
+                            ? AppIcons.pick(AppIcons.microphoneActive, Icons.mic_external_on_rounded)
+                            : AppIcons.pick(AppIcons.microphone, Icons.mic_external_on_rounded),
                         context: context,
                         iconColor: showLyricsWordByWord
                             ? Theme.of(context).colorScheme.primary
@@ -701,23 +713,23 @@ class PlaybackTrackInfo extends ConsumerWidget {
                           ? l10n.removeFromFavorites
                           : l10n.addToFavorites,
                       icon: isFavorite
-                          ? Icons.favorite_rounded
-                          : Icons.favorite_border_rounded,
+                          ? AppIcons.pick(AppIcons.favoriteActive, Icons.favorite_rounded)
+                          : AppIcons.pick(AppIcons.favorite, Icons.favorite_border_rounded),
                       context: context,
                       iconColor: isFavorite ? Colors.redAccent : null,
                     ),
                     buildContextMenuItem<String>(
                       value: 'settings',
                       label: l10n.visualizerSettings,
-                      icon: Icons.settings_outlined,
+                      icon: AppIcons.pick(AppIcons.settings, Icons.settings_outlined),
                       context: context,
                     ),
                     buildContextMenuItem<String>(
                       value: 'visualizer',
                       label: l10n.visualizer,
                       icon: showVisualizerToggle
-                          ? Icons.analytics
-                          : Icons.analytics_outlined,
+                          ? AppIcons.pick(AppIcons.visualizerActive, Icons.analytics)
+                          : AppIcons.pick(AppIcons.visualizer, Icons.analytics_outlined),
                       context: context,
                       iconColor: showVisualizerToggle
                           ? Theme.of(context).colorScheme.primary
@@ -726,7 +738,7 @@ class PlaybackTrackInfo extends ConsumerWidget {
                     buildContextMenuItem<String>(
                       value: 'random',
                       label: l10n.randomMode,
-                      icon: Icons.shuffle_rounded,
+                      icon: AppIcons.pick(AppIcons.shuffle, Icons.shuffle_rounded),
                       context: context,
                       iconColor: isRandomMode
                           ? Theme.of(context).colorScheme.primary
@@ -735,7 +747,7 @@ class PlaybackTrackInfo extends ConsumerWidget {
                     buildContextMenuItem<String>(
                       value: 'tag',
                       label: l10n.tagCompletion,
-                      icon: Icons.auto_fix_high_rounded,
+                      icon: AppIcons.pick(AppIcons.magicWand, Icons.auto_fix_high_rounded),
                       context: context,
                       enabled: currentMusic != null,
                     ),
@@ -746,7 +758,9 @@ class PlaybackTrackInfo extends ConsumerWidget {
                               _formatSleepTimer(sleepTimerRemaining),
                             )
                           : l10n.sleepTimer,
-                      icon: Icons.bedtime_rounded,
+                      icon: sleepTimerRemaining != null
+                          ? AppIcons.pick(AppIcons.moonActive, Icons.bedtime_rounded)
+                          : AppIcons.pick(AppIcons.moon, Icons.bedtime_rounded),
                       context: context,
                       iconColor: sleepTimerRemaining != null
                           ? Theme.of(context).colorScheme.primary
@@ -755,7 +769,7 @@ class PlaybackTrackInfo extends ConsumerWidget {
                     buildContextMenuItem<String>(
                       value: 'effects',
                       label: l10n.effects,
-                      icon: Icons.tune_rounded,
+                      icon: AppIcons.pick(AppIcons.sliders, Icons.tune_rounded),
                       context: context,
                     ),
                   ],

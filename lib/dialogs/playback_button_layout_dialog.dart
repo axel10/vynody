@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../l10n/app_localizations.dart';
 import 'package:vynody/player/settings/settings_service.dart';
+import 'package:vynody/utils/app_icons.dart';
 
 class ButtonItemInfo {
   final String key;
@@ -15,50 +16,50 @@ class ButtonItemInfo {
   });
 }
 
-const List<ButtonItemInfo> allPlaybackCandidateButtons = [
+final List<ButtonItemInfo> allPlaybackCandidateButtons = [
   ButtonItemInfo(
     key: 'more',
-    icon: Icons.more_horiz,
+    icon: AppIcons.pick(AppIcons.moreHorizontal, Icons.more_horiz),
     getLabel: _getMoreLabel,
   ),
   ButtonItemInfo(
     key: 'favorite',
-    icon: Icons.favorite_rounded,
+    icon: AppIcons.pick(AppIcons.favoriteActive, Icons.favorite_rounded),
     getLabel: _getFavoriteLabel,
   ),
   ButtonItemInfo(
     key: 'playlist_mode',
-    icon: Icons.repeat,
+    icon: AppIcons.pick(AppIcons.repeat, Icons.repeat),
     getLabel: _getPlaylistModeLabel,
   ),
   ButtonItemInfo(
     key: 'shuffle',
-    icon: Icons.shuffle_rounded,
+    icon: AppIcons.pick(AppIcons.shuffle, Icons.shuffle_rounded),
     getLabel: _getShuffleLabel,
   ),
   ButtonItemInfo(
     key: 'tag_completion',
-    icon: Icons.auto_fix_high_rounded,
+    icon: AppIcons.pick(AppIcons.magicWand, Icons.auto_fix_high_rounded),
     getLabel: _getTagCompletionLabel,
   ),
   ButtonItemInfo(
     key: 'sleep_timer',
-    icon: Icons.bedtime_rounded,
+    icon: AppIcons.pick(AppIcons.moon, Icons.bedtime_rounded),
     getLabel: _getSleepTimerLabel,
   ),
   ButtonItemInfo(
     key: 'equalizer',
-    icon: Icons.tune_rounded,
+    icon: AppIcons.pick(AppIcons.sliders, Icons.tune_rounded),
     getLabel: _getEqualizerLabel,
   ),
   ButtonItemInfo(
     key: 'visualizer',
-    icon: Icons.analytics,
+    icon: AppIcons.pick(AppIcons.visualizerActive, Icons.analytics),
     getLabel: _getVisualizerLabel,
   ),
   ButtonItemInfo(
     key: 'volume',
-    icon: Icons.volume_up_rounded,
+    icon: AppIcons.pick(AppIcons.volumeHigh, Icons.volume_up_rounded),
     getLabel: _getVolumeLabel,
   ),
 ];
@@ -256,7 +257,10 @@ class _PlaybackButtonLayoutViewState extends State<PlaybackButtonLayoutView> {
                 foregroundColor: Colors.redAccent,
                 visualDensity: VisualDensity.compact,
               ),
-              icon: const Icon(Icons.restart_alt_rounded, size: 16),
+              icon: Icon(
+                AppIcons.pick(AppIcons.refresh, Icons.restart_alt_rounded),
+                size: 16,
+              ),
               label: Text(l10n.resetButtonOrder),
             ),
           ],
@@ -326,7 +330,7 @@ class _PlaybackButtonLayoutViewState extends State<PlaybackButtonLayoutView> {
                           PopupMenuButton<String>(
                             tooltip: l10n.replaceButton,
                             icon: Icon(
-                              Icons.swap_horiz_rounded,
+                              AppIcons.pick(AppIcons.swap, Icons.swap_horiz_rounded),
                               size: 18,
                               color: isDark ? Colors.white60 : Colors.black54,
                             ),
@@ -351,7 +355,7 @@ class _PlaybackButtonLayoutViewState extends State<PlaybackButtonLayoutView> {
                             child: Padding(
                               padding: const EdgeInsets.all(8.0),
                               child: Icon(
-                                Icons.drag_handle,
+                                AppIcons.pick(AppIcons.dragHandle, Icons.drag_handle),
                                 color: isDark ? Colors.white54 : Colors.black45,
                               ),
                             ),
@@ -395,9 +399,19 @@ class _PlaybackButtonLayoutViewState extends State<PlaybackButtonLayoutView> {
                   mainAxisAlignment: MainAxisAlignment.spaceAround,
                   children: [
                     _buildPreviewButton(context, _leftButton, l10n, isAccent: true),
-                    _buildPreviewIcon(context, Icons.skip_previous_rounded),
-                    _buildPreviewIcon(context, Icons.play_arrow_rounded, isLarge: true),
-                    _buildPreviewIcon(context, Icons.skip_next_rounded),
+                    _buildPreviewIcon(
+                      context,
+                      AppIcons.pick(AppIcons.skipPrevious, Icons.skip_previous_rounded),
+                    ),
+                    _buildPreviewIcon(
+                      context,
+                      AppIcons.pick(AppIcons.play, Icons.play_arrow_rounded),
+                      isLarge: true,
+                    ),
+                    _buildPreviewIcon(
+                      context,
+                      AppIcons.pick(AppIcons.skipNext, Icons.skip_next_rounded),
+                    ),
                     _buildPreviewButton(context, _rightButton, l10n, isAccent: true),
                   ],
                 ),
@@ -540,8 +554,8 @@ class _PlaybackButtonLayoutViewState extends State<PlaybackButtonLayoutView> {
                 ),
                 const SizedBox(width: 4),
                 Icon(
-                  Icons.arrow_drop_down_rounded,
-                  size: 20,
+                  AppIcons.pick(AppIcons.chevronDown, Icons.arrow_drop_down_rounded),
+                  size: AppIcons.isDesktopPlatform ? 16 : 20,
                   color: isDark ? Colors.white60 : Colors.black54,
                 ),
               ],
