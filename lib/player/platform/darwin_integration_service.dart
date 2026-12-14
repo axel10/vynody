@@ -29,6 +29,10 @@ class DarwinIntegrationService {
 
         // Listen to interruptions (phone calls, alarms, Siri, etc.)
         session.interruptionEventStream.listen((event) {
+          debugPrint(
+            '[DarwinIntegration] interruptionEvent begin=${event.begin} '
+            'type=${event.type} isPlaying=${audioService.isPlaying}',
+          );
           if (event.begin) {
             switch (event.type) {
               case AudioInterruptionType.duck:
@@ -56,6 +60,9 @@ class DarwinIntegrationService {
 
         // Listen to headphone unplugged events (becoming noisy)
         session.becomingNoisyEventStream.listen((_) {
+          debugPrint(
+            '[DarwinIntegration] becomingNoisyEvent isPlaying=${audioService.isPlaying}',
+          );
           audioService.playbackController.player.pause();
         });
       }
@@ -117,9 +124,11 @@ class DarwinIntegrationService {
       final player = audioService.playbackController.player;
       if (isPlaying) {
         player.isAudioSessionTransitioning = true;
+        debugPrint('[DarwinIntegration] Activating iOS AudioSession (isPlaying=true)');
         AudioSession.instance.then((session) {
           return session.setActive(true);
-        }).then((_) {
+        }).then((activated) {
+          debugPrint('[DarwinIntegration] iOS AudioSession setActive(true) -> $activated');
           player.isAudioSessionTransitioning = false;
         }).catchError((Object error) {
           debugPrint('Failed to update iOS audio session active state: $error');

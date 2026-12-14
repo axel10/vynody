@@ -471,6 +471,11 @@ class AudioService extends Notifier<AudioSnapshot> {
             (state == AppLifecycleState.paused ||
             state == AppLifecycleState.hidden ||
             (!isDesktop && state == AppLifecycleState.inactive));
+        debugPrint(
+          '[AudioService] lifecycle=$state backgrounded=$_isAppBackgrounded->$nextBackgrounded '
+          'isPlaying=$_isPlaying playerState=${_player.player.currentState} '
+          'sessionTransitioning=${_player.player.isAudioSessionTransitioning}',
+        );
         if (_isAppBackgrounded != nextBackgrounded) {
           _isAppBackgrounded = nextBackgrounded;
            _updateEffectiveVisualizerState();
@@ -4278,6 +4283,11 @@ class AudioService extends Notifier<AudioSnapshot> {
   }
 
   Future<void> togglePlay() async {
+    debugPrint(
+      '[AudioService] togglePlay() called | isPlaying=$_isPlaying '
+      'playerState=${_player.player.currentState} '
+      'sessionTransitioning=${_player.player.isAudioSessionTransitioning}',
+    );
     await _player.player.togglePlayPause();
   }
 

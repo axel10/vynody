@@ -100,15 +100,29 @@ class MyAudioHandler extends BaseAudioHandler with SeekHandler {
 
   @override
   Future<void> play() async {
+    final player = appAudio.playbackController.player;
+    debugPrint(
+      '[AudioHandler] play() called | appIsPlaying=${appAudio.isPlaying} '
+      'playerState=${player.currentState} transitioning=${player.isAudioSessionTransitioning}',
+    );
     if (!appAudio.isPlaying) {
       await appAudio.togglePlay();
+    } else {
+      debugPrint('[AudioHandler] play() skipped: appAudio.isPlaying is already true');
     }
   }
 
   @override
   Future<void> pause() async {
+    final player = appAudio.playbackController.player;
+    debugPrint(
+      '[AudioHandler] pause() called | appIsPlaying=${appAudio.isPlaying} '
+      'playerState=${player.currentState} transitioning=${player.isAudioSessionTransitioning}',
+    );
     if (appAudio.isPlaying) {
       await appAudio.togglePlay();
+    } else {
+      debugPrint('[AudioHandler] pause() skipped: appAudio.isPlaying is already false');
     }
   }
 
