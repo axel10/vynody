@@ -59,8 +59,12 @@ IconButton libraryToolbarIconButton({
     tooltip: tooltip,
     onPressed: onPressed,
     padding: EdgeInsets.zero,
-    // 显式钉住 standard，避免主题级 visualDensity 把按钮盒再吃掉一档。
+    // 显式钉住 standard，避免主题级 visualDensity 把按钮盒再吃掉一档；
+    // 同时收紧 tapTargetSize，保证按钮实际占位与 LibraryToolbarMetrics.buttonSize 一致。
     visualDensity: VisualDensity.standard,
+    style: const ButtonStyle(
+      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+    ),
     constraints: BoxConstraints(
       minWidth: buttonSize,
       minHeight: buttonSize,

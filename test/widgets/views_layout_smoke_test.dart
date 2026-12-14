@@ -28,6 +28,7 @@ import 'package:vynody/pages/recently_added_tab.dart';
 import 'package:vynody/pages/recently_played_tab.dart';
 import 'package:vynody/player/audio/audio_riverpod.dart';
 import 'package:vynody/player/library/album_library.dart';
+import 'package:vynody/utils/app_icons.dart';
 import 'package:vynody/player/library/artist_library.dart';
 import 'package:vynody/player/library/library_insights_service.dart';
 import 'package:vynody/player/library/library_overview_providers.dart';
@@ -774,7 +775,7 @@ void main() {
       expect(find.byType(LibraryZoomButton), findsNothing);
 
       // 未向下滚动时，浮动按钮处于隐藏状态 (scale 为 0)
-      final moreButtonFinder = find.byIcon(Icons.more_vert_rounded);
+      final moreButtonFinder = find.byIcon(AppIcons.pick(AppIcons.moreVertical, Icons.more_vert_rounded));
       expect(moreButtonFinder, findsOneWidget);
       final animatedScaleFinder = find.ancestor(
         of: moreButtonFinder,
@@ -823,7 +824,7 @@ void main() {
       expect(find.byType(LibraryZoomButton), findsOneWidget);
 
       // 横屏下不渲染竖屏专用的浮动按钮
-      expect(find.byIcon(Icons.more_vert_rounded), findsNothing);
+      expect(find.byIcon(AppIcons.pick(AppIcons.moreVertical, Icons.more_vert_rounded)), findsNothing);
     });
   });
 }

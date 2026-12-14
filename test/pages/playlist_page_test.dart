@@ -13,6 +13,7 @@ import 'package:vynody/pages/playlist_tab.dart';
 import 'package:vynody/player/audio/audio_riverpod.dart';
 import 'package:vynody/player/audio/playback_source.dart';
 import 'package:vynody/player/library/playlist_service.dart';
+import 'package:vynody/utils/app_icons.dart';
 import 'package:vynody/widgets/library_category_header.dart';
 import 'package:zoomable_sliver_grid/zoomable_sliver_grid.dart';
 
@@ -348,17 +349,17 @@ void main() {
     await tester.pumpAndSettle();
 
     // In normal mode, no drag_handle_rounded icons should be present
-    expect(find.byIcon(Icons.drag_handle_rounded), findsNothing);
+    expect(find.byIcon(AppIcons.pick(AppIcons.dragHandle, Icons.drag_handle_rounded)), findsNothing);
 
     // Long press '歌单1' to enter multi-selection mode
     await tester.longPress(find.text('歌单1'));
     await tester.pumpAndSettle();
 
     // Reorder drag handles should now appear for custom playlists
-    expect(find.byIcon(Icons.drag_handle_rounded), findsWidgets);
+    expect(find.byIcon(AppIcons.pick(AppIcons.dragHandle, Icons.drag_handle_rounded)), findsWidgets);
 
     // There should be exactly 2 handles (for p1 and p2), since favorites at index 0 is locked
-    expect(find.byIcon(Icons.drag_handle_rounded), findsNWidgets(2));
+    expect(find.byIcon(AppIcons.pick(AppIcons.dragHandle, Icons.drag_handle_rounded)), findsNWidgets(2));
   });
 
   testWidgets(
@@ -411,14 +412,14 @@ void main() {
     expect(find.text('曲目2'), findsOneWidget);
 
     // In normal mode, no reorder handles are present
-    expect(find.byIcon(Icons.drag_handle_rounded), findsNothing);
+    expect(find.byIcon(AppIcons.pick(AppIcons.dragHandle, Icons.drag_handle_rounded)), findsNothing);
 
     // Long press on 曲目1 to enter multi-selection mode
     await tester.longPress(find.text('曲目1'));
     await tester.pumpAndSettle();
 
     // Reorder drag handles should now appear for both songs
-    expect(find.byIcon(Icons.drag_handle_rounded), findsNWidgets(2));
+    expect(find.byIcon(AppIcons.pick(AppIcons.dragHandle, Icons.drag_handle_rounded)), findsNWidgets(2));
   });
 
   testWidgets(
@@ -616,11 +617,11 @@ void main() {
     final headerFinder = find.byType(LibraryCategoryHeader);
     final playAllFinder = find.descendant(
       of: headerFinder,
-      matching: find.byIcon(Icons.play_arrow_rounded),
+      matching: find.byIcon(AppIcons.pick(AppIcons.play, Icons.play_arrow_rounded)),
     );
     final shuffleFinder = find.descendant(
       of: headerFinder,
-      matching: find.byIcon(Icons.shuffle_rounded),
+      matching: find.byIcon(AppIcons.pick(AppIcons.shuffle, Icons.shuffle_rounded)),
     );
     expect(playAllFinder, findsOneWidget);
     expect(shuffleFinder, findsOneWidget);

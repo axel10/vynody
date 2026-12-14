@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:vynody/player/audio/audio_riverpod.dart';
+import 'package:vynody/utils/app_icons.dart';
 import 'package:vynody/widgets/equalizer_panel.dart';
 import 'package:vynody/l10n/app_localizations.dart';
 
@@ -222,6 +223,6 @@ void main() {
     expect(dragHandleFinder, findsNothing);
 
     // Close button should be present in Dialog mode
-    expect(find.byIcon(Icons.close), findsOneWidget);
+    expect(find.byIcon(AppIcons.pick(AppIcons.close, Icons.close)), findsOneWidget);
   });
 }

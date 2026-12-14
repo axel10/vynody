@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vynody/l10n/app_localizations.dart';
+import 'package:vynody/utils/app_icons.dart';
 import 'package:vynody/widgets/generic_selection_panel.dart';
 
 Widget _wrap(Widget child) {
@@ -45,7 +46,7 @@ void main() {
     expect(find.text('删除'), findsOneWidget);
 
     // Cancel callback
-    await tester.tap(find.byIcon(Icons.close_rounded));
+    await tester.tap(find.byIcon(AppIcons.pick(AppIcons.close, Icons.close_rounded)));
     expect(cancelCalled, isTrue);
 
     // Enabled action callback

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vynody/l10n/app_localizations.dart';
+import 'package:vynody/utils/app_icons.dart';
 import 'package:vynody/widgets/detail_content_scaffold.dart';
 
 Widget _wrapWithApp(Widget child, {Size size = const Size(1200, 800)}) {
@@ -64,37 +65,37 @@ void main() {
 
     // Portrait: FilledButton + OutlinedButton
     await tester.pumpWidget(_wrapWithApp(buildHeader(), size: const Size(390, 844)));
-    expect(find.byIcon(Icons.play_arrow), findsOneWidget);
-    expect(find.byIcon(Icons.chevron_right_rounded), findsOneWidget);
+    expect(find.byIcon(AppIcons.pick(AppIcons.play, Icons.play_arrow)), findsOneWidget);
+    expect(find.byIcon(AppIcons.pick(AppIcons.chevronRight, Icons.chevron_right_rounded)), findsOneWidget);
     expect(find.byIcon(Icons.download_rounded), findsOneWidget);
 
     // Landscape: Row header without portrait chevron
     await tester.pumpWidget(_wrapWithApp(buildHeader(), size: const Size(1200, 800)));
-    expect(find.byIcon(Icons.play_arrow), findsOneWidget);
-    expect(find.byIcon(Icons.chevron_right_rounded), findsNothing);
+    expect(find.byIcon(AppIcons.pick(AppIcons.play, Icons.play_arrow)), findsOneWidget);
+    expect(find.byIcon(AppIcons.pick(AppIcons.chevronRight, Icons.chevron_right_rounded)), findsNothing);
     expect(find.byIcon(Icons.download_rounded), findsOneWidget);
 
-    final playIconSize = tester.widget<Icon>(find.byIcon(Icons.play_arrow)).size;
+    final playIconSize = tester.widget<Icon>(find.byIcon(AppIcons.pick(AppIcons.play, Icons.play_arrow))).size;
     final shuffleButtonSize = tester.getSize(
       find.ancestor(
-        of: find.byIcon(Icons.shuffle),
+        of: find.byIcon(AppIcons.pick(AppIcons.shuffle, Icons.shuffle)),
         matching: find.byType(IconButton),
       ),
     );
     final searchButtonSize = tester.getSize(
       find.ancestor(
-        of: find.byIcon(Icons.search_rounded),
+        of: find.byIcon(AppIcons.pick(AppIcons.search, Icons.search_rounded)),
         matching: find.byType(IconButton),
       ),
     );
     expect(searchButtonSize, equals(shuffleButtonSize));
     expect(
-      tester.widget<Icon>(find.byIcon(Icons.search_rounded)).size,
+      tester.widget<Icon>(find.byIcon(AppIcons.pick(AppIcons.search, Icons.search_rounded))).size,
       equals(playIconSize),
     );
     expect(
-      tester.widget<Icon>(find.byIcon(Icons.search_rounded)).size,
-      equals(tester.widget<Icon>(find.byIcon(Icons.shuffle)).size),
+      tester.widget<Icon>(find.byIcon(AppIcons.pick(AppIcons.search, Icons.search_rounded))).size,
+      equals(tester.widget<Icon>(find.byIcon(AppIcons.pick(AppIcons.shuffle, Icons.shuffle))).size),
     );
   });
 
@@ -123,7 +124,7 @@ void main() {
     expect(find.text('No Artist Selected'), findsOneWidget);
     expect(find.text('No match'), findsOneWidget);
 
-    await tester.tap(find.byIcon(Icons.clear_rounded));
+    await tester.tap(find.byIcon(AppIcons.pick(AppIcons.close, Icons.clear_rounded)));
     expect(cleared, isTrue);
   });
 }

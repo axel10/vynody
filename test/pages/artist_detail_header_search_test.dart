@@ -20,6 +20,7 @@ import 'package:vynody/player/audio/audio_riverpod.dart';
 import 'package:vynody/player/library/album_library.dart';
 import 'package:vynody/player/library/artist_library.dart';
 import 'package:vynody/player/library/playlist_service.dart';
+import 'package:vynody/utils/app_icons.dart';
 import 'package:vynody/widgets/library_search_field.dart';
 
 import '../widgets/helpers/mobile_screenshot_harness.dart';
@@ -180,9 +181,20 @@ void main() {
   }
 
   /// 搜索开关与操作区按钮是否排在同一行（纵向中心差 < 8px）。
-  void expectSameRow(WidgetTester tester) {
-    final search = tester.getCenter(find.byIcon(Icons.search_rounded));
-    final shuffle = tester.getCenter(find.byIcon(Icons.shuffle));
+  void expectSameRow(WidgetTester tester, {required bool isPortrait}) {
+    final search = tester.getCenter(
+      find.byIcon(AppIcons.pick(AppIcons.search, Icons.search_rounded)),
+    );
+    final shuffle = tester.getCenter(
+      find
+          .byIcon(
+            AppIcons.pick(
+              AppIcons.shuffle,
+              isPortrait ? Icons.shuffle_rounded : Icons.shuffle,
+            ),
+          )
+          .first,
+    );
     expect(
       (search.dy - shuffle.dy).abs(),
       lessThan(8),
@@ -203,7 +215,7 @@ void main() {
     await tester.pumpWidget(wrap(container));
     await tester.pumpAndSettle();
 
-    expectSameRow(tester);
+    expectSameRow(tester, isPortrait: false);
   });
 
   testWidgets('竖屏：搜索开关与「播放全部 / 随机」同排', (tester) async {
@@ -213,7 +225,7 @@ void main() {
     await tester.pumpWidget(wrap(container));
     await tester.pumpAndSettle();
 
-    expectSameRow(tester);
+    expectSameRow(tester, isPortrait: true);
   });
 
   testWidgets('点开搜索：搜索框出现在页头下方，无命中走空态', (tester) async {
@@ -225,7 +237,7 @@ void main() {
 
     expect(find.byType(LibrarySearchField), findsNothing);
 
-    await tester.tap(find.byIcon(Icons.search_rounded));
+    await tester.tap(find.byIcon(AppIcons.pick(AppIcons.search, Icons.search_rounded)));
     await tester.pumpAndSettle();
     expect(find.byType(LibrarySearchField), findsOneWidget);
 
@@ -236,7 +248,7 @@ void main() {
     // 再点一次：收起 + 清空，专辑重新出现。
     // 空态里也有一个 search_off 图标，所以只认开关那个 IconButton。
     final closeToggle = find.ancestor(
-      of: find.byIcon(Icons.search_off_rounded),
+      of: find.byIcon(AppIcons.pick(AppIcons.search, Icons.search_off_rounded)),
       matching: find.byType(IconButton),
     );
     expect(closeToggle, findsOneWidget);

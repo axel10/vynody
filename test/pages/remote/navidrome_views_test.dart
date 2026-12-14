@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:oktoast/oktoast.dart';
 import 'package:vynody/player/remote/remote_server_models.dart';
+import 'package:vynody/utils/app_icons.dart';
 
 import 'package:vynody/widgets/remote_artwork_widget.dart';
 
@@ -34,6 +35,6 @@ void main() {
     );
 
     expect(find.byType(RemoteArtworkWidget), findsOneWidget);
-    expect(find.byIcon(Icons.music_note_rounded), findsOneWidget);
+    expect(find.byIcon(AppIcons.pick(AppIcons.song, Icons.music_note_rounded)), findsOneWidget);
   });
 }

@@ -10,6 +10,7 @@ import 'package:vynody/l10n/app_localizations.dart';
 import 'package:vynody/player/audio/audio_riverpod.dart';
 import 'package:vynody/player/library/playlist_service.dart';
 import 'package:vynody/player/pro/pro_license_service.dart';
+import 'package:vynody/utils/app_icons.dart';
 import 'package:vynody/widgets/app_bottom_sheet.dart';
 
 import 'helpers/mobile_screenshot_harness.dart';
@@ -99,7 +100,7 @@ void main() {
       // Search field in headerBottom when playlists >= 5
       expect(find.byType(TextField), findsOneWidget);
       // Create playlist action button
-      expect(find.byIcon(Icons.add_rounded), findsOneWidget);
+      expect(find.byIcon(AppIcons.pick(AppIcons.plus, Icons.add_rounded)), findsOneWidget);
     });
   });
 
@@ -142,10 +143,10 @@ void main() {
       // AppAdaptiveSheet should be present
       expect(find.byType(AppAdaptiveSheet), findsOneWidget);
       // Action buttons: New playlist, sort
-      expect(find.byIcon(Icons.add_rounded), findsOneWidget);
-      expect(find.byIcon(Icons.sort_rounded), findsOneWidget);
+      expect(find.byIcon(AppIcons.pick(AppIcons.plus, Icons.add_rounded)), findsOneWidget);
+      expect(find.byIcon(AppIcons.pick(AppIcons.sort, Icons.sort_rounded)), findsOneWidget);
       // Import M3U entry
-      expect(find.byIcon(Icons.file_download_outlined), findsOneWidget);
+      expect(find.byIcon(AppIcons.pick(AppIcons.download, Icons.file_download_outlined)), findsOneWidget);
       // In bottom sheet mode, drag handle should be rendered
       expect(find.byType(AppDragHandle), findsOneWidget);
     });
@@ -184,7 +185,7 @@ void main() {
       // AppAdaptiveSheet should be present
       expect(find.byType(AppAdaptiveSheet), findsOneWidget);
       // Test connection button should be present
-      expect(find.byIcon(Icons.network_ping_rounded), findsOneWidget);
+      expect(find.byIcon(AppIcons.pick(AppIcons.gauge, Icons.network_ping_rounded)), findsOneWidget);
       // In narrow portrait mode, drag handle should be rendered
       expect(find.byType(AppDragHandle), findsOneWidget);
     });

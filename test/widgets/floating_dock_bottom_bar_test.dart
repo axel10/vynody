@@ -13,6 +13,7 @@ import 'package:vynody/widgets/animated_play_pause_button.dart';
 import 'package:vynody/widgets/floating_dock_bottom_bar.dart';
 import 'package:vynody/widgets/mini_player_widgets.dart';
 import 'package:vynody/pages/main_layout_riverpod.dart';
+import 'package:vynody/utils/app_icons.dart';
 import 'package:vynody/utils/layout_constants.dart';
 
 class _MockAudioService extends Fake implements AudioService {
@@ -240,8 +241,8 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.byIcon(Icons.skip_previous_rounded), findsNothing);
-    expect(find.byIcon(Icons.skip_next_rounded), findsOneWidget);
+    expect(find.byIcon(AppIcons.pick(AppIcons.skipPrevious, Icons.skip_previous_rounded)), findsNothing);
+    expect(find.byIcon(AppIcons.pick(AppIcons.skipNext, Icons.skip_next_rounded)), findsOneWidget);
 
     final prevNextButtons = tester.widgetList<MiniControlButton>(
       find.byType(MiniControlButton),
@@ -322,7 +323,7 @@ void main() {
     await tester.pumpAndSettle(); // 完全收起
 
     // 收起态：最左侧包含当前 Tab 图标按钮（点击可展开）
-    final expandIconFinder = find.byIcon(Icons.folder);
+    final expandIconFinder = find.byIcon(AppIcons.pick(AppIcons.folder, Icons.folder));
     expect(expandIconFinder, findsWidgets);
 
     // 验证收起态 Tab 按钮的点击区域尺寸（手机端至少 48x44）
@@ -398,13 +399,13 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    final settingsFinder = find.byIcon(Icons.settings_outlined);
-    final shareFinder = find.byIcon(Icons.share_outlined);
-    expect(settingsFinder, findsOneWidget);
-    expect(shareFinder, findsOneWidget);
+    final settingsFinder = find.byIcon(AppIcons.pick(AppIcons.settings, Icons.settings_outlined));
+    final shareFinder = find.byIcon(AppIcons.pick(AppIcons.share, Icons.share_outlined));
+    expect(settingsFinder, findsWidgets);
+    expect(shareFinder, findsWidgets);
 
-    final expandedSettings = tester.getCenter(settingsFinder);
-    final expandedShare = tester.getCenter(shareFinder);
+    final expandedSettings = tester.getCenter(settingsFinder.first);
+    final expandedShare = tester.getCenter(shareFinder.first);
     // 展开态：相邻图标各占一个槽位，横向相距一个槽宽
     expect(expandedSettings.dx - expandedShare.dx, greaterThan(40.0));
 
@@ -417,9 +418,9 @@ void main() {
     for (var frame = 0; frame < 24; frame++) {
       await tester.pump(const Duration(milliseconds: 16));
       if (!tester.any(settingsFinder)) break;
-      lastVisible = tester.getCenter(settingsFinder);
+      lastVisible = tester.getCenter(settingsFinder.first);
       if (tester.any(shareFinder)) {
-        final gap = (lastVisible.dx - tester.getCenter(shareFinder).dx).abs();
+        final gap = (lastVisible.dx - tester.getCenter(shareFinder.first).dx).abs();
         if (gap < minGap) minGap = gap;
       }
     }
@@ -435,7 +436,7 @@ void main() {
     // 完全收起后这一行不再残留图标，落点就是收起态胶囊里的那个单图标
     expect(settingsFinder, findsNothing);
     expect(shareFinder, findsNothing);
-    final capsuleFinder = find.byIcon(Icons.folder);
+    final capsuleFinder = find.byIcon(AppIcons.pick(AppIcons.folder, Icons.folder));
     expect(capsuleFinder, findsOneWidget);
     expect(
       (tester.getCenter(capsuleFinder).dx - lastVisible.dx).abs(),
@@ -448,7 +449,7 @@ void main() {
         .setCollapsed(false);
     await tester.pumpAndSettle();
     final restoredSettings = tester.getCenter(
-      find.byIcon(Icons.settings_outlined),
+      find.byIcon(AppIcons.pick(AppIcons.settings, Icons.settings_outlined)).first,
     );
     expect(restoredSettings.dx, closeTo(expandedSettings.dx, 1.0));
   });
@@ -613,11 +614,11 @@ void main() {
     await tester.pumpAndSettle();
 
     // Verify 5 primary navigation tabs exist
-    expect(find.byIcon(Icons.folder_outlined), findsOneWidget);
-    expect(find.byIcon(Icons.playlist_play_outlined), findsOneWidget);
-    expect(find.byIcon(Icons.queue_music_outlined), findsOneWidget);
-    expect(find.byIcon(Icons.share_outlined), findsOneWidget);
-    expect(find.byIcon(Icons.settings_outlined), findsOneWidget);
+    expect(find.byIcon(AppIcons.pick(AppIcons.folder, Icons.folder_outlined)), findsWidgets);
+    expect(find.byIcon(AppIcons.pick(AppIcons.playlist, Icons.playlist_play_outlined)), findsWidgets);
+    expect(find.byIcon(AppIcons.pick(AppIcons.queue, Icons.queue_music_outlined)), findsWidgets);
+    expect(find.byIcon(AppIcons.pick(AppIcons.share, Icons.share_outlined)), findsWidgets);
+    expect(find.byIcon(AppIcons.pick(AppIcons.settings, Icons.settings_outlined)), findsWidgets);
 
     // Verify play_circle_outline (the removed Play tab) is not in the dock tabs
     expect(find.byIcon(Icons.play_circle_outline), findsNothing);
@@ -716,7 +717,7 @@ void main() {
     await tester.pumpAndSettle();
 
     // 确认按钮留在屏幕可视区域内，且没有被 IgnorePointer 屏蔽
-    final settingsIcon = find.byIcon(Icons.settings_outlined);
+    final settingsIcon = find.byIcon(AppIcons.pick(AppIcons.settings, Icons.settings_outlined)).first;
     expect(settingsIcon, findsOneWidget);
     final rect = tester.getRect(settingsIcon);
     expect(rect.bottom, lessThanOrEqualTo(852.0));

@@ -4,6 +4,7 @@ import 'package:vynody/l10n/app_localizations.dart';
 import 'package:vynody/pages/remote/remote_library_dashboard_view.dart';
 import 'package:vynody/player/remote/clients/remote_media_library_client.dart';
 import 'package:vynody/player/remote/remote_server_models.dart';
+import 'package:vynody/utils/app_icons.dart';
 import 'package:vynody/widgets/carousel_scroll_wrapper.dart';
 import 'package:vynody/widgets/section_type_toggle.dart';
 
@@ -97,24 +98,47 @@ void main() {
       onDisconnect: () => disconnectCalled = true,
     ));
 
-    // 随机播放按钮样式使用 Icons.shuffle_rounded，而非原先的 Icons.casino_outlined
+    // 随机播放按钮样式使用 AppIcons.pick(AppIcons.shuffle, Icons.shuffle_rounded)，而非原先的 Icons.casino_outlined
     expect(find.byIcon(Icons.casino_outlined), findsNothing);
-    expect(find.byIcon(Icons.shuffle_rounded), findsOneWidget);
-    expect(find.byIcon(Icons.play_arrow_rounded), findsOneWidget);
-    expect(find.byIcon(Icons.refresh_rounded), findsOneWidget);
-    expect(find.byIcon(Icons.link_off_rounded), findsOneWidget);
-    expect(find.byIcon(Icons.more_vert_rounded), findsNothing);
+    expect(
+      find.byIcon(AppIcons.pick(AppIcons.shuffle, Icons.shuffle_rounded)),
+      findsOneWidget,
+    );
+    expect(
+      find.byIcon(AppIcons.pick(AppIcons.play, Icons.play_arrow_rounded)),
+      findsOneWidget,
+    );
+    expect(
+      find.byIcon(AppIcons.pick(AppIcons.refresh, Icons.refresh_rounded)),
+      findsOneWidget,
+    );
+    expect(
+      find.byIcon(AppIcons.pick(AppIcons.power, Icons.link_off_rounded)),
+      findsOneWidget,
+    );
+    expect(
+      find.byIcon(AppIcons.pick(AppIcons.moreVertical, Icons.more_vert_rounded)),
+      findsNothing,
+    );
 
-    await tester.tap(find.byIcon(Icons.play_arrow_rounded));
+    await tester.tap(
+      find.byIcon(AppIcons.pick(AppIcons.play, Icons.play_arrow_rounded)),
+    );
     expect(playAllCalled, isTrue);
 
-    await tester.tap(find.byIcon(Icons.shuffle_rounded));
+    await tester.tap(
+      find.byIcon(AppIcons.pick(AppIcons.shuffle, Icons.shuffle_rounded)),
+    );
     expect(shufflePlayCalled, isTrue);
 
-    await tester.tap(find.byIcon(Icons.refresh_rounded));
+    await tester.tap(
+      find.byIcon(AppIcons.pick(AppIcons.refresh, Icons.refresh_rounded)),
+    );
     expect(refreshCalled, isTrue);
 
-    await tester.tap(find.byIcon(Icons.link_off_rounded));
+    await tester.tap(
+      find.byIcon(AppIcons.pick(AppIcons.power, Icons.link_off_rounded)),
+    );
     expect(disconnectCalled, isTrue);
   });
 
@@ -133,16 +157,33 @@ void main() {
     ));
 
     // 播放全部与随机播放依然常驻
-    expect(find.byIcon(Icons.play_arrow_rounded), findsOneWidget);
-    expect(find.byIcon(Icons.shuffle_rounded), findsOneWidget);
+    expect(
+      find.byIcon(AppIcons.pick(AppIcons.play, Icons.play_arrow_rounded)),
+      findsOneWidget,
+    );
+    expect(
+      find.byIcon(AppIcons.pick(AppIcons.shuffle, Icons.shuffle_rounded)),
+      findsOneWidget,
+    );
 
     // 宽度不足时刷新按钮隐藏，断开连接直接展示，不使用更多按钮
-    expect(find.byIcon(Icons.more_vert_rounded), findsNothing);
-    expect(find.byIcon(Icons.refresh_rounded), findsNothing);
-    expect(find.byIcon(Icons.link_off_rounded), findsOneWidget);
+    expect(
+      find.byIcon(AppIcons.pick(AppIcons.moreVertical, Icons.more_vert_rounded)),
+      findsNothing,
+    );
+    expect(
+      find.byIcon(AppIcons.pick(AppIcons.refresh, Icons.refresh_rounded)),
+      findsNothing,
+    );
+    expect(
+      find.byIcon(AppIcons.pick(AppIcons.power, Icons.link_off_rounded)),
+      findsOneWidget,
+    );
 
     // 点击断开连接直接触发
-    await tester.tap(find.byIcon(Icons.link_off_rounded));
+    await tester.tap(
+      find.byIcon(AppIcons.pick(AppIcons.power, Icons.link_off_rounded)),
+    );
     expect(disconnectCalled, isTrue);
   });
 
@@ -351,7 +392,10 @@ void main() {
     await tester.pumpWidget(wrap(playlistCount: 99, genreCount: 5));
 
     // 竖屏下采用列表菜单项，包含右箭头
-    expect(find.byIcon(Icons.chevron_right_rounded), findsNWidgets(6));
+    expect(
+      find.byIcon(AppIcons.pick(AppIcons.chevronRight, Icons.chevron_right_rounded)),
+      findsNWidgets(6),
+    );
 
     // 二级页面入口条目右侧展示对应统计数字徽章
     expect(find.text('12'), findsOneWidget); // 专辑数

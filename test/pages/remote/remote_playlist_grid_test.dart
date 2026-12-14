@@ -9,6 +9,7 @@ import 'package:vynody/pages/remote/widgets/remote_library_playlists_tab.dart';
 import 'package:vynody/player/audio/audio_riverpod.dart';
 import 'package:vynody/player/remote/remote_server_models.dart';
 import 'package:vynody/player/settings/settings_service.dart';
+import 'package:vynody/utils/app_icons.dart';
 import 'package:vynody/widgets/remote_playlist_zoom_item.dart';
 import 'package:zoomable_sliver_grid/zoomable_sliver_grid.dart';
 
@@ -226,9 +227,18 @@ void main() {
     );
     await tester.pump();
 
-    expect(find.byIcon(Icons.sort_rounded), findsOneWidget);
-    expect(find.byIcon(Icons.refresh_rounded), findsNothing);
-    expect(find.byIcon(Icons.add_rounded), findsOneWidget);
+    expect(
+      find.byIcon(AppIcons.pick(AppIcons.sort, Icons.sort_rounded)),
+      findsOneWidget,
+    );
+    expect(
+      find.byIcon(AppIcons.pick(AppIcons.refresh, Icons.refresh_rounded)),
+      findsNothing,
+    );
+    expect(
+      find.byIcon(AppIcons.pick(AppIcons.plus, Icons.add_rounded)),
+      findsOneWidget,
+    );
   });
 
   testWidgets('排序弹窗在「服务端原序」下禁用降序开关', (tester) async {

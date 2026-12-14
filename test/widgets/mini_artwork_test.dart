@@ -9,6 +9,7 @@ import 'package:vynody/player/audio/app_playback_mode.dart';
 import 'package:vynody/player/audio/audio_riverpod.dart';
 import 'package:vynody/player/audio/audio_service.dart';
 import 'package:vynody/player/audio/audio_snapshot.dart';
+import 'package:vynody/utils/app_icons.dart';
 import 'package:vynody/widgets/mini_player_widgets.dart';
 import 'package:vynody/widgets/song_thumbnail.dart';
 
@@ -90,7 +91,7 @@ void main() {
       ),
     );
 
-    expect(find.byIcon(Icons.music_note), findsOneWidget);
+    expect(find.byIcon(AppIcons.pick(AppIcons.song, Icons.music_note)), findsOneWidget);
     expect(find.byType(SongThumbnail), findsNothing);
   });
 

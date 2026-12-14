@@ -7,6 +7,7 @@ import 'package:vynody/player/audio/audio_riverpod.dart';
 import 'package:vynody/player/audio/audio_service.dart';
 import 'package:vynody/player/library/library_overview_providers.dart';
 import 'package:vynody/player/settings/settings_service.dart';
+import 'package:vynody/utils/app_icons.dart';
 import 'package:vynody/widgets/library_insight_list.dart';
 import 'package:vynody/widgets/library_selection_scope.dart';
 import 'package:vynody/widgets/section_type_toggle.dart';
@@ -79,10 +80,16 @@ void main() {
     await tester.pumpAndSettle();
 
     final playButton = tester.widget<IconButton>(
-      find.widgetWithIcon(IconButton, Icons.play_arrow_rounded),
+      find.widgetWithIcon(
+        IconButton,
+        AppIcons.pick(AppIcons.play, Icons.play_arrow_rounded),
+      ),
     );
     final shuffleButton = tester.widget<IconButton>(
-      find.widgetWithIcon(IconButton, Icons.shuffle_rounded),
+      find.widgetWithIcon(
+        IconButton,
+        AppIcons.pick(AppIcons.shuffle, Icons.shuffle_rounded),
+      ),
     );
 
     expect(playButton.onPressed, isNull);
@@ -123,11 +130,21 @@ void main() {
     await tester.enterText(find.byType(TextField), 'Radiohead');
     await tester.pumpAndSettle();
 
-    await tester.tap(find.widgetWithIcon(IconButton, Icons.play_arrow_rounded));
+    await tester.tap(
+      find.widgetWithIcon(
+        IconButton,
+        AppIcons.pick(AppIcons.play, Icons.play_arrow_rounded),
+      ),
+    );
     await tester.pump();
     expect(playedAlbums?.map((e) => e.album).toList(), ['In Rainbows']);
 
-    await tester.tap(find.widgetWithIcon(IconButton, Icons.shuffle_rounded));
+    await tester.tap(
+      find.widgetWithIcon(
+        IconButton,
+        AppIcons.pick(AppIcons.shuffle, Icons.shuffle_rounded),
+      ),
+    );
     await tester.pump();
     expect(shuffledAlbums?.map((e) => e.album).toList(), ['In Rainbows']);
   });

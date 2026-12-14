@@ -9,6 +9,7 @@ import 'package:vynody/pages/remote/widgets/remote_library_songs_tab.dart';
 import 'package:vynody/player/audio/audio_riverpod.dart';
 import 'package:vynody/player/remote/remote_server_models.dart';
 import 'package:vynody/player/settings/settings_service.dart';
+import 'package:vynody/utils/app_icons.dart';
 import 'package:vynody/widgets/folder_layout_utils.dart';
 import 'package:vynody/widgets/library_action_bar.dart';
 import 'package:vynody/widgets/library_zoom_popover.dart';
@@ -216,17 +217,44 @@ void main() {
     await pumpToolbar(tester, size: const Size(844, 390));
 
     expect(find.byType(TextField), findsOneWidget);
-    expect(find.byIcon(Icons.play_arrow_rounded), findsOneWidget);
-    expect(find.byIcon(Icons.shuffle_rounded), findsOneWidget);
-    expect(find.byIcon(Icons.favorite_border_rounded), findsOneWidget);
-    expect(find.byIcon(Icons.sort_rounded), findsOneWidget);
+    expect(
+      find.byIcon(AppIcons.pick(AppIcons.play, Icons.play_arrow_rounded)),
+      findsOneWidget,
+    );
+    expect(
+      find.byIcon(AppIcons.pick(AppIcons.shuffle, Icons.shuffle_rounded)),
+      findsOneWidget,
+    );
+    expect(
+      find.byIcon(AppIcons.pick(AppIcons.favorite, Icons.favorite_border_rounded)),
+      findsOneWidget,
+    );
+    expect(
+      find.byIcon(AppIcons.pick(AppIcons.sort, Icons.sort_rounded)),
+      findsOneWidget,
+    );
     expect(find.byType(LibraryZoomButton), findsOneWidget);
-    expect(find.byIcon(Icons.download_for_offline_rounded), findsNothing);
-    expect(find.byIcon(Icons.more_vert_rounded), findsOneWidget);
+    expect(
+      find.byIcon(
+        AppIcons.pick(AppIcons.cloudDownload, Icons.download_for_offline_rounded),
+      ),
+      findsNothing,
+    );
+    expect(
+      find.byIcon(AppIcons.pick(AppIcons.moreVertical, Icons.more_vert_rounded)),
+      findsOneWidget,
+    );
 
-    await tester.tap(find.byIcon(Icons.more_vert_rounded));
+    await tester.tap(
+      find.byIcon(AppIcons.pick(AppIcons.moreVertical, Icons.more_vert_rounded)),
+    );
     await tester.pumpAndSettle();
-    expect(find.byIcon(Icons.download_for_offline_rounded), findsOneWidget);
+    expect(
+      find.byIcon(
+        AppIcons.pick(AppIcons.cloudDownload, Icons.download_for_offline_rounded),
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets('窄横屏含大标题与库级尾缀按钮时不溢出', (tester) async {
@@ -257,7 +285,10 @@ void main() {
     );
 
     expect(tester.takeException(), isNull);
-    expect(find.byIcon(Icons.more_vert_rounded), findsOneWidget);
+    expect(
+      find.byIcon(AppIcons.pick(AppIcons.moreVertical, Icons.more_vert_rounded)),
+      findsOneWidget,
+    );
   });
 
   testWidgets('竖屏：只有播放组 + 搜索 + 红心 + 更多，其余收进菜单',
@@ -265,21 +296,54 @@ void main() {
     await pumpToolbar(tester, size: const Size(390, 844));
 
     expect(find.byType(TextField), findsNothing);
-    expect(find.byIcon(Icons.play_arrow_rounded), findsOneWidget);
-    expect(find.byIcon(Icons.search_rounded), findsOneWidget);
-    expect(find.byIcon(Icons.favorite_border_rounded), findsOneWidget);
-    expect(find.byIcon(Icons.more_vert_rounded), findsOneWidget);
-    expect(find.byIcon(Icons.sort_rounded), findsNothing);
-    expect(find.byIcon(Icons.download_for_offline_rounded), findsNothing);
+    expect(
+      find.byIcon(AppIcons.pick(AppIcons.play, Icons.play_arrow_rounded)),
+      findsOneWidget,
+    );
+    expect(
+      find.byIcon(AppIcons.pick(AppIcons.search, Icons.search_rounded)),
+      findsOneWidget,
+    );
+    expect(
+      find.byIcon(AppIcons.pick(AppIcons.favorite, Icons.favorite_border_rounded)),
+      findsOneWidget,
+    );
+    expect(
+      find.byIcon(AppIcons.pick(AppIcons.moreVertical, Icons.more_vert_rounded)),
+      findsOneWidget,
+    );
+    expect(
+      find.byIcon(AppIcons.pick(AppIcons.sort, Icons.sort_rounded)),
+      findsNothing,
+    );
+    expect(
+      find.byIcon(
+        AppIcons.pick(AppIcons.cloudDownload, Icons.download_for_offline_rounded),
+      ),
+      findsNothing,
+    );
     expect(find.byType(LibraryZoomButton), findsNothing);
 
-    await tester.tap(find.byIcon(Icons.more_vert_rounded));
+    await tester.tap(
+      find.byIcon(AppIcons.pick(AppIcons.moreVertical, Icons.more_vert_rounded)),
+    );
     await tester.pumpAndSettle();
 
-    expect(find.byIcon(Icons.sort_rounded), findsOneWidget);
-    expect(find.byIcon(Icons.download_for_offline_rounded), findsOneWidget);
+    expect(
+      find.byIcon(AppIcons.pick(AppIcons.sort, Icons.sort_rounded)),
+      findsOneWidget,
+    );
+    expect(
+      find.byIcon(
+        AppIcons.pick(AppIcons.cloudDownload, Icons.download_for_offline_rounded),
+      ),
+      findsOneWidget,
+    );
     // 竖屏此前不显示视图档位，现在从「更多」里加回来。
-    expect(find.byIcon(Icons.grid_view_rounded), findsOneWidget);
+    expect(
+      find.byIcon(AppIcons.pick(AppIcons.grid, Icons.grid_view_rounded)),
+      findsOneWidget,
+    );
   });
 
   testWidgets('顶部区域与下方内容同宽：内边距只由页头自己给一份', (tester) async {

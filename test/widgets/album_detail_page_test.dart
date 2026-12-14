@@ -155,8 +155,8 @@ void main() {
     expect(find.text(sampleAlbum.artist), findsWidgets);
 
     // Verify play buttons
-    expect(find.byIcon(Icons.play_arrow), findsOneWidget);
-    expect(find.byIcon(Icons.shuffle), findsOneWidget);
+    expect(find.byIcon(AppIcons.pick(AppIcons.play, Icons.play_arrow)), findsOneWidget);
+    expect(find.byIcon(AppIcons.pick(AppIcons.shuffle, Icons.shuffle)), findsOneWidget);
 
     // Verify floating capsule back button is always present in portrait (no full-width top bar or title)
     expect(find.byType(AppTopNavBar), findsOneWidget);
@@ -189,8 +189,8 @@ void main() {
     expect(find.text(sampleAlbum.artist), findsWidgets);
 
     // Verify play buttons
-    expect(find.byIcon(Icons.play_arrow), findsOneWidget);
-    expect(find.byIcon(Icons.shuffle), findsOneWidget);
+    expect(find.byIcon(AppIcons.pick(AppIcons.play, Icons.play_arrow)), findsOneWidget);
+    expect(find.byIcon(AppIcons.pick(AppIcons.shuffle, Icons.shuffle)), findsOneWidget);
 
     // Verify AppTopNavBar is rendered at leftPadding (216.0)
     expect(find.byType(AppTopNavBar), findsOneWidget);

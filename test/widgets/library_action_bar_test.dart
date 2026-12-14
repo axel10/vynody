@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vynody/l10n/app_localizations.dart';
+import 'package:vynody/utils/app_icons.dart';
 import 'package:vynody/widgets/library_action_bar.dart';
 import 'package:vynody/widgets/library_search_field.dart';
 
@@ -81,17 +82,17 @@ void main() {
     await tester.pumpWidget(wrap(bar(isWide: true)));
 
     expect(find.byType(LibrarySearchField), findsOneWidget);
-    expect(find.byIcon(Icons.play_arrow_rounded), findsOneWidget);
-    expect(find.byIcon(Icons.shuffle_rounded), findsOneWidget);
+    expect(find.byIcon(AppIcons.pick(AppIcons.play, Icons.play_arrow_rounded)), findsOneWidget);
+    expect(find.byIcon(AppIcons.pick(AppIcons.shuffle, Icons.shuffle_rounded)), findsOneWidget);
     expect(find.byIcon(Icons.favorite_border_rounded), findsOneWidget);
     expect(find.byIcon(Icons.sort_rounded), findsOneWidget);
-    expect(find.byIcon(Icons.more_vert_rounded), findsNothing);
+    expect(find.byIcon(AppIcons.pick(AppIcons.moreVertical, Icons.more_vert_rounded)), findsNothing);
     expect(find.text('共 12 首'), findsOneWidget);
     // hideInWide 的动作（分栏页让给左栏的排序）横屏不渲染。
     expect(find.byIcon(Icons.grid_view_rounded), findsNothing);
 
     final searchLeft = tester.getTopLeft(find.byType(TextField)).dx;
-    final playLeft = tester.getTopLeft(find.byIcon(Icons.play_arrow_rounded)).dx;
+    final playLeft = tester.getTopLeft(find.byIcon(AppIcons.pick(AppIcons.play, Icons.play_arrow_rounded))).dx;
     expect(searchLeft, lessThan(playLeft));
   });
 
@@ -114,11 +115,11 @@ void main() {
     await tester.pumpWidget(wrap(bar(isWide: false)));
 
     expect(find.byType(TextField), findsNothing);
-    expect(find.byIcon(Icons.play_arrow_rounded), findsOneWidget);
-    expect(find.byIcon(Icons.shuffle_rounded), findsOneWidget);
-    expect(find.byIcon(Icons.search_rounded), findsOneWidget);
+    expect(find.byIcon(AppIcons.pick(AppIcons.play, Icons.play_arrow_rounded)), findsOneWidget);
+    expect(find.byIcon(AppIcons.pick(AppIcons.shuffle, Icons.shuffle_rounded)), findsOneWidget);
+    expect(find.byIcon(AppIcons.pick(AppIcons.search, Icons.search_rounded)), findsOneWidget);
     expect(find.byIcon(Icons.favorite_border_rounded), findsOneWidget);
-    expect(find.byIcon(Icons.more_vert_rounded), findsOneWidget);
+    expect(find.byIcon(AppIcons.pick(AppIcons.moreVertical, Icons.more_vert_rounded)), findsOneWidget);
     expect(find.byIcon(Icons.sort_rounded), findsNothing);
     expect(find.byIcon(Icons.grid_view_rounded), findsNothing);
     expect(find.text('共 12 首'), findsNothing);
@@ -126,30 +127,30 @@ void main() {
     final starLeft =
         tester.getTopLeft(find.byIcon(Icons.favorite_border_rounded)).dx;
     final moreLeft =
-        tester.getTopLeft(find.byIcon(Icons.more_vert_rounded)).dx;
+        tester.getTopLeft(find.byIcon(AppIcons.pick(AppIcons.moreVertical, Icons.more_vert_rounded))).dx;
     expect(starLeft, lessThan(moreLeft));
   });
 
   testWidgets('竖屏点搜索后整行变搜索框，关闭可回常态', (tester) async {
     await tester.pumpWidget(wrap(bar(isWide: false)));
 
-    await tester.tap(find.byIcon(Icons.search_rounded));
+    await tester.tap(find.byIcon(AppIcons.pick(AppIcons.search, Icons.search_rounded)));
     await tester.pumpAndSettle();
 
     expect(find.byType(TextField), findsOneWidget);
-    expect(find.byIcon(Icons.close_rounded), findsOneWidget);
-    expect(find.byIcon(Icons.play_arrow_rounded), findsNothing);
-    expect(find.byIcon(Icons.more_vert_rounded), findsNothing);
+    expect(find.byIcon(AppIcons.pick(AppIcons.close, Icons.close_rounded)), findsOneWidget);
+    expect(find.byIcon(AppIcons.pick(AppIcons.play, Icons.play_arrow_rounded)), findsNothing);
+    expect(find.byIcon(AppIcons.pick(AppIcons.moreVertical, Icons.more_vert_rounded)), findsNothing);
     expect(
       tester.getSize(find.byType(LibraryActionBar)).height,
       kLibraryActionBarHeight,
     );
 
-    await tester.tap(find.byIcon(Icons.close_rounded));
+    await tester.tap(find.byIcon(AppIcons.pick(AppIcons.close, Icons.close_rounded)));
     await tester.pumpAndSettle();
 
     expect(find.byType(TextField), findsNothing);
-    expect(find.byIcon(Icons.search_rounded), findsOneWidget);
+    expect(find.byIcon(AppIcons.pick(AppIcons.search, Icons.search_rounded)), findsOneWidget);
     expect(clearTaps, 1);
   });
 
@@ -157,7 +158,7 @@ void main() {
       (tester) async {
     await tester.pumpWidget(wrap(bar(isWide: false)));
 
-    await tester.tap(find.byIcon(Icons.more_vert_rounded));
+    await tester.tap(find.byIcon(AppIcons.pick(AppIcons.moreVertical, Icons.more_vert_rounded)));
     await tester.pumpAndSettle();
 
     expect(find.text('排序'), findsOneWidget);
@@ -169,7 +170,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(sortTaps, 1);
 
-    await tester.tap(find.byIcon(Icons.more_vert_rounded));
+    await tester.tap(find.byIcon(AppIcons.pick(AppIcons.moreVertical, Icons.more_vert_rounded)));
     await tester.pumpAndSettle();
     await tester.tap(find.text('视图'));
     await tester.pumpAndSettle();
@@ -180,13 +181,13 @@ void main() {
       (tester) async {
     await tester.pumpWidget(wrap(bar(isWide: true, showSearch: false)));
     expect(find.byType(TextField), findsNothing);
-    expect(find.byIcon(Icons.search_rounded), findsNothing);
+    expect(find.byIcon(AppIcons.pick(AppIcons.search, Icons.search_rounded)), findsNothing);
 
     await tester.pumpWidget(wrap(bar(isWide: false, showSearch: false)));
     await tester.pumpAndSettle();
     expect(find.byType(TextField), findsNothing);
-    expect(find.byIcon(Icons.search_rounded), findsNothing);
-    expect(find.byIcon(Icons.more_vert_rounded), findsOneWidget);
+    expect(find.byIcon(AppIcons.pick(AppIcons.search, Icons.search_rounded)), findsNothing);
+    expect(find.byIcon(AppIcons.pick(AppIcons.moreVertical, Icons.more_vert_rounded)), findsOneWidget);
   });
 
   testWidgets('横屏传 leading：标题独占左侧，搜索框与按钮组整体贴右',
@@ -209,7 +210,7 @@ void main() {
 
     final titleLeft = tester.getTopLeft(find.text('专辑')).dx;
     final searchLeft = tester.getTopLeft(find.byType(TextField)).dx;
-    final playLeft = tester.getTopLeft(find.byIcon(Icons.play_arrow_rounded)).dx;
+    final playLeft = tester.getTopLeft(find.byIcon(AppIcons.pick(AppIcons.play, Icons.play_arrow_rounded))).dx;
     final sortLeft = tester.getTopLeft(find.byIcon(Icons.sort_rounded)).dx;
     final sortRight = tester.getTopRight(find.byIcon(Icons.sort_rounded)).dx;
     final screenWidth = tester.getSize(find.byType(LibraryActionBar)).width;
@@ -251,9 +252,9 @@ void main() {
     expect(find.byIcon(Icons.favorite_border_rounded), findsOneWidget);
     expect(find.byIcon(Icons.sort_rounded), findsOneWidget);
     expect(find.byIcon(Icons.download_for_offline_rounded), findsNothing);
-    expect(find.byIcon(Icons.more_vert_rounded), findsOneWidget);
+    expect(find.byIcon(AppIcons.pick(AppIcons.moreVertical, Icons.more_vert_rounded)), findsOneWidget);
 
-    await tester.tap(find.byIcon(Icons.more_vert_rounded));
+    await tester.tap(find.byIcon(AppIcons.pick(AppIcons.moreVertical, Icons.more_vert_rounded)));
     await tester.pumpAndSettle();
 
     expect(find.text('全部下载'), findsOneWidget);
@@ -306,11 +307,11 @@ void main() {
     );
 
     expect(tester.takeException(), isNull);
-    expect(find.byIcon(Icons.more_vert_rounded), findsOneWidget);
+    expect(find.byIcon(AppIcons.pick(AppIcons.moreVertical, Icons.more_vert_rounded)), findsOneWidget);
     // 尾部「下载管理」应已折进「更多」
     expect(find.byIcon(Icons.download_rounded), findsNothing);
 
-    await tester.tap(find.byIcon(Icons.more_vert_rounded));
+    await tester.tap(find.byIcon(AppIcons.pick(AppIcons.moreVertical, Icons.more_vert_rounded)));
     await tester.pumpAndSettle();
     expect(find.text('下载管理'), findsOneWidget);
     await tester.tap(find.text('下载管理'));

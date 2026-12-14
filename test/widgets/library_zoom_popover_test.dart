@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:vynody/l10n/app_localizations.dart';
 import 'package:vynody/player/audio/audio_riverpod.dart';
 import 'package:vynody/player/settings/settings_service.dart';
+import 'package:vynody/utils/app_icons.dart';
 import 'package:vynody/widgets/folder_layout_utils.dart';
 import 'package:vynody/widgets/library_zoom_popover.dart';
 
@@ -199,16 +200,16 @@ void main() {
       );
 
       // 未开启混合视图时不展示设置按钮
-      expect(find.byIcon(Icons.settings_outlined), findsNothing);
+      expect(find.byIcon(AppIcons.pick(AppIcons.settings, Icons.settings_outlined)), findsNothing);
 
       // 开启混合视图后展示设置按钮
       await tester.tap(find.text('混合视图'));
       await tester.pumpAndSettle();
       expect(settings.folderHybridView, isTrue);
-      expect(find.byIcon(Icons.settings_outlined), findsOneWidget);
+      expect(find.byIcon(AppIcons.pick(AppIcons.settings, Icons.settings_outlined)), findsOneWidget);
 
       // 点击设置按钮弹出混合视图设置弹窗，且不会误触关闭混合视图
-      await tester.tap(find.byIcon(Icons.settings_outlined));
+      await tester.tap(find.byIcon(AppIcons.pick(AppIcons.settings, Icons.settings_outlined)));
       await tester.pumpAndSettle();
 
       expect(settings.folderHybridView, isTrue);

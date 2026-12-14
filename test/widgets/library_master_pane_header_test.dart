@@ -9,6 +9,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:vynody/l10n/app_localizations.dart';
+import 'package:vynody/utils/app_icons.dart';
 import 'package:vynody/widgets/library_master_pane_header.dart';
 
 Widget _wrap(Widget child, {double width = 224}) {
@@ -46,12 +47,12 @@ void main() {
     expect(tester.takeException(), isNull);
 
     final fieldRect = tester.getRect(find.byType(TextField));
-    final sortRect = tester.getRect(find.byIcon(Icons.sort_rounded));
+    final sortRect = tester.getRect(find.byIcon(AppIcons.pick(AppIcons.sort, Icons.sort_rounded)));
     // 同排：排序图标垂直落在搜索框范围内。
     expect(sortRect.center.dy, closeTo(fieldRect.center.dy, 4.0));
     expect(sortRect.left, greaterThan(fieldRect.right));
 
-    await tester.tap(find.byIcon(Icons.sort_rounded));
+    await tester.tap(find.byIcon(AppIcons.pick(AppIcons.sort, Icons.sort_rounded)));
     expect(sortTaps, 1);
   });
 
@@ -72,6 +73,6 @@ void main() {
 
     expect(tester.takeException(), isNull);
     expect(find.byType(TextField), findsOneWidget);
-    expect(find.byIcon(Icons.sort_rounded), findsNothing);
+    expect(find.byIcon(AppIcons.pick(AppIcons.sort, Icons.sort_rounded)), findsNothing);
   });
 }

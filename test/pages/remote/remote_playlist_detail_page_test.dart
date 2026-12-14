@@ -147,9 +147,18 @@ void main() {
     // Verify AppTopNavBar is rendered with only refresh action in landscape
     expect(find.byType(AppTopNavBar), findsOneWidget);
     expect(find.byIcon(kAppBackIcon), findsOneWidget);
-    expect(find.byIcon(Icons.refresh_rounded), findsOneWidget);
-    expect(find.byIcon(Icons.download_rounded), findsNothing);
-    expect(find.byIcon(Icons.my_location_rounded), findsNothing);
+    expect(
+      find.byIcon(AppIcons.pick(AppIcons.refresh, Icons.refresh_rounded)),
+      findsOneWidget,
+    );
+    expect(
+      find.byIcon(AppIcons.pick(AppIcons.download, Icons.download_rounded)),
+      findsNothing,
+    );
+    expect(
+      find.byIcon(AppIcons.pick(AppIcons.locate, Icons.my_location_rounded)),
+      findsNothing,
+    );
 
     // Verify contentMaxWidth is set
     final navBar = tester.widget<AppTopNavBar>(find.byType(AppTopNavBar));

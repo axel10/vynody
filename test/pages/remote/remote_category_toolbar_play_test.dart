@@ -9,6 +9,7 @@ import 'package:vynody/pages/remote/widgets/remote_library_artists_tab.dart';
 import 'package:vynody/pages/remote/widgets/remote_library_playlists_tab.dart';
 import 'package:vynody/player/audio/audio_riverpod.dart';
 import 'package:vynody/player/settings/settings_service.dart';
+import 'package:vynody/utils/app_icons.dart';
 
 /// 远程分类 tab（专辑 / 艺术家 / 流派 / 歌单）顶部必须有「播放全部 / 随机播放」。
 ///
@@ -69,11 +70,11 @@ void main() {
       size: const Size(844, 390),
     );
 
-    expect(find.byIcon(Icons.play_arrow_rounded), findsOneWidget);
-    expect(find.byIcon(Icons.shuffle_rounded), findsOneWidget);
+    expect(find.byIcon(AppIcons.pick(AppIcons.play, Icons.play_arrow_rounded)), findsOneWidget);
+    expect(find.byIcon(AppIcons.pick(AppIcons.shuffle, Icons.shuffle_rounded)), findsOneWidget);
 
-    await tester.tap(find.byIcon(Icons.play_arrow_rounded));
-    await tester.tap(find.byIcon(Icons.shuffle_rounded));
+    await tester.tap(find.byIcon(AppIcons.pick(AppIcons.play, Icons.play_arrow_rounded)));
+    await tester.tap(find.byIcon(AppIcons.pick(AppIcons.shuffle, Icons.shuffle_rounded)));
     expect(playAll, 1);
     expect(shuffle, 1);
   });
@@ -98,13 +99,13 @@ void main() {
       size: const Size(390, 844),
     );
 
-    expect(find.byIcon(Icons.play_arrow_rounded), findsOneWidget);
-    expect(find.byIcon(Icons.shuffle_rounded), findsOneWidget);
-    expect(find.byIcon(Icons.more_vert_rounded), findsOneWidget);
+    expect(find.byIcon(AppIcons.pick(AppIcons.play, Icons.play_arrow_rounded)), findsOneWidget);
+    expect(find.byIcon(AppIcons.pick(AppIcons.shuffle, Icons.shuffle_rounded)), findsOneWidget);
+    expect(find.byIcon(AppIcons.pick(AppIcons.moreVertical, Icons.more_vert_rounded)), findsOneWidget);
     // 新建歌单与排序竖屏收进「更多」，不再平铺。
-    expect(find.byIcon(Icons.add_rounded), findsNothing);
+    expect(find.byIcon(AppIcons.pick(AppIcons.plus, Icons.add_rounded)), findsNothing);
 
-    await tester.tap(find.byIcon(Icons.play_arrow_rounded));
+    await tester.tap(find.byIcon(AppIcons.pick(AppIcons.play, Icons.play_arrow_rounded)));
     expect(playAll, 1);
   });
 
@@ -129,7 +130,7 @@ void main() {
       size: const Size(844, 390),
     );
 
-    await tester.tap(find.byIcon(Icons.sort_rounded));
+    await tester.tap(find.byIcon(AppIcons.pick(AppIcons.sort, Icons.sort_rounded)));
     await tester.pumpAndSettle();
 
     // 服务端 sortType 没有升降序概念，弹窗不渲染方向开关行。
@@ -173,7 +174,7 @@ void main() {
       size: const Size(844, 390),
     );
 
-    await tester.tap(find.byIcon(Icons.sort_rounded));
+    await tester.tap(find.byIcon(AppIcons.pick(AppIcons.sort, Icons.sort_rounded)));
     await tester.pumpAndSettle();
 
     expect(find.byType(SortOptionsDialog<String>), findsOneWidget);

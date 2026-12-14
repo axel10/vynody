@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:vynody/l10n/app_localizations.dart';
 import 'package:vynody/player/audio/audio_riverpod.dart';
+import 'package:vynody/utils/app_icons.dart';
 import 'package:vynody/widgets/folder_header_nav_bar.dart';
 import 'package:vynody/widgets/nav_capsule_island.dart';
 
@@ -103,7 +104,10 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.byIcon(Icons.refresh_rounded), findsNothing);
+    expect(
+      find.byIcon(AppIcons.pick(AppIcons.refresh, Icons.refresh_rounded)),
+      findsNothing,
+    );
 
     // With onRefresh: refresh icon appears and can be tapped
     await tester.pumpWidget(
@@ -114,7 +118,9 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    final refreshBtn = find.byIcon(Icons.refresh_rounded);
+    final refreshBtn = find.byIcon(
+      AppIcons.pick(AppIcons.refresh, Icons.refresh_rounded),
+    );
     expect(refreshBtn, findsOneWidget);
 
     await tester.tap(refreshBtn);

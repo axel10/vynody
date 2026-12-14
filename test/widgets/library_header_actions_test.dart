@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vynody/l10n/app_localizations.dart';
+import 'package:vynody/utils/app_icons.dart';
 import 'package:vynody/widgets/library_action_bar.dart';
 import 'package:vynody/widgets/library_category_header.dart';
 import 'package:vynody/widgets/library_header_actions.dart';
@@ -109,7 +110,7 @@ void main() {
       wrap(LibraryTopNavCapsule(controller: controller, onBack: () {})),
     );
 
-    await tester.tap(find.byIcon(Icons.more_vert_rounded));
+    await tester.tap(find.byIcon(AppIcons.pick(AppIcons.moreVertical, Icons.more_vert_rounded)));
     await tester.pumpAndSettle();
 
     expect(find.text('排序'), findsOneWidget);
@@ -150,7 +151,7 @@ void main() {
     // 模拟页头随后重建：同一位置被替换成新闭包（「播放全部」捕获新列表的场景）。
     controller.register(0, [sortAction(() => taps += 1)]);
 
-    await tester.tap(find.byIcon(Icons.more_vert_rounded));
+    await tester.tap(find.byIcon(AppIcons.pick(AppIcons.moreVertical, Icons.more_vert_rounded)));
     await tester.pumpAndSettle();
     await tester.tap(find.text('排序'));
     await tester.pumpAndSettle();

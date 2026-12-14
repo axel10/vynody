@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:vynody/dialogs/visualizer_options_dialog.dart';
 import 'package:vynody/player/audio/audio_riverpod.dart';
 import 'package:vynody/l10n/app_localizations.dart';
+import 'package:vynody/utils/app_icons.dart';
 
 import 'helpers/mobile_screenshot_harness.dart';
 
@@ -233,6 +234,6 @@ void main() {
     expect(dragHandleFinder, findsNothing);
 
     // Verify close icon button is present
-    expect(find.byIcon(Icons.close), findsOneWidget);
+    expect(find.byIcon(AppIcons.pick(AppIcons.close, Icons.close)), findsOneWidget);
   });
 }

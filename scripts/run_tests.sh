@@ -12,9 +12,26 @@ PROJECT_ROOT="$( cd "$SCRIPT_DIR/.." && pwd )"
 
 cd "$PROJECT_ROOT"
 
+# Detect CPU cores for sensible default concurrency (leave 2 cores for OS/UI, cap at 8)
+detect_default_concurrency() {
+  local cores=4
+  if command -v sysctl >/dev/null 2>&1 && [[ "$(uname)" == "Darwin" ]]; then
+    cores=$(sysctl -n hw.ncpu 2>/dev/null || echo 4)
+  elif command -v nproc >/dev/null 2>&1; then
+    cores=$(nproc 2>/dev/null || echo 4)
+  fi
+  local target=$((cores - 2))
+  if (( target < 2 )); then
+    target=2
+  elif (( target > 8 )); then
+    target=8
+  fi
+  echo "$target"
+}
+
 # Defaults
-CONCURRENCY=${CONCURRENCY:-2}
-MAX_HEAP_MB=${MAX_HEAP_MB:-2048}
+CONCURRENCY=${CONCURRENCY:-$(detect_default_concurrency)}
+MAX_HEAP_MB=${MAX_HEAP_MB:-4096}
 BATCH_MODE=false
 EXTRA_ARGS=()
 TARGETS=()
@@ -30,6 +47,12 @@ while [[ $# -gt 0 ]]; do
       BATCH_MODE=true
       shift
       ;;
+    --safe)
+      CONCURRENCY=2
+      MAX_HEAP_MB=2048
+      BATCH_MODE=true
+      shift
+      ;;
     --heap)
       MAX_HEAP_MB="$2"
       shift 2
@@ -38,14 +61,16 @@ while [[ $# -gt 0 ]]; do
       echo "Usage: ./scripts/run_tests.sh [options] [test_path...]"
       echo ""
       echo "Options:"
-      echo "  -j, --concurrency <N>  Number of concurrent test runners (default: 2)"
+      echo "  -j, --concurrency <N>  Number of concurrent test runners (default: auto, up to 8)"
       echo "  --batch                Run test directories in batches (utils, player, widgets, pages, audio_core)"
       echo "                         Completely releases process memory between batches."
-      echo "  --heap <MB>            Set Dart VM old generation heap limit in MB (default: 2048)"
+      echo "  --safe                 Low-memory preset (-j 2 --heap 2048 --batch)"
+      echo "  --heap <MB>            Set Dart VM old generation heap limit in MB (default: 4096)"
       echo "  -h, --help             Show this help message"
       echo ""
       echo "Examples:"
-      echo "  ./scripts/run_tests.sh                     # Run all tests (including audio_core)"
+      echo "  ./scripts/run_tests.sh                     # Run all tests (auto concurrency)"
+      echo "  ./scripts/run_tests.sh --safe              # Run in low-memory safe mode"
       echo "  ./scripts/run_tests.sh --batch             # Run in batch mode (lowest memory peak)"
       echo "  ./scripts/run_tests.sh -j 1                # Run sequentially (minimal memory)"
       echo "  ./scripts/run_tests.sh test/utils/         # Run specific directory"

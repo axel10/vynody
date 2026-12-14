@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vynody/player/remote/remote_server_models.dart';
+import 'package:vynody/utils/app_icons.dart';
 import 'package:vynody/widgets/artwork_fade.dart';
 import 'package:vynody/widgets/remote_artwork_widget.dart';
 
@@ -75,7 +76,7 @@ void main() {
     await tester.pump();
 
     expect(find.byType(Image), findsOneWidget);
-    expect(find.byIcon(Icons.music_note_rounded), findsOneWidget);
+    expect(find.byIcon(AppIcons.pick(AppIcons.song, Icons.music_note_rounded)), findsOneWidget);
     expect(fade(tester).duration, kArtworkFadeInDuration);
     // 首帧尚未到达时从透明开始，是首次加载的正常反馈。
     expect(fade(tester).opacity, 0.0);
@@ -97,7 +98,7 @@ void main() {
     await tester.pump();
 
     expect(find.byType(Image), findsOneWidget);
-    expect(find.byIcon(Icons.music_note_rounded), findsNothing);
+    expect(find.byIcon(AppIcons.pick(AppIcons.song, Icons.music_note_rounded)), findsNothing);
     expect(fade(tester).duration, Duration.zero);
     expect(fade(tester).opacity, 1.0);
     expect(RemoteArtworkWidget.debugNetworkRequests, 0);
@@ -111,7 +112,7 @@ void main() {
     await tester.pumpWidget(wrap(artwork(otherCoverId)));
     await tester.pump();
 
-    expect(find.byIcon(Icons.music_note_rounded), findsOneWidget);
+    expect(find.byIcon(AppIcons.pick(AppIcons.song, Icons.music_note_rounded)), findsOneWidget);
     expect(fade(tester).duration, kArtworkFadeInDuration);
   });
 
@@ -126,7 +127,7 @@ void main() {
     await tester.pump();
 
     expect(find.byType(Image), findsNothing);
-    expect(find.byIcon(Icons.music_note_rounded), findsNothing);
+    expect(find.byIcon(AppIcons.pick(AppIcons.song, Icons.music_note_rounded)), findsNothing);
   });
 
   test('尺寸档位稳定：同档不同 widget.size 共用缓存 key', () {

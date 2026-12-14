@@ -5,6 +5,7 @@ import 'package:vynody/l10n/app_localizations.dart';
 import 'package:vynody/models/music_file.dart';
 import 'package:vynody/pages/remote/widgets/remote_library_search_tab.dart';
 import 'package:vynody/player/remote/remote_server_models.dart';
+import 'package:vynody/utils/app_icons.dart';
 
 void main() {
   final server = RemoteServer(
@@ -158,7 +159,10 @@ void main() {
     await tester.pump();
 
     // 艺术家行与歌曲行的勾选圈（专辑卡用的是 Checkbox）。
-    expect(find.byIcon(Icons.check_circle_rounded), findsNWidgets(2));
+    expect(
+      find.byIcon(AppIcons.pick(AppIcons.checkCircle, Icons.check_circle_rounded)),
+      findsNWidgets(2),
+    );
     final checkbox = tester.widget<Checkbox>(find.byType(Checkbox));
     expect(checkbox.value, isTrue);
 

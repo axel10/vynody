@@ -27,6 +27,7 @@ import 'package:vynody/pages/main_layout_riverpod.dart';
 import 'package:vynody/player/audio/audio_riverpod.dart';
 import 'package:vynody/player/library/artist_library.dart';
 import 'package:vynody/player/library/playlist_service.dart';
+import 'package:vynody/utils/app_icons.dart';
 import 'package:vynody/widgets/library_selection_scope.dart';
 
 import '../widgets/helpers/mobile_screenshot_harness.dart';
@@ -306,7 +307,7 @@ void main() {
 
       await tester.tap(find.descendant(
         of: find.byKey(const ValueKey('artist-selection-panel')),
-        matching: find.byIcon(Icons.close_rounded),
+        matching: find.byIcon(AppIcons.pick(AppIcons.close, Icons.close_rounded)),
       ));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
@@ -322,7 +323,7 @@ void main() {
       await tester.pumpWidget(wrap(container, const LibrarySubHostPage()));
       await tester.pumpAndSettle();
 
-      final searchBtn = find.byIcon(Icons.search_rounded);
+      final searchBtn = find.byIcon(AppIcons.pick(AppIcons.search, Icons.search_rounded));
       if (searchBtn.evaluate().isNotEmpty) {
         await tester.tap(searchBtn);
         await tester.pumpAndSettle();
@@ -409,7 +410,7 @@ void main() {
       // 取消
       await tester.tap(find.descendant(
         of: find.byKey(const ValueKey('library-selection-panel')),
-        matching: find.byIcon(Icons.close_rounded),
+        matching: find.byIcon(AppIcons.pick(AppIcons.close, Icons.close_rounded)),
       ));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));

@@ -11,6 +11,7 @@ import 'package:vynody/player/audio/audio_riverpod.dart';
 import 'package:vynody/player/library/library_insights_service.dart';
 import 'package:vynody/player/library/library_overview_providers.dart';
 import 'package:vynody/player/settings/settings_service.dart';
+import 'package:vynody/utils/app_icons.dart';
 
 import '../widgets/helpers/mobile_screenshot_harness.dart';
 
@@ -165,7 +166,7 @@ void main() {
     await tester.pumpAndSettle();
 
     // Tap sort icon button
-    final sortButton = find.byIcon(Icons.sort_rounded);
+    final sortButton = find.byIcon(AppIcons.pick(AppIcons.sort, Icons.sort_rounded));
     expect(sortButton, findsOneWidget);
     await tester.tap(sortButton);
     await tester.pumpAndSettle();

@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:vynody/dialogs/online_lyrics_search_dialog.dart';
 import 'package:vynody/l10n/app_localizations.dart';
 import 'package:vynody/player/lyrics/lyrics_service.dart';
+import 'package:vynody/utils/app_icons.dart';
 import 'package:vynody/widgets/app_bottom_sheet.dart';
 
 void main() {
@@ -68,7 +69,7 @@ void main() {
     expect(trackItem, findsOneWidget);
 
     // Verify lyrics detail button and tap it
-    final infoButton = find.byIcon(Icons.info_outline);
+    final infoButton = find.byIcon(AppIcons.pick(AppIcons.info, Icons.info_outline));
     expect(infoButton, findsOneWidget);
     await tester.tap(infoButton);
     await tester.pumpAndSettle();
@@ -80,7 +81,7 @@ void main() {
     // Close detail sheet
     final closeDetailButton = find.descendant(
       of: find.byType(AppAdaptiveSheet).last,
-      matching: find.byIcon(Icons.close),
+      matching: find.byIcon(AppIcons.pick(AppIcons.close, Icons.close)),
     );
     await tester.tap(closeDetailButton);
     await tester.pumpAndSettle();

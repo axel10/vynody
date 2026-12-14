@@ -79,10 +79,10 @@ void main() {
     expect(find.byType(LibraryLargeTitle), findsOneWidget);
     expect(find.text('专辑'), findsOneWidget);
     expect(find.text('共 12 张专辑'), findsOneWidget);
-    expect(find.byIcon(Icons.play_arrow_rounded), findsOneWidget);
-    expect(find.byIcon(Icons.shuffle_rounded), findsOneWidget);
+    expect(find.byIcon(AppIcons.pick(AppIcons.play, Icons.play_arrow_rounded)), findsOneWidget);
+    expect(find.byIcon(AppIcons.pick(AppIcons.shuffle, Icons.shuffle_rounded)), findsOneWidget);
 
-    await tester.tap(find.byIcon(kAppBackIcon));
+    await tester.tap(find.byIcon(AppIcons.pick(AppIcons.back, kAppBackIcon)));
     expect(backCount, 1);
   });
 
@@ -90,10 +90,10 @@ void main() {
     await pumpAt(tester, const Size(390, 844), buildHeader());
 
     expect(find.byType(LibraryLargeTitle), findsOneWidget);
-    expect(find.byIcon(kAppBackIcon), findsOneWidget);
+    expect(find.byIcon(AppIcons.pick(AppIcons.back, kAppBackIcon)), findsOneWidget);
     // 竖屏不放常驻搜索框，只留搜索入口；播放组仍在首屏。
     expect(find.byType(TextField), findsNothing);
-    expect(find.byIcon(Icons.play_arrow_rounded), findsOneWidget);
+    expect(find.byIcon(AppIcons.pick(AppIcons.play, Icons.play_arrow_rounded)), findsOneWidget);
   });
 
   testWidgets('没有标题的页头不渲染返回键', (tester) async {
@@ -104,7 +104,7 @@ void main() {
     );
 
     expect(find.byType(LibraryLargeTitle), findsNothing);
-    expect(find.byIcon(kAppBackIcon), findsNothing);
+    expect(find.byIcon(AppIcons.pick(AppIcons.back, kAppBackIcon)), findsNothing);
   });
 
   testWidgets('forceNarrow：横屏左栏也走折行布局（不出横向溢出）', (tester) async {
@@ -116,11 +116,11 @@ void main() {
 
     expect(tester.takeException(), isNull);
     expect(find.byType(LibraryLargeTitle), findsOneWidget);
-    expect(find.byIcon(kAppBackIcon), findsOneWidget);
+    expect(find.byIcon(AppIcons.pick(AppIcons.back, kAppBackIcon)), findsOneWidget);
     // 折行布局等同竖屏口径：搜索收成图标按钮，点开才展开输入框。
     expect(find.byType(TextField), findsNothing);
-    expect(find.byIcon(Icons.search_rounded), findsOneWidget);
-    expect(find.byIcon(Icons.play_arrow_rounded), findsOneWidget);
+    expect(find.byIcon(AppIcons.pick(AppIcons.search, Icons.search_rounded)), findsOneWidget);
+    expect(find.byIcon(AppIcons.pick(AppIcons.play, Icons.play_arrow_rounded)), findsOneWidget);
   });
 
   testWidgets('hideInNarrow 动作仅在横屏顶部栏显示，竖屏与更多菜单均隐藏', (tester) async {

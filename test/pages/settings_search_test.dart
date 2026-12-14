@@ -8,6 +8,7 @@ import 'package:vynody/pages/settings/settings_search_registry.dart';
 import 'package:vynody/pages/settings_page.dart';
 import 'package:vynody/player/audio/audio_riverpod.dart';
 import 'package:vynody/player/settings/settings_service.dart';
+import 'package:vynody/utils/app_icons.dart';
 
 void main() {
   setUp(() {
@@ -142,15 +143,23 @@ void main() {
     await tester.pumpAndSettle();
 
     // 验证无匹配提示
-    expect(find.byIcon(Icons.search_off_rounded), findsOneWidget);
+    expect(
+      find.byWidgetPredicate(
+        (w) =>
+            w is Icon &&
+            w.icon == AppIcons.pick(AppIcons.search, Icons.search_off_rounded) &&
+            w.size == 56,
+      ),
+      findsOneWidget,
+    );
 
     // 点击清除按钮
-    final clearBtn = find.byIcon(Icons.close_rounded);
+    final clearBtn = find.byIcon(AppIcons.pick(AppIcons.close, Icons.close_rounded));
     expect(clearBtn, findsOneWidget);
     await tester.tap(clearBtn);
     await tester.pumpAndSettle();
 
     // 验证恢复常规首页列表
-    expect(find.byIcon(Icons.tune_rounded), findsOneWidget);
+    expect(find.byIcon(AppIcons.pick(AppIcons.sliders, Icons.tune_rounded)), findsOneWidget);
   });
 }

@@ -6,6 +6,7 @@ import 'package:vynody/dialogs/progress_bar_style_dialog.dart';
 import 'package:vynody/l10n/app_localizations.dart';
 import 'package:vynody/player/pro/pro_license_service.dart';
 import 'package:vynody/player/settings/settings_service.dart';
+import 'package:vynody/utils/app_icons.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -93,18 +94,33 @@ void main() {
 
       await tester.pump(const Duration(milliseconds: 100));
 
+      final l10n = AppLocalizations.of(
+        tester.element(find.byType(ProgressBarStyleDialog)),
+      )!;
+
       // Check all 3 style options exist
-      expect(find.byIcon(Icons.graphic_eq_rounded), findsOneWidget);
-      expect(find.byIcon(Icons.waves_rounded), findsOneWidget);
-      expect(find.byIcon(Icons.linear_scale_rounded), findsOneWidget);
+      expect(
+        find.byIcon(AppIcons.pick(AppIcons.waveform, Icons.graphic_eq_rounded)),
+        findsAtLeastNWidgets(1),
+      );
+      expect(
+        find.byIcon(AppIcons.pick(AppIcons.waveform, Icons.waves_rounded)),
+        findsAtLeastNWidgets(1),
+      );
+      expect(
+        find.byIcon(AppIcons.pick(AppIcons.faders, Icons.linear_scale_rounded)),
+        findsOneWidget,
+      );
 
       // Tap standard style
-      await tester.tap(find.byIcon(Icons.linear_scale_rounded));
+      await tester.tap(
+        find.byIcon(AppIcons.pick(AppIcons.faders, Icons.linear_scale_rounded)),
+      );
       await tester.pump(const Duration(milliseconds: 200));
       expect(settings.progressBarStyle, equals(ProgressBarStyle.standard));
 
       // Tap scrollingWaveform style
-      await tester.tap(find.byIcon(Icons.waves_rounded));
+      await tester.tap(find.text(l10n.progressBarStyleScrollingWaveform));
       await tester.pump(const Duration(milliseconds: 200));
       expect(
         settings.progressBarStyle,

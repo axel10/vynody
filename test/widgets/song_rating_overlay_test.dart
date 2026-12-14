@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 import 'package:vynody/player/rating/song_rating_service.dart';
+import 'package:vynody/utils/app_icons.dart';
 import 'package:vynody/widgets/playback/song_rating_overlay.dart';
 
 class _FakePathProviderPlatform extends Fake
@@ -60,7 +61,7 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
 
-    expect(find.byIcon(Icons.star_outline_rounded), findsOneWidget);
+    expect(find.byIcon(AppIcons.pick(AppIcons.ratedSongs, Icons.star_outline_rounded)), findsOneWidget);
     expect(find.text('0'), findsNothing);
   });
 
@@ -73,7 +74,7 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
 
-    expect(find.byIcon(Icons.star_rounded), findsOneWidget);
+    expect(find.byIcon(AppIcons.pick(AppIcons.ratedSongsActive, Icons.star_rounded)), findsOneWidget);
     expect(find.text('4'), findsOneWidget);
   });
 }

@@ -19,6 +19,7 @@ import 'package:vynody/pages/genres_tab.dart';
 import 'package:vynody/player/audio/audio_riverpod.dart';
 import 'package:vynody/player/library/album_library.dart';
 import 'package:vynody/player/library/library_overview_providers.dart';
+import 'package:vynody/utils/app_icons.dart';
 import 'package:vynody/widgets/library_search_field.dart';
 
 import '../widgets/helpers/mobile_screenshot_harness.dart';
@@ -195,7 +196,7 @@ void main() {
 
     // 横屏只有两处放大镜：左栏搜索框的前缀图标 + 右侧详情自己的搜索开关。
     // 页头那条（竖屏的折叠式入口）不再重复出现。
-    expect(find.byIcon(Icons.search_rounded), findsNWidgets(2));
+    expect(find.byIcon(AppIcons.pick(AppIcons.search, Icons.search_rounded)), findsNWidgets(2));
 
     // 三个流派都在左列表里：Jazz 同时出现在详情页头，故只校验另外两个。
     expect(find.text('Pop'), findsOneWidget);
@@ -287,7 +288,7 @@ void main() {
 
     expect(find.byType(LibrarySearchField), findsNothing);
     // 页头的折叠式搜索入口（LibrarySearchField 自己不会再画一个）。
-    expect(find.byIcon(Icons.search_rounded), findsOneWidget);
+    expect(find.byIcon(AppIcons.pick(AppIcons.search, Icons.search_rounded)), findsOneWidget);
     expect(find.text('Jazz'), findsOneWidget);
   });
 }

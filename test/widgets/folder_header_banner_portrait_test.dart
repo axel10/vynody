@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vynody/l10n/app_localizations.dart';
+import 'package:vynody/utils/app_icons.dart';
 import 'package:vynody/widgets/folder_header_banner.dart';
 
 void main() {
@@ -59,9 +60,15 @@ void main() {
       expect(find.text('随机播放'), findsNothing);
 
       // All three icons must exist and share the 20dp icon size.
-      final playIconFinder = find.byIcon(Icons.play_arrow_rounded);
-      final shuffleIconFinder = find.byIcon(Icons.shuffle_rounded);
-      final searchIconFinder = find.byIcon(Icons.search_rounded);
+      final playIconFinder = find.byIcon(
+        AppIcons.pick(AppIcons.play, Icons.play_arrow_rounded),
+      );
+      final shuffleIconFinder = find.byIcon(
+        AppIcons.pick(AppIcons.shuffle, Icons.shuffle_rounded),
+      );
+      final searchIconFinder = find.byIcon(
+        AppIcons.pick(AppIcons.search, Icons.search_rounded),
+      );
       expect(playIconFinder, findsOneWidget);
       expect(shuffleIconFinder, findsOneWidget);
       expect(searchIconFinder, findsOneWidget);

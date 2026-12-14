@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vynody/l10n/app_localizations.dart';
+import 'package:vynody/utils/app_icons.dart';
 import 'package:vynody/widgets/remote_server_slivers.dart';
 
 Widget _wrap(Widget child) {
@@ -52,22 +53,22 @@ void main() {
     }
 
     await pump(selectedCount: 0);
-    expect(_buttonFor(tester, Icons.edit_rounded).onPressed, isNull);
+    expect(_buttonFor(tester, AppIcons.pick(AppIcons.edit, Icons.edit_rounded)).onPressed, isNull);
 
     await pump(selectedCount: 2);
-    expect(_buttonFor(tester, Icons.edit_rounded).onPressed, isNull);
+    expect(_buttonFor(tester, AppIcons.pick(AppIcons.edit, Icons.edit_rounded)).onPressed, isNull);
 
     await pump(selectedCount: 1, onEdit: () {});
-    expect(_buttonFor(tester, Icons.edit_rounded).onPressed, isNotNull);
+    expect(_buttonFor(tester, AppIcons.pick(AppIcons.edit, Icons.edit_rounded)).onPressed, isNotNull);
   });
 
   testWidgets('删除按钮仅在有选中时可点，全选与退出始终可点', (tester) async {
     await tester.pumpWidget(_wrap(_panel(selectedCount: 0)));
     await tester.pump();
-    expect(_buttonFor(tester, Icons.delete_outline_rounded).onPressed, isNull);
+    expect(_buttonFor(tester, AppIcons.pick(AppIcons.delete, Icons.delete_outline_rounded)).onPressed, isNull);
     expect(tester.widget<Checkbox>(find.byType(Checkbox)).onChanged, isNotNull);
     expect(tester.widget<Checkbox>(find.byType(Checkbox)).value, isFalse);
-    expect(find.byIcon(Icons.close_rounded), findsOneWidget);
+    expect(find.byIcon(AppIcons.pick(AppIcons.close, Icons.close_rounded)), findsOneWidget);
 
     await tester.pumpWidget(_wrap(_panel(
       selectedCount: 2,
@@ -75,7 +76,7 @@ void main() {
     )));
     await tester.pump();
     expect(
-      _buttonFor(tester, Icons.delete_outline_rounded).onPressed,
+      _buttonFor(tester, AppIcons.pick(AppIcons.delete, Icons.delete_outline_rounded)).onPressed,
       isNotNull,
     );
   });

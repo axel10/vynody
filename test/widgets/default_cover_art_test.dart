@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:vynody/utils/app_icons.dart';
 import 'package:vynody/widgets/default_cover_art.dart';
 
 void main() {
@@ -16,7 +17,7 @@ void main() {
       ),
     );
 
-    expect(find.byIcon(Icons.album_rounded), findsOneWidget);
+    expect(find.byIcon(AppIcons.pick(AppIcons.album, Icons.album_rounded)), findsOneWidget);
   });
 
   testWidgets('DefaultCoverArt renders folder icon correctly', (tester) async {
@@ -32,7 +33,7 @@ void main() {
       ),
     );
 
-    expect(find.byIcon(Icons.folder_rounded), findsOneWidget);
+    expect(find.byIcon(AppIcons.pick(AppIcons.folder, Icons.folder_rounded)), findsOneWidget);
   });
 
   testWidgets('DefaultCoverArt renders song icon correctly', (tester) async {
@@ -48,7 +49,7 @@ void main() {
       ),
     );
 
-    expect(find.byIcon(Icons.music_note_rounded), findsOneWidget);
+    expect(find.byIcon(AppIcons.pick(AppIcons.song, Icons.music_note_rounded)), findsOneWidget);
   });
 
   testWidgets('DefaultCoverArt renders systemFolder icon correctly', (tester) async {
@@ -64,7 +65,7 @@ void main() {
       ),
     );
 
-    expect(find.byIcon(Icons.library_music_rounded), findsOneWidget);
+    expect(find.byIcon(AppIcons.pick(AppIcons.libraryHomeActive, Icons.library_music_rounded)), findsOneWidget);
   });
 
   testWidgets('DefaultCoverArt renders cloudFolder icon correctly', (tester) async {
@@ -80,7 +81,7 @@ void main() {
       ),
     );
 
-    expect(find.byIcon(Icons.cloud_queue_rounded), findsOneWidget);
+    expect(find.byIcon(AppIcons.pick(AppIcons.cloud, Icons.cloud_queue_rounded)), findsOneWidget);
   });
 
   testWidgets('DefaultCoverArt respects explicit iconSize and customIcon', (tester) async {

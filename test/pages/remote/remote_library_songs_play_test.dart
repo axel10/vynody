@@ -11,6 +11,7 @@ import 'package:vynody/player/audio/audio_service.dart';
 import 'package:vynody/player/audio/playback_source.dart';
 import 'package:vynody/player/remote/remote_server_models.dart';
 import 'package:vynody/player/settings/settings_service.dart';
+import 'package:vynody/utils/app_icons.dart';
 
 class _MockAudioService extends Fake implements AudioService {
   List<MusicFile>? playedPlaylist;
@@ -126,7 +127,9 @@ void main() {
   testWidgets('开收藏筛选时点击随机播放：直接针对当前已获取的歌曲随机播放，不走全库', (tester) async {
     final mockAudio = await pumpView(tester, starredOnly: true);
 
-    final shuffleButton = find.byIcon(Icons.shuffle_rounded);
+    final shuffleButton = find.byIcon(
+      AppIcons.pick(AppIcons.shuffle, Icons.shuffle_rounded),
+    );
     expect(shuffleButton, findsOneWidget);
     await tester.tap(shuffleButton);
     await tester.pumpAndSettle();
@@ -140,7 +143,9 @@ void main() {
   testWidgets('开收藏筛选时点击播放全部：直接播放当前列表，不触发全库续拉', (tester) async {
     final mockAudio = await pumpView(tester, starredOnly: true, hasMore: true);
 
-    final playAllButton = find.byIcon(Icons.play_arrow_rounded);
+    final playAllButton = find.byIcon(
+      AppIcons.pick(AppIcons.play, Icons.play_arrow_rounded),
+    );
     expect(playAllButton, findsOneWidget);
     await tester.tap(playAllButton);
     await tester.pumpAndSettle();
@@ -153,7 +158,9 @@ void main() {
   testWidgets('有搜索筛选时点击随机播放：直接针对搜索结果随机播放', (tester) async {
     final mockAudio = await pumpView(tester, searchQuery: 'Song');
 
-    final shuffleButton = find.byIcon(Icons.shuffle_rounded);
+    final shuffleButton = find.byIcon(
+      AppIcons.pick(AppIcons.shuffle, Icons.shuffle_rounded),
+    );
     expect(shuffleButton, findsOneWidget);
     await tester.tap(shuffleButton);
     await tester.pumpAndSettle();
@@ -167,7 +174,9 @@ void main() {
   testWidgets('无任何筛选且无更多数据时：直接播放全部歌曲', (tester) async {
     final mockAudio = await pumpView(tester, starredOnly: false, searchQuery: '', hasMore: false);
 
-    final playAllButton = find.byIcon(Icons.play_arrow_rounded);
+    final playAllButton = find.byIcon(
+      AppIcons.pick(AppIcons.play, Icons.play_arrow_rounded),
+    );
     expect(playAllButton, findsOneWidget);
     await tester.tap(playAllButton);
     await tester.pumpAndSettle();

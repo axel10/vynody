@@ -156,8 +156,8 @@ void main() {
     expect(find.text(sampleArtist.name), findsWidgets);
 
     // Verify play buttons
-    expect(find.byIcon(Icons.play_arrow), findsWidgets);
-    expect(find.byIcon(Icons.shuffle), findsWidgets);
+    expect(find.byIcon(AppIcons.pick(AppIcons.play, Icons.play_arrow)), findsWidgets);
+    expect(find.byIcon(AppIcons.pick(AppIcons.shuffle, Icons.shuffle)), findsWidgets);
 
     // Verify floating capsule back button is always present in portrait (no full-width top bar)
     expect(find.byType(AppTopNavBar), findsOneWidget);
@@ -205,7 +205,7 @@ void main() {
 
     // Verify avatar, name with chevron, and action buttons in portrait (FilledButton + OutlinedButton aligned with album detail)
     expect(find.text(sampleArtist.name), findsWidgets);
-    expect(find.byIcon(Icons.chevron_right_rounded), findsOneWidget);
+    expect(find.byIcon(AppIcons.pick(AppIcons.chevronRight, Icons.chevron_right_rounded)), findsOneWidget);
     expect(find.byType(FilledButton), findsOneWidget);
     expect(find.byType(OutlinedButton), findsOneWidget);
 
@@ -214,7 +214,7 @@ void main() {
     await tester.pumpAndSettle();
 
     // In landscape mode, buttons are IconButtons and chevron is not present
-    expect(find.byIcon(Icons.chevron_right_rounded), findsNothing);
+    expect(find.byIcon(AppIcons.pick(AppIcons.chevronRight, Icons.chevron_right_rounded)), findsNothing);
     expect(find.byType(IconButton), findsWidgets);
 
     // Verify AppTopNavBar is at leftPadding (216.0)

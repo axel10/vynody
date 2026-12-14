@@ -10,6 +10,7 @@ import 'package:vynody/player/pro/pro_license_service.dart';
 import 'package:vynody/player/remote/remote_server_models.dart';
 import 'package:vynody/player/remote/remote_server_riverpod.dart';
 import 'package:vynody/player/settings/settings_service.dart';
+import 'package:vynody/utils/app_icons.dart';
 
 class _MockSessionNotifier extends ActiveRemoteSessionNotifier {
   final ActiveRemoteSession? _initial;
@@ -104,14 +105,14 @@ void main() {
     expect(find.text('完成'), findsOneWidget);
 
     // Checkboxes should be displayed for each sub item (9 check icons since all visible by default)
-    expect(find.byIcon(Icons.check_rounded), findsNWidgets(9));
+    expect(find.byIcon(AppIcons.pick(AppIcons.check, Icons.check_rounded)), findsNWidgets(9));
 
     // Toggle (uncheck) "最近播放"
     await tester.tap(find.text('最近播放'));
     await tester.pumpAndSettle();
 
     // Now 最近播放 is unchecked (8 check icons remaining)
-    expect(find.byIcon(Icons.check_rounded), findsNWidgets(8));
+    expect(find.byIcon(AppIcons.pick(AppIcons.check, Icons.check_rounded)), findsNWidgets(8));
     expect(settingsService.isLibraryTabVisible('recentlyPlayed'), isFalse);
 
     // Click 完成 to exit edit mode
@@ -150,10 +151,10 @@ void main() {
     expect(find.byIcon(Icons.play_circle), findsNothing);
 
     // Verify other primary navigation icons are present
-    expect(find.byIcon(Icons.folder), findsOneWidget); // active
-    expect(find.byIcon(Icons.queue_music_outlined), findsOneWidget);
-    expect(find.byIcon(Icons.share_outlined), findsOneWidget);
-    expect(find.byIcon(Icons.settings_outlined), findsOneWidget);
+    expect(find.byIcon(AppIcons.pick(AppIcons.folderActive, Icons.folder)), findsOneWidget); // active
+    expect(find.byIcon(AppIcons.pick(AppIcons.queue, Icons.queue_music_outlined)), findsOneWidget);
+    expect(find.byIcon(AppIcons.pick(AppIcons.share, Icons.share_outlined)), findsOneWidget);
+    expect(find.byIcon(AppIcons.pick(AppIcons.settings, Icons.settings_outlined)), findsOneWidget);
   });
 
   testWidgets('When remote library session is active, remote library section is inserted before local library and playlist', (tester) async {
