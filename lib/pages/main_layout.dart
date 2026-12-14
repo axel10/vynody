@@ -653,13 +653,7 @@ class _MainLayoutState extends ConsumerState<MainLayout>
         if (modalRoute == null || modalRoute.isCurrent) {
           _checkAndShowTrialResetNotice();
         }
-        if (!isStressTest && AppChannel.isGitHubRelease) {
-          _startupUpdateTimer?.cancel();
-          _startupUpdateTimer = Timer(
-            const Duration(seconds: 3),
-            _runStartupUpdateCheck,
-          );
-        }
+        _scheduleStartupUpdateCheck(isStressTest: isStressTest);
       }
     });
 
@@ -1051,6 +1045,20 @@ class _MainLayoutState extends ConsumerState<MainLayout>
     });
   }
 
+  void _scheduleStartupUpdateCheck({bool? isStressTest}) {
+    final stressTest =
+        isStressTest ??
+        widget.args.any(
+          (arg) => arg == '--stress-test' || arg == '--audio-stress-test',
+        );
+    if (stressTest || !AppChannel.isGitHubRelease) return;
+    _startupUpdateTimer?.cancel();
+    _startupUpdateTimer = Timer(
+      const Duration(seconds: 3),
+      _runStartupUpdateCheck,
+    );
+  }
+
   Future<void> _runStartupUpdateCheck() async {
     if (!mounted || !AppChannel.isGitHubRelease) return;
     final notifier = ref.read(appUpdateProvider.notifier);
@@ -1222,6 +1230,7 @@ class _MainLayoutState extends ConsumerState<MainLayout>
     if (ref.read(trialResetNoticePendingProvider)) {
       _checkAndShowTrialResetNotice();
     }
+    _scheduleStartupUpdateCheck();
   }
 
   @override

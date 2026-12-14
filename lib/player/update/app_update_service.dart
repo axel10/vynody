@@ -253,7 +253,9 @@ class AppUpdateService {
       return const AppUpdateCheckResult(status: AppUpdateCheckStatus.failed);
     }
 
-    await _prefs.setInt(_lastCheckMsKey, now.millisecondsSinceEpoch);
+    if (!manual) {
+      await _prefs.setInt(_lastCheckMsKey, now.millisecondsSinceEpoch);
+    }
     await _prefs.remove(_lastFailureMsKey);
 
     final currentVersion = await _getCurrentVersion();

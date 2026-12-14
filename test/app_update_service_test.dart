@@ -148,6 +148,36 @@ void main() {
       expect(fetchCalls, 3);
     });
 
+    test('manual check does not trigger 24h cooldown for startup auto-check', () async {
+      final prefs = await SharedPreferences.getInstance();
+      var currentTime = DateTime(2026, 12, 14, 10, 0);
+      var fetchCalls = 0;
+
+      final service = AppUpdateService(
+        prefs: prefs,
+        isGitHubRelease: true,
+        now: () => currentTime,
+        getCurrentVersion: () async => '3.10.0',
+        fetchRedirectLocation: (_, _) async {
+          fetchCalls++;
+          return 'https://github.com/axel10/vynody/releases/tag/v3.11.0';
+        },
+      );
+
+      final manualRes = await service.checkForUpdates(manual: true);
+      expect(manualRes.skipped, isFalse);
+      expect(manualRes.status, AppUpdateCheckStatus.available);
+      expect(fetchCalls, 1);
+
+      // Startup auto-check 1 minute later should still run
+      currentTime = currentTime.add(const Duration(minutes: 1));
+      final autoRes = await service.checkForUpdates(manual: false);
+      expect(autoRes.skipped, isFalse);
+      expect(autoRes.status, AppUpdateCheckStatus.available);
+      expect(autoRes.shouldShowStartupToast, isTrue);
+      expect(fetchCalls, 2);
+    });
+
     test('applies 2h failure backoff without overwriting 24h success cooldown', () async {
       final prefs = await SharedPreferences.getInstance();
       var currentTime = DateTime(2026, 12, 14, 10, 0);
