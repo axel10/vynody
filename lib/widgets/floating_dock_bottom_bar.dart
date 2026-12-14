@@ -67,9 +67,16 @@ class FloatingDockBottomBar extends ConsumerStatefulWidget {
 }
 
 class _FloatingDockBottomBarState extends ConsumerState<FloatingDockBottomBar>
-    with SingleTickerProviderStateMixin {
+    with TickerProviderStateMixin {
   bool _isDragging = false;
   double _dragProgress = 0.0;
+
+  // 歌曲信息区横向滑动切歌状态
+  double _swipeOffset = 0.0;
+  bool _isSwipingTrack = false;
+  late final AnimationController _swipeAnimController;
+  double _swipeAnimStartOffset = 0.0;
+  double _swipeAnimStartOpacity = 1.0;
 
   late final AnimationController _resetAnimController;
   double _resetAnimStartOffset = 0.0;
@@ -86,12 +93,89 @@ class _FloatingDockBottomBarState extends ConsumerState<FloatingDockBottomBar>
         setState(() {});
       }
     });
+    _swipeAnimController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 240),
+    )..addListener(() {
+      if (mounted) {
+        setState(() {});
+      }
+    });
   }
 
   @override
   void dispose() {
     _resetAnimController.dispose();
+    _swipeAnimController.dispose();
     super.dispose();
+  }
+
+  void _handleTrackSwipeStart(DragStartDetails details) {
+    if (_swipeAnimController.isAnimating) {
+      _swipeAnimController.stop();
+    }
+    setState(() {
+      _isSwipingTrack = true;
+      _swipeOffset = 0.0;
+    });
+  }
+
+  void _handleTrackSwipeUpdate(DragUpdateDetails details) {
+    if (!_isSwipingTrack) return;
+    setState(() {
+      // 超过一定位移后施加阻尼，避免拖出过大距离
+      final next = _swipeOffset + details.delta.dx;
+      _swipeOffset = next.clamp(-110.0, 110.0);
+    });
+  }
+
+  void _handleTrackSwipeEnd(DragEndDetails details, AudioService audio) {
+    if (!_isSwipingTrack) return;
+    final velocity = details.primaryVelocity ?? 0.0;
+    const double distanceThreshold = 44.0;
+    const double velocityThreshold = 350.0;
+
+    final bool triggerNext =
+        _swipeOffset <= -distanceThreshold ||
+        (velocity <= -velocityThreshold && _swipeOffset <= 0);
+    final bool triggerPrevious =
+        _swipeOffset >= distanceThreshold ||
+        (velocity >= velocityThreshold && _swipeOffset >= 0);
+
+    if (triggerNext) {
+      audio.next();
+      // 左滑下一首：新曲目从右侧微幅滑入归位
+      _swipeAnimStartOffset = 52.0;
+      _swipeAnimStartOpacity = 0.35;
+    } else if (triggerPrevious) {
+      audio.previous();
+      // 右滑上一首：新曲目从左侧微幅滑入归位
+      _swipeAnimStartOffset = -52.0;
+      _swipeAnimStartOpacity = 0.35;
+    } else {
+      // 未达阈值：从当前偏移平滑回弹
+      _swipeAnimStartOffset = _swipeOffset;
+      _swipeAnimStartOpacity = (1.0 - (_swipeOffset.abs() / 110.0) * 0.65)
+          .clamp(0.35, 1.0);
+    }
+
+    setState(() {
+      _isSwipingTrack = false;
+      _swipeOffset = 0.0;
+    });
+    _swipeAnimController.forward(from: 0.0);
+  }
+
+  void _handleTrackSwipeCancel() {
+    if (!_isSwipingTrack) return;
+    _swipeAnimStartOffset = _swipeOffset;
+    _swipeAnimStartOpacity = (1.0 - (_swipeOffset.abs() / 110.0) * 0.65)
+        .clamp(0.35, 1.0);
+    setState(() {
+      _isSwipingTrack = false;
+      _swipeOffset = 0.0;
+    });
+    _swipeAnimController.forward(from: 0.0);
   }
 
   /// 诊断用：记录上一次 build 时的收起相关状态，变化时打点，
@@ -523,10 +607,10 @@ class _FloatingDockBottomBarState extends ConsumerState<FloatingDockBottomBar>
         : 26.0;
     final EdgeInsets buttonPadding = isTablet
         ? const EdgeInsets.all(8.0)
-        : const EdgeInsets.all(4.0);
+        : const EdgeInsets.all(6.0);
     final double buttonSpacing = isTablet
         ? (8.0 - 2.0 * collapseProgress)
-        : 2.0;
+        : 4.0;
 
     final double headerHeight = _dockHeaderHeight(
       isTablet: isTablet,
@@ -651,80 +735,150 @@ class _FloatingDockBottomBarState extends ConsumerState<FloatingDockBottomBar>
                           ),
                         ),
 
-                        // ② 中间：封面 + 歌曲名/歌手（随左侧 Tab 展开平滑移动到收起目标位置）
+                        // ② 中间：封面 + 歌曲名/歌手（随左侧 Tab 展开平滑移动到收起目标位置，支持左右滑动切歌）
                         Expanded(
-                          child: Builder(
-                            builder: (miniContext) => Material(
-                              color: Colors.transparent,
-                              child: InkWell(
-                                borderRadius: BorderRadius.circular(16),
-                                onTap: () {
-                                  ref
-                                      .read(
-                                        playbackCoverFlightControllerProvider,
-                                      )
-                                      .captureOriginFromContext(miniContext);
-                                  widget.onDestinationSelected(
-                                    kMainTabPlayback,
-                                  );
-                                },
-                                child: Padding(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 4.0,
-                                    vertical: 2.0,
-                                  ),
-                                  child: Row(
-                                    children: [
-                                      MiniArtwork(
-                                        size: isTablet
-                                            ? (42.0 - 2.0 * collapseProgress)
-                                            : 36.0,
-                                        borderRadius: isTablet ? 8.0 : 6.0,
-                                      ),
-                                      SizedBox(width: isTablet ? 10.0 : 8.0),
-                                      Expanded(
-                                        child: Column(
-                                          mainAxisAlignment:
-                                              MainAxisAlignment.center,
-                                          crossAxisAlignment:
-                                              CrossAxisAlignment.start,
-                                          children: [
-                                            Text(
-                                              currentMusic.title,
-                                              maxLines: 1,
-                                              overflow: TextOverflow.ellipsis,
-                                              style: TextStyle(
-                                                fontSize: isTablet
-                                                    ? (15.0 -
-                                                          1.0 * collapseProgress)
-                                                    : 13.0,
-                                                fontWeight: FontWeight.w600,
-                                                color: isDark
-                                                    ? Colors.white
-                                                    : Colors.black87,
-                                                height: 1.2,
+                          child: ClipRect(
+                            child: GestureDetector(
+                              behavior: HitTestBehavior.opaque,
+                              onHorizontalDragStart: _handleTrackSwipeStart,
+                              onHorizontalDragUpdate: _handleTrackSwipeUpdate,
+                              onHorizontalDragEnd: (details) =>
+                                  _handleTrackSwipeEnd(details, audio),
+                              onHorizontalDragCancel: _handleTrackSwipeCancel,
+                              child: Builder(
+                                builder: (context) {
+                                  final double animT = Curves.easeOutCubic
+                                      .transform(_swipeAnimController.value);
+                                  final double currentOffset = _isSwipingTrack
+                                      ? _swipeOffset
+                                      : (_swipeAnimController.isAnimating
+                                          ? (lerpDouble(
+                                                _swipeAnimStartOffset,
+                                                0.0,
+                                                animT,
+                                              ) ??
+                                              0.0)
+                                          : 0.0);
+                                  final double currentOpacity = _isSwipingTrack
+                                      ? (1.0 -
+                                              (_swipeOffset.abs() / 110.0) *
+                                                  0.65)
+                                          .clamp(0.35, 1.0)
+                                      : (_swipeAnimController.isAnimating
+                                          ? (lerpDouble(
+                                                _swipeAnimStartOpacity,
+                                                1.0,
+                                                animT,
+                                              ) ??
+                                              1.0)
+                                          : 1.0);
+                                  return Transform.translate(
+                                    offset: Offset(currentOffset, 0.0),
+                                    child: Opacity(
+                                      opacity: currentOpacity,
+                                      child: Builder(
+                                        builder: (miniContext) => Material(
+                                          color: Colors.transparent,
+                                          child: InkWell(
+                                            borderRadius: BorderRadius.circular(
+                                              16,
+                                            ),
+                                            onTap: () {
+                                              ref
+                                                  .read(
+                                                    playbackCoverFlightControllerProvider,
+                                                  )
+                                                  .captureOriginFromContext(
+                                                    miniContext,
+                                                  );
+                                              widget.onDestinationSelected(
+                                                kMainTabPlayback,
+                                              );
+                                            },
+                                            child: Padding(
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                    horizontal: 4.0,
+                                                    vertical: 2.0,
+                                                  ),
+                                              child: Row(
+                                                children: [
+                                                  MiniArtwork(
+                                                    size: isTablet
+                                                        ? (42.0 -
+                                                              2.0 *
+                                                                  collapseProgress)
+                                                        : 36.0,
+                                                    borderRadius: isTablet
+                                                        ? 8.0
+                                                        : 6.0,
+                                                  ),
+                                                  SizedBox(
+                                                    width: isTablet
+                                                        ? 10.0
+                                                        : 8.0,
+                                                  ),
+                                                  Expanded(
+                                                    child: Column(
+                                                      mainAxisAlignment:
+                                                          MainAxisAlignment
+                                                              .center,
+                                                      crossAxisAlignment:
+                                                          CrossAxisAlignment
+                                                              .start,
+                                                      children: [
+                                                        Text(
+                                                          currentMusic.title,
+                                                          maxLines: 1,
+                                                          overflow: TextOverflow
+                                                              .ellipsis,
+                                                          style: TextStyle(
+                                                            fontSize: isTablet
+                                                                ? (15.0 -
+                                                                      1.0 *
+                                                                          collapseProgress)
+                                                                : 13.0,
+                                                            fontWeight:
+                                                                FontWeight.w600,
+                                                            color: isDark
+                                                                ? Colors.white
+                                                                : Colors
+                                                                      .black87,
+                                                            height: 1.2,
+                                                          ),
+                                                        ),
+                                                        const SizedBox(
+                                                          height: 2,
+                                                        ),
+                                                        Text(
+                                                          currentMusic.artist ??
+                                                              l10n.unknownArtist,
+                                                          maxLines: 1,
+                                                          overflow: TextOverflow
+                                                              .ellipsis,
+                                                          style: TextStyle(
+                                                            fontSize: isTablet
+                                                                ? 12.0
+                                                                : 11.0,
+                                                            color: isDark
+                                                                ? Colors.white60
+                                                                : Colors
+                                                                      .black54,
+                                                            height: 1.1,
+                                                          ),
+                                                        ),
+                                                      ],
+                                                    ),
+                                                  ),
+                                                ],
                                               ),
                                             ),
-                                            const SizedBox(height: 2),
-                                            Text(
-                                              currentMusic.artist ??
-                                                  l10n.unknownArtist,
-                                              maxLines: 1,
-                                              overflow: TextOverflow.ellipsis,
-                                              style: TextStyle(
-                                                fontSize: isTablet ? 12.0 : 11.0,
-                                                color: isDark
-                                                    ? Colors.white60
-                                                    : Colors.black54,
-                                                height: 1.1,
-                                              ),
-                                            ),
-                                          ],
+                                          ),
                                         ),
                                       ),
-                                    ],
-                                  ),
-                                ),
+                                    ),
+                                  );
+                                },
                               ),
                             ),
                           ),
@@ -734,35 +888,36 @@ class _FloatingDockBottomBarState extends ConsumerState<FloatingDockBottomBar>
                         Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            // 上一首：展开态可见，收起态平滑收折宽度并淡出
-                            ClipRect(
-                              child: Align(
-                                alignment: Alignment.centerRight,
-                                widthFactor: (1.0 - collapseProgress).clamp(
-                                  0.0,
-                                  1.0,
-                                ),
-                                child: Opacity(
-                                  opacity: (1.0 - collapseProgress).clamp(
+                            // 上一首：仅平板端展开态可见，收起态平滑收折宽度并淡出；移动端通过左右滑切歌替代
+                            if (isTablet)
+                              ClipRect(
+                                child: Align(
+                                  alignment: Alignment.centerRight,
+                                  widthFactor: (1.0 - collapseProgress).clamp(
                                     0.0,
                                     1.0,
                                   ),
-                                  child: Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      MiniControlButton(
-                                        icon: Icons.skip_previous_rounded,
-                                        iconSize: prevNextIconSize,
-                                        padding: buttonPadding,
-                                        onPressed: audio.previous,
-                                        tooltip: l10n.previous,
-                                      ),
-                                      SizedBox(width: buttonSpacing),
-                                    ],
+                                  child: Opacity(
+                                    opacity: (1.0 - collapseProgress).clamp(
+                                      0.0,
+                                      1.0,
+                                    ),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        MiniControlButton(
+                                          icon: Icons.skip_previous_rounded,
+                                          iconSize: prevNextIconSize,
+                                          padding: buttonPadding,
+                                          onPressed: audio.previous,
+                                          tooltip: l10n.previous,
+                                        ),
+                                        SizedBox(width: buttonSpacing),
+                                      ],
+                                    ),
                                   ),
                                 ),
                               ),
-                            ),
                             AnimatedPlayPauseButton(
                               isPlaying: isPlaying,
                               isLoading: isBuffering,
@@ -785,7 +940,7 @@ class _FloatingDockBottomBarState extends ConsumerState<FloatingDockBottomBar>
                             SizedBox(
                               width: isTablet
                                   ? (8.0 - 2.0 * collapseProgress)
-                                  : 2.0,
+                                  : 4.0,
                             ),
                           ],
                         ),

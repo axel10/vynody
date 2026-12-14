@@ -16,11 +16,24 @@ import 'package:vynody/pages/main_layout_riverpod.dart';
 import 'package:vynody/utils/layout_constants.dart';
 
 class _MockAudioService extends Fake implements AudioService {
+  int nextCount = 0;
+  int previousCount = 0;
+
   @override
   Stream<FftFrame>? get miniPlayerFftStream => null;
 
   @override
   Uint8List? getCachedArtwork(String? path) => null;
+
+  @override
+  Future<void> next({PlaybackReason reason = PlaybackReason.user}) async {
+    nextCount++;
+  }
+
+  @override
+  Future<void> previous({PlaybackReason reason = PlaybackReason.user}) async {
+    previousCount++;
+  }
 }
 
 void main() {
@@ -44,11 +57,14 @@ void main() {
     TargetPlatform platform = TargetPlatform.iOS,
     MusicFile? currentMusic,
     ValueChanged<int>? onDestinationSelected,
+    AudioService? audioService,
   }) {
     return ProviderScope(
       overrides: [
         settingsServiceProvider.overrideWith((ref) => settings),
-        audioServiceProvider.overrideWith((ref) => _MockAudioService()),
+        audioServiceProvider.overrideWith(
+          (ref) => audioService ?? _MockAudioService(),
+        ),
         audioCurrentMusicProvider.overrideWith((ref) => currentMusic),
         audioIsPlayingProvider.overrideWith((ref) => false),
         audioIsBufferingProvider.overrideWith((ref) => false),
@@ -200,7 +216,7 @@ void main() {
   });
 
   testWidgets(
-      'FloatingDockBottomBar mini player buttons on iPhone use size 20/26 with 4pt padding',
+      'FloatingDockBottomBar mini player on iPhone hides previous button and uses 6pt padding',
       (tester) async {
     tester.view.physicalSize = const Size(393, 852);
     tester.view.devicePixelRatio = 1.0;
@@ -224,20 +240,21 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    expect(find.byIcon(Icons.skip_previous_rounded), findsNothing);
+    expect(find.byIcon(Icons.skip_next_rounded), findsOneWidget);
+
     final prevNextButtons = tester.widgetList<MiniControlButton>(
       find.byType(MiniControlButton),
     ).toList();
-    expect(prevNextButtons.length, 2);
-    for (final btn in prevNextButtons) {
-      expect(btn.iconSize, 20.0);
-      expect(btn.padding, const EdgeInsets.all(4.0));
-    }
+    expect(prevNextButtons.length, 1);
+    expect(prevNextButtons.first.iconSize, 20.0);
+    expect(prevNextButtons.first.padding, const EdgeInsets.all(6.0));
 
     final playPauseButton = tester.widget<AnimatedPlayPauseButton>(
       find.byType(AnimatedPlayPauseButton),
     );
     expect(playPauseButton.size, 26.0);
-    expect(playPauseButton.padding, const EdgeInsets.all(4.0));
+    expect(playPauseButton.padding, const EdgeInsets.all(6.0));
   });
 
   testWidgets(
@@ -707,6 +724,55 @@ void main() {
     await tester.tap(settingsIcon);
     await tester.pumpAndSettle();
     expect(selectedIndex, equals(kMainTabSettings));
+  });
+
+  testWidgets(
+      'FloatingDockBottomBar song info area supports horizontal swipe to skip tracks',
+      (tester) async {
+    tester.view.physicalSize = const Size(393, 852);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final mockAudio = _MockAudioService();
+    const testSong = MusicFile(
+      path: '/test.mp3',
+      name: 'Test Song',
+      title: 'Swipeable Track',
+      artist: 'Test Artist',
+    );
+
+    await tester.pumpWidget(
+      buildTestWidget(
+        screenSize: const Size(393, 852),
+        padding: const EdgeInsets.only(bottom: 34.0),
+        platform: TargetPlatform.iOS,
+        currentMusic: testSong,
+        audioService: mockAudio,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final songTitleFinder = find.text('Swipeable Track');
+    expect(songTitleFinder, findsOneWidget);
+
+    // 轻微滑动未达阈值：不触发切歌
+    await tester.drag(songTitleFinder, const Offset(-16.0, 0.0));
+    await tester.pumpAndSettle();
+    expect(mockAudio.nextCount, 0);
+    expect(mockAudio.previousCount, 0);
+
+    // 左滑超过阈值：切到下一首
+    await tester.drag(songTitleFinder, const Offset(-80.0, 0.0));
+    await tester.pumpAndSettle();
+    expect(mockAudio.nextCount, 1);
+    expect(mockAudio.previousCount, 0);
+
+    // 右滑超过阈值：切到上一首
+    await tester.drag(songTitleFinder, const Offset(80.0, 0.0));
+    await tester.pumpAndSettle();
+    expect(mockAudio.nextCount, 1);
+    expect(mockAudio.previousCount, 1);
   });
 }
 
