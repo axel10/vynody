@@ -19,6 +19,7 @@ import '../widgets/settings_dropdown_tile.dart';
 import '../widgets/settings_group_card.dart';
 import '../widgets/settings_section_header.dart';
 
+import 'package:vynody/utils/app_icons.dart';
 class AudioSection extends ConsumerWidget {
   final SettingsService settings;
 
@@ -43,7 +44,7 @@ class AudioSection extends ConsumerWidget {
 
     return SettingsGroupCard(
       title: l10n.windowsAudioOutputTitle,
-      icon: Icons.speaker_group_rounded,
+      icon: AppIcons.pick(AppIcons.headphones, Icons.speaker_group_rounded),
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
@@ -56,7 +57,7 @@ class AudioSection extends ConsumerWidget {
         ),
         SettingsDropdownTile<String>(
           title: l10n.windowsAudioOutputTitle,
-          icon: Icons.audio_file_rounded,
+          icon: AppIcons.pick(AppIcons.fileAudio, Icons.audio_file_rounded),
           value: isExclusive ? 'wasapi_exclusive' : 'shared',
           options: [
             SettingsDropdownOption(
@@ -84,7 +85,7 @@ class AudioSection extends ConsumerWidget {
           },
         ),
         ListTile(
-          leading: const Icon(Icons.keyboard_rounded),
+          leading: Icon(AppIcons.pick(AppIcons.keyboard, Icons.keyboard_rounded)),
           title: Text(l10n.wasapiExclusiveShortcutTitle),
           subtitle: Text(l10n.wasapiExclusiveShortcutDescription),
           trailing: OutlinedButton.icon(
@@ -94,7 +95,7 @@ class AudioSection extends ConsumerWidget {
                 action: AppShortcutAction.toggleWasapiExclusive,
               );
             },
-            icon: const Icon(Icons.edit_rounded, size: 16),
+            icon: Icon(AppIcons.pick(AppIcons.edit, Icons.edit_rounded), size: 16),
             label: Text(
               settings
                   .shortcutBinding(AppShortcutAction.toggleWasapiExclusive)
@@ -123,7 +124,7 @@ class AudioSection extends ConsumerWidget {
 
               return SettingsDropdownTile<String>(
                 title: l10n.audioOutputDeviceTitle,
-                icon: Icons.speaker_rounded,
+                icon: AppIcons.pick(AppIcons.volumeHigh, Icons.speaker_rounded),
                 value: options.any((opt) => opt.value == currentId) ? currentId : '',
                 options: options,
                 onChanged: (newDeviceId) {
@@ -140,7 +141,7 @@ class AudioSection extends ConsumerWidget {
             },
           ),
           SwitchListTile(
-            secondary: const Icon(Icons.auto_fix_high_rounded),
+            secondary: Icon(AppIcons.pick(AppIcons.magicWand, Icons.auto_fix_high_rounded)),
             title: Text(l10n.wasapiBitPerfectTitle),
             subtitle: Text(l10n.wasapiBitPerfectDescription),
             value: settings.wasapiBitPerfect,
@@ -154,7 +155,7 @@ class AudioSection extends ConsumerWidget {
             },
           ),
           SwitchListTile(
-            secondary: const Icon(Icons.pause_circle_outline_rounded),
+            secondary: Icon(AppIcons.pick(AppIcons.pauseCircle, Icons.pause_circle_outline_rounded)),
             title: Text(l10n.wasapiReleaseOnPauseTitle),
             subtitle: Text(l10n.wasapiReleaseOnPauseDescription),
             value: settings.wasapiReleaseOnPause,
@@ -193,7 +194,7 @@ class AudioSection extends ConsumerWidget {
                 child: Row(
                   children: [
                     Icon(
-                      Icons.check_circle_rounded,
+                      AppIcons.pick(AppIcons.checkCircle, Icons.check_circle_rounded),
                       color: colorScheme.primary,
                       size: 20,
                     ),
@@ -300,7 +301,7 @@ class AudioSection extends ConsumerWidget {
 
     return SettingsGroupCard(
       title: l10n.androidUsbAudioTitle,
-      icon: Icons.usb_rounded,
+      icon: AppIcons.pick(AppIcons.usb, Icons.usb_rounded),
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
@@ -318,7 +319,7 @@ class AudioSection extends ConsumerWidget {
                   height: 24,
                   child: CircularProgressIndicator(strokeWidth: 2.2),
                 )
-              : const Icon(Icons.graphic_eq_rounded),
+              : Icon(AppIcons.pick(AppIcons.waveform, Icons.graphic_eq_rounded)),
           title: Wrap(
             crossAxisAlignment: WrapCrossAlignment.center,
             spacing: 8,
@@ -347,7 +348,7 @@ class AudioSection extends ConsumerWidget {
         if (!hasDevices)
           ListTile(
             leading: Icon(
-              Icons.usb_off_rounded,
+              AppIcons.pick(AppIcons.prohibit, Icons.usb_off_rounded),
               color: colorScheme.onSurfaceVariant,
             ),
             title: Text(
@@ -357,7 +358,7 @@ class AudioSection extends ConsumerWidget {
               ),
             ),
             trailing: IconButton(
-              icon: const Icon(Icons.refresh_rounded),
+              icon: Icon(AppIcons.pick(AppIcons.refresh, Icons.refresh_rounded)),
               tooltip: l10n.androidUsbRefreshDevices,
               onPressed: usbState.isBusy ? null : () => controller.refresh(),
             ),
@@ -388,7 +389,7 @@ class AudioSection extends ConsumerWidget {
                     Row(
                       children: [
                         Icon(
-                          Icons.headphones_rounded,
+                          AppIcons.pick(AppIcons.headphones, Icons.headphones_rounded),
                           color: colorScheme.onSurfaceVariant,
                         ),
                         const SizedBox(width: 16),
@@ -403,7 +404,7 @@ class AudioSection extends ConsumerWidget {
                           ),
                         ),
                         IconButton(
-                          icon: const Icon(Icons.refresh_rounded),
+                          icon: Icon(AppIcons.pick(AppIcons.refresh, Icons.refresh_rounded)),
                           tooltip: l10n.androidUsbRefreshDevices,
                           onPressed:
                               usbState.isBusy ? null : () => controller.refresh(),
@@ -446,7 +447,7 @@ class AudioSection extends ConsumerWidget {
                                 if (dev.deviceName == selectedDev.deviceName) ...[
                                   const SizedBox(width: 12),
                                   Icon(
-                                    Icons.check_rounded,
+                                    AppIcons.pick(AppIcons.check, Icons.check_rounded),
                                     size: 18,
                                     color: colorScheme.primary,
                                   ),
@@ -489,7 +490,7 @@ class AudioSection extends ConsumerWidget {
                             ),
                             const SizedBox(width: 8),
                             Icon(
-                              Icons.unfold_more_rounded,
+                              AppIcons.pick(AppIcons.arrowsOut, Icons.unfold_more_rounded),
                               size: 18,
                               color: isDropdownEnabled
                                   ? colorScheme.onSurfaceVariant
@@ -519,7 +520,7 @@ class AudioSection extends ConsumerWidget {
             child: Row(
               children: [
                 Icon(
-                  Icons.error_outline_rounded,
+                  AppIcons.pick(AppIcons.warning, Icons.error_outline_rounded),
                   color: colorScheme.error,
                   size: 18,
                 ),
@@ -549,7 +550,7 @@ class AudioSection extends ConsumerWidget {
             child: Row(
               children: [
                 Icon(
-                  Icons.check_circle_rounded,
+                  AppIcons.pick(AppIcons.checkCircle, Icons.check_circle_rounded),
                   color: colorScheme.primary,
                   size: 20,
                 ),
@@ -649,7 +650,7 @@ class AudioSection extends ConsumerWidget {
         _buildAndroidUsbAudioCard(context, ref),
         SettingsGroupCard(
           title: l10n.equalizerBandCount,
-          icon: Icons.equalizer_rounded,
+          icon: AppIcons.pick(AppIcons.equalizer, Icons.equalizer_rounded),
           children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
@@ -697,7 +698,7 @@ class AudioSection extends ConsumerWidget {
         ),
         SettingsGroupCard(
           title: l10n.playbackBehaviorGroup,
-          icon: Icons.graphic_eq_rounded,
+          icon: AppIcons.pick(AppIcons.waveform, Icons.graphic_eq_rounded),
           children: [
             SwitchListTile(
               key: const ValueKey<String>('settings_enable_fade_effect_switch'),
@@ -803,7 +804,7 @@ class AudioSection extends ConsumerWidget {
 
     return SettingsGroupCard(
       title: l10n.loudnessNormalizationGroup,
-      icon: Icons.volume_up_rounded,
+      icon: AppIcons.pick(AppIcons.volumeHigh, Icons.volume_up_rounded),
       children: [
         SwitchListTile(
           key: const ValueKey<String>('settings_loudness_normalization_switch'),
@@ -969,7 +970,7 @@ class AudioSection extends ConsumerWidget {
                           'settings_loudness_backfill_button',
                         ),
                         onPressed: () => _startLoudnessBackfill(ref),
-                        icon: const Icon(Icons.analytics_outlined),
+                        icon: Icon(AppIcons.pick(AppIcons.visualizer, Icons.analytics_outlined)),
                         label: Text(l10n.loudnessBackfillButton),
                       ),
                       if (backfillState.libraryFailed > 0)
@@ -981,7 +982,7 @@ class AudioSection extends ConsumerWidget {
                             ref,
                             includeFailed: true,
                           ),
-                          icon: const Icon(Icons.refresh_outlined),
+                          icon: Icon(AppIcons.pick(AppIcons.refresh, Icons.refresh_outlined)),
                           label: Text(
                             l10n.loudnessBackfillRetryFailedButton(
                               backfillState.libraryFailed,
@@ -993,7 +994,7 @@ class AudioSection extends ConsumerWidget {
                         onPressed: backfillState.isStopping
                             ? null
                             : backfillNotifier.requestStop,
-                        icon: const Icon(Icons.stop_circle_outlined),
+                        icon: Icon(AppIcons.pick(AppIcons.stop, Icons.stop_circle_outlined)),
                         label: Text(
                           backfillState.isStopping
                               ? l10n.loudnessBackfillStopping

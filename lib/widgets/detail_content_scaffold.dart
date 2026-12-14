@@ -9,6 +9,7 @@ import 'folder_zoom_gesture_layer.dart';
 import 'library_selection_scope.dart';
 import 'mini_player_wrapper.dart';
 
+import 'package:vynody/utils/app_icons.dart';
 /// 主从视图详情页共用滚动骨架。
 ///
 /// 统一本地与远程详情页的布局结构、横竖屏内边距、顶部/底部避让、
@@ -272,7 +273,7 @@ class DetailHeader extends StatelessWidget {
                 ?titleTrailing,
                 const SizedBox(width: 4),
                 Icon(
-                  Icons.chevron_right_rounded,
+                  AppIcons.pick(AppIcons.chevronRight, Icons.chevron_right_rounded),
                   size: 22,
                   color:
                       theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.7),
@@ -299,12 +300,12 @@ class DetailHeader extends StatelessWidget {
             children: [
               FilledButton.icon(
                 onPressed: onPlayAll,
-                icon: const Icon(Icons.play_arrow),
+                icon: Icon(AppIcons.pick(AppIcons.play, Icons.play_arrow)),
                 label: Text(l10n.playAll),
               ),
               OutlinedButton.icon(
                 onPressed: onShufflePlay,
-                icon: const Icon(Icons.shuffle),
+                icon: Icon(AppIcons.pick(AppIcons.shuffle, Icons.shuffle)),
                 label: Text(l10n.shufflePlay),
               ),
               ...extraPortraitActions,
@@ -366,7 +367,7 @@ class DetailHeader extends StatelessWidget {
                   : theme.colorScheme.surfaceContainerHighest,
             ),
             child: Icon(
-              Icons.play_arrow,
+              AppIcons.pick(AppIcons.play, Icons.play_arrow),
               size: 22,
               color: onPlayAll != null
                   ? theme.colorScheme.onPrimary
@@ -379,7 +380,7 @@ class DetailHeader extends StatelessWidget {
           tooltip: l10n.shufflePlay,
           onPressed: onShufflePlay,
           icon: Icon(
-            Icons.shuffle,
+            AppIcons.pick(AppIcons.shuffle, Icons.shuffle),
             size: 22,
             color: onShufflePlay != null ? theme.colorScheme.primary : null,
           ),
@@ -429,7 +430,7 @@ class DetailSearchToggleButton extends StatelessWidget {
       tooltip: isOpen ? l10n.closeSearch : l10n.search,
       onPressed: onPressed,
       icon: Icon(
-        isOpen ? Icons.search_off_rounded : Icons.search_rounded,
+        isOpen ? AppIcons.pick(AppIcons.search, Icons.search_off_rounded) : AppIcons.pick(AppIcons.search, Icons.search_rounded),
         size: 22,
         color: isOpen
             ? theme.colorScheme.primary
@@ -488,7 +489,7 @@ class DetailNoMatchView extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(
-              Icons.search_off_rounded,
+              AppIcons.pick(AppIcons.search, Icons.search_off_rounded),
               size: 32,
               color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.6),
             ),
@@ -503,7 +504,7 @@ class DetailNoMatchView extends StatelessWidget {
             const SizedBox(height: 4),
             TextButton.icon(
               onPressed: onClear,
-              icon: const Icon(Icons.clear_rounded, size: 18),
+              icon: Icon(AppIcons.pick(AppIcons.close, Icons.clear_rounded), size: 18),
               label: Text(l10n.clearSearch),
             ),
           ],

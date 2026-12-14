@@ -12,6 +12,7 @@ import 'album_cover.dart';
 import 'app_context_menu.dart';
 import 'entity_context_menu.dart';
 
+import 'package:vynody/utils/app_icons.dart';
 /// 专辑菜单的唯一声明。通用骨架（播放 / 队列 / 标签 / 详情 / 多选）见
 /// [EntityContextMenuSpec]，这里只写专辑自己的部分。
 final EntityContextMenuSpec<AlbumSummary> albumMenuSpec =
@@ -26,14 +27,14 @@ final EntityContextMenuSpec<AlbumSummary> albumMenuSpec =
         id: album.id,
         name: album.title,
       ),
-      detailIcon: Icons.album_rounded,
+      detailIcon: AppIcons.pick(AppIcons.album, Icons.album_rounded),
       detailLabel: (l10n) => l10n.viewAlbumDetails,
       detailPageBuilder: (album) => AlbumDetailPage(album: album),
       extraPlaybackActions: (l10n, album) => [
         ContextMenuAction(
           value: 'add_to_favorites',
           label: l10n.addToFavorites,
-          icon: Icons.favorite_border_rounded,
+          icon: AppIcons.pick(AppIcons.favorite, Icons.favorite_border_rounded),
           enabled: album.songs.isNotEmpty,
         ),
       ],
@@ -41,12 +42,12 @@ final EntityContextMenuSpec<AlbumSummary> albumMenuSpec =
         ContextMenuAction(
           value: 'copy_album',
           label: l10n.copyAlbumTitle,
-          icon: Icons.copy_rounded,
+          icon: AppIcons.pick(AppIcons.copy, Icons.copy_rounded),
         ),
         ContextMenuAction(
           value: 'copy_artist',
           label: l10n.copyArtistName,
-          icon: Icons.mic_rounded,
+          icon: AppIcons.pick(AppIcons.artist, Icons.mic_rounded),
         ),
       ],
       handleCustomAction: (context, ref, album, action) async {

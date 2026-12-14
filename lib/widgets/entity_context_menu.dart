@@ -13,6 +13,7 @@ import 'app_context_menu.dart';
 import 'library_selection_scope.dart';
 import 'song_thumbnail.dart';
 
+import 'package:vynody/utils/app_icons.dart';
 /// 一个实体（专辑 / 艺术家 / 流派 / 年份）右键菜单的完整声明。
 ///
 /// 四类实体的菜单骨架逐字相同——播放类动作、详情、复制、多选，差异只在取歌
@@ -91,31 +92,31 @@ List<List<ContextMenuAction>> buildEntityMenuActionGroups<T>(
       ContextMenuAction(
         value: 'play_all',
         label: l10n.playAll,
-        icon: Icons.play_arrow_rounded,
+        icon: AppIcons.pick(AppIcons.play, Icons.play_arrow_rounded),
         enabled: hasSongs,
       ),
       ContextMenuAction(
         value: 'shuffle',
         label: l10n.shufflePlay,
-        icon: Icons.shuffle_rounded,
+        icon: AppIcons.pick(AppIcons.shuffle, Icons.shuffle_rounded),
         enabled: hasSongs,
       ),
       ContextMenuAction(
         value: 'play_next',
         label: l10n.playNext,
-        icon: Icons.queue_play_next_rounded,
+        icon: AppIcons.pick(AppIcons.playlist, Icons.queue_play_next_rounded),
         enabled: hasSongs,
       ),
       ContextMenuAction(
         value: 'add_to_queue',
         label: l10n.addToQueue,
-        icon: Icons.queue_music_rounded,
+        icon: AppIcons.pick(AppIcons.queue, Icons.queue_music_rounded),
         enabled: hasSongs,
       ),
       ContextMenuAction(
         value: 'add_to_playlist',
         label: l10n.addToPlaylist,
-        icon: Icons.playlist_add_rounded,
+        icon: AppIcons.pick(AppIcons.playlistAdd, Icons.playlist_add_rounded),
         enabled: hasSongs,
       ),
       ...?spec.extraPlaybackActions?.call(l10n, entity),
@@ -124,13 +125,13 @@ List<List<ContextMenuAction>> buildEntityMenuActionGroups<T>(
         label: songs.length > 1
             ? '${l10n.batchEditSongTagsTitle} (${songs.length})'
             : l10n.editSongTagsTitle,
-        icon: Icons.edit_note_rounded,
+        icon: AppIcons.pick(AppIcons.edit, Icons.edit_note_rounded),
         enabled: canEditTags,
       ),
       ContextMenuAction(
         value: 'transcode',
         label: l10n.transcodeAction,
-        icon: Icons.sync_rounded,
+        icon: AppIcons.pick(AppIcons.refresh, Icons.sync_rounded),
         enabled: hasSongs,
       ),
     ],
@@ -146,7 +147,7 @@ List<List<ContextMenuAction>> buildEntityMenuActionGroups<T>(
         ContextMenuAction(
           value: 'multi_select',
           label: l10n.multiSelect,
-          icon: Icons.checklist_rounded,
+          icon: AppIcons.pick(AppIcons.listChecks, Icons.checklist_rounded),
         ),
     ],
   ];

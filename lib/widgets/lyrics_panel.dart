@@ -46,6 +46,7 @@ import 'package:vynody/player/pro/pro_license_service.dart';
 import 'package:vynody/player/pro/pro_models.dart';
 import 'package:vynody/player/settings/settings_service.dart';
 
+import 'package:vynody/utils/app_icons.dart';
 bool shouldShowGenerateLyricsButton({required bool hasCurrentSong}) {
   return AppFeatures.enableAi && hasCurrentSong;
 }
@@ -617,14 +618,14 @@ class _LyricsPanelState extends rpod.ConsumerState<LyricsPanel> {
           value: 'fill_lyrics',
           enabled: hasCurrentSong,
           label: l10n.enterLyricsTitle,
-          icon: Icons.edit_note_rounded,
+          icon: AppIcons.pick(AppIcons.edit, Icons.edit_note_rounded),
           context: context,
         ),
         buildContextMenuItem<String>(
           value: 'lyrics_timeline',
           enabled: hasCurrentSong,
           label: l10n.lyricsTimelineTitle,
-          icon: Icons.history_rounded,
+          icon: AppIcons.pick(AppIcons.recentlyPlayed, Icons.history_rounded),
           context: context,
         ),
         if (AppFeatures.enableAi && lyricsState.hasLyrics)
@@ -632,7 +633,7 @@ class _LyricsPanelState extends rpod.ConsumerState<LyricsPanel> {
             value: 'generate',
             enabled: hasCurrentSong && !taskState.isGenerationBusy,
             label: l10n.generateLyrics,
-            icon: Icons.auto_awesome_rounded,
+            icon: AppIcons.pick(AppIcons.sparkle, Icons.auto_awesome_rounded),
             context: context,
           ),
         if (AppFeatures.enableAi && lyricsState.hasLyrics)
@@ -640,7 +641,7 @@ class _LyricsPanelState extends rpod.ConsumerState<LyricsPanel> {
             value: 'generate_timeline',
             enabled: hasCurrentSong && !taskState.isGenerationBusy,
             label: l10n.generateTimeline,
-            icon: Icons.timer_rounded,
+            icon: AppIcons.pick(AppIcons.timer, Icons.timer_rounded),
             context: context,
           ),
         if (AppFeatures.enableAi &&
@@ -650,7 +651,7 @@ class _LyricsPanelState extends rpod.ConsumerState<LyricsPanel> {
             value: 'convert_to_karaoke',
             enabled: hasCurrentSong && !taskState.isGenerationBusy,
             label: l10n.convertToKaraoke,
-            icon: Icons.mic_external_on_rounded,
+            icon: AppIcons.pick(AppIcons.microphone, Icons.mic_external_on_rounded),
             context: context,
           ),
         if (!requeryOnly &&
@@ -664,7 +665,7 @@ class _LyricsPanelState extends rpod.ConsumerState<LyricsPanel> {
             value: 'adjust_timeline',
             enabled: hasCurrentSong,
             label: l10n.timelineAdjustmentTitle,
-            icon: Icons.more_time_rounded,
+            icon: AppIcons.pick(AppIcons.clockCountdown, Icons.more_time_rounded),
             context: context,
           ),
         if (!requeryOnly && _hasTimedLyrics(displayLines))
@@ -672,7 +673,7 @@ class _LyricsPanelState extends rpod.ConsumerState<LyricsPanel> {
             value: 'return_to_current_line',
             enabled: hasCurrentSong,
             label: l10n.returnToCurrentLine,
-            icon: Icons.filter_center_focus_rounded,
+            icon: AppIcons.pick(AppIcons.locate, Icons.filter_center_focus_rounded),
             context: context,
           ),
         if (AppFeatures.enableAi && !requeryOnly)
@@ -680,7 +681,7 @@ class _LyricsPanelState extends rpod.ConsumerState<LyricsPanel> {
             value: 'translate',
             enabled: hasCurrentSong && !taskState.isTranslationBusy,
             label: l10n.translateLyrics,
-            icon: Icons.translate_rounded,
+            icon: AppIcons.pick(AppIcons.translate, Icons.translate_rounded),
             context: context,
           ),
         if (!requeryOnly && (AppFeatures.enableAi || hasTranslation))
@@ -690,21 +691,21 @@ class _LyricsPanelState extends rpod.ConsumerState<LyricsPanel> {
                 lyricsState.hasLyrics &&
                 !taskState.isTranslationBusy,
             label: l10n.switchTranslationLanguage,
-            icon: Icons.language_rounded,
+            icon: AppIcons.pick(AppIcons.globe, Icons.language_rounded),
             context: context,
           ),
         if (!requeryOnly && hasTranslation)
           buildContextMenuItem<String>(
             value: 'copy_translation_results',
             label: l10n.copyTranslationResults,
-            icon: Icons.copy_rounded,
+            icon: AppIcons.pick(AppIcons.copy, Icons.copy_rounded),
             context: context,
           ),
         buildContextMenuItem<String>(
           value: 'search_online_lyrics',
           enabled: hasCurrentSong,
           label: l10n.selectOnlineLyrics,
-          icon: Icons.cloud_download_rounded,
+          icon: AppIcons.pick(AppIcons.cloudDownload, Icons.cloud_download_rounded),
           context: context,
         ),
         if (!requeryOnly)
@@ -712,7 +713,7 @@ class _LyricsPanelState extends rpod.ConsumerState<LyricsPanel> {
             value: 'clear_lyrics_cache',
             enabled: hasCurrentSong && lyricsState.hasLyrics,
             label: l10n.clearLyricsCache,
-            icon: Icons.delete_sweep_rounded,
+            icon: AppIcons.pick(AppIcons.broom, Icons.delete_sweep_rounded),
             context: context,
           ),
         if (!requeryOnly)
@@ -720,7 +721,7 @@ class _LyricsPanelState extends rpod.ConsumerState<LyricsPanel> {
             value: 'clear_translation_cache',
             enabled: hasCurrentSong && lyricsState.hasLyrics,
             label: l10n.clearTranslationCache,
-            icon: Icons.delete_outline_rounded,
+            icon: AppIcons.pick(AppIcons.delete, Icons.delete_outline_rounded),
             context: context,
           ),
         if (!requeryOnly)
@@ -733,7 +734,7 @@ class _LyricsPanelState extends rpod.ConsumerState<LyricsPanel> {
                 ref.read(audioCurrentMusicProvider) != null &&
                 (saveToLrc || isMetadataWritable(ref.read(audioCurrentMusicProvider)!.path)),
             label: l10n.writeLyricsToFile,
-            icon: Icons.save_alt_rounded,
+            icon: AppIcons.pick(AppIcons.download, Icons.save_alt_rounded),
             context: context,
           ),
         if (!requeryOnly && availableSources.length > 1)
@@ -741,7 +742,7 @@ class _LyricsPanelState extends rpod.ConsumerState<LyricsPanel> {
             value: 'select_lyrics_source',
             enabled: hasCurrentSong,
             label: l10n.selectLyricSource,
-            icon: Icons.source_rounded,
+            icon: AppIcons.pick(AppIcons.folder, Icons.source_rounded),
             context: context,
           ),
         buildContextMenuItem<String>(
@@ -751,7 +752,7 @@ class _LyricsPanelState extends rpod.ConsumerState<LyricsPanel> {
               !lyricsState.isLyricsLoading &&
               !taskState.isGenerationBusy,
           label: l10n.requery,
-          icon: Icons.refresh_rounded,
+          icon: AppIcons.pick(AppIcons.refresh, Icons.refresh_rounded),
           context: context,
         ),
         const PopupMenuDivider(),
@@ -759,14 +760,14 @@ class _LyricsPanelState extends rpod.ConsumerState<LyricsPanel> {
           value: 'adjust_lyrics_font',
           enabled: true,
           label: l10n.adjustLyricsFont,
-          icon: Icons.format_size_rounded,
+          icon: AppIcons.pick(AppIcons.textAa, Icons.format_size_rounded),
           context: context,
         ),
         buildContextMenuItem<String>(
           value: 'select_lyrics_font',
           enabled: true,
           label: l10n.selectLyricsFont,
-          icon: Icons.font_download_outlined,
+          icon: AppIcons.pick(AppIcons.textAa, Icons.font_download_outlined),
           context: context,
         ),
       ];
@@ -785,7 +786,7 @@ class _LyricsPanelState extends rpod.ConsumerState<LyricsPanel> {
                 value: 'return_to_current_line',
                 enabled: hasCurrentSong,
                 label: l10n.returnToCurrentLine,
-                icon: Icons.filter_center_focus_rounded,
+                icon: AppIcons.pick(AppIcons.locate, Icons.filter_center_focus_rounded),
               ),
             if (!requeryOnly &&
                 _hasTimedLyrics(displayLines) &&
@@ -794,25 +795,25 @@ class _LyricsPanelState extends rpod.ConsumerState<LyricsPanel> {
                 value: 'adjust_timeline',
                 enabled: hasCurrentSong,
                 label: l10n.timelineAdjustmentTitle,
-                icon: Icons.more_time_rounded,
+                icon: AppIcons.pick(AppIcons.clockCountdown, Icons.more_time_rounded),
               ),
             LyricsOptionItem(
               value: 'fill_lyrics',
               enabled: hasCurrentSong,
               label: l10n.enterLyricsTitle,
-              icon: Icons.edit_note_rounded,
+              icon: AppIcons.pick(AppIcons.edit, Icons.edit_note_rounded),
             ),
             LyricsOptionItem(
               value: 'lyrics_timeline',
               enabled: hasCurrentSong,
               label: l10n.lyricsTimelineTitle,
-              icon: Icons.history_rounded,
+              icon: AppIcons.pick(AppIcons.recentlyPlayed, Icons.history_rounded),
             ),
             LyricsOptionItem(
               value: 'search_online_lyrics',
               enabled: hasCurrentSong,
               label: l10n.selectOnlineLyrics,
-              icon: Icons.cloud_download_rounded,
+              icon: AppIcons.pick(AppIcons.cloudDownload, Icons.cloud_download_rounded),
             ),
             LyricsOptionItem(
               value: 'requery',
@@ -821,14 +822,14 @@ class _LyricsPanelState extends rpod.ConsumerState<LyricsPanel> {
                   !lyricsState.isLyricsLoading &&
                   !taskState.isGenerationBusy,
               label: l10n.requery,
-              icon: Icons.refresh_rounded,
+              icon: AppIcons.pick(AppIcons.refresh, Icons.refresh_rounded),
             ),
             if (!requeryOnly && availableSources.length > 1)
               LyricsOptionItem(
                 value: 'select_lyrics_source',
                 enabled: hasCurrentSong,
                 label: l10n.selectLyricSource,
-                icon: Icons.source_rounded,
+                icon: AppIcons.pick(AppIcons.folder, Icons.source_rounded),
               ),
           ],
         ),
@@ -841,20 +842,20 @@ class _LyricsPanelState extends rpod.ConsumerState<LyricsPanel> {
                   value: 'generate',
                   enabled: hasCurrentSong && !taskState.isGenerationBusy,
                   label: l10n.generateLyrics,
-                  icon: Icons.auto_awesome_rounded,
+                  icon: AppIcons.pick(AppIcons.sparkle, Icons.auto_awesome_rounded),
                 ),
                 LyricsOptionItem(
                   value: 'generate_timeline',
                   enabled: hasCurrentSong && !taskState.isGenerationBusy,
                   label: l10n.generateTimeline,
-                  icon: Icons.timer_rounded,
+                  icon: AppIcons.pick(AppIcons.timer, Icons.timer_rounded),
                 ),
                 if (_hasTimedLyrics(displayLines))
                   LyricsOptionItem(
                     value: 'convert_to_karaoke',
                     enabled: hasCurrentSong && !taskState.isGenerationBusy,
                     label: l10n.convertToKaraoke,
-                    icon: Icons.mic_external_on_rounded,
+                    icon: AppIcons.pick(AppIcons.microphone, Icons.mic_external_on_rounded),
                   ),
               ],
               if (AppFeatures.enableAi && !requeryOnly)
@@ -862,7 +863,7 @@ class _LyricsPanelState extends rpod.ConsumerState<LyricsPanel> {
                   value: 'translate',
                   enabled: hasCurrentSong && !taskState.isTranslationBusy,
                   label: l10n.translateLyrics,
-                  icon: Icons.translate_rounded,
+                  icon: AppIcons.pick(AppIcons.translate, Icons.translate_rounded),
                 ),
               if (!requeryOnly && (AppFeatures.enableAi || hasTranslation))
                 LyricsOptionItem(
@@ -871,13 +872,13 @@ class _LyricsPanelState extends rpod.ConsumerState<LyricsPanel> {
                       lyricsState.hasLyrics &&
                       !taskState.isTranslationBusy,
                   label: l10n.switchTranslationLanguage,
-                  icon: Icons.language_rounded,
+                  icon: AppIcons.pick(AppIcons.globe, Icons.language_rounded),
                 ),
               if (!requeryOnly && hasTranslation)
                 LyricsOptionItem(
                   value: 'copy_translation_results',
                   label: l10n.copyTranslationResults,
-                  icon: Icons.copy_rounded,
+                  icon: AppIcons.pick(AppIcons.copy, Icons.copy_rounded),
                 ),
             ],
           ),
@@ -893,20 +894,20 @@ class _LyricsPanelState extends rpod.ConsumerState<LyricsPanel> {
                     ref.read(audioCurrentMusicProvider) != null &&
                     (saveToLrc || isMetadataWritable(ref.read(audioCurrentMusicProvider)!.path)),
                 label: l10n.writeLyricsToFile,
-                icon: Icons.save_alt_rounded,
+                icon: AppIcons.pick(AppIcons.download, Icons.save_alt_rounded),
               ),
               LyricsOptionItem(
                 value: 'clear_lyrics_cache',
                 enabled: hasCurrentSong && lyricsState.hasLyrics,
                 label: l10n.clearLyricsCache,
-                icon: Icons.delete_sweep_rounded,
+                icon: AppIcons.pick(AppIcons.broom, Icons.delete_sweep_rounded),
                 isDestructive: true,
               ),
               LyricsOptionItem(
                 value: 'clear_translation_cache',
                 enabled: hasCurrentSong && lyricsState.hasLyrics,
                 label: l10n.clearTranslationCache,
-                icon: Icons.delete_outline_rounded,
+                icon: AppIcons.pick(AppIcons.delete, Icons.delete_outline_rounded),
                 isDestructive: true,
               ),
             ],
@@ -917,13 +918,13 @@ class _LyricsPanelState extends rpod.ConsumerState<LyricsPanel> {
               value: 'adjust_lyrics_font',
               enabled: true,
               label: l10n.adjustLyricsFont,
-              icon: Icons.format_size_rounded,
+              icon: AppIcons.pick(AppIcons.textAa, Icons.format_size_rounded),
             ),
             LyricsOptionItem(
               value: 'select_lyrics_font',
               enabled: true,
               label: l10n.selectLyricsFont,
-              icon: Icons.font_download_outlined,
+              icon: AppIcons.pick(AppIcons.textAa, Icons.font_download_outlined),
             ),
           ],
         ),
@@ -2502,34 +2503,34 @@ class _LyricsPanelState extends rpod.ConsumerState<LyricsPanel> {
                 switch (record.source) {
                   case LyricsCacheSource.external:
                     title = l10n.externalLrcFile;
-                    icon = Icons.file_present_rounded;
+                    icon = AppIcons.pick(AppIcons.fileText, Icons.file_present_rounded);
                     break;
                   case LyricsCacheSource.embedded:
                     title = l10n.embeddedLyrics;
-                    icon = Icons.music_note_rounded;
+                    icon = AppIcons.pick(AppIcons.song, Icons.music_note_rounded);
                     break;
                   case LyricsCacheSource.manualAdjust:
                     title = l10n.manuallyAdjustedLyrics;
-                    icon = Icons.edit_note_rounded;
+                    icon = AppIcons.pick(AppIcons.edit, Icons.edit_note_rounded);
                     break;
                   case LyricsCacheSource.lrclib:
                     title = l10n.lrclibOnlineLyrics;
-                    icon = Icons.cloud_done_rounded;
+                    icon = AppIcons.pick(AppIcons.cloudActive, Icons.cloud_done_rounded);
                     break;
                   default:
                     if (record.source.isAiSource) {
                       title = l10n.aiGeneratedLyrics;
-                      icon = Icons.auto_awesome_rounded;
+                      icon = AppIcons.pick(AppIcons.sparkle, Icons.auto_awesome_rounded);
                     } else {
                       title = record.source.dbValue;
-                      icon = Icons.lyrics_rounded;
+                      icon = AppIcons.pick(AppIcons.lyrics, Icons.lyrics_rounded);
                     }
                 }
 
                 return ListTile(
                   leading: Icon(icon, color: isSelected ? theme.colorScheme.primary : null),
                   title: Text(title, style: theme.textTheme.bodyMedium?.copyWith(fontWeight: isSelected ? FontWeight.bold : null)),
-                  trailing: isSelected ? Icon(Icons.check_circle_rounded, color: theme.colorScheme.primary) : null,
+                  trailing: isSelected ? Icon(AppIcons.pick(AppIcons.checkCircle, Icons.check_circle_rounded), color: theme.colorScheme.primary) : null,
                   onTap: () async {
                     Navigator.pop(context);
                     await _lyricsControllerActions.setSelectedLyricSource(
@@ -2588,7 +2589,7 @@ class _LyricsPanelState extends rpod.ConsumerState<LyricsPanel> {
                 for (final translation in translations)
                   ListTile(
                     leading: Icon(
-                      Icons.translate_rounded,
+                      AppIcons.pick(AppIcons.translate, Icons.translate_rounded),
                       color: translation.languageCode == activeLanguage
                           ? theme.colorScheme.primary
                           : null,
@@ -2610,7 +2611,7 @@ class _LyricsPanelState extends rpod.ConsumerState<LyricsPanel> {
                     ),
                     trailing: translation.languageCode == activeLanguage
                         ? Icon(
-                            Icons.check_circle_rounded,
+                            AppIcons.pick(AppIcons.checkCircle, Icons.check_circle_rounded),
                             color: theme.colorScheme.primary,
                           )
                         : null,
@@ -2622,7 +2623,7 @@ class _LyricsPanelState extends rpod.ConsumerState<LyricsPanel> {
                 if (AppFeatures.enableAi) ...[
                   if (translations.isNotEmpty) const Divider(height: 1),
                   ListTile(
-                    leading: const Icon(Icons.language_rounded),
+                    leading: Icon(AppIcons.pick(AppIcons.globe, Icons.language_rounded)),
                     title: Text(l10n.translateToOtherLanguage),
                     onTap: () =>
                         Navigator.pop(dialogContext, translateOtherValue),
@@ -2630,7 +2631,7 @@ class _LyricsPanelState extends rpod.ConsumerState<LyricsPanel> {
                 ],
                 if (explicitSelection.isNotEmpty)
                   ListTile(
-                    leading: const Icon(Icons.settings_suggest_rounded),
+                    leading: Icon(AppIcons.pick(AppIcons.magicWand, Icons.settings_suggest_rounded)),
                     title: Text(l10n.translationFollowGlobalSetting),
                     onTap: () => Navigator.pop(dialogContext, followGlobalValue),
                   ),
@@ -2695,7 +2696,7 @@ class _LyricsPanelState extends rpod.ConsumerState<LyricsPanel> {
                 for (final code
                     in LanguageCodeUtils.supportedTranslationLanguageCodes)
                   ListTile(
-                    leading: const Icon(Icons.translate_rounded),
+                    leading: Icon(AppIcons.pick(AppIcons.translate, Icons.translate_rounded)),
                     title: Text(LanguageCodeUtils.languageDisplayName(code)),
                     onTap: () => Navigator.pop(dialogContext, code),
                   ),

@@ -16,6 +16,7 @@ import '../../../widgets/song_thumbnail.dart';
 import 'remote_library_common_widgets.dart';
 import 'remote_library_toolbar_widgets.dart';
 
+import 'package:vynody/utils/app_icons.dart';
 class RemoteLibrarySearchToolbar extends StatelessWidget {
   final TextEditingController searchController;
   final ValueChanged<String> onSearchChanged;
@@ -183,8 +184,8 @@ class RemoteLibrarySearchView extends ConsumerWidget {
   /// 多选态下的勾选圈，行类的 leading 统一换成它（与本地搜索页同一套）。
   Widget _selectionLeading(ThemeData theme, bool selected) => Icon(
         selected
-            ? Icons.check_circle_rounded
-            : Icons.radio_button_unchecked_rounded,
+            ? AppIcons.pick(AppIcons.checkCircle, Icons.check_circle_rounded)
+            : AppIcons.pick(AppIcons.circle, Icons.radio_button_unchecked_rounded),
         color: selected
             ? theme.colorScheme.primary
             : theme.colorScheme.outlineVariant,

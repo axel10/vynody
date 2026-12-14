@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:vynody/utils/app_icons.dart';
 enum SectionItemType { songs, albums }
 
 class SectionTypeToggle extends StatelessWidget {
@@ -44,7 +45,7 @@ class SectionTypeToggle extends StatelessWidget {
             context,
             type: SectionItemType.songs,
             label: songsLabel,
-            icon: Icons.music_note_rounded,
+            icon: AppIcons.pick(AppIcons.song, Icons.music_note_rounded),
             isSelected: selected == SectionItemType.songs,
           ),
           SizedBox(width: compact ? 2 : 4),
@@ -52,7 +53,7 @@ class SectionTypeToggle extends StatelessWidget {
             context,
             type: SectionItemType.albums,
             label: albumsLabel,
-            icon: Icons.album_rounded,
+            icon: AppIcons.pick(AppIcons.album, Icons.album_rounded),
             isSelected: selected == SectionItemType.albums,
           ),
         ],

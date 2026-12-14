@@ -29,6 +29,7 @@ import '../../widgets/remote_page_shell.dart';
 import 'widgets/remote_library_common_widgets.dart';
 import 'widgets/remote_song_selection_panel.dart';
 
+import 'package:vynody/utils/app_icons.dart';
 class RemoteAlbumDetailPage extends ConsumerStatefulWidget {
   final RemoteServer server;
   final String password;
@@ -385,7 +386,7 @@ class _RemoteAlbumDetailPageState
     final actionButtons = [
       FilledButton.icon(
         onPressed: _tracks.isNotEmpty ? () => _playAll(shuffle: false) : null,
-        icon: const Icon(Icons.play_arrow_rounded, size: 20),
+        icon: Icon(AppIcons.pick(AppIcons.play, Icons.play_arrow_rounded), size: 20),
         label: Text(l10n.playAll),
         style: !isPortrait
             ? FilledButton.styleFrom(
@@ -396,7 +397,7 @@ class _RemoteAlbumDetailPageState
       ),
       OutlinedButton.icon(
         onPressed: _tracks.isNotEmpty ? () => _playAll(shuffle: true) : null,
-        icon: const Icon(Icons.shuffle_rounded, size: 18),
+        icon: Icon(AppIcons.pick(AppIcons.shuffle, Icons.shuffle_rounded), size: 18),
         label: Text(l10n.shufflePlay),
         style: outlinedStyle,
       ),
@@ -410,7 +411,7 @@ class _RemoteAlbumDetailPageState
                   songs: _tracks,
                 )
             : null,
-        icon: const Icon(Icons.playlist_add_rounded, size: 18),
+        icon: Icon(AppIcons.pick(AppIcons.playlistAdd, Icons.playlist_add_rounded), size: 18),
         label: Text(l10n.addToPlaylist),
         style: outlinedStyle,
       ),
@@ -436,7 +437,7 @@ class _RemoteAlbumDetailPageState
                 showRemoteDownloadQueuedFeedback(context, ref, _tracks.length);
               }
             : null,
-        icon: const Icon(Icons.download_rounded, size: 18),
+        icon: Icon(AppIcons.pick(AppIcons.download, Icons.download_rounded), size: 18),
         label: Text(l10n.download),
         style: outlinedStyle,
       ),
@@ -462,7 +463,7 @@ class _RemoteAlbumDetailPageState
           }
         },
         icon: Icon(
-          _isStarred ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+          _isStarred ? AppIcons.pick(AppIcons.favoriteActive, Icons.favorite_rounded) : AppIcons.pick(AppIcons.favorite, Icons.favorite_border_rounded),
           size: 18,
           color: _isStarred ? theme.colorScheme.primary : null,
         ),
@@ -723,7 +724,7 @@ class _RemoteAlbumDetailPageState
                                                 const SizedBox(width: 4),
                                                 Builder(
                                                   builder: (btnContext) => IconButton(
-                                                    icon: const Icon(Icons.more_vert_rounded, size: 18),
+                                                    icon: Icon(AppIcons.pick(AppIcons.moreVertical, Icons.more_vert_rounded), size: 18),
                                                     visualDensity: VisualDensity.compact,
                                                     padding: EdgeInsets.zero,
                                                     splashRadius: 18,
@@ -801,7 +802,7 @@ class _RemoteAlbumDetailPageState
               mainAxisSize: MainAxisSize.min,
               children: [
                 Icon(
-                  Icons.error_outline_rounded,
+                  AppIcons.pick(AppIcons.warning, Icons.error_outline_rounded),
                   size: 48,
                   color: theme.colorScheme.error,
                 ),
@@ -810,7 +811,7 @@ class _RemoteAlbumDetailPageState
                 const SizedBox(height: 16),
                 FilledButton.icon(
                   onPressed: _loadAlbumDetails,
-                  icon: const Icon(Icons.refresh_rounded),
+                  icon: Icon(AppIcons.pick(AppIcons.refresh, Icons.refresh_rounded)),
                   label: Text(l10n.retry),
                 ),
               ],

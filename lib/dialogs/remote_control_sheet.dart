@@ -11,6 +11,7 @@ import 'package:vynody/pages/remote_control_page.dart';
 import 'package:vynody/l10n/app_localizations.dart';
 import 'package:vynody/utils/blur_constants.dart';
 
+import 'package:vynody/utils/app_icons.dart';
 void showRemoteControlSheet(BuildContext context, LanDevice device) {
   Navigator.of(context).push(
     MaterialPageRoute(
@@ -65,14 +66,14 @@ class _RemoteControlSheetContentState
   IconData _getModeIcon(AppPlaybackMode mode) {
     switch (mode) {
       case AppPlaybackMode.single:
-        return Icons.repeat_one_rounded;
+        return AppIcons.pick(AppIcons.repeatOne, Icons.repeat_one_rounded);
       case AppPlaybackMode.singleLoop:
-        return Icons.repeat_one_on_rounded;
+        return AppIcons.pick(AppIcons.repeatOne, Icons.repeat_one_on_rounded);
       case AppPlaybackMode.queue:
-        return Icons.format_list_numbered_rounded;
+        return AppIcons.pick(AppIcons.list, Icons.format_list_numbered_rounded);
       case AppPlaybackMode.queueLoop:
       case AppPlaybackMode.autoQueueLoop:
-        return Icons.repeat_rounded;
+        return AppIcons.pick(AppIcons.repeat, Icons.repeat_rounded);
     }
   }
 
@@ -172,7 +173,7 @@ class _RemoteControlSheetContentState
                       shape: BoxShape.circle,
                     ),
                     child: Icon(
-                      Icons.settings_remote_rounded,
+                      AppIcons.pick(AppIcons.broadcast, Icons.settings_remote_rounded),
                       color: theme.colorScheme.primary,
                       size: 20,
                     ),
@@ -217,7 +218,7 @@ class _RemoteControlSheetContentState
                     ),
                   ),
                   IconButton.filledTonal(
-                    icon: const Icon(Icons.link_off_rounded, size: 20),
+                    icon: Icon(AppIcons.pick(AppIcons.power, Icons.link_off_rounded), size: 20),
                     tooltip: l10n.remoteDisconnect,
                     onPressed: () {
                       remoteService.disconnectClient();
@@ -282,7 +283,7 @@ class _RemoteControlSheetContentState
                                 fit: BoxFit.cover,
                                 errorBuilder: (context, error, stackTrace) => Center(
                                   child: Icon(
-                                    Icons.music_note_rounded,
+                                    AppIcons.pick(AppIcons.song, Icons.music_note_rounded),
                                     size: 44,
                                     color: theme.colorScheme.primary,
                                   ),
@@ -303,7 +304,7 @@ class _RemoteControlSheetContentState
                               )
                             : Center(
                                 child: Icon(
-                                  Icons.music_note_rounded,
+                                  AppIcons.pick(AppIcons.song, Icons.music_note_rounded),
                                   size: 44,
                                   color: theme.colorScheme.primary,
                                 ),
@@ -346,8 +347,8 @@ class _RemoteControlSheetContentState
                         IconButton(
                           icon: Icon(
                             state.isFavorite
-                                ? Icons.favorite_rounded
-                                : Icons.favorite_border_rounded,
+                                ? AppIcons.pick(AppIcons.favoriteActive, Icons.favorite_rounded)
+                                : AppIcons.pick(AppIcons.favorite, Icons.favorite_border_rounded),
                             color: state.isFavorite
                                 ? Colors.redAccent
                                 : theme.colorScheme.onSurfaceVariant,
@@ -436,7 +437,7 @@ class _RemoteControlSheetContentState
                   // Previous Button
                   IconButton(
                     iconSize: 32,
-                    icon: const Icon(Icons.skip_previous_rounded),
+                    icon: Icon(AppIcons.pick(AppIcons.skipPrevious, Icons.skip_previous_rounded)),
                     tooltip: l10n.previousSong,
                     onPressed: remoteService.previous,
                   ),
@@ -459,8 +460,8 @@ class _RemoteControlSheetContentState
                       color: theme.colorScheme.onPrimary,
                       icon: Icon(
                         state.isPlaying
-                            ? Icons.pause_rounded
-                            : Icons.play_arrow_rounded,
+                            ? AppIcons.pick(AppIcons.pause, Icons.pause_rounded)
+                            : AppIcons.pick(AppIcons.play, Icons.play_arrow_rounded),
                       ),
                       tooltip: state.isPlaying ? l10n.pause : l10n.play,
                       onPressed: remoteService.togglePlayPause,
@@ -470,7 +471,7 @@ class _RemoteControlSheetContentState
                   // Next Button
                   IconButton(
                     iconSize: 32,
-                    icon: const Icon(Icons.skip_next_rounded),
+                    icon: Icon(AppIcons.pick(AppIcons.skipNext, Icons.skip_next_rounded)),
                     tooltip: l10n.nextSong,
                     onPressed: remoteService.next,
                   ),
@@ -479,8 +480,8 @@ class _RemoteControlSheetContentState
                   IconButton(
                     icon: Icon(
                       state.isRandomMode
-                          ? Icons.shuffle_on_rounded
-                          : Icons.shuffle_rounded,
+                          ? AppIcons.pick(AppIcons.shuffle, Icons.shuffle_on_rounded)
+                          : AppIcons.pick(AppIcons.shuffle, Icons.shuffle_rounded),
                       color: state.isRandomMode
                           ? theme.colorScheme.primary
                           : theme.colorScheme.onSurfaceVariant,

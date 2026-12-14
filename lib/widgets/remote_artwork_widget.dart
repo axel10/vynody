@@ -20,6 +20,7 @@ import '../player/remote/clients/jellyfin_client.dart';
 import 'artist_avatar.dart';
 import 'artwork_fade.dart';
 
+import 'package:vynody/utils/app_icons.dart';
 /// 一次解析得到的封面源信息。
 ///
 /// [url] 供 `Image` 使用，[diskKey] 用于磁盘缓存与「已显示过」登记，
@@ -542,7 +543,7 @@ class _RemoteArtworkWidgetState extends State<RemoteArtworkWidget> {
     }
 
     final icon = widget.fallbackIcon ??
-        (widget.isArtist ? Icons.mic_rounded : Icons.music_note_rounded);
+        (widget.isArtist ? AppIcons.pick(AppIcons.artist, Icons.mic_rounded) : AppIcons.pick(AppIcons.song, Icons.music_note_rounded));
     final bgColor = widget.isArtist
         ? theme.colorScheme.tertiaryContainer.withValues(alpha: 0.7)
         : theme.colorScheme.primary.withValues(alpha: 0.1);

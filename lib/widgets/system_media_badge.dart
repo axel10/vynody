@@ -3,6 +3,7 @@ import 'package:vynody/l10n/app_localizations.dart';
 import 'package:vynody/player/scanner/scanner_path_utils.dart';
 import 'package:vynody/utils/blur_constants.dart';
 
+import 'package:vynody/utils/app_icons.dart';
 /// Corner badge indicating that a folder or song originates from the system
 /// media library.
 class SystemMediaBadge extends StatelessWidget {
@@ -77,7 +78,7 @@ class SystemMediaBadge extends StatelessWidget {
               ),
             ),
             child: Icon(
-              Icons.library_music_rounded,
+              AppIcons.pick(AppIcons.libraryHomeActive, Icons.library_music_rounded),
               size: iconSize,
               color: Colors.white,
             ),

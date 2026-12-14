@@ -15,6 +15,7 @@ import '../l10n/app_localizations.dart';
 
 import 'song_thumbnail.dart';
 
+import 'package:vynody/utils/app_icons.dart';
 class MiniArtwork extends ConsumerStatefulWidget {
   final double size;
   final double borderRadius;
@@ -63,7 +64,7 @@ class _MiniArtworkState extends ConsumerState<MiniArtwork> {
         borderRadius: BorderRadius.circular(widget.borderRadius),
       ),
       child: Icon(
-        Icons.music_note,
+        AppIcons.pick(AppIcons.song, Icons.music_note),
         color: isDark ? Colors.white : Colors.black54,
         size: (widget.size * 0.55).clamp(16.0, 32.0),
       ),

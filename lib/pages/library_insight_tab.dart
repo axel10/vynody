@@ -10,6 +10,7 @@ import '../widgets/time_range_dropdown.dart';
 import 'package:vynody/player/library/library_insights_service.dart';
 import 'package:vynody/player/library/library_overview_providers.dart';
 
+import 'package:vynody/utils/app_icons.dart';
 /// 三类洞察页（最近播放 / 最多播放 / 最近添加）的统一实现。
 ///
 /// 三者原本是三个几乎逐行相同的页面，差异只有 provider、文案、多选作用域与行尾指标。
@@ -112,13 +113,13 @@ class LibraryInsightTab extends ConsumerWidget {
       // 四个选项（下拉控件是 Widget，进不了菜单）。
       extraActions: [
         LibraryToolbarAction(
-          icon: Icons.schedule_rounded,
+          icon: AppIcons.pick(AppIcons.timer, Icons.schedule_rounded),
           label: TimeRangeDropdown.formatRangeLabel(l10n, filterState.range),
           menuEntries: (ctx) => [
             for (final range in LibraryTimeRange.values)
               libraryToolbarMenuEntry(
                 context: ctx,
-                icon: Icons.schedule_rounded,
+                icon: AppIcons.pick(AppIcons.timer, Icons.schedule_rounded),
                 label: TimeRangeDropdown.formatRangeLabel(l10n, range),
                 selected: range == filterState.range,
                 onTap: () => filterNotifier.setRange(range),

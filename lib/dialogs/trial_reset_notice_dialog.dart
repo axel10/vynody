@@ -5,6 +5,7 @@ import 'package:vynody/l10n/app_localizations.dart';
 import 'package:vynody/player/pro/app_channel.dart';
 import 'package:vynody/widgets/pro/pro_badge.dart';
 
+import 'package:vynody/utils/app_icons.dart';
 /// Show the Trial Period Reset Announcement Dialog on startup for v2.13.2+ users.
 Future<void> showTrialResetNoticeDialog(BuildContext context) async {
   return showDialog<void>(
@@ -27,33 +28,33 @@ class TrialResetNoticeDialog extends ConsumerWidget {
     final keyFeatures = [
       if (AppFeatures.enableAi)
         (
-          icon: Icons.auto_awesome_rounded,
+          icon: AppIcons.pick(AppIcons.sparkle, Icons.auto_awesome_rounded),
           title: l10n.proFeatureAiLyricsTitle,
           desc: l10n.proFeatureAiLyricsDesc,
         ),
       (
-        icon: Icons.equalizer_rounded,
+        icon: AppIcons.pick(AppIcons.equalizer, Icons.equalizer_rounded),
         title: l10n.proFeatureEqualizerTitle,
         desc: l10n.proFeatureEqualizerDesc,
       ),
       (
-        icon: Icons.graphic_eq_rounded,
+        icon: AppIcons.pick(AppIcons.waveform, Icons.graphic_eq_rounded),
         title: l10n.proFeatureFftVisualizerTitle,
         desc: l10n.proFeatureFftVisualizerDesc,
       ),
       (
-        icon: Icons.gradient_rounded,
+        icon: AppIcons.pick(AppIcons.palette, Icons.gradient_rounded),
         title: l10n.proFeatureDynamicMeshBackgroundTitle,
         desc: l10n.proFeatureDynamicMeshBackgroundDesc,
       ),
       if (Platform.isWindows)
         (
-          icon: Icons.speaker_group_rounded,
+          icon: AppIcons.pick(AppIcons.headphones, Icons.speaker_group_rounded),
           title: l10n.proFeatureWasapiExclusiveTitle,
           desc: l10n.proFeatureWasapiExclusiveDesc,
         ),
       (
-        icon: Icons.hub_rounded,
+        icon: AppIcons.pick(AppIcons.network, Icons.hub_rounded),
         title: l10n.proFeatureLanSharingTitle,
         desc: l10n.proFeatureLanSharingDesc,
       ),
@@ -118,8 +119,8 @@ class TrialResetNoticeDialog extends ConsumerWidget {
                           ),
                         ],
                       ),
-                      child: const Icon(
-                        Icons.card_giftcard_rounded,
+                      child: Icon(
+                        AppIcons.pick(AppIcons.gift, Icons.card_giftcard_rounded),
                         color: Colors.black87,
                         size: 28,
                       ),
@@ -154,7 +155,7 @@ class TrialResetNoticeDialog extends ConsumerWidget {
                       ),
                     ),
                     IconButton(
-                      icon: const Icon(Icons.close_rounded),
+                      icon: Icon(AppIcons.pick(AppIcons.close, Icons.close_rounded)),
                       onPressed: () => Navigator.of(context).pop(),
                       splashRadius: 20,
                     ),
@@ -189,7 +190,7 @@ class TrialResetNoticeDialog extends ConsumerWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Icon(
-                              Icons.info_outline_rounded,
+                              AppIcons.pick(AppIcons.info, Icons.info_outline_rounded),
                               size: 20,
                               color: isDark ? const Color(0xFFFFCC00) : const Color(0xFFE67E00),
                             ),

@@ -7,6 +7,7 @@ import 'package:vynody/player/sharing/sharing_riverpod.dart';
 import 'package:vynody/l10n/app_localizations.dart';
 import 'package:vynody/utils/blur_constants.dart';
 
+import 'package:vynody/utils/app_icons.dart';
 void showIncomingRemotePairDialog(
   BuildContext context,
   IncomingRemotePairRequest request,
@@ -99,7 +100,7 @@ class _IncomingRemotePairDialogContentState
         ),
         title: Row(
           children: [
-            Icon(Icons.settings_remote_rounded, color: theme.colorScheme.primary),
+            Icon(AppIcons.pick(AppIcons.broadcast, Icons.settings_remote_rounded), color: theme.colorScheme.primary),
             const SizedBox(width: 12),
             Expanded(
               child: Text(
@@ -435,7 +436,7 @@ class _RemotePinInputDialogContentState
         ),
         title: Row(
           children: [
-            Icon(Icons.pin_rounded, color: theme.colorScheme.primary),
+            Icon(AppIcons.pick(AppIcons.pin, Icons.pin_rounded), color: theme.colorScheme.primary),
             const SizedBox(width: 12),
             Expanded(
               child: Text(
@@ -591,15 +592,15 @@ class _TrustedDevicesDialogContent extends ConsumerWidget {
     switch (type.toLowerCase()) {
       case 'macos':
       case 'ios':
-        return Icons.apple;
+        return AppIcons.pick(AppIcons.appleLogo, Icons.apple);
       case 'windows':
-        return Icons.laptop_windows;
+        return AppIcons.pick(AppIcons.windowsLogo, Icons.laptop_windows);
       case 'android':
-        return Icons.phone_android;
+        return AppIcons.pick(AppIcons.androidLogo, Icons.phone_android);
       case 'linux':
-        return Icons.terminal;
+        return AppIcons.pick(AppIcons.terminal, Icons.terminal);
       default:
-        return Icons.devices;
+        return AppIcons.pick(AppIcons.devices, Icons.devices);
     }
   }
 
@@ -638,7 +639,7 @@ class _TrustedDevicesDialogContent extends ConsumerWidget {
                 shape: BoxShape.circle,
               ),
               child: Icon(
-                Icons.verified_user_rounded,
+                AppIcons.pick(AppIcons.shieldCheck, Icons.verified_user_rounded),
                 color: theme.colorScheme.primary,
                 size: 20,
               ),
@@ -665,7 +666,7 @@ class _TrustedDevicesDialogContent extends ConsumerWidget {
               ),
             ),
             IconButton(
-              icon: const Icon(Icons.close_rounded),
+              icon: Icon(AppIcons.pick(AppIcons.close, Icons.close_rounded)),
               onPressed: () => Navigator.of(context).pop(),
             ),
           ],
@@ -680,7 +681,7 @@ class _TrustedDevicesDialogContent extends ConsumerWidget {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Icon(
-                        Icons.devices_other_rounded,
+                        AppIcons.pick(AppIcons.devices, Icons.devices_other_rounded),
                         size: 48,
                         color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.4),
                       ),
@@ -742,7 +743,7 @@ class _TrustedDevicesDialogContent extends ConsumerWidget {
                         ),
                         trailing: IconButton(
                           icon: Icon(
-                            Icons.delete_outline_rounded,
+                            AppIcons.pick(AppIcons.delete, Icons.delete_outline_rounded),
                             size: 20,
                             color: theme.colorScheme.error,
                           ),
@@ -760,7 +761,7 @@ class _TrustedDevicesDialogContent extends ConsumerWidget {
         actions: [
           if (trustedDevices.isNotEmpty)
             TextButton.icon(
-              icon: const Icon(Icons.delete_sweep_rounded, size: 18),
+              icon: Icon(AppIcons.pick(AppIcons.broom, Icons.delete_sweep_rounded), size: 18),
               label: Text(l10n.clear),
               style: TextButton.styleFrom(
                 foregroundColor: theme.colorScheme.error,

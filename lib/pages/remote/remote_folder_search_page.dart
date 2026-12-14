@@ -25,6 +25,7 @@ import '../../widgets/library_search_field.dart';
 import '../../widgets/playback_ui_tuning.dart';
 import 'widgets/webdav_content_slivers.dart';
 
+import 'package:vynody/utils/app_icons.dart';
 /// 远程目录独立搜索页。
 ///
 /// 具备两阶段搜索能力：
@@ -719,7 +720,7 @@ class _RemoteFolderSearchPageState
       child: Row(
         children: [
           Icon(
-            Icons.travel_explore_rounded,
+            AppIcons.pick(AppIcons.compass, Icons.travel_explore_rounded),
             color: theme.colorScheme.primary,
             size: 28,
           ),

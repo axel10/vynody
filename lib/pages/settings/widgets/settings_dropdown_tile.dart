@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:vynody/utils/app_icons.dart';
 class SettingsDropdownOption<T> {
   final T value;
   final String label;
@@ -113,7 +114,7 @@ class SettingsDropdownTile<T> extends StatelessWidget {
                   if (isSelected) ...[
                     const SizedBox(width: 12),
                     Icon(
-                      Icons.check_rounded,
+                      AppIcons.pick(AppIcons.check, Icons.check_rounded),
                       size: 18,
                       color: colorScheme.primary,
                     ),
@@ -160,7 +161,7 @@ class SettingsDropdownTile<T> extends StatelessWidget {
                 ],
                 const SizedBox(width: 6),
                 Icon(
-                  Icons.unfold_more_rounded,
+                  AppIcons.pick(AppIcons.arrowsOut, Icons.unfold_more_rounded),
                   size: 18,
                   color: isEffectiveEnabled
                       ? colorScheme.onSurfaceVariant

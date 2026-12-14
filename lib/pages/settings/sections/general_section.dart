@@ -15,6 +15,7 @@ import '../widgets/settings_dropdown_tile.dart';
 import '../widgets/settings_group_card.dart';
 import '../widgets/settings_section_header.dart';
 
+import 'package:vynody/utils/app_icons.dart';
 class GeneralSection extends ConsumerWidget {
   final SettingsService settings;
 
@@ -188,7 +189,7 @@ class GeneralSection extends ConsumerWidget {
                   onPressed: () {
                     settings.themeColor = SettingsService.defaultAppThemeColor;
                   },
-                  icon: const Icon(Icons.refresh_rounded, size: 16),
+                  icon: Icon(AppIcons.pick(AppIcons.refresh, Icons.refresh_rounded), size: 16),
                   label: Text(
                     l10n.restoreDefault,
                     style: const TextStyle(fontSize: 12),
@@ -254,7 +255,7 @@ class GeneralSection extends ConsumerWidget {
                       ),
                       child: isSelected
                           ? Icon(
-                              Icons.check_rounded,
+                              AppIcons.pick(AppIcons.check, Icons.check_rounded),
                               size: 18,
                               color: ThemeData.estimateBrightnessForColor(color) ==
                                       Brightness.dark
@@ -263,7 +264,7 @@ class GeneralSection extends ConsumerWidget {
                             )
                           : (showLock
                               ? Icon(
-                                  Icons.lock_rounded,
+                                  AppIcons.pick(AppIcons.lock, Icons.lock_rounded),
                                   size: 14,
                                   color: ThemeData.estimateBrightnessForColor(color) ==
                                           Brightness.dark
@@ -316,10 +317,10 @@ class GeneralSection extends ConsumerWidget {
                     ),
                     child: Icon(
                       !isPresetSelected
-                          ? Icons.colorize_rounded
+                          ? AppIcons.pick(AppIcons.eyedropper, Icons.colorize_rounded)
                           : (!isProUnlocked
-                              ? Icons.lock_outline_rounded
-                              : Icons.add_rounded),
+                              ? AppIcons.pick(AppIcons.lock, Icons.lock_outline_rounded)
+                              : AppIcons.pick(AppIcons.plus, Icons.add_rounded)),
                       size: 18,
                       color: !isPresetSelected
                           ? (ThemeData.estimateBrightnessForColor(currentColor) ==
@@ -405,7 +406,7 @@ class GeneralSection extends ConsumerWidget {
     final currentPercent = (settings.uiScale * 100).round();
 
     return ListTile(
-      leading: const Icon(Icons.aspect_ratio_rounded),
+      leading: Icon(AppIcons.pick(AppIcons.fullscreen, Icons.aspect_ratio_rounded)),
       title: Text(l10n.uiDisplayScale),
       subtitle: Text(l10n.uiDisplayScaleDescription),
       trailing: FilledButton.tonal(
@@ -559,7 +560,7 @@ class GeneralSection extends ConsumerWidget {
         ),
         SettingsGroupCard(
           title: l10n.uiAppearanceGroup,
-          icon: Icons.palette_outlined,
+          icon: AppIcons.pick(AppIcons.palette, Icons.palette_outlined),
           children: [
             _buildThemeModeSection(context, settings),
             _buildIconStyleSection(context, settings),
@@ -594,7 +595,7 @@ class GeneralSection extends ConsumerWidget {
             ListTile(
               title: Text(l10n.playbackButtonLayoutTitle),
               subtitle: Text(l10n.playbackButtonLayoutDescription),
-              trailing: const Icon(Icons.chevron_right_rounded),
+              trailing: Icon(AppIcons.pick(AppIcons.chevronRight, Icons.chevron_right_rounded)),
               onTap: () => showPlaybackButtonLayoutDialog(context, settings),
             ),
             SwitchListTile(
@@ -611,7 +612,7 @@ class GeneralSection extends ConsumerWidget {
           // 「动画与特效」设置卡片。
           // 开关彼此独立，不设总开关；默认值统一由 SettingsService 提供。
           title: l10n.animationsAndEffectsGroup,
-          icon: Icons.animation,
+          icon: AppIcons.pick(AppIcons.sparkle, Icons.animation),
           children: [
             SwitchListTile(
               title: Text(l10n.playingIndicatorAnimation),
@@ -641,7 +642,7 @@ class GeneralSection extends ConsumerWidget {
         ),
         SettingsGroupCard(
           title: l10n.playbackBehaviorGroup,
-          icon: Icons.touch_app_outlined,
+          icon: AppIcons.pick(AppIcons.handTap, Icons.touch_app_outlined),
           children: [
             SwitchListTile(
               title: Text(l10n.immersiveTabBar),
@@ -686,7 +687,7 @@ class GeneralSection extends ConsumerWidget {
                       : ProgressBarStyle.standard,
                 ),
               ),
-              trailing: const Icon(Icons.chevron_right_rounded),
+              trailing: Icon(AppIcons.pick(AppIcons.chevronRight, Icons.chevron_right_rounded)),
               onTap: () => showProgressBarStyleDialog(context, ref, settings),
             ),
             if (settings.isWaveformProgressBarEnabled && isProUnlocked) ...[
@@ -735,7 +736,7 @@ class GeneralSection extends ConsumerWidget {
         ),
         SettingsGroupCard(
           title: l10n.systemWindowBehaviorGroup,
-          icon: Icons.desktop_windows_outlined,
+          icon: AppIcons.pick(AppIcons.desktop, Icons.desktop_windows_outlined),
           children: [
             if (Platform.isWindows || Platform.isLinux || Platform.isMacOS) ...[
               SwitchListTile(
@@ -780,7 +781,7 @@ class GeneralSection extends ConsumerWidget {
               ),
             ],
             ListTile(
-              leading: const Icon(Icons.help_outline),
+              leading: Icon(AppIcons.pick(AppIcons.question, Icons.help_outline)),
               title: Text(l10n.resetOnboarding),
               subtitle: Text(l10n.resetOnboardingDesc),
               trailing: FilledButton.tonal(
@@ -815,14 +816,14 @@ class GeneralSection extends ConsumerWidget {
                 mainAxisAlignment: MainAxisAlignment.end,
                 children: [
                   IconButton(
-                    icon: const Icon(Icons.remove),
+                    icon: Icon(AppIcons.pick(AppIcons.minus, Icons.remove)),
                     onPressed: settings.waveformChunks > 20
                         ? () => settings.waveformChunks -= 10
                         : null,
                   ),
                   Text('${settings.waveformChunks}'),
                   IconButton(
-                    icon: const Icon(Icons.add),
+                    icon: Icon(AppIcons.pick(AppIcons.plus, Icons.add)),
                     onPressed: settings.waveformChunks < 200
                         ? () => settings.waveformChunks += 10
                         : null,
@@ -840,14 +841,14 @@ class GeneralSection extends ConsumerWidget {
                 mainAxisAlignment: MainAxisAlignment.end,
                 children: [
                   IconButton(
-                    icon: const Icon(Icons.remove),
+                    icon: Icon(AppIcons.pick(AppIcons.minus, Icons.remove)),
                     onPressed: settings.sampleStride > 1
                         ? () => settings.sampleStride -= 1
                         : null,
                   ),
                   Text('${settings.sampleStride}'),
                   IconButton(
-                    icon: const Icon(Icons.add),
+                    icon: Icon(AppIcons.pick(AppIcons.plus, Icons.add)),
                     onPressed: settings.sampleStride < 16
                         ? () => settings.sampleStride += 1
                         : null,

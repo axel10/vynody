@@ -14,6 +14,7 @@ import 'folder_zoom_item.dart';
 import 'song_zoom_item.dart';
 import 'zoom_reorder_ui.dart';
 
+import 'package:vynody/utils/app_icons.dart';
 /// Renders an empty search results placeholder sliver.
 class FolderEmptySearchResultsSliver extends StatelessWidget {
   final String message;
@@ -42,7 +43,7 @@ class FolderEmptySearchResultsSliver extends StatelessWidget {
                 )
               else
                 Icon(
-                  Icons.search_off_rounded,
+                  AppIcons.pick(AppIcons.search, Icons.search_off_rounded),
                   size: 64,
                   color: Theme.of(context)
                       .colorScheme
@@ -255,8 +256,8 @@ class FolderSubfoldersSliver extends StatelessWidget {
                     title: folder.name,
                     subtitle: l10n.selectedFolders(count),
                     defaultIcon: isSystemFolder
-                        ? Icons.library_music_rounded
-                        : Icons.folder_rounded,
+                        ? AppIcons.pick(AppIcons.libraryHomeActive, Icons.library_music_rounded)
+                        : AppIcons.pick(AppIcons.folder, Icons.folder_rounded),
                     badgeText: '$count',
                     count: count,
                     isBatch: true,
@@ -272,8 +273,8 @@ class FolderSubfoldersSliver extends StatelessWidget {
                     artworkPath: representative?.artworkPath,
                   ),
                   defaultIcon: isSystemFolder
-                      ? Icons.library_music_rounded
-                      : Icons.folder_rounded,
+                      ? AppIcons.pick(AppIcons.libraryHomeActive, Icons.library_music_rounded)
+                      : AppIcons.pick(AppIcons.folder, Icons.folder_rounded),
                   badgeText:
                       songsCount > 0 ? l10n.songsCountFormat(songsCount) : null,
                   count: songsCount > 0 ? songsCount : 1,
@@ -606,7 +607,7 @@ Widget buildFolderReorderHandle(BuildContext context) {
 Widget buildFolderReorderPreview(BuildContext context, int count) {
   return buildZoomReorderPreview(
     context,
-    icon: Icons.folder_rounded,
+    icon: AppIcons.pick(AppIcons.folder, Icons.folder_rounded),
     count: count,
   );
 }
@@ -672,7 +673,7 @@ class FolderCueFilesSliver extends StatelessWidget {
                           borderRadius: BorderRadius.circular(10),
                         ),
                         child: Icon(
-                          Icons.album_outlined,
+                          AppIcons.pick(AppIcons.album, Icons.album_outlined),
                           size: 22,
                           color: theme.colorScheme.primary,
                         ),
@@ -703,7 +704,7 @@ class FolderCueFilesSliver extends StatelessWidget {
                       PopupMenuButton<String>(
                         tooltip: l10n.more,
                         icon: Icon(
-                          Icons.more_horiz_rounded,
+                          AppIcons.pick(AppIcons.moreHorizontal, Icons.more_horiz_rounded),
                           color: theme.colorScheme.onSurfaceVariant,
                         ),
                         onSelected: (value) {
@@ -718,7 +719,7 @@ class FolderCueFilesSliver extends StatelessWidget {
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 Icon(
-                                  Icons.content_cut_rounded,
+                                  AppIcons.pick(AppIcons.scissors, Icons.content_cut_rounded),
                                   size: 18,
                                   color: theme.colorScheme.onSurfaceVariant,
                                 ),

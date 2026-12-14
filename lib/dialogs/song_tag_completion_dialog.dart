@@ -19,6 +19,7 @@ import 'package:vynody/player/audio/audio_riverpod.dart';
 import 'package:vynody/player/remote/proxy/remote_media_resolver.dart';
 import '../widgets/app_bottom_sheet.dart';
 
+import 'package:vynody/utils/app_icons.dart';
 enum _SummaryCondition { title, artist, album, duration }
 
 class SongTagCompletionPopResult {
@@ -682,7 +683,7 @@ class _SongTagCompletionSheetState
                 : theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.5),
           ),
           prefixIcon: Icon(
-            Icons.search_rounded,
+            AppIcons.pick(AppIcons.search, Icons.search_rounded),
             color: isDark
                 ? Colors.white.withValues(alpha: 0.45)
                 : theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.6),
@@ -691,7 +692,7 @@ class _SongTagCompletionSheetState
               ? IconButton(
                   onPressed: _clearMusicBrainzSearch,
                   icon: Icon(
-                    Icons.clear_rounded,
+                    AppIcons.pick(AppIcons.close, Icons.clear_rounded),
                     color: isDark
                         ? Colors.white.withValues(alpha: 0.55)
                         : theme.colorScheme.onSurfaceVariant
@@ -881,7 +882,7 @@ class _SongTagCompletionSheetState
         controller.acoustidResults.isEmpty &&
         !hasFilteredMusicBrainzMatches) {
       return SongTagEmptyState(
-        icon: Icons.wifi_off_rounded,
+        icon: AppIcons.pick(AppIcons.wifiSlash, Icons.wifi_off_rounded),
         title: l10n.musicBrainzQueryFailed,
         subtitle: _musicBrainzEmptySubtitle(
           l10n,
@@ -1017,7 +1018,7 @@ class _SongTagCompletionSheetState
       if (!hasAnyResults) {
         return Center(
           child: SongTagEmptyState(
-            icon: Icons.search_off_rounded,
+            icon: AppIcons.pick(AppIcons.search, Icons.search_off_rounded),
             title: _hasMusicBrainzSearchQuery
                 ? l10n.noMatchingRelease
                 : l10n.noMatchingResults,
@@ -1095,7 +1096,7 @@ class _SongTagCompletionSheetState
     if (children.isEmpty) {
       return Center(
         child: SongTagEmptyState(
-          icon: Icons.search_off_rounded,
+          icon: AppIcons.pick(AppIcons.search, Icons.search_off_rounded),
           title: l10n.noMatchingResults,
           subtitle: l10n.noMatchingResultHint,
           actionLabel: l10n.searchAgain,
@@ -1137,8 +1138,8 @@ class _SongTagCompletionSheetState
             onPressed: _toggleMusicBrainzSearchPanel,
             icon: Icon(
               _isMusicBrainzSearchExpanded
-                  ? Icons.search_off_rounded
-                  : Icons.search_rounded,
+                  ? AppIcons.pick(AppIcons.search, Icons.search_off_rounded)
+                  : AppIcons.pick(AppIcons.search, Icons.search_rounded),
               color: _hasMusicBrainzSearchQuery
                   ? const Color(0xFF46D27A)
                   : (isDark
@@ -1152,7 +1153,7 @@ class _SongTagCompletionSheetState
           IconButton(
             onPressed: controller.isMusicBrainzLoading ? null : _loadMatches,
             icon: Icon(
-              Icons.refresh_rounded,
+              AppIcons.pick(AppIcons.refresh, Icons.refresh_rounded),
               color: isDark
                   ? Colors.white70
                   : theme.colorScheme.onSurfaceVariant,

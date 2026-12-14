@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 
+import 'package:vynody/utils/app_icons.dart';
 /// 多选整理态下条目右上角的通用排序手柄图标。
 Widget buildZoomReorderHandle(BuildContext context) {
   return Icon(
-    Icons.drag_handle_rounded,
+    AppIcons.pick(AppIcons.dragHandle, Icons.drag_handle_rounded),
     size: 18,
     color: Theme.of(context).colorScheme.primary,
   );

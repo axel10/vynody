@@ -8,6 +8,7 @@ import '../player/remote/remote_server_models.dart';
 import 'folder_layout_utils.dart';
 import 'remote_artwork_widget.dart';
 
+import 'package:vynody/utils/app_icons.dart';
 /// 远程媒体库的歌单条目，与本地 [PlaylistZoomItem] 共用同一副骨架。
 ///
 /// 不能直接复用 [PlaylistZoomItem] 的原因是封面来源不同：本地走
@@ -94,7 +95,7 @@ class RemotePlaylistZoomItem extends StatelessWidget {
     final hasCover = coverArtId != null && coverArtId!.isNotEmpty;
 
     final fallbackIcon =
-        isPinned ? Icons.favorite_rounded : Icons.playlist_play_rounded;
+        isPinned ? AppIcons.pick(AppIcons.favoriteActive, Icons.favorite_rounded) : AppIcons.pick(AppIcons.playlist, Icons.playlist_play_rounded);
 
     final Widget coverWidget;
     if (hasCover) {

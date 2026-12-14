@@ -8,6 +8,7 @@ import 'package:vynody/utils/localized_text.dart';
 import 'package:vynody/utils/app_snack_bar.dart';
 import '../widgets/app_bottom_sheet.dart';
 
+import 'package:vynody/utils/app_icons.dart';
 AppLocalizations _l10n() => currentAppL10n;
 
 typedef OnlineLyricsSearch =
@@ -238,7 +239,7 @@ class _OnlineLyricsSearchDialogState extends State<_OnlineLyricsSearchDialog> {
       onSubmitted: (_) => _reloadTracks(),
       decoration: InputDecoration(
         hintText: l10n.searchLyricsPlaceholder,
-        prefixIcon: const Icon(Icons.search_rounded),
+        prefixIcon: Icon(AppIcons.pick(AppIcons.search, Icons.search_rounded)),
         suffixIcon: ValueListenableBuilder<TextEditingValue>(
           valueListenable: _searchController,
           builder: (context, value, _) {
@@ -247,14 +248,14 @@ class _OnlineLyricsSearchDialogState extends State<_OnlineLyricsSearchDialog> {
               children: [
                 if (value.text.isNotEmpty)
                   IconButton(
-                    icon: const Icon(Icons.clear_rounded),
+                    icon: Icon(AppIcons.pick(AppIcons.close, Icons.clear_rounded)),
                     onPressed: () {
                       _searchController.clear();
                     },
                   ),
                 IconButton(
                   onPressed: _isLoading ? null : _reloadTracks,
-                  icon: const Icon(Icons.send_rounded),
+                  icon: Icon(AppIcons.pick(AppIcons.paperPlane, Icons.send_rounded)),
                   tooltip: l10n.requery,
                 ),
               ],
@@ -382,7 +383,7 @@ class _OnlineLyricsSearchDialogState extends State<_OnlineLyricsSearchDialog> {
                       onPressed: () {
                         _showLyricsDetailDialog(context, track);
                       },
-                      icon: const Icon(Icons.info_outline),
+                      icon: Icon(AppIcons.pick(AppIcons.info, Icons.info_outline)),
                     ),
                   ],
                 ),

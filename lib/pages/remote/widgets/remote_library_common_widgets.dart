@@ -5,6 +5,7 @@ import '../../../utils/layout_constants.dart';
 import '../../../widgets/app_tooltip.dart';
 import '../../../widgets/nav_capsule_island.dart';
 
+import 'package:vynody/utils/app_icons.dart';
 /// 分类页页头在普通布局里的插槽。
 ///
 /// 页头（`LibraryCategoryHeader`）自带 16 的左右内边距与 8 的上下内边距，
@@ -174,10 +175,10 @@ class RemoteLibraryLoadingView extends StatelessWidget {
               children: [
                 Icon(
                   isEmby
-                      ? Icons.play_circle_outline_rounded
+                      ? AppIcons.pick(AppIcons.playCircle, Icons.play_circle_outline_rounded)
                       : (isJellyfin
-                          ? Icons.movie_filter_rounded
-                          : Icons.cloud_done_rounded),
+                          ? AppIcons.pick(AppIcons.server, Icons.movie_filter_rounded)
+                          : AppIcons.pick(AppIcons.cloudActive, Icons.cloud_done_rounded)),
                   size: 13,
                   color: brandColor,
                 ),
@@ -259,7 +260,7 @@ class RemoteLibraryErrorView extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(
-              Icons.error_outline_rounded,
+              AppIcons.pick(AppIcons.warning, Icons.error_outline_rounded),
               size: 48,
               color: theme.colorScheme.error,
             ),
@@ -272,7 +273,7 @@ class RemoteLibraryErrorView extends StatelessWidget {
             const SizedBox(height: 16),
             FilledButton.icon(
               onPressed: onRetry,
-              icon: const Icon(Icons.refresh_rounded),
+              icon: Icon(AppIcons.pick(AppIcons.refresh, Icons.refresh_rounded)),
               label: Text(l10n.retry),
             ),
           ],
@@ -315,7 +316,7 @@ class RemoteTopNavRefreshButton extends StatelessWidget {
             height: kNavCapsuleButtonSize,
             child: Center(
               child: Icon(
-                Icons.refresh_rounded,
+                AppIcons.pick(AppIcons.refresh, Icons.refresh_rounded),
                 size: kNavCapsuleIconSize,
                 color: iconColor,
               ),

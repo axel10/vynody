@@ -102,14 +102,14 @@ class _RemoteControlPageState extends ConsumerState<RemoteControlPage>
   IconData _getModeIcon(AppPlaybackMode mode) {
     switch (mode) {
       case AppPlaybackMode.single:
-        return Icons.repeat_one_rounded;
+        return AppIcons.pick(AppIcons.repeatOne, Icons.repeat_one_rounded);
       case AppPlaybackMode.singleLoop:
-        return Icons.repeat_one_on_rounded;
+        return AppIcons.pick(AppIcons.repeatOne, Icons.repeat_one_on_rounded);
       case AppPlaybackMode.queue:
-        return Icons.format_list_numbered_rounded;
+        return AppIcons.pick(AppIcons.list, Icons.format_list_numbered_rounded);
       case AppPlaybackMode.queueLoop:
       case AppPlaybackMode.autoQueueLoop:
-        return Icons.repeat_rounded;
+        return AppIcons.pick(AppIcons.repeat, Icons.repeat_rounded);
     }
   }
 
@@ -394,7 +394,7 @@ class _RemoteControlPageState extends ConsumerState<RemoteControlPage>
                                     mainAxisAlignment: MainAxisAlignment.center,
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
-                                      const Icon(Icons.music_note_rounded, size: 16),
+                                      Icon(AppIcons.pick(AppIcons.song, Icons.music_note_rounded), size: 16),
                                       const SizedBox(width: 6),
                                       Text(l10n.play),
                                     ],
@@ -405,7 +405,7 @@ class _RemoteControlPageState extends ConsumerState<RemoteControlPage>
                                     mainAxisAlignment: MainAxisAlignment.center,
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
-                                      const Icon(Icons.queue_music_rounded, size: 16),
+                                      Icon(AppIcons.pick(AppIcons.queue, Icons.queue_music_rounded), size: 16),
                                       const SizedBox(width: 6),
                                       Text('${l10n.queueTab} (${state.queue.length})'),
                                     ],
@@ -517,7 +517,7 @@ class _RemoteControlPageState extends ConsumerState<RemoteControlPage>
               shape: BoxShape.circle,
             ),
             child: Icon(
-              Icons.settings_remote_rounded,
+              AppIcons.pick(AppIcons.broadcast, Icons.settings_remote_rounded),
               color: theme.colorScheme.primary,
               size: 20,
             ),
@@ -571,7 +571,7 @@ class _RemoteControlPageState extends ConsumerState<RemoteControlPage>
             ),
           ),
           IconButton.filledTonal(
-            icon: const Icon(Icons.link_off_rounded, size: 20),
+            icon: Icon(AppIcons.pick(AppIcons.power, Icons.link_off_rounded), size: 20),
             tooltip: l10n.remoteDisconnect,
             onPressed: () {
               remoteService.disconnectClient();
@@ -632,7 +632,7 @@ class _RemoteControlPageState extends ConsumerState<RemoteControlPage>
                       fit: BoxFit.cover,
                       errorBuilder: (context, error, stackTrace) => Center(
                         child: Icon(
-                          Icons.music_note_rounded,
+                          AppIcons.pick(AppIcons.song, Icons.music_note_rounded),
                           size: 72,
                           color: theme.colorScheme.primary,
                         ),
@@ -653,7 +653,7 @@ class _RemoteControlPageState extends ConsumerState<RemoteControlPage>
                     )
                   : Center(
                       child: Icon(
-                        Icons.music_note_rounded,
+                        AppIcons.pick(AppIcons.song, Icons.music_note_rounded),
                         size: 72,
                         color: theme.colorScheme.primary,
                       ),
@@ -716,8 +716,8 @@ class _RemoteControlPageState extends ConsumerState<RemoteControlPage>
               iconSize: 26,
               icon: Icon(
                 state.isFavorite
-                    ? Icons.favorite_rounded
-                    : Icons.favorite_border_rounded,
+                    ? AppIcons.pick(AppIcons.favoriteActive, Icons.favorite_rounded)
+                    : AppIcons.pick(AppIcons.favorite, Icons.favorite_border_rounded),
                 color: state.isFavorite
                     ? Colors.redAccent
                     : theme.colorScheme.onSurfaceVariant,
@@ -804,7 +804,7 @@ class _RemoteControlPageState extends ConsumerState<RemoteControlPage>
             // Previous Button
             IconButton(
               iconSize: 36,
-              icon: const Icon(Icons.skip_previous_rounded),
+              icon: Icon(AppIcons.pick(AppIcons.skipPrevious, Icons.skip_previous_rounded)),
               tooltip: l10n.previousSong,
               onPressed: remoteService.previous,
             ),
@@ -827,8 +827,8 @@ class _RemoteControlPageState extends ConsumerState<RemoteControlPage>
                 color: theme.colorScheme.onPrimary,
                 icon: Icon(
                   state.isPlaying
-                      ? Icons.pause_rounded
-                      : Icons.play_arrow_rounded,
+                      ? AppIcons.pick(AppIcons.pause, Icons.pause_rounded)
+                      : AppIcons.pick(AppIcons.play, Icons.play_arrow_rounded),
                 ),
                 tooltip: state.isPlaying ? l10n.pause : l10n.play,
                 onPressed: remoteService.togglePlayPause,
@@ -838,7 +838,7 @@ class _RemoteControlPageState extends ConsumerState<RemoteControlPage>
             // Next Button
             IconButton(
               iconSize: 36,
-              icon: const Icon(Icons.skip_next_rounded),
+              icon: Icon(AppIcons.pick(AppIcons.skipNext, Icons.skip_next_rounded)),
               tooltip: l10n.nextSong,
               onPressed: remoteService.next,
             ),
@@ -848,8 +848,8 @@ class _RemoteControlPageState extends ConsumerState<RemoteControlPage>
               iconSize: 24,
               icon: Icon(
                 state.isRandomMode
-                    ? Icons.shuffle_on_rounded
-                    : Icons.shuffle_rounded,
+                    ? AppIcons.pick(AppIcons.shuffle, Icons.shuffle_on_rounded)
+                    : AppIcons.pick(AppIcons.shuffle, Icons.shuffle_rounded),
                 color: state.isRandomMode
                     ? theme.colorScheme.primary
                     : theme.colorScheme.onSurfaceVariant,
@@ -870,10 +870,10 @@ class _RemoteControlPageState extends ConsumerState<RemoteControlPage>
               IconButton(
                 icon: Icon(
                   volumeValue == 0
-                      ? Icons.volume_off_rounded
+                      ? AppIcons.pick(AppIcons.volumeMute, Icons.volume_off_rounded)
                       : (volumeValue < 50
-                          ? Icons.volume_down_rounded
-                          : Icons.volume_up_rounded),
+                          ? AppIcons.pick(AppIcons.volumeLow, Icons.volume_down_rounded)
+                          : AppIcons.pick(AppIcons.volumeHigh, Icons.volume_up_rounded)),
                   color: theme.colorScheme.onSurfaceVariant,
                   size: 20,
                 ),
@@ -946,7 +946,7 @@ class _RemoteControlPageState extends ConsumerState<RemoteControlPage>
               ? Row(
                   children: [
                     IconButton(
-                      icon: const Icon(Icons.close_rounded, size: 20),
+                      icon: Icon(AppIcons.pick(AppIcons.close, Icons.close_rounded), size: 20),
                       tooltip: l10n.cancel,
                       onPressed: () => setState(() => _selectedIndices.clear()),
                     ),
@@ -962,8 +962,8 @@ class _RemoteControlPageState extends ConsumerState<RemoteControlPage>
                     IconButton(
                       icon: Icon(
                         _selectedIndices.length == queue.length
-                            ? Icons.deselect_rounded
-                            : Icons.select_all_rounded,
+                            ? AppIcons.pick(AppIcons.selectionSlash, Icons.deselect_rounded)
+                            : AppIcons.pick(AppIcons.checks, Icons.select_all_rounded),
                         size: 20,
                       ),
                       tooltip: _selectedIndices.length == queue.length
@@ -973,7 +973,7 @@ class _RemoteControlPageState extends ConsumerState<RemoteControlPage>
                     ),
                     IconButton(
                       icon: Icon(
-                        Icons.delete_outline_rounded,
+                        AppIcons.pick(AppIcons.delete, Icons.delete_outline_rounded),
                         size: 20,
                         color: theme.colorScheme.error,
                       ),
@@ -994,12 +994,12 @@ class _RemoteControlPageState extends ConsumerState<RemoteControlPage>
                     const Spacer(),
                     if (queue.isNotEmpty) ...[
                       IconButton(
-                        icon: const Icon(Icons.my_location_rounded, size: 18),
+                        icon: Icon(AppIcons.pick(AppIcons.locate, Icons.my_location_rounded), size: 18),
                         tooltip: l10n.locateCurrentSong,
                         onPressed: () => _scrollToCurrentTrack(currentIndex),
                       ),
                       IconButton(
-                        icon: const Icon(Icons.clear_all_rounded, size: 20),
+                        icon: Icon(AppIcons.pick(AppIcons.broom, Icons.clear_all_rounded), size: 20),
                         tooltip: l10n.clearQueue,
                         onPressed: () => _confirmClearQueue(context, remoteService, l10n),
                       ),
@@ -1017,7 +1017,7 @@ class _RemoteControlPageState extends ConsumerState<RemoteControlPage>
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Icon(
-                        Icons.queue_music_rounded,
+                        AppIcons.pick(AppIcons.queue, Icons.queue_music_rounded),
                         size: 64,
                         color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.4),
                       ),
@@ -1180,8 +1180,8 @@ class _RemoteQueueListTileState extends State<_RemoteQueueListTile> {
                       child: widget.isSelectionMode
                           ? Icon(
                               widget.isSelected
-                                  ? Icons.check_circle_rounded
-                                  : Icons.radio_button_unchecked_rounded,
+                                  ? AppIcons.pick(AppIcons.checkCircle, Icons.check_circle_rounded)
+                                  : AppIcons.pick(AppIcons.circle, Icons.radio_button_unchecked_rounded),
                               color: widget.isSelected
                                   ? theme.colorScheme.primary
                                   : theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.5),
@@ -1250,7 +1250,7 @@ class _RemoteQueueListTileState extends State<_RemoteQueueListTile> {
                   if (!widget.isSelectionMode) ...[
                     if (_isHovered)
                       IconButton(
-                        icon: const Icon(Icons.close_rounded, size: 18),
+                        icon: Icon(AppIcons.pick(AppIcons.close, Icons.close_rounded), size: 18),
                         color: theme.colorScheme.error,
                         padding: EdgeInsets.zero,
                         constraints: const BoxConstraints(),
@@ -1270,7 +1270,7 @@ class _RemoteQueueListTileState extends State<_RemoteQueueListTile> {
                     ReorderableDragStartListener(
                       index: widget.index,
                       child: Icon(
-                        Icons.drag_handle_rounded,
+                        AppIcons.pick(AppIcons.dragHandle, Icons.drag_handle_rounded),
                         size: 20,
                         color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.5),
                       ),

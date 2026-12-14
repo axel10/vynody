@@ -27,6 +27,7 @@ import 'remote_download_feedback.dart';
 import 'song_context_menu_utils.dart';
 import '../widgets/app_context_menu.dart';
 
+import 'package:vynody/utils/app_icons.dart';
 /// Helper to fetch tracks of an album on-demand if not already supplied
 Future<List<MusicFile>> fetchSubsonicAlbumTracks(
   RemoteMediaLibraryClient client,
@@ -200,41 +201,41 @@ Future<void> showRemoteAlbumContextMenu({
       ContextMenuAction(
         value: 'play',
         label: l10n.playAll,
-        icon: Icons.play_arrow_rounded,
+        icon: AppIcons.pick(AppIcons.play, Icons.play_arrow_rounded),
       ),
       ContextMenuAction(
         value: 'shuffle',
         label: l10n.shufflePlay,
-        icon: Icons.shuffle_rounded,
+        icon: AppIcons.pick(AppIcons.shuffle, Icons.shuffle_rounded),
       ),
       ContextMenuAction(
         value: 'play_next',
         label: l10n.playNext,
-        icon: Icons.queue_play_next_rounded,
+        icon: AppIcons.pick(AppIcons.playlist, Icons.queue_play_next_rounded),
       ),
       ContextMenuAction(
         value: 'add_to_queue',
         label: l10n.addToQueue,
-        icon: Icons.queue_music_rounded,
+        icon: AppIcons.pick(AppIcons.queue, Icons.queue_music_rounded),
       ),
     ],
     [
       ContextMenuAction(
         value: 'add_to_playlist',
         label: l10n.addToPlaylist,
-        icon: Icons.playlist_add_rounded,
+        icon: AppIcons.pick(AppIcons.playlistAdd, Icons.playlist_add_rounded),
       ),
       ContextMenuAction(
         value: 'star',
         label: l10n.starItem,
-        icon: Icons.favorite_border_rounded,
+        icon: AppIcons.pick(AppIcons.favorite, Icons.favorite_border_rounded),
       ),
     ],
     [
       ContextMenuAction(
         value: 'download',
         label: l10n.downloadAlbum,
-        icon: Icons.download_rounded,
+        icon: AppIcons.pick(AppIcons.download, Icons.download_rounded),
       ),
     ],
     [
@@ -242,18 +243,18 @@ Future<void> showRemoteAlbumContextMenu({
         ContextMenuAction(
           value: 'view_details',
           label: l10n.viewAlbumDetails,
-          icon: Icons.album_rounded,
+          icon: AppIcons.pick(AppIcons.album, Icons.album_rounded),
         ),
       if (onViewArtist != null)
         ContextMenuAction(
           value: 'view_artist',
           label: l10n.viewArtistDetails,
-          icon: Icons.mic_rounded,
+          icon: AppIcons.pick(AppIcons.artist, Icons.mic_rounded),
         ),
       ContextMenuAction(
         value: 'copy_title',
         label: l10n.copyAlbumTitle,
-        icon: Icons.copy_rounded,
+        icon: AppIcons.pick(AppIcons.copy, Icons.copy_rounded),
       ),
     ],
     [
@@ -261,7 +262,7 @@ Future<void> showRemoteAlbumContextMenu({
         ContextMenuAction(
           value: 'multi_select',
           label: l10n.multiSelect,
-          icon: Icons.checklist_rounded,
+          icon: AppIcons.pick(AppIcons.listChecks, Icons.checklist_rounded),
         ),
     ],
   ];
@@ -475,31 +476,31 @@ Future<void> showRemoteSongContextMenu({
       ContextMenuAction(
         value: 'play_next',
         label: l10n.playNext,
-        icon: Icons.queue_play_next_rounded,
+        icon: AppIcons.pick(AppIcons.playlist, Icons.queue_play_next_rounded),
       ),
       ContextMenuAction(
         value: 'add_to_queue',
         label: l10n.addToQueue,
-        icon: Icons.queue_music_rounded,
+        icon: AppIcons.pick(AppIcons.queue, Icons.queue_music_rounded),
       ),
     ],
     [
       ContextMenuAction(
         value: 'add_to_playlist',
         label: l10n.addToPlaylist,
-        icon: Icons.playlist_add_rounded,
+        icon: AppIcons.pick(AppIcons.playlistAdd, Icons.playlist_add_rounded),
       ),
       ContextMenuAction(
         value: 'star',
         label: l10n.starItem,
-        icon: Icons.favorite_border_rounded,
+        icon: AppIcons.pick(AppIcons.favorite, Icons.favorite_border_rounded),
       ),
     ],
     [
       ContextMenuAction(
         value: 'download',
         label: l10n.downloadSong,
-        icon: Icons.download_rounded,
+        icon: AppIcons.pick(AppIcons.download, Icons.download_rounded),
       ),
     ],
     [
@@ -507,7 +508,7 @@ Future<void> showRemoteSongContextMenu({
         ContextMenuAction(
           value: 'remove_from_playlist',
           label: l10n.removeFromPlaylist,
-          icon: Icons.remove_circle_outline_rounded,
+          icon: AppIcons.pick(AppIcons.minus, Icons.remove_circle_outline_rounded),
           accentColor: theme.colorScheme.error,
         ),
     ],
@@ -516,31 +517,31 @@ Future<void> showRemoteSongContextMenu({
         ContextMenuAction(
           value: 'view_album',
           label: l10n.viewAlbum,
-          icon: Icons.album_rounded,
+          icon: AppIcons.pick(AppIcons.album, Icons.album_rounded),
         ),
       if (onViewArtist != null)
         ContextMenuAction(
           value: 'view_artist',
           label: l10n.viewArtist,
-          icon: Icons.mic_rounded,
+          icon: AppIcons.pick(AppIcons.artist, Icons.mic_rounded),
         ),
       ContextMenuAction(
         value: 'details',
         label: l10n.songProperties,
-        icon: Icons.info_outline_rounded,
+        icon: AppIcons.pick(AppIcons.info, Icons.info_outline_rounded),
       ),
     ],
     [
       ContextMenuAction(
         value: 'copy_title',
         label: l10n.copyTitle,
-        icon: Icons.title_rounded,
+        icon: AppIcons.pick(AppIcons.textAa, Icons.title_rounded),
       ),
       if (song.artist != null && song.artist!.isNotEmpty)
         ContextMenuAction(
           value: 'copy_artist',
           label: l10n.copyArtistName,
-          icon: Icons.mic_rounded,
+          icon: AppIcons.pick(AppIcons.artist, Icons.mic_rounded),
         ),
     ],
     [
@@ -548,7 +549,7 @@ Future<void> showRemoteSongContextMenu({
         ContextMenuAction(
           value: 'multi_select',
           label: l10n.multiSelect,
-          icon: Icons.checklist_rounded,
+          icon: AppIcons.pick(AppIcons.listChecks, Icons.checklist_rounded),
         ),
     ],
   ];
@@ -763,22 +764,22 @@ Future<void> showRemoteArtistContextMenu({
       ContextMenuAction(
         value: 'play_all',
         label: l10n.playAll,
-        icon: Icons.play_arrow_rounded,
+        icon: AppIcons.pick(AppIcons.play, Icons.play_arrow_rounded),
       ),
       ContextMenuAction(
         value: 'shuffle',
         label: l10n.shufflePlay,
-        icon: Icons.shuffle_rounded,
+        icon: AppIcons.pick(AppIcons.shuffle, Icons.shuffle_rounded),
       ),
       ContextMenuAction(
         value: 'play_next',
         label: l10n.playNext,
-        icon: Icons.queue_play_next_rounded,
+        icon: AppIcons.pick(AppIcons.playlist, Icons.queue_play_next_rounded),
       ),
       ContextMenuAction(
         value: 'add_to_queue',
         label: l10n.addToQueue,
-        icon: Icons.queue_music_rounded,
+        icon: AppIcons.pick(AppIcons.queue, Icons.queue_music_rounded),
       ),
     ],
     [
@@ -786,8 +787,8 @@ Future<void> showRemoteArtistContextMenu({
         value: isStarred ? 'unstar' : 'star',
         label: isStarred ? l10n.unstarItem : l10n.starItem,
         icon: isStarred
-            ? Icons.favorite_rounded
-            : Icons.favorite_border_rounded,
+            ? AppIcons.pick(AppIcons.favoriteActive, Icons.favorite_rounded)
+            : AppIcons.pick(AppIcons.favorite, Icons.favorite_border_rounded),
         accentColor: isStarred ? Colors.redAccent : null,
       ),
     ],
@@ -795,7 +796,7 @@ Future<void> showRemoteArtistContextMenu({
       ContextMenuAction(
         value: 'download',
         label: l10n.downloadArtist,
-        icon: Icons.download_rounded,
+        icon: AppIcons.pick(AppIcons.download, Icons.download_rounded),
       ),
     ],
     [
@@ -803,12 +804,12 @@ Future<void> showRemoteArtistContextMenu({
         ContextMenuAction(
           value: 'view_details',
           label: l10n.viewArtistDetails,
-          icon: Icons.mic_rounded,
+          icon: AppIcons.pick(AppIcons.artist, Icons.mic_rounded),
         ),
       ContextMenuAction(
         value: 'copy_name',
         label: l10n.copyArtistName,
-        icon: Icons.copy_rounded,
+        icon: AppIcons.pick(AppIcons.copy, Icons.copy_rounded),
       ),
     ],
     [
@@ -816,7 +817,7 @@ Future<void> showRemoteArtistContextMenu({
         ContextMenuAction(
           value: 'multi_select',
           label: l10n.multiSelect,
-          icon: Icons.checklist_rounded,
+          icon: AppIcons.pick(AppIcons.listChecks, Icons.checklist_rounded),
         ),
     ],
   ];
@@ -1029,24 +1030,24 @@ Future<void> showRemotePlaylistContextMenu({
       ContextMenuAction(
         value: 'play_all',
         label: l10n.playAll,
-        icon: Icons.play_arrow_rounded,
+        icon: AppIcons.pick(AppIcons.play, Icons.play_arrow_rounded),
       ),
       ContextMenuAction(
         value: 'play_next',
         label: l10n.playNext,
-        icon: Icons.queue_play_next_rounded,
+        icon: AppIcons.pick(AppIcons.playlist, Icons.queue_play_next_rounded),
       ),
       ContextMenuAction(
         value: 'add_to_queue',
         label: l10n.addToQueue,
-        icon: Icons.queue_music_rounded,
+        icon: AppIcons.pick(AppIcons.queue, Icons.queue_music_rounded),
       ),
     ],
     [
       ContextMenuAction(
         value: 'download',
         label: l10n.downloadAlbum,
-        icon: Icons.download_rounded,
+        icon: AppIcons.pick(AppIcons.download, Icons.download_rounded),
       ),
     ],
     [
@@ -1054,13 +1055,13 @@ Future<void> showRemotePlaylistContextMenu({
         ContextMenuAction(
           value: 'rename',
           label: l10n.renamePlaylist,
-          icon: Icons.edit_rounded,
+          icon: AppIcons.pick(AppIcons.edit, Icons.edit_rounded),
         ),
       if (onDelete != null)
         ContextMenuAction(
           value: 'delete',
           label: l10n.deletePlaylist,
-          icon: Icons.delete_outline_rounded,
+          icon: AppIcons.pick(AppIcons.delete, Icons.delete_outline_rounded),
           accentColor: theme.colorScheme.error,
         ),
     ],
@@ -1069,12 +1070,12 @@ Future<void> showRemotePlaylistContextMenu({
         ContextMenuAction(
           value: 'view_details',
           label: l10n.viewAlbumDetails,
-          icon: Icons.info_outline_rounded,
+          icon: AppIcons.pick(AppIcons.info, Icons.info_outline_rounded),
         ),
       ContextMenuAction(
         value: 'copy_name',
         label: l10n.copyTitle,
-        icon: Icons.title_rounded,
+        icon: AppIcons.pick(AppIcons.textAa, Icons.title_rounded),
       ),
     ],
     [
@@ -1082,7 +1083,7 @@ Future<void> showRemotePlaylistContextMenu({
         ContextMenuAction(
           value: 'multi_select',
           label: l10n.multiSelect,
-          icon: Icons.checklist_rounded,
+          icon: AppIcons.pick(AppIcons.listChecks, Icons.checklist_rounded),
         ),
     ],
   ];
@@ -1093,8 +1094,8 @@ Future<void> showRemotePlaylistContextMenu({
           header: ActionSheetHeader(
             title: playlistName,
             subtitle: songs != null ? l10n.songCount(songs.length) : l10n.playlist,
-            leading: const ActionSheetSquareIcon(
-              icon: Icons.playlist_play_rounded,
+            leading: ActionSheetSquareIcon(
+              icon: AppIcons.pick(AppIcons.playlist, Icons.playlist_play_rounded),
             ),
           ),
           itemsBuilder: (sheetContext) =>
@@ -1300,19 +1301,19 @@ Future<void> showWebDavFileContextMenu({
         ContextMenuAction(
           value: 'play',
           label: l10n.play,
-          icon: Icons.play_arrow_rounded,
+          icon: AppIcons.pick(AppIcons.play, Icons.play_arrow_rounded),
         ),
       if (isAudio)
         ContextMenuAction(
           value: 'play_next',
           label: l10n.playNext,
-          icon: Icons.queue_play_next_rounded,
+          icon: AppIcons.pick(AppIcons.playlist, Icons.queue_play_next_rounded),
         ),
       if (isAudio)
         ContextMenuAction(
           value: 'add_to_queue',
           label: l10n.addToQueue,
-          icon: Icons.queue_music_rounded,
+          icon: AppIcons.pick(AppIcons.queue, Icons.queue_music_rounded),
         ),
     ],
     [
@@ -1320,13 +1321,13 @@ Future<void> showWebDavFileContextMenu({
         ContextMenuAction(
           value: 'add_to_local_playlist',
           label: l10n.addToLocalPlaylist,
-          icon: Icons.library_add_outlined,
+          icon: AppIcons.pick(AppIcons.playlistAdd, Icons.library_add_outlined),
         ),
       if (isAudio)
         ContextMenuAction(
           value: 'download',
           label: l10n.downloadSong,
-          icon: Icons.download_rounded,
+          icon: AppIcons.pick(AppIcons.download, Icons.download_rounded),
         ),
     ],
     [
@@ -1334,19 +1335,19 @@ Future<void> showWebDavFileContextMenu({
         ContextMenuAction(
           value: 'details',
           label: l10n.songProperties,
-          icon: Icons.info_outline_rounded,
+          icon: AppIcons.pick(AppIcons.info, Icons.info_outline_rounded),
         ),
     ],
     [
       ContextMenuAction(
         value: 'copy_title',
         label: l10n.copyTitle,
-        icon: Icons.title_rounded,
+        icon: AppIcons.pick(AppIcons.textAa, Icons.title_rounded),
       ),
       ContextMenuAction(
         value: 'copy_path',
         label: l10n.copyFilePath,
-        icon: Icons.link_rounded,
+        icon: AppIcons.pick(AppIcons.link, Icons.link_rounded),
       ),
     ],
   ];
@@ -1359,8 +1360,8 @@ Future<void> showWebDavFileContextMenu({
             subtitle: _formatWebDavFileSize(file.contentLength),
             leading: ActionSheetSquareIcon(
               icon: isAudio
-                  ? Icons.music_note_rounded
-                  : Icons.insert_drive_file_outlined,
+                  ? AppIcons.pick(AppIcons.song, Icons.music_note_rounded)
+                  : AppIcons.pick(AppIcons.file, Icons.insert_drive_file_outlined),
               color: isAudio ? theme.colorScheme.primary : null,
             ),
           ),
@@ -1471,42 +1472,42 @@ List<List<ContextMenuAction>> _webDavFolderActionGroups({
       ContextMenuAction(
         value: 'play_all',
         label: l10n.playAll,
-        icon: Icons.play_arrow_rounded,
+        icon: AppIcons.pick(AppIcons.play, Icons.play_arrow_rounded),
       ),
       ContextMenuAction(
         value: 'shuffle',
         label: l10n.shufflePlay,
-        icon: Icons.shuffle_rounded,
+        icon: AppIcons.pick(AppIcons.shuffle, Icons.shuffle_rounded),
       ),
       ContextMenuAction(
         value: 'play_next',
         label: l10n.playNext,
-        icon: Icons.queue_play_next_rounded,
+        icon: AppIcons.pick(AppIcons.playlist, Icons.queue_play_next_rounded),
       ),
       ContextMenuAction(
         value: 'add_to_queue',
         label: l10n.addToQueue,
-        icon: Icons.queue_music_rounded,
+        icon: AppIcons.pick(AppIcons.queue, Icons.queue_music_rounded),
       ),
       ContextMenuAction(
         value: 'add_to_playlist',
         label: l10n.addToPlaylist,
-        icon: Icons.playlist_add_rounded,
+        icon: AppIcons.pick(AppIcons.playlistAdd, Icons.playlist_add_rounded),
       ),
     ],
     [
       ContextMenuAction(
         value: 'download_folder',
         label: l10n.downloadAllAudio,
-        icon: Icons.download_rounded,
+        icon: AppIcons.pick(AppIcons.download, Icons.download_rounded),
       ),
       ContextMenuAction(
         value: isIndexed ? 'remove_from_media_library' : 'add_to_media_library',
         label:
             isIndexed ? l10n.removeFromMediaLibrary : l10n.addToMediaLibrary,
         icon: isIndexed
-            ? Icons.bookmark_remove_rounded
-            : Icons.library_add_rounded,
+            ? AppIcons.pick(AppIcons.bookmark, Icons.bookmark_remove_rounded)
+            : AppIcons.pick(AppIcons.playlistAdd, Icons.library_add_rounded),
         accentColor: isIndexed ? Colors.orangeAccent : theme.colorScheme.primary,
       ),
     ],
@@ -1515,25 +1516,25 @@ List<List<ContextMenuAction>> _webDavFolderActionGroups({
         ContextMenuAction(
           value: 'open',
           label: l10n.openFolder,
-          icon: Icons.folder_open_rounded,
+          icon: AppIcons.pick(AppIcons.folderOpen, Icons.folder_open_rounded),
         ),
       if (onMultiSelect != null)
         ContextMenuAction(
           value: 'multi_select',
           label: l10n.selectFolders,
-          icon: Icons.checklist_rounded,
+          icon: AppIcons.pick(AppIcons.listChecks, Icons.checklist_rounded),
         ),
     ],
     [
       ContextMenuAction(
         value: 'copy_name',
         label: l10n.copyFolderName,
-        icon: Icons.copy_rounded,
+        icon: AppIcons.pick(AppIcons.copy, Icons.copy_rounded),
       ),
       ContextMenuAction(
         value: 'copy_path',
         label: l10n.copyFolderPath,
-        icon: Icons.link_rounded,
+        icon: AppIcons.pick(AppIcons.link, Icons.link_rounded),
       ),
     ],
   ];
@@ -1571,8 +1572,8 @@ Future<String?> showWebDavFolderBottomSheet({
       header: ActionSheetHeader(
         title: folder.name,
         subtitle: folder.path,
-        leading: const ActionSheetSquareIcon(
-          icon: Icons.folder_rounded,
+        leading: ActionSheetSquareIcon(
+          icon: AppIcons.pick(AppIcons.folder, Icons.folder_rounded),
           color: Colors.amber,
         ),
       ),

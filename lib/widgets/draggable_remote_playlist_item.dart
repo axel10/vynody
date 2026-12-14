@@ -5,6 +5,7 @@ import 'package:vynody/widgets/drag/drag_payload.dart';
 import 'package:vynody/widgets/drag/drag_preview_card.dart';
 import 'package:vynody/widgets/drag/drag_source.dart';
 
+import 'package:vynody/utils/app_icons.dart';
 /// Wraps a remote playlist item widget (Navidrome / Jellyfin) to provide
 /// system-level native drag source support.
 ///
@@ -71,7 +72,7 @@ class DraggableRemotePlaylistItem extends StatelessWidget {
           return AppDraggablePreviewCard(
             title: playlistName,
             subtitle: l10n.selectedPlaylistsCount(batch.length),
-            defaultIcon: Icons.queue_music_rounded,
+            defaultIcon: AppIcons.pick(AppIcons.queue, Icons.queue_music_rounded),
             badgeText: '${batch.length}',
             count: batch.length,
             isBatch: true,
@@ -83,7 +84,7 @@ class DraggableRemotePlaylistItem extends StatelessWidget {
         return AppDraggablePreviewCard(
           title: playlistName,
           subtitle: count > 0 ? l10n.songsCountFormat(count) : serverLabel,
-          defaultIcon: Icons.queue_music_rounded,
+          defaultIcon: AppIcons.pick(AppIcons.queue, Icons.queue_music_rounded),
           badgeText: count > 0 ? l10n.songsCountFormat(count) : null,
           count: count > 0 ? count : 1,
         );

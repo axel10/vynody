@@ -7,6 +7,7 @@ import 'package:vynody/widgets/drag/drag_payload.dart';
 import 'package:vynody/widgets/drag/drag_preview_card.dart';
 import 'package:vynody/widgets/drag/drag_source.dart';
 
+import 'package:vynody/utils/app_icons.dart';
 /// Wraps a folder widget to provide system-level native drag source support.
 ///
 /// Enables dragging a folder from library/directory pages into the standalone
@@ -54,7 +55,7 @@ class DraggableFolderItem extends StatelessWidget {
             artworkPath: representative?.artworkPath,
           ),
           defaultIcon:
-              isSystemFolder ? Icons.library_music_rounded : Icons.folder_rounded,
+              isSystemFolder ? AppIcons.pick(AppIcons.libraryHomeActive, Icons.library_music_rounded) : AppIcons.pick(AppIcons.folder, Icons.folder_rounded),
           badgeText: displayCount > 0 ? l10n.songsCountFormat(displayCount) : null,
           count: displayCount,
         );

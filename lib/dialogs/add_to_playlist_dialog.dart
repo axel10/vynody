@@ -7,6 +7,7 @@ import '../utils/playlist_name.dart';
 import '../widgets/app_bottom_sheet.dart';
 import '../widgets/song_thumbnail.dart';
 
+import 'package:vynody/utils/app_icons.dart';
 /// A modern, responsive dialog for adding songs to a playlist.
 class AddToPlaylistDialog extends StatefulWidget {
   final PlaylistService playlistService;
@@ -141,7 +142,7 @@ class _AddToPlaylistDialogState extends State<AddToPlaylistDialog> {
                             borderRadius: BorderRadius.circular(12),
                           ),
                           child: Icon(
-                            Icons.playlist_add_rounded,
+                            AppIcons.pick(AppIcons.playlistAdd, Icons.playlist_add_rounded),
                             color: theme.colorScheme.onPrimaryContainer,
                             size: 22,
                           ),
@@ -239,8 +240,8 @@ class _AddToPlaylistDialogState extends State<AddToPlaylistDialog> {
           color: Colors.redAccent.withValues(alpha: 0.14),
           borderRadius: BorderRadius.circular(12),
         ),
-        child: const Icon(
-          Icons.favorite_rounded,
+        child: Icon(
+          AppIcons.pick(AppIcons.favoriteActive, Icons.favorite_rounded),
           color: Colors.redAccent,
           size: 22,
         ),
@@ -264,7 +265,7 @@ class _AddToPlaylistDialogState extends State<AddToPlaylistDialog> {
         borderRadius: BorderRadius.circular(12),
       ),
       child: Icon(
-        Icons.queue_music_rounded,
+        AppIcons.pick(AppIcons.queue, Icons.queue_music_rounded),
         color: theme.colorScheme.onPrimaryContainer,
         size: 22,
       ),
@@ -296,7 +297,7 @@ class _AddToPlaylistDialogState extends State<AddToPlaylistDialog> {
       padding: EdgeInsets.fromLTRB(24, 8, 24, bottomInset),
       headerTrailing: FilledButton.tonalIcon(
         onPressed: _showCreatePlaylistDialog,
-        icon: const Icon(Icons.add_rounded, size: 18),
+        icon: Icon(AppIcons.pick(AppIcons.plus, Icons.add_rounded), size: 18),
         label: Text(l10n.createNewList),
       ),
       headerBottom: allPlaylists.length >= 5
@@ -306,10 +307,10 @@ class _AddToPlaylistDialogState extends State<AddToPlaylistDialog> {
                 controller: _searchController,
                 decoration: InputDecoration(
                   hintText: l10n.search,
-                  prefixIcon: const Icon(Icons.search_rounded, size: 20),
+                  prefixIcon: Icon(AppIcons.pick(AppIcons.search, Icons.search_rounded), size: 20),
                   suffixIcon: _searchQuery.isNotEmpty
                       ? IconButton(
-                          icon: const Icon(Icons.clear_rounded, size: 18),
+                          icon: Icon(AppIcons.pick(AppIcons.close, Icons.clear_rounded), size: 18),
                           onPressed: () {
                             _searchController.clear();
                             setState(() {
@@ -347,7 +348,7 @@ class _AddToPlaylistDialogState extends State<AddToPlaylistDialog> {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Icon(
-                      Icons.queue_music_rounded,
+                      AppIcons.pick(AppIcons.queue, Icons.queue_music_rounded),
                       size: 40,
                       color: theme.colorScheme.onSurfaceVariant
                           .withValues(alpha: 0.4),
@@ -363,7 +364,7 @@ class _AddToPlaylistDialogState extends State<AddToPlaylistDialog> {
                     const SizedBox(height: 16),
                     FilledButton.icon(
                       onPressed: _showCreatePlaylistDialog,
-                      icon: const Icon(Icons.add_rounded, size: 18),
+                      icon: Icon(AppIcons.pick(AppIcons.plus, Icons.add_rounded), size: 18),
                       label: Text(l10n.createNewList),
                     ),
                   ],
@@ -421,7 +422,7 @@ class _AddToPlaylistDialogState extends State<AddToPlaylistDialog> {
                               ),
                             ),
                             Icon(
-                              Icons.add_circle_outline_rounded,
+                              AppIcons.pick(AppIcons.plusCircle, Icons.add_circle_outline_rounded),
                               size: 20,
                               color: theme.colorScheme.primary
                                   .withValues(alpha: 0.75),

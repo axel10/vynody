@@ -18,6 +18,7 @@ import 'package:vynody/widgets/mini_player_widgets.dart';
 import 'package:vynody/widgets/playback/playback_cover_flight.dart';
 import 'package:vynody/widgets/settled_view_insets_builder.dart';
 
+import 'package:vynody/utils/app_icons.dart';
 // ---------------------------------------------------------------------------
 // 折叠形变的几何基准
 //
@@ -290,39 +291,39 @@ class _FloatingDockBottomBarState extends ConsumerState<FloatingDockBottomBar>
       _TabItem(
         index: kMainTabFolders,
         label: l10n.scanDirectory,
-        icon: Icons.folder_outlined,
-        selectedIcon: Icons.folder,
+        icon: AppIcons.pick(AppIcons.folder, Icons.folder_outlined),
+        selectedIcon: AppIcons.pick(AppIcons.folder, Icons.folder),
       ),
       if (hasRemoteLibrary)
         _TabItem(
           index: kMainTabRemoteLibrary,
           label: l10n.remoteLibrary,
-          icon: Icons.cloud_outlined,
-          selectedIcon: Icons.cloud,
+          icon: AppIcons.pick(AppIcons.cloud, Icons.cloud_outlined),
+          selectedIcon: AppIcons.pick(AppIcons.cloud, Icons.cloud),
         ),
       _TabItem(
         index: kMainTabLibrary,
         label: l10n.list,
-        icon: Icons.playlist_play_outlined,
-        selectedIcon: Icons.playlist_play,
+        icon: AppIcons.pick(AppIcons.playlist, Icons.playlist_play_outlined),
+        selectedIcon: AppIcons.pick(AppIcons.playlist, Icons.playlist_play),
       ),
       _TabItem(
         index: kMainTabQueue,
         label: l10n.queueTab,
-        icon: Icons.queue_music_outlined,
-        selectedIcon: Icons.queue_music,
+        icon: AppIcons.pick(AppIcons.queue, Icons.queue_music_outlined),
+        selectedIcon: AppIcons.pick(AppIcons.queue, Icons.queue_music),
       ),
       _TabItem(
         index: kMainTabSharing,
         label: l10n.share,
-        icon: Icons.share_outlined,
-        selectedIcon: Icons.share,
+        icon: AppIcons.pick(AppIcons.share, Icons.share_outlined),
+        selectedIcon: AppIcons.pick(AppIcons.share, Icons.share),
       ),
       _TabItem(
         index: kMainTabSettings,
         label: l10n.settings,
-        icon: Icons.settings_outlined,
-        selectedIcon: Icons.settings,
+        icon: AppIcons.pick(AppIcons.settings, Icons.settings_outlined),
+        selectedIcon: AppIcons.pick(AppIcons.settings, Icons.settings),
         showBadge: hasUpdateBadge,
       ),
     ];
@@ -906,7 +907,7 @@ class _FloatingDockBottomBarState extends ConsumerState<FloatingDockBottomBar>
                                       mainAxisSize: MainAxisSize.min,
                                       children: [
                                         MiniControlButton(
-                                          icon: Icons.skip_previous_rounded,
+                                          icon: AppIcons.pick(AppIcons.skipPrevious, Icons.skip_previous_rounded),
                                           iconSize: prevNextIconSize,
                                           padding: buttonPadding,
                                           onPressed: audio.previous,
@@ -931,7 +932,7 @@ class _FloatingDockBottomBarState extends ConsumerState<FloatingDockBottomBar>
                             ),
                             SizedBox(width: buttonSpacing),
                             MiniControlButton(
-                              icon: Icons.skip_next_rounded,
+                              icon: AppIcons.pick(AppIcons.skipNext, Icons.skip_next_rounded),
                               iconSize: prevNextIconSize,
                               padding: buttonPadding,
                               onPressed: audio.next,

@@ -22,6 +22,7 @@ import 'playback_button_layout_dialog.dart';
 import 'progress_bar_style_dialog.dart';
 import '../pages/settings/widgets/settings_dropdown_tile.dart';
 
+import 'package:vynody/utils/app_icons.dart';
 class VisualizerOptionsDialog extends ConsumerWidget {
   const VisualizerOptionsDialog({
     super.key,
@@ -564,7 +565,7 @@ class VisualizerOptionsDialog extends ConsumerWidget {
                                 borderRadius: BorderRadius.circular(10),
                               ),
                               child: Icon(
-                                Icons.linear_scale_rounded,
+                                AppIcons.pick(AppIcons.faders, Icons.linear_scale_rounded),
                                 color: theme.colorScheme.primary,
                                 size: 20,
                               ),
@@ -606,7 +607,7 @@ class VisualizerOptionsDialog extends ConsumerWidget {
                               ),
                             ),
                             Icon(
-                              Icons.chevron_right_rounded,
+                              AppIcons.pick(AppIcons.chevronRight, Icons.chevron_right_rounded),
                               color: theme.colorScheme.onSurface
                                   .withValues(alpha: isDark ? 0.5 : 0.4),
                               size: 20,
@@ -635,7 +636,7 @@ class VisualizerOptionsDialog extends ConsumerWidget {
                         borderRadius: BorderRadius.circular(10),
                       ),
                       child: Icon(
-                        Icons.info_outline_rounded,
+                        AppIcons.pick(AppIcons.info, Icons.info_outline_rounded),
                         color: theme.colorScheme.primary,
                         size: 20,
                       ),
@@ -685,7 +686,7 @@ class VisualizerOptionsDialog extends ConsumerWidget {
                         borderRadius: BorderRadius.circular(10),
                       ),
                       child: Icon(
-                        Icons.star_rounded,
+                        AppIcons.pick(AppIcons.ratedSongsActive, Icons.star_rounded),
                         color: theme.colorScheme.primary,
                         size: 20,
                       ),
@@ -735,7 +736,7 @@ class VisualizerOptionsDialog extends ConsumerWidget {
                         borderRadius: BorderRadius.circular(10),
                       ),
                       child: Icon(
-                        Icons.aspect_ratio_rounded,
+                        AppIcons.pick(AppIcons.fullscreen, Icons.aspect_ratio_rounded),
                         color: theme.colorScheme.primary,
                         size: 20,
                       ),
@@ -789,7 +790,7 @@ class VisualizerOptionsDialog extends ConsumerWidget {
                           borderRadius: BorderRadius.circular(10),
                         ),
                         child: Icon(
-                          Icons.drag_handle_rounded,
+                          AppIcons.pick(AppIcons.dragHandle, Icons.drag_handle_rounded),
                           color: theme.colorScheme.primary,
                           size: 20,
                         ),
@@ -848,7 +849,7 @@ class VisualizerOptionsDialog extends ConsumerWidget {
                           borderRadius: BorderRadius.circular(10),
                         ),
                         child: Icon(
-                          Icons.blur_on_rounded,
+                          AppIcons.pick(AppIcons.visualizer, Icons.blur_on_rounded),
                           color: theme.colorScheme.primary,
                           size: 20,
                         ),
@@ -1341,7 +1342,7 @@ class VisualizerOptionsDialog extends ConsumerWidget {
                 borderRadius: BorderRadius.circular(10),
               ),
             ),
-            icon: const Icon(Icons.refresh_rounded, size: 16),
+            icon: Icon(AppIcons.pick(AppIcons.refresh, Icons.refresh_rounded), size: 16),
             label: Text(
               l10n.reset,
               style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
@@ -1680,7 +1681,7 @@ class VisualizerOptionsDialog extends ConsumerWidget {
                   ),
                   child: isSelected
                       ? Icon(
-                          Icons.check,
+                          AppIcons.pick(AppIcons.check, Icons.check),
                           color: color.computeLuminance() > 0.5 ? Colors.black : Colors.white,
                           size: 18,
                         )
@@ -1715,7 +1716,7 @@ class VisualizerOptionsDialog extends ConsumerWidget {
                   ),
                 ),
                 child: Icon(
-                  Icons.color_lens_outlined,
+                  AppIcons.pick(AppIcons.palette, Icons.color_lens_outlined),
                   color: !presetColors.contains(activeColor)
                       ? theme.colorScheme.primary
                       : (isDark ? Colors.white70 : theme.colorScheme.onSurfaceVariant),
@@ -1781,7 +1782,7 @@ class VisualizerOptionsDialog extends ConsumerWidget {
                             ? Colors.white.withValues(alpha: 0.05)
                             : Colors.black.withValues(alpha: 0.05),
                         child: Icon(
-                          Icons.broken_image_rounded,
+                          AppIcons.pick(AppIcons.imageBroken, Icons.broken_image_rounded),
                           color: isDark ? Colors.white38 : Colors.black38,
                           size: 24,
                         ),
@@ -1792,7 +1793,7 @@ class VisualizerOptionsDialog extends ConsumerWidget {
               const Spacer(),
               FilledButton.icon(
                 onPressed: () => _pickCustomImage(context, ref, settings, setDialogState),
-                icon: const Icon(Icons.upload_file_rounded, size: 18),
+                icon: Icon(AppIcons.pick(AppIcons.upload, Icons.upload_file_rounded), size: 18),
                 label: Text(l10n.uploadImage),
                 style: FilledButton.styleFrom(
                   backgroundColor: theme.colorScheme.primary,
@@ -1895,7 +1896,7 @@ class VisualizerOptionsDialog extends ConsumerWidget {
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
               visualDensity: VisualDensity.compact,
             ),
-            icon: const Icon(Icons.restart_alt_rounded, size: 18),
+            icon: Icon(AppIcons.pick(AppIcons.refresh, Icons.restart_alt_rounded), size: 18),
             label: Text(resetLabel ?? AppLocalizations.of(context)!.reset),
           ),
       ],

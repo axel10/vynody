@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../l10n/app_localizations.dart';
 import 'package:vynody/player/library/library_insights_service.dart';
 
+import 'package:vynody/utils/app_icons.dart';
 class TimeRangeDropdown extends StatelessWidget {
   const TimeRangeDropdown({
     super.key,
@@ -40,7 +41,7 @@ class TimeRangeDropdown extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               Icon(
-                Icons.schedule_rounded,
+                AppIcons.pick(AppIcons.timer, Icons.schedule_rounded),
                 size: 18,
                 color: isSelected ? colorScheme.primary : colorScheme.onSurfaceVariant,
               ),
@@ -55,7 +56,7 @@ class TimeRangeDropdown extends StatelessWidget {
               if (isSelected) ...[
                 const SizedBox(width: 12),
                 Icon(
-                  Icons.check_rounded,
+                  AppIcons.pick(AppIcons.check, Icons.check_rounded),
                   size: 18,
                   color: colorScheme.primary,
                 ),
@@ -77,7 +78,7 @@ class TimeRangeDropdown extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(
-              Icons.schedule_rounded,
+              AppIcons.pick(AppIcons.timer, Icons.schedule_rounded),
               size: 16,
               color: colorScheme.primary,
             ),
@@ -91,7 +92,7 @@ class TimeRangeDropdown extends StatelessWidget {
             ),
             const SizedBox(width: 2),
             Icon(
-              Icons.arrow_drop_down_rounded,
+              AppIcons.pick(AppIcons.chevronDown, Icons.arrow_drop_down_rounded),
               size: 18,
               color: colorScheme.onSurfaceVariant,
             ),

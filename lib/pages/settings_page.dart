@@ -159,7 +159,7 @@ class SettingsPageState extends ConsumerState<SettingsPage> {
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Icon(
-                Icons.search_off_rounded,
+                AppIcons.pick(AppIcons.search, Icons.search_off_rounded),
                 size: 56,
                 color: colorScheme.outline.withValues(alpha: 0.5),
               ),
@@ -313,20 +313,20 @@ class SettingsPageState extends ConsumerState<SettingsPage> {
 
     if (license.isInTrial) {
       accentColor = const Color(0xFFFFB300);
-      iconData = Icons.workspace_premium_rounded;
+      iconData = AppIcons.pick(AppIcons.crown, Icons.workspace_premium_rounded);
       title = l10n.proStatusTrialTitle(license.trialTotalDays);
       subtitle = l10n.proSettingsCardTrialSubtitle(license.trialDaysRemaining);
       actionText = l10n.proSettingsUpgrade;
     } else if (license.isTrialExpired) {
       accentColor = const Color(0xFFFF5252);
-      iconData = Icons.schedule_rounded;
+      iconData = AppIcons.pick(AppIcons.timer, Icons.schedule_rounded);
       title = l10n.proStatusTrialExpiredTitle;
       subtitle = l10n.proSettingsCardExpiredSubtitle;
       actionText = l10n.proSettingsUpgrade;
     } else {
       // Purchased Pro
       accentColor = const Color(0xFF4CAF50);
-      iconData = Icons.verified_rounded;
+      iconData = AppIcons.pick(AppIcons.sealCheck, Icons.verified_rounded);
       title = l10n.proStatusActivatedTitle;
       subtitle = l10n.proSettingsCardActivatedSubtitle;
       actionText = l10n.proSettingsView;
@@ -414,7 +414,7 @@ class SettingsPageState extends ConsumerState<SettingsPage> {
                           ),
                           const SizedBox(width: 2),
                           Icon(
-                            Icons.chevron_right_rounded,
+                            AppIcons.pick(AppIcons.chevronRight, Icons.chevron_right_rounded),
                             size: compact ? 14 : 16,
                             color: textColor,
                           ),

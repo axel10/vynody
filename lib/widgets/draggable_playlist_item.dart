@@ -8,6 +8,7 @@ import 'package:vynody/widgets/drag/drag_payload.dart';
 import 'package:vynody/widgets/drag/drag_preview_card.dart';
 import 'package:vynody/widgets/drag/drag_source.dart';
 
+import 'package:vynody/utils/app_icons.dart';
 /// Wraps a local playlist item widget to provide system-level native drag source support.
 ///
 /// Enables dragging a playlist into the queue drawer, the standalone queue
@@ -65,8 +66,8 @@ class DraggablePlaylistItem extends StatelessWidget {
             title: playlistName,
             subtitle: l10n.selectedPlaylistsCount(batch.length),
             defaultIcon: isFavorite
-                ? Icons.favorite_rounded
-                : Icons.queue_music_rounded,
+                ? AppIcons.pick(AppIcons.favoriteActive, Icons.favorite_rounded)
+                : AppIcons.pick(AppIcons.queue, Icons.queue_music_rounded),
             badgeText: '${batch.length}',
             count: batch.length,
             isBatch: true,
@@ -93,8 +94,8 @@ class DraggablePlaylistItem extends StatelessWidget {
           subtitle: count > 0 ? l10n.songsCountFormat(count) : null,
           imagePath: coverPath,
           defaultIcon: isFavorite
-              ? Icons.favorite_rounded
-              : Icons.queue_music_rounded,
+              ? AppIcons.pick(AppIcons.favoriteActive, Icons.favorite_rounded)
+              : AppIcons.pick(AppIcons.queue, Icons.queue_music_rounded),
           badgeText: count > 0 ? l10n.songsCountFormat(count) : null,
           count: count > 0 ? count : 1,
         );

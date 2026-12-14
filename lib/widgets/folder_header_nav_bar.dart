@@ -139,7 +139,7 @@ class FolderHeaderNavBar extends ConsumerWidget {
     items.add(
       FolderBreadcrumbItem(
         style: style,
-        icon: Icons.home_rounded,
+        icon: AppIcons.pick(AppIcons.libraryHome, Icons.home_rounded),
         onTap: () {
           final scanner = ref.read(scannerServiceProvider);
           scanner.setNavigationState(null, []);

@@ -29,6 +29,7 @@ import '../../../player/remote/remote_library_navigation.dart';
 import 'remote_library_common_widgets.dart';
 import 'remote_library_toolbar_widgets.dart';
 
+import 'package:vynody/utils/app_icons.dart';
 class RemoteLibrarySongsToolbar extends StatelessWidget {
   final TextEditingController searchController;
   final FocusNode searchFocusNode;
@@ -121,13 +122,13 @@ class RemoteLibrarySongsToolbar extends StatelessWidget {
           onToggle: onToggleStarredOnly,
         ),
         LibraryToolbarAction(
-          icon: Icons.download_for_offline_rounded,
+          icon: AppIcons.pick(AppIcons.cloudDownload, Icons.download_for_offline_rounded),
           label: l10n.downloadAllTracks,
           collapseInWide: true,
           onPressed: onDownloadAll,
         ),
         LibraryToolbarAction(
-          icon: Icons.sort_rounded,
+          icon: AppIcons.pick(AppIcons.sort, Icons.sort_rounded),
           label: l10n.sort,
           onPressed: onSortPressed,
         ),
@@ -401,7 +402,7 @@ class _RemoteLibrarySongsViewState
     if (widget.isLoading && widget.songs.isEmpty) {
       return RemoteLibraryLoadingView(
         server: widget.server,
-        icon: Icons.music_note_rounded,
+        icon: AppIcons.pick(AppIcons.song, Icons.music_note_rounded),
       );
     }
 
@@ -546,8 +547,8 @@ class _RemoteLibrarySongsViewState
                                         ),
                                         icon: Icon(
                                           isStarred
-                                              ? Icons.favorite_rounded
-                                              : Icons.favorite_border_rounded,
+                                              ? AppIcons.pick(AppIcons.favoriteActive, Icons.favorite_rounded)
+                                              : AppIcons.pick(AppIcons.favorite, Icons.favorite_border_rounded),
                                           color: isStarred
                                               ? Colors.redAccent
                                               : theme.colorScheme
@@ -568,8 +569,8 @@ class _RemoteLibrarySongsViewState
                                             minWidth: 32,
                                             minHeight: 32,
                                           ),
-                                          icon: const Icon(
-                                              Icons.more_vert_rounded),
+                                          icon: Icon(
+                                              AppIcons.pick(AppIcons.moreVertical, Icons.more_vert_rounded)),
                                           tooltip: l10n.more,
                                           onPressed: () {
                                             final renderBox = btnContext
@@ -732,8 +733,8 @@ class _RemoteLibrarySongsViewState
                                   : (widget.hasMore
                                       ? TextButton.icon(
                                           onPressed: widget.onLoadMore,
-                                          icon: const Icon(
-                                              Icons.expand_more_rounded),
+                                          icon: Icon(
+                                              AppIcons.pick(AppIcons.chevronDown, Icons.expand_more_rounded)),
                                           label: Text(l10n.loadMore),
                                         )
                                       : const SizedBox.shrink()),

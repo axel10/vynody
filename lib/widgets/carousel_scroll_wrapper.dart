@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:vynody/utils/app_icons.dart';
 /// 胶囊翻页按钮方向
 enum PillNavDirection { left, right }
 
@@ -87,8 +88,8 @@ class _PillNavButtonState extends State<PillNavButton> {
               child: Center(
                 child: Icon(
                   widget.direction == PillNavDirection.left
-                      ? Icons.chevron_left_rounded
-                      : Icons.chevron_right_rounded,
+                      ? AppIcons.pick(AppIcons.chevronLeft, Icons.chevron_left_rounded)
+                      : AppIcons.pick(AppIcons.chevronRight, Icons.chevron_right_rounded),
                   size: 22,
                   color: iconColor,
                 ),

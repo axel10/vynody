@@ -39,6 +39,7 @@ import '../../widgets/drag/drag_payload.dart';
 import '../../widgets/drag/drag_preview_card.dart';
 import '../../utils/drop_data_utils.dart';
 
+import 'package:vynody/utils/app_icons.dart';
 /// Standalone Full-Page for Remote Playlist Detail
 class RemotePlaylistDetailPage extends ConsumerWidget {
   final RemoteServer server;
@@ -1020,7 +1021,7 @@ class _RemotePlaylistDetailContentState
             mainAxisSize: MainAxisSize.min,
             children: [
               Icon(
-                Icons.error_outline_rounded,
+                AppIcons.pick(AppIcons.warning, Icons.error_outline_rounded),
                 size: 48,
                 color: theme.colorScheme.error,
               ),
@@ -1029,7 +1030,7 @@ class _RemotePlaylistDetailContentState
               const SizedBox(height: 16),
               FilledButton.icon(
                 onPressed: _loadPlaylistDetails,
-                icon: const Icon(Icons.refresh_rounded),
+                icon: Icon(AppIcons.pick(AppIcons.refresh, Icons.refresh_rounded)),
                 label: Text(l10n.retry),
               ),
             ],
@@ -1066,8 +1067,8 @@ class _RemotePlaylistDetailContentState
                 color: theme.colorScheme.surfaceContainerHighest,
                 child: Icon(
                   _isStarredView
-                      ? Icons.favorite_rounded
-                      : Icons.playlist_play_rounded,
+                      ? AppIcons.pick(AppIcons.favoriteActive, Icons.favorite_rounded)
+                      : AppIcons.pick(AppIcons.playlist, Icons.playlist_play_rounded),
                   size: coverSize * 0.45,
                   color: _isStarredView
                       ? Colors.redAccent
@@ -1146,7 +1147,7 @@ class _RemotePlaylistDetailContentState
         FilledButton.icon(
           onPressed: _tracks.isNotEmpty ? () => _playAll() : null,
           icon: Icon(
-            Icons.play_arrow_rounded,
+            AppIcons.pick(AppIcons.play, Icons.play_arrow_rounded),
             size: iconSize + 2,
           ),
           label: Text(
@@ -1179,7 +1180,7 @@ class _RemotePlaylistDetailContentState
           onPressed:
               _tracks.isNotEmpty ? () => _playAll(shuffle: true) : null,
           icon: Icon(
-            Icons.shuffle_rounded,
+            AppIcons.pick(AppIcons.shuffle, Icons.shuffle_rounded),
             size: iconSize,
           ),
         ),
@@ -1196,7 +1197,7 @@ class _RemotePlaylistDetailContentState
           ),
           onPressed: _tracks.isNotEmpty ? _downloadAll : null,
           icon: Icon(
-            Icons.download_rounded,
+            AppIcons.pick(AppIcons.download, Icons.download_rounded),
             size: iconSize,
           ),
         ),
@@ -1212,7 +1213,7 @@ class _RemotePlaylistDetailContentState
             tapTargetSize: MaterialTapTargetSize.shrinkWrap,
           ),
           icon: Icon(
-            Icons.more_vert_rounded,
+            AppIcons.pick(AppIcons.moreVertical, Icons.more_vert_rounded),
             size: iconSize,
           ),
           onSelected: (value) {
@@ -1230,8 +1231,8 @@ class _RemotePlaylistDetailContentState
                 value: 'rename',
                 child: Row(
                   children: [
-                    const Icon(
-                      Icons.edit_rounded,
+                    Icon(
+                      AppIcons.pick(AppIcons.edit, Icons.edit_rounded),
                       size: 18,
                     ),
                     const SizedBox(width: 12),
@@ -1243,8 +1244,8 @@ class _RemotePlaylistDetailContentState
               value: 'refresh',
               child: Row(
                 children: [
-                  const Icon(
-                    Icons.refresh_rounded,
+                  Icon(
+                    AppIcons.pick(AppIcons.refresh, Icons.refresh_rounded),
                     size: 18,
                   ),
                   const SizedBox(width: 12),
@@ -1258,8 +1259,8 @@ class _RemotePlaylistDetailContentState
                 value: 'delete',
                 child: Row(
                   children: [
-                    const Icon(
-                      Icons.delete_outline_rounded,
+                    Icon(
+                      AppIcons.pick(AppIcons.delete, Icons.delete_outline_rounded),
                       size: 18,
                       color: Colors.redAccent,
                     ),
@@ -1355,7 +1356,7 @@ class _RemotePlaylistDetailContentState
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
                                     Icon(
-                                      Icons.music_off_rounded,
+                                      AppIcons.pick(AppIcons.prohibit, Icons.music_off_rounded),
                                       size: 56,
                                       color: theme.colorScheme.outlineVariant,
                                     ),
@@ -1397,7 +1398,7 @@ class _RemotePlaylistDetailContentState
                               previewBuilder: (context, _, count) =>
                                   buildZoomReorderPreview(
                                 context,
-                                icon: Icons.music_note_rounded,
+                                icon: AppIcons.pick(AppIcons.song, Icons.music_note_rounded),
                                 count: count,
                               ),
                               directDragPreviewBuilder:
@@ -1416,7 +1417,7 @@ class _RemotePlaylistDetailContentState
                                     thumbnailPath: song.thumbnailPath,
                                     artworkPath: song.artworkPath,
                                   ),
-                                  defaultIcon: Icons.music_note_rounded,
+                                  defaultIcon: AppIcons.pick(AppIcons.song, Icons.music_note_rounded),
                                   isBatch: isBatch,
                                   count: count,
                                 );

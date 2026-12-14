@@ -15,6 +15,7 @@ import 'app_context_menu.dart';
 import 'entity_context_menu.dart';
 import 'playlist_cover.dart';
 
+import 'package:vynody/utils/app_icons.dart';
 Future<void> showPlaylistRenameDialog(
   BuildContext context,
   WidgetRef ref,
@@ -218,7 +219,7 @@ final EntityContextMenuSpec<Playlist> playlistMenuSpec =
     id: playlist.id,
     name: playlist.name,
   ),
-  detailIcon: Icons.queue_music_rounded,
+  detailIcon: AppIcons.pick(AppIcons.queue, Icons.queue_music_rounded),
   detailLabel: (l10n) => l10n.viewPlaylistDetails,
   detailPageBuilder: (playlist) => PlaylistDetailPage(playlist: playlist),
   secondaryActions: (l10n, playlist) {
@@ -229,25 +230,25 @@ final EntityContextMenuSpec<Playlist> playlistMenuSpec =
         ContextMenuAction(
           value: 'rename_playlist',
           label: l10n.renamePlaylist,
-          icon: Icons.edit_outlined,
+          icon: AppIcons.pick(AppIcons.edit, Icons.edit_outlined),
         ),
       ContextMenuAction(
         value: 'export_playlist',
         label: l10n.exportPlaylist,
-        icon: Icons.file_upload_outlined,
+        icon: AppIcons.pick(AppIcons.export, Icons.file_upload_outlined),
         enabled: playlist.songs.isNotEmpty,
       ),
       ContextMenuAction(
         value: 'clear_playlist',
         label: l10n.clearPlaylist,
-        icon: Icons.clear_all_rounded,
+        icon: AppIcons.pick(AppIcons.broom, Icons.clear_all_rounded),
         enabled: playlist.songs.isNotEmpty,
       ),
       if (isCustom)
         ContextMenuAction(
           value: 'delete_playlist',
           label: l10n.deletePlaylist,
-          icon: Icons.delete_outline_rounded,
+          icon: AppIcons.pick(AppIcons.delete, Icons.delete_outline_rounded),
         ),
     ];
   },

@@ -9,6 +9,7 @@ import 'package:vynody/player/pro/pro_license_service.dart';
 import 'package:vynody/player/pro/pro_models.dart';
 import 'package:vynody/widgets/pro/pro_badge.dart';
 
+import 'package:vynody/utils/app_icons.dart';
 /// Show the Pro Upgrade & Trial Info Dialog.
 Future<void> showUpgradeToProDialog(
   BuildContext context, {
@@ -106,8 +107,8 @@ class UpgradeToProDialog extends ConsumerWidget {
                         ),
                         borderRadius: BorderRadius.circular(14),
                       ),
-                      child: const Icon(
-                        Icons.workspace_premium_rounded,
+                      child: Icon(
+                        AppIcons.pick(AppIcons.crown, Icons.workspace_premium_rounded),
                         color: Colors.black87,
                         size: 28,
                       ),
@@ -150,7 +151,7 @@ class UpgradeToProDialog extends ConsumerWidget {
                       ),
                     ),
                     IconButton(
-                      icon: const Icon(Icons.close_rounded),
+                      icon: Icon(AppIcons.pick(AppIcons.close, Icons.close_rounded)),
                       onPressed: () => Navigator.of(context).pop(),
                       tooltip: l10n.close,
                     ),
@@ -250,7 +251,7 @@ class UpgradeToProDialog extends ConsumerWidget {
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
                             Icon(
-                              Icons.devices_rounded,
+                              AppIcons.pick(AppIcons.devices, Icons.devices_rounded),
                               size: 14,
                               color: isDark
                                   ? const Color(0xFFFFB300).withValues(alpha: 0.85)
@@ -312,7 +313,7 @@ class UpgradeToProDialog extends ConsumerWidget {
                                 ),
                               ),
                             ] else ...[
-                              const Icon(Icons.bolt_rounded, size: 20),
+                              Icon(AppIcons.pick(AppIcons.lightning, Icons.bolt_rounded), size: 20),
                               const SizedBox(width: 8),
                               Flexible(
                                 child: Text(

@@ -30,6 +30,7 @@ import 'widgets/remote_library_toolbar_widgets.dart';
 import '../../widgets/detail_content_scaffold.dart';
 import '../../widgets/remote_page_shell.dart';
 
+import 'package:vynody/utils/app_icons.dart';
 class RemoteArtistDetailPage extends ConsumerStatefulWidget {
   final RemoteServer server;
   final String password;
@@ -800,7 +801,7 @@ class RemoteArtistDetailContentState
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Icon(
-                    Icons.error_outline_rounded,
+                    AppIcons.pick(AppIcons.warning, Icons.error_outline_rounded),
                     size: 48,
                     color: theme.colorScheme.error,
                   ),
@@ -813,7 +814,7 @@ class RemoteArtistDetailContentState
                   const SizedBox(height: 16),
                   FilledButton.icon(
                     onPressed: _loadArtistData,
-                    icon: const Icon(Icons.refresh_rounded),
+                    icon: Icon(AppIcons.pick(AppIcons.refresh, Icons.refresh_rounded)),
                     label: Text(l10n.retry),
                   ),
                 ],
@@ -986,14 +987,14 @@ class RemoteArtistDetailContentState
       onPressed: visibleSongs.isNotEmpty
           ? () => _downloadArtistSongs(visibleSongs)
           : null,
-      icon: const Icon(Icons.download_rounded, size: 21),
+      icon: Icon(AppIcons.pick(AppIcons.download, Icons.download_rounded), size: 21),
     );
 
     final starButton = IconButton(
       tooltip: l10n.btnFavorite,
       onPressed: () => _toggleStarArtist(l10n),
       icon: Icon(
-        _isStarred ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+        _isStarred ? AppIcons.pick(AppIcons.favoriteActive, Icons.favorite_rounded) : AppIcons.pick(AppIcons.favorite, Icons.favorite_border_rounded),
         size: 21,
         color: _isStarred
             ? theme.colorScheme.primary

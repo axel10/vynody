@@ -417,7 +417,7 @@ class LibraryZoomPopoverCard extends ConsumerWidget {
                   Row(
                     children: [
                       Icon(
-                        Icons.mouse_rounded,
+                        AppIcons.pick(AppIcons.mouse, Icons.mouse_rounded),
                         size: 13,
                         color: theme.colorScheme.onSurfaceVariant
                             .withValues(alpha: 0.75),

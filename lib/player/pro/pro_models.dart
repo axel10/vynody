@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:vynody/l10n/app_localizations.dart';
 import 'package:vynody/player/pro/app_channel.dart';
 
+import 'package:vynody/utils/app_icons.dart';
 /// Features restricted to Pro tier in Store distribution.
 enum ProFeature {
   /// Real-time FFT Audio Spectrum Visualizer
@@ -120,34 +121,34 @@ enum ProFeature {
   IconData get icon {
     switch (this) {
       case ProFeature.fftVisualizer:
-        return Icons.graphic_eq;
+        return AppIcons.pick(AppIcons.waveform, Icons.graphic_eq);
       case ProFeature.waveformBar:
-        return Icons.waterfall_chart;
+        return AppIcons.pick(AppIcons.visualizer, Icons.waterfall_chart);
       case ProFeature.equalizer:
-        return Icons.equalizer_rounded;
+        return AppIcons.pick(AppIcons.equalizer, Icons.equalizer_rounded);
       case ProFeature.customThemeColor:
-        return Icons.palette_rounded;
+        return AppIcons.pick(AppIcons.palette, Icons.palette_rounded);
       case ProFeature.aiLyrics:
       case ProFeature.aiTranslation:
-        return Icons.auto_awesome;
+        return AppIcons.pick(AppIcons.sparkle, Icons.auto_awesome);
       case ProFeature.lanSharing:
-        return Icons.hub;
+        return AppIcons.pick(AppIcons.network, Icons.hub);
       case ProFeature.remoteControl:
-        return Icons.phonelink;
+        return AppIcons.pick(AppIcons.devices, Icons.phonelink);
       case ProFeature.transcoder:
-        return Icons.transform;
+        return AppIcons.pick(AppIcons.swap, Icons.transform);
       case ProFeature.cloudLibrary:
-        return Icons.cloud_outlined;
+        return AppIcons.pick(AppIcons.cloud, Icons.cloud_outlined);
       case ProFeature.tagCompletion:
-        return Icons.auto_fix_high_rounded;
+        return AppIcons.pick(AppIcons.magicWand, Icons.auto_fix_high_rounded);
       case ProFeature.dynamicMeshBackground:
-        return Icons.blur_on_rounded;
+        return AppIcons.pick(AppIcons.visualizer, Icons.blur_on_rounded);
       case ProFeature.customImageBackground:
-        return Icons.wallpaper_rounded;
+        return AppIcons.pick(AppIcons.image, Icons.wallpaper_rounded);
       case ProFeature.wasapiExclusive:
-        return Icons.speaker_group_rounded;
+        return AppIcons.pick(AppIcons.headphones, Icons.speaker_group_rounded);
       case ProFeature.usbAudioExclusive:
-        return Icons.usb_rounded;
+        return AppIcons.pick(AppIcons.usb, Icons.usb_rounded);
     }
   }
 }

@@ -13,6 +13,7 @@ import 'package:vynody/player/scanner/scanner_service.dart';
 import 'package:vynody/utils/app_snack_bar.dart';
 import 'package:vynody/utils/file_selector_helper.dart';
 
+import 'package:vynody/utils/app_icons.dart';
 /// Centered dialog for managing music root folders,
 /// used for new user onboarding as well as general library directory management.
 class MusicFoldersDialog extends ConsumerStatefulWidget {
@@ -296,8 +297,8 @@ class _MusicFoldersDialogState extends ConsumerState<MusicFoldersDialog> {
                       color: const Color(0xFF39C5BB).withValues(alpha: 0.14),
                       borderRadius: BorderRadius.circular(12),
                     ),
-                    child: const Icon(
-                      Icons.folder_special_rounded,
+                    child: Icon(
+                      AppIcons.pick(AppIcons.folder, Icons.folder_special_rounded),
                       color: Color(0xFF39C5BB),
                       size: 24,
                     ),
@@ -333,7 +334,7 @@ class _MusicFoldersDialogState extends ConsumerState<MusicFoldersDialog> {
                       Platform.isLinux ||
                       Platform.isMacOS)
                     IconButton(
-                      icon: const Icon(Icons.close_rounded),
+                      icon: Icon(AppIcons.pick(AppIcons.close, Icons.close_rounded)),
                       tooltip: l10n?.cancel ?? '关闭',
                       onPressed: () => Navigator.of(context).pop(false),
                     ),
@@ -379,7 +380,7 @@ class _MusicFoldersDialogState extends ConsumerState<MusicFoldersDialog> {
             mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Icon(
-              Icons.create_new_folder_outlined,
+              AppIcons.pick(AppIcons.folderPlus, Icons.create_new_folder_outlined),
               size: 52,
               color: const Color(0xFF39C5BB).withValues(alpha: 0.8),
             ),
@@ -452,8 +453,8 @@ class _MusicFoldersDialogState extends ConsumerState<MusicFoldersDialog> {
                       : Colors.amber.withValues(alpha: 0.18),
                   borderRadius: BorderRadius.circular(8),
                 ),
-                child: const Icon(
-                  Icons.folder_rounded,
+                child: Icon(
+                  AppIcons.pick(AppIcons.folder, Icons.folder_rounded),
                   color: Colors.amber,
                   size: 20,
                 ),
@@ -477,7 +478,7 @@ class _MusicFoldersDialogState extends ConsumerState<MusicFoldersDialog> {
               ),
               trailing: IconButton(
                 icon: Icon(
-                  Icons.close_rounded,
+                  AppIcons.pick(AppIcons.close, Icons.close_rounded),
                   size: 18,
                   color: theme.colorScheme.error.withValues(alpha: 0.85),
                 ),
@@ -498,7 +499,7 @@ class _MusicFoldersDialogState extends ConsumerState<MusicFoldersDialog> {
                 borderRadius: BorderRadius.circular(8),
               ),
               child: Icon(
-                Icons.cloud_rounded,
+                AppIcons.pick(AppIcons.cloud, Icons.cloud_rounded),
                 color: theme.colorScheme.primary,
                 size: 20,
               ),
@@ -522,7 +523,7 @@ class _MusicFoldersDialogState extends ConsumerState<MusicFoldersDialog> {
             ),
             trailing: IconButton(
               icon: Icon(
-                Icons.close_rounded,
+                AppIcons.pick(AppIcons.close, Icons.close_rounded),
                 size: 18,
                 color: theme.colorScheme.error.withValues(alpha: 0.85),
               ),
@@ -547,7 +548,7 @@ class _MusicFoldersDialogState extends ConsumerState<MusicFoldersDialog> {
                 height: 18,
                 child: CircularProgressIndicator(strokeWidth: 2),
               )
-            : const Icon(Icons.create_new_folder_rounded, size: 19),
+            : Icon(AppIcons.pick(AppIcons.folderPlus, Icons.create_new_folder_rounded), size: 19),
         label: Text(
           l10n?.addFolder ?? '本地文件夹',
           maxLines: 1,
@@ -567,7 +568,7 @@ class _MusicFoldersDialogState extends ConsumerState<MusicFoldersDialog> {
       height: 46,
       child: FilledButton.tonalIcon(
         onPressed: _addRemoteLibrary,
-        icon: const Icon(Icons.cloud_outlined, size: 19),
+        icon: Icon(AppIcons.pick(AppIcons.cloud, Icons.cloud_outlined), size: 19),
         label: Text(
           l10n?.remoteLibrary ?? '远程媒体库',
           maxLines: 1,
@@ -587,7 +588,7 @@ class _MusicFoldersDialogState extends ConsumerState<MusicFoldersDialog> {
       height: 48,
       child: FilledButton.icon(
         onPressed: _saveAndScan,
-        icon: const Icon(Icons.radar_rounded, size: 20),
+        icon: Icon(AppIcons.pick(AppIcons.broadcast, Icons.radar_rounded), size: 20),
         label: Text(
           l10n?.saveAndScan ?? '保存并扫描',
           maxLines: 1,

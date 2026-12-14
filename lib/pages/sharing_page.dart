@@ -111,7 +111,7 @@ class _SharingPageState extends ConsumerState<SharingPage>
                       color: theme.colorScheme.primaryContainer.withValues(alpha: 0.7),
                       borderRadius: BorderRadius.circular(10),
                     ),
-                    child: Icon(Icons.restart_alt_rounded, color: theme.colorScheme.primary),
+                    child: Icon(AppIcons.pick(AppIcons.refresh, Icons.restart_alt_rounded), color: theme.colorScheme.primary),
                   ),
                   title: Text(l10n.restoreDefaultDirectory),
                   subtitle: Text(
@@ -140,7 +140,7 @@ class _SharingPageState extends ConsumerState<SharingPage>
                       color: theme.colorScheme.secondaryContainer.withValues(alpha: 0.7),
                       borderRadius: BorderRadius.circular(10),
                     ),
-                    child: Icon(Icons.folder_open_rounded, color: theme.colorScheme.secondary),
+                    child: Icon(AppIcons.pick(AppIcons.folderOpen, Icons.folder_open_rounded), color: theme.colorScheme.secondary),
                   ),
                   title: Text(l10n.chooseOtherDirectory),
                   onTap: () async {
@@ -389,7 +389,7 @@ class _SharingPageState extends ConsumerState<SharingPage>
           title: Row(
             children: [
               Icon(
-                Icons.network_locked_rounded,
+                AppIcons.pick(AppIcons.lock, Icons.network_locked_rounded),
                 color: theme.colorScheme.error,
               ),
               const SizedBox(width: 8),
@@ -728,15 +728,15 @@ class _SharingPageState extends ConsumerState<SharingPage>
     switch (type.toLowerCase()) {
       case 'macos':
       case 'ios':
-        return Icons.apple;
+        return AppIcons.pick(AppIcons.appleLogo, Icons.apple);
       case 'windows':
-        return Icons.laptop_windows;
+        return AppIcons.pick(AppIcons.windowsLogo, Icons.laptop_windows);
       case 'android':
-        return Icons.phone_android;
+        return AppIcons.pick(AppIcons.androidLogo, Icons.phone_android);
       case 'linux':
-        return Icons.terminal;
+        return AppIcons.pick(AppIcons.terminal, Icons.terminal);
       default:
-        return Icons.devices;
+        return AppIcons.pick(AppIcons.devices, Icons.devices);
     }
   }
 
@@ -902,7 +902,7 @@ class _SharingPageState extends ConsumerState<SharingPage>
                     child: Row(
                       children: [
                         Icon(
-                          Icons.sensors_rounded,
+                          AppIcons.pick(AppIcons.broadcast, Icons.sensors_rounded),
                           color: theme.colorScheme.primary,
                           size: 20,
                         ),
@@ -933,7 +933,7 @@ class _SharingPageState extends ConsumerState<SharingPage>
                                             onTap: () => showTrustedDevicesDialog(context),
                                             borderRadius: BorderRadius.circular(10),
                                             child: Icon(
-                                              Icons.verified_rounded,
+                                              AppIcons.pick(AppIcons.sealCheck, Icons.verified_rounded),
                                               size: 16,
                                               color: theme.colorScheme.primary,
                                             ),
@@ -996,8 +996,8 @@ class _SharingPageState extends ConsumerState<SharingPage>
                             ),
                             child: Icon(
                               serverState.isRunning
-                                  ? Icons.wifi_tethering
-                                  : Icons.portable_wifi_off,
+                                  ? AppIcons.pick(AppIcons.broadcast, Icons.wifi_tethering)
+                                  : AppIcons.pick(AppIcons.wifiSlash, Icons.portable_wifi_off),
                               color: serverState.isRunning
                                   ? Colors.green
                                   : Colors.red,
@@ -1084,8 +1084,8 @@ class _SharingPageState extends ConsumerState<SharingPage>
                               ),
                               child: Icon(
                                 isReceiveDirWarning
-                                    ? Icons.folder_off_rounded
-                                    : Icons.folder_open,
+                                    ? AppIcons.pick(AppIcons.folderLock, Icons.folder_off_rounded)
+                                    : AppIcons.pick(AppIcons.folderOpen, Icons.folder_open),
                                 color: isReceiveDirWarning
                                     ? theme.colorScheme.error
                                     : theme.colorScheme.primary,
@@ -1149,7 +1149,7 @@ class _SharingPageState extends ConsumerState<SharingPage>
                                     Row(
                                       children: [
                                         Icon(
-                                          Icons.warning_amber_rounded,
+                                          AppIcons.pick(AppIcons.warning, Icons.warning_amber_rounded),
                                           size: 13,
                                           color: theme.colorScheme.error,
                                         ),
@@ -1173,7 +1173,7 @@ class _SharingPageState extends ConsumerState<SharingPage>
                                     Row(
                                       children: [
                                         Icon(
-                                          Icons.warning_amber_rounded,
+                                          AppIcons.pick(AppIcons.warning, Icons.warning_amber_rounded),
                                           size: 13,
                                           color: theme.colorScheme.error,
                                         ),
@@ -1200,8 +1200,8 @@ class _SharingPageState extends ConsumerState<SharingPage>
                                 Platform.isMacOS ||
                                 Platform.isLinux) ...[
                               IconButton(
-                                icon: const Icon(
-                                  Icons.folder_open_outlined,
+                                icon: Icon(
+                                  AppIcons.pick(AppIcons.folderOpen, Icons.folder_open_outlined),
                                   size: 20,
                                 ),
                                 tooltip: l10n.openFolderLocation,
@@ -1210,7 +1210,7 @@ class _SharingPageState extends ConsumerState<SharingPage>
                               const SizedBox(width: 4),
                             ],
                             Icon(
-                              Icons.chevron_right,
+                              AppIcons.pick(AppIcons.chevronRight, Icons.chevron_right),
                               size: 20,
                               color: isReceiveDirWarning
                                   ? theme.colorScheme.error
@@ -1255,7 +1255,7 @@ class _SharingPageState extends ConsumerState<SharingPage>
                               shape: BoxShape.circle,
                             ),
                             child: Icon(
-                              Icons.settings_remote_rounded,
+                              AppIcons.pick(AppIcons.broadcast, Icons.settings_remote_rounded),
                               color: theme.colorScheme.primary,
                               size: 26,
                             ),
@@ -1418,7 +1418,7 @@ class _SharingPageState extends ConsumerState<SharingPage>
                                       ),
                                     ),
                                   Icon(
-                                    Icons.chevron_right_rounded,
+                                    AppIcons.pick(AppIcons.chevronRight, Icons.chevron_right_rounded),
                                     size: 18,
                                     color: theme.colorScheme.onSurfaceVariant
                                         .withValues(alpha: 0.6),
@@ -1467,7 +1467,7 @@ class _SharingPageState extends ConsumerState<SharingPage>
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         Icon(
-                          Icons.wifi,
+                          AppIcons.pick(AppIcons.wifi, Icons.wifi),
                           size: 48,
                           color: theme.colorScheme.onSurface.withValues(
                             alpha: 0.2,
@@ -1645,8 +1645,8 @@ class _SharingPageState extends ConsumerState<SharingPage>
               mainAxisSize: MainAxisSize.min,
               children: [
                 IconButton(
-                  icon: const Icon(
-                    Icons.settings_remote_rounded,
+                  icon: Icon(
+                    AppIcons.pick(AppIcons.broadcast, Icons.settings_remote_rounded),
                     size: 20,
                   ),
                   tooltip: l10n.remoteControlAction,
@@ -1656,7 +1656,7 @@ class _SharingPageState extends ConsumerState<SharingPage>
                 ),
                 PopupMenuButton<String>(
                   icon: Icon(
-                    Icons.more_vert,
+                    AppIcons.pick(AppIcons.moreVertical, Icons.more_vert),
                     color: theme.colorScheme.primary,
                   ),
                   onSelected: (value) {
@@ -1683,7 +1683,7 @@ class _SharingPageState extends ConsumerState<SharingPage>
                           child: Row(
                             children: [
                               Icon(
-                                Icons.settings_remote_rounded,
+                                AppIcons.pick(AppIcons.broadcast, Icons.settings_remote_rounded),
                                 size: 18,
                                 color:
                                     theme.colorScheme.primary,
@@ -1699,7 +1699,7 @@ class _SharingPageState extends ConsumerState<SharingPage>
                           child: Row(
                             children: [
                               Icon(
-                                Icons.insert_drive_file,
+                                AppIcons.pick(AppIcons.file, Icons.insert_drive_file),
                                 size: 18,
                                 color:
                                     theme.colorScheme.primary,
@@ -1714,7 +1714,7 @@ class _SharingPageState extends ConsumerState<SharingPage>
                           child: Row(
                             children: [
                               Icon(
-                                Icons.folder,
+                                AppIcons.pick(AppIcons.folder, Icons.folder),
                                 size: 18,
                                 color:
                                     theme.colorScheme.primary,
@@ -1730,7 +1730,7 @@ class _SharingPageState extends ConsumerState<SharingPage>
                           child: Row(
                             children: [
                               Icon(
-                                Icons.playlist_add_check_rounded,
+                                AppIcons.pick(AppIcons.listChecks, Icons.playlist_add_check_rounded),
                                 size: 18,
                                 color:
                                     theme.colorScheme.primary,
@@ -1747,7 +1747,7 @@ class _SharingPageState extends ConsumerState<SharingPage>
                           child: Row(
                             children: [
                               Icon(
-                                Icons.playlist_play_rounded,
+                                AppIcons.pick(AppIcons.playlist, Icons.playlist_play_rounded),
                                 size: 18,
                                 color:
                                     theme.colorScheme.primary,
@@ -1765,7 +1765,7 @@ class _SharingPageState extends ConsumerState<SharingPage>
                           child: Row(
                             children: [
                               Icon(
-                                Icons.cloud_upload_rounded,
+                                AppIcons.pick(AppIcons.cloudUpload, Icons.cloud_upload_rounded),
                                 size: 18,
                                 color:
                                     theme.colorScheme.primary,
@@ -1782,7 +1782,7 @@ class _SharingPageState extends ConsumerState<SharingPage>
                           child: Row(
                             children: [
                               Icon(
-                                Icons.cloud_download_rounded,
+                                AppIcons.pick(AppIcons.cloudDownload, Icons.cloud_download_rounded),
                                 size: 18,
                                 color:
                                     theme.colorScheme.primary,
@@ -1823,7 +1823,7 @@ class _SharingPageState extends ConsumerState<SharingPage>
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   Icon(
-                    Icons.cloud_outlined,
+                    AppIcons.pick(AppIcons.cloud, Icons.cloud_outlined),
                     size: 72,
                     color: theme.colorScheme.primary.withValues(alpha: 0.6),
                   ),
@@ -1983,12 +1983,12 @@ class _SharingPageState extends ConsumerState<SharingPage>
             ? const Color(0xFF00A4DC)
             : (isSubsonic ? Colors.orange : Colors.blue));
     final iconData = isEmby
-        ? Icons.play_circle_outline_rounded
+        ? AppIcons.pick(AppIcons.playCircle, Icons.play_circle_outline_rounded)
         : (isJellyfin
-            ? Icons.movie_filter_outlined
+            ? AppIcons.pick(AppIcons.server, Icons.movie_filter_outlined)
             : (isSubsonic
-                ? Icons.library_music_rounded
-                : Icons.folder_copy_outlined));
+                ? AppIcons.pick(AppIcons.libraryHomeActive, Icons.library_music_rounded)
+                : AppIcons.pick(AppIcons.folder, Icons.folder_copy_outlined)));
 
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
@@ -2178,7 +2178,7 @@ class _SharingPageState extends ConsumerState<SharingPage>
                       showToast('❌ ${res.message}');
                     }
                   },
-                  icon: const Icon(Icons.network_ping_rounded, size: 16),
+                  icon: Icon(AppIcons.pick(AppIcons.gauge, Icons.network_ping_rounded), size: 16),
                   label: Text(l10n.testConnection),
                 );
 
@@ -2215,7 +2215,7 @@ class _SharingPageState extends ConsumerState<SharingPage>
                       fromIndex: kMainTabSharing,
                     );
                   },
-                  icon: const Icon(Icons.arrow_forward_rounded, size: 16),
+                  icon: Icon(AppIcons.pick(AppIcons.arrowRight, Icons.arrow_forward_rounded), size: 16),
                   label: Text(l10n.browseServer),
                 );
 
@@ -2276,44 +2276,44 @@ class _SharingPageState extends ConsumerState<SharingPage>
     final featureHighlights = isCloud
         ? [
             (
-              icon: Icons.library_music_rounded,
+              icon: AppIcons.pick(AppIcons.libraryHomeActive, Icons.library_music_rounded),
               title: 'Navidrome / Subsonic',
               desc: l10n.proFeatureCloudLibraryDesc,
             ),
             (
-              icon: Icons.movie_filter_outlined,
+              icon: AppIcons.pick(AppIcons.server, Icons.movie_filter_outlined),
               title: 'Jellyfin',
               desc: l10n.proFeatureCloudLibraryDesc,
             ),
             (
-              icon: Icons.cloud_queue_rounded,
+              icon: AppIcons.pick(AppIcons.cloud, Icons.cloud_queue_rounded),
               title: 'WebDAV',
               desc: l10n.proFeatureCloudLibraryDesc,
             ),
             (
-              icon: Icons.dns_outlined,
+              icon: AppIcons.pick(AppIcons.server, Icons.dns_outlined),
               title: 'SMB (Samba)',
               desc: l10n.proFeatureCloudLibraryDesc,
             ),
           ]
         : [
             (
-              icon: Icons.speed_rounded,
+              icon: AppIcons.pick(AppIcons.gauge, Icons.speed_rounded),
               title: l10n.sharingHighlightSpeedTitle,
               desc: l10n.sharingHighlightSpeedDesc,
             ),
             (
-              icon: Icons.sync_rounded,
+              icon: AppIcons.pick(AppIcons.refresh, Icons.sync_rounded),
               title: l10n.sharingHighlightSyncTitle,
               desc: l10n.sharingHighlightSyncDesc,
             ),
             (
-              icon: Icons.phonelink_rounded,
+              icon: AppIcons.pick(AppIcons.devices, Icons.phonelink_rounded),
               title: l10n.sharingHighlightRemoteTitle,
               desc: l10n.sharingHighlightRemoteDesc,
             ),
             (
-              icon: Icons.security_rounded,
+              icon: AppIcons.pick(AppIcons.shieldCheck, Icons.security_rounded),
               title: l10n.sharingHighlightSecurityTitle,
               desc: l10n.sharingHighlightSecurityDesc,
             ),
@@ -2352,7 +2352,7 @@ class _SharingPageState extends ConsumerState<SharingPage>
                 ),
                 child: Center(
                   child: Icon(
-                    isCloud ? Icons.cloud_outlined : Icons.hub_rounded,
+                    isCloud ? AppIcons.pick(AppIcons.cloud, Icons.cloud_outlined) : AppIcons.pick(AppIcons.network, Icons.hub_rounded),
                     size: 38,
                     color: theme.colorScheme.primary,
                   ),
@@ -2441,7 +2441,7 @@ class _SharingPageState extends ConsumerState<SharingPage>
                   ),
                   elevation: 2,
                 ),
-                icon: const Icon(Icons.auto_awesome, size: 20),
+                icon: Icon(AppIcons.pick(AppIcons.sparkle, Icons.auto_awesome), size: 20),
                 label: Text(
                   l10n.upgradeToProToUnlock,
                   style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),

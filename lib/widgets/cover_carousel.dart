@@ -19,6 +19,7 @@ import 'package:vynody/widgets/playback/playback_cover_flight.dart';
 import 'package:vynody/widgets/playback/song_rating_overlay.dart';
 import 'package:vynody/widgets/playback_ui_tuning.dart';
 
+import 'package:vynody/utils/app_icons.dart';
 class CoverCarousel extends ConsumerStatefulWidget {
   const CoverCarousel({
     super.key,
@@ -1117,7 +1118,7 @@ class _CoverItemState extends ConsumerState<_CoverItem> {
             shape: BoxShape.circle,
             color: Colors.white.withValues(alpha: 0.1),
           ),
-          child: const Icon(Icons.music_note, size: 40, color: Colors.white54),
+          child: Icon(AppIcons.pick(AppIcons.song, Icons.music_note), size: 40, color: Colors.white54),
         ),
       ),
     );

@@ -6,6 +6,7 @@ import 'package:vynody/widgets/drag/drag_payload.dart';
 import 'package:vynody/widgets/drag/drag_preview_card.dart';
 import 'package:vynody/widgets/drag/drag_source.dart';
 
+import 'package:vynody/utils/app_icons.dart';
 /// Wraps a year item widget to provide system-level native drag source support.
 ///
 /// Enables dragging a release year (and its songs) from the local library into
@@ -70,7 +71,7 @@ class DraggableYearItem extends StatelessWidget {
             title: label,
             subtitle: l10n.selectedYearsWithTotalSongs(batch.length, totalSongs),
             imagePath: coverPath,
-            defaultIcon: Icons.calendar_month_rounded,
+            defaultIcon: AppIcons.pick(AppIcons.years, Icons.calendar_month_rounded),
             badgeText: '${batch.length}',
             count: batch.length,
             isBatch: true,
@@ -81,7 +82,7 @@ class DraggableYearItem extends StatelessWidget {
           title: label,
           subtitle: l10n.songsCountFormat(year.songCount),
           imagePath: coverPath,
-          defaultIcon: Icons.calendar_month_rounded,
+          defaultIcon: AppIcons.pick(AppIcons.years, Icons.calendar_month_rounded),
           badgeText: l10n.songsCountFormat(year.songCount),
           count: year.songCount,
         );

@@ -2915,7 +2915,7 @@ class RemoteLibraryPageState extends ConsumerState<RemoteLibraryPage> {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Icon(
-                      Icons.cloud_off_rounded,
+                      AppIcons.pick(AppIcons.cloudSlash, Icons.cloud_off_rounded),
                       size: 56,
                       color: theme.colorScheme.error,
                     ),
@@ -2962,7 +2962,7 @@ class RemoteLibraryPageState extends ConsumerState<RemoteLibraryPage> {
                                 strokeWidth: 2,
                               ),
                             )
-                          : const Icon(Icons.refresh_rounded),
+                          : Icon(AppIcons.pick(AppIcons.refresh, Icons.refresh_rounded)),
                       label: Text(l10n.retry),
                     ),
                   ],

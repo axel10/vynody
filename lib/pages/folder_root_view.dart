@@ -420,7 +420,7 @@ class _FolderRootViewState extends ConsumerState<FolderRootView> {
                   return FilledButton.icon(
                     onPressed: widget.onPickFolder,
                     icon: Icon(
-                      Icons.add_circle_outline,
+                      AppIcons.pick(AppIcons.plusCircle, Icons.add_circle_outline),
                       size: isCompactPortrait ? 20.0 : (isLargeScreen ? 18.0 : 16.0),
                     ),
                     label: Text(l10n.addMediaSource),
@@ -677,14 +677,14 @@ class _FolderRootViewState extends ConsumerState<FolderRootView> {
                         onCancel: widget.onExitCloudServerSelection,
                         customActions: [
                           SelectionActionItem(
-                            icon: Icons.edit_rounded,
+                            icon: AppIcons.pick(AppIcons.edit, Icons.edit_rounded),
                             label: l10n.edit,
                             onPressed: widget.selectedServerIds.length == 1
                                 ? _editSelectedCloudServer
                                 : null,
                           ),
                           SelectionActionItem(
-                            icon: Icons.delete_outline_rounded,
+                            icon: AppIcons.pick(AppIcons.delete, Icons.delete_outline_rounded),
                             label: l10n.delete,
                             onPressed: widget.selectedServerIds.isEmpty
                                 ? null

@@ -11,6 +11,7 @@ import 'package:vynody/player/metadata/musicbrainz_tag_completion_service.dart';
 import 'package:vynody/utils/network_client.dart';
 import '../widgets/query_condition_chip.dart';
 
+import 'package:vynody/utils/app_icons.dart';
 class SongTagScoreBadge extends StatelessWidget {
   const SongTagScoreBadge({super.key, required this.score});
 
@@ -274,7 +275,7 @@ class _ProxyNetworkImageState extends State<ProxyNetworkImage> {
     if (path == null || path.isEmpty) {
       final error = _error ?? StateError('Failed to load image.');
       return widget.errorBuilder?.call(context, error, null) ??
-          Icon(Icons.image_not_supported_outlined, color: isDark ? Colors.white24 : theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.3));
+          Icon(AppIcons.pick(AppIcons.imageBroken, Icons.image_not_supported_outlined), color: isDark ? Colors.white24 : theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.3));
     }
 
     return AnimatedOpacity(
@@ -358,7 +359,7 @@ class _SongTagMatchCoverImageState extends State<SongTagMatchCoverImage> {
         url: url,
         fit: BoxFit.cover,
         errorBuilder: (context, error, stackTrace) => Icon(
-          Icons.music_note_rounded,
+          AppIcons.pick(AppIcons.song, Icons.music_note_rounded),
           color: isDark ? Colors.white24 : theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.3),
           size: 24,
         ),
@@ -366,7 +367,7 @@ class _SongTagMatchCoverImageState extends State<SongTagMatchCoverImage> {
     }
 
     return Icon(
-      Icons.music_note_rounded,
+      AppIcons.pick(AppIcons.song, Icons.music_note_rounded),
       color: isDark ? Colors.white24 : theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.3),
       size: 24,
     );
@@ -382,9 +383,9 @@ class SongTagAcoustIDCoverImage extends StatelessWidget {
   Widget build(BuildContext context) {
     final url = result.thumbnailUrl;
     if (url == null) {
-      return const Center(
+      return Center(
         child: Icon(
-          Icons.fingerprint_rounded,
+          AppIcons.pick(AppIcons.fingerprint, Icons.fingerprint_rounded),
           color: Color(0xFF46D27A),
           size: 28,
         ),
@@ -395,8 +396,8 @@ class SongTagAcoustIDCoverImage extends StatelessWidget {
       child: ProxyNetworkImage(
         url: url,
         fit: BoxFit.cover,
-        errorBuilder: (context, error, stackTrace) => const Icon(
-          Icons.fingerprint_rounded,
+        errorBuilder: (context, error, stackTrace) => Icon(
+          AppIcons.pick(AppIcons.fingerprint, Icons.fingerprint_rounded),
           color: Color(0xFF46D27A),
           size: 28,
         ),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:vynody/player/settings/settings_service.dart';
 
+import 'package:vynody/utils/app_icons.dart';
 class LyricsProviderIcon extends StatelessWidget {
   const LyricsProviderIcon({
     super.key,
@@ -32,7 +33,7 @@ class LyricsProviderIcon extends StatelessWidget {
         ),
         clipBehavior: Clip.antiAlias,
         child: Icon(
-          Icons.dns_outlined,
+          AppIcons.pick(AppIcons.server, Icons.dns_outlined),
           color: Colors.grey.shade700,
           size: size * 0.6,
         ),

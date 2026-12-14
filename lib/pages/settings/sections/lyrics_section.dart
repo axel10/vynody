@@ -22,6 +22,7 @@ import '../widgets/settings_group_card.dart';
 import '../widgets/settings_section_header.dart';
 import 'package:vynody/utils/app_snack_bar.dart';
 
+import 'package:vynody/utils/app_icons.dart';
 class LyricsSection extends ConsumerWidget {
   final SettingsService settings;
 
@@ -169,7 +170,7 @@ class LyricsSection extends ConsumerWidget {
         ),
       ),
       trailing: FilledButton.tonalIcon(
-        icon: const Icon(Icons.font_download_outlined, size: 16),
+        icon: Icon(AppIcons.pick(AppIcons.textAa, Icons.font_download_outlined), size: 16),
         label: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 150),
           child: Text(
@@ -208,7 +209,7 @@ class LyricsSection extends ConsumerWidget {
     return Column(
       children: [
         ListTile(
-          leading: const Icon(Icons.download_rounded),
+          leading: Icon(AppIcons.pick(AppIcons.download, Icons.download_rounded)),
           title: Text(l10n.importLyricsLabel),
           subtitle: Text(l10n.importLyricsDescription),
           trailing: FilledButton.tonal(
@@ -218,7 +219,7 @@ class LyricsSection extends ConsumerWidget {
         ),
         const Divider(height: 1),
         ListTile(
-          leading: const Icon(Icons.upload_rounded),
+          leading: Icon(AppIcons.pick(AppIcons.upload, Icons.upload_rounded)),
           title: Text(l10n.exportLyricsLabel),
           subtitle: Text(l10n.exportLyricsDescription),
           trailing: FilledButton.tonal(
@@ -839,7 +840,7 @@ class LyricsSection extends ConsumerWidget {
               ),
             ),
             const SizedBox(width: 12),
-            const Icon(Icons.chevron_right_rounded),
+            Icon(AppIcons.pick(AppIcons.chevronRight, Icons.chevron_right_rounded)),
           ],
         ),
       ),
@@ -853,7 +854,7 @@ class LyricsSection extends ConsumerWidget {
     final l10n = AppLocalizations.of(context)!;
     return SettingsGroupCard(
       title: l10n.desktopLyrics,
-      icon: Icons.subtitles_rounded,
+      icon: AppIcons.pick(AppIcons.desktopLyrics, Icons.subtitles_rounded),
       children: [
         SwitchListTile(
           title: Text(l10n.enableDesktopLyrics),
@@ -927,7 +928,7 @@ class LyricsSection extends ConsumerWidget {
           _buildDesktopLyricsGroup(context, settings),
         SettingsGroupCard(
           title: l10n.lyricsSectionTitle,
-          icon: Icons.tune_rounded,
+          icon: AppIcons.pick(AppIcons.sliders, Icons.tune_rounded),
           children: [
             if (AppFeatures.enableAi)
               _buildLyricsTranslationLanguageSection(context, settings),
@@ -938,7 +939,7 @@ class LyricsSection extends ConsumerWidget {
         ),
         SettingsGroupCard(
           title: l10n.lyricsImportExportHeader,
-          icon: Icons.import_export_rounded,
+          icon: AppIcons.pick(AppIcons.swap, Icons.import_export_rounded),
           children: [
             _buildLyricsImportExportSection(context, settings),
           ],
@@ -948,7 +949,7 @@ class LyricsSection extends ConsumerWidget {
             title: AppFeatures.aiCustomProviderOnly
                 ? l10n.customLyricsProcessingApi
                 : l10n.platformApiKeysSectionTitle,
-          icon: Icons.key_rounded,
+          icon: AppIcons.pick(AppIcons.key, Icons.key_rounded),
           children: [
             if (!AppFeatures.aiCustomProviderOnly) ...[
             ListTile(
@@ -1155,7 +1156,7 @@ class LyricsSection extends ConsumerWidget {
         ),
         SettingsGroupCard(
           title: l10n.geminiModelsSectionTitle,
-          icon: Icons.psychology_outlined,
+          icon: AppIcons.pick(AppIcons.brain, Icons.psychology_outlined),
           children: [
             if (!hasAnyProvider)
               Padding(

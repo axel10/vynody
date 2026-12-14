@@ -5,6 +5,7 @@ import '../l10n/app_localizations.dart';
 import '../player/audio/audio_riverpod.dart';
 import '../player/settings/settings_service.dart';
 
+import 'package:vynody/utils/app_icons.dart';
 /// Shows a floating capsule slider (similar to the volume slider) at the bottom
 /// of the screen to adjust the lyrics font scale in real-time.
 /// The dialog's background barrier is transparent, allowing the user to see
@@ -56,7 +57,7 @@ Future<void> showLyricsFontScaleDialog(
                         AppTooltip(
                           message: l10n.restoreDefaultSize,
                           child: IconButton(
-                            icon: const Icon(Icons.format_size_rounded, color: Colors.white, size: 20),
+                            icon: Icon(AppIcons.pick(AppIcons.textAa, Icons.format_size_rounded), color: Colors.white, size: 20),
                             onPressed: () {
                               ref.read(settingsServiceProvider).resetLyricsFontScale();
                             },

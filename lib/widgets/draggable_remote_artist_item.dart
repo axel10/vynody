@@ -5,6 +5,7 @@ import 'package:vynody/widgets/drag/drag_payload.dart';
 import 'package:vynody/widgets/drag/drag_preview_card.dart';
 import 'package:vynody/widgets/drag/drag_source.dart';
 
+import 'package:vynody/utils/app_icons.dart';
 /// Wraps a remote artist item widget (Navidrome / Jellyfin) to provide
 /// system-level native drag source support.
 ///
@@ -69,7 +70,7 @@ class DraggableRemoteArtistItem extends StatelessWidget {
           return AppDraggablePreviewCard(
             title: artistName,
             subtitle: l10n.selectedArtistsCount(batch.length),
-            defaultIcon: Icons.mic_rounded,
+            defaultIcon: AppIcons.pick(AppIcons.artist, Icons.mic_rounded),
             badgeText: '${batch.length}',
             count: batch.length,
             isBatch: true,
@@ -81,7 +82,7 @@ class DraggableRemoteArtistItem extends StatelessWidget {
         return AppDraggablePreviewCard(
           title: artistName,
           subtitle: albumCount > 0 ? l10n.albumCount(albumCount) : serverLabel,
-          defaultIcon: Icons.mic_rounded,
+          defaultIcon: AppIcons.pick(AppIcons.artist, Icons.mic_rounded),
           badgeText: albumCount > 0 ? l10n.albumCount(albumCount) : null,
           count: 1,
         );

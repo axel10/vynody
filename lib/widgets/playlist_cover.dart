@@ -4,6 +4,7 @@ import '../player/library/playlist_service.dart';
 import 'default_cover_art.dart';
 import 'song_thumbnail.dart';
 
+import 'package:vynody/utils/app_icons.dart';
 /// 统一的本地播放列表封面组件
 class PlaylistCover extends StatelessWidget {
   const PlaylistCover({
@@ -52,7 +53,7 @@ class PlaylistCover extends StatelessWidget {
         ),
         child: Center(
           child: Icon(
-            Icons.favorite_rounded,
+            AppIcons.pick(AppIcons.favoriteActive, Icons.favorite_rounded),
             color: isDark ? Colors.red.shade300 : Colors.red.shade400,
             size: effectiveIconSize,
           ),
@@ -67,7 +68,7 @@ class PlaylistCover extends StatelessWidget {
         child: Center(
           child: DefaultCoverArt(
             type: CoverArtType.folder,
-            customIcon: Icons.queue_music_rounded,
+            customIcon: AppIcons.pick(AppIcons.queue, Icons.queue_music_rounded),
             iconSize: effectiveIconSize,
           ),
         ),
@@ -127,7 +128,7 @@ class PlaylistCover extends StatelessWidget {
                   shape: BoxShape.circle,
                 ),
                 child: Icon(
-                  Icons.favorite_rounded,
+                  AppIcons.pick(AppIcons.favoriteActive, Icons.favorite_rounded),
                   color: Colors.redAccent,
                   size: (width != null && width! < 60) ? 10 : 14,
                 ),

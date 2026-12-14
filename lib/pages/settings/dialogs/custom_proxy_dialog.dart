@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:vynody/l10n/app_localizations.dart';
 import 'package:vynody/utils/app_proxy_manager.dart';
 
+import 'package:vynody/utils/app_icons.dart';
 final class CustomProxyConfig {
   const CustomProxyConfig({
     required this.host,
@@ -132,7 +133,7 @@ class _CustomProxyConfigDialogState extends State<CustomProxyConfigDialog> {
                       child: Row(
                         children: [
                           Icon(
-                            Icons.info_outline_rounded,
+                            AppIcons.pick(AppIcons.info, Icons.info_outline_rounded),
                             size: 18,
                             color: theme.hintColor,
                           ),
@@ -154,7 +155,7 @@ class _CustomProxyConfigDialogState extends State<CustomProxyConfigDialog> {
                         labelText: l10n.proxyHost,
                         hintText: l10n.proxyHostHint,
                         border: const OutlineInputBorder(),
-                        prefixIcon: const Icon(Icons.dns_rounded),
+                        prefixIcon: Icon(AppIcons.pick(AppIcons.server, Icons.dns_rounded)),
                       ),
                     ),
                     const SizedBox(height: 16),
@@ -166,7 +167,7 @@ class _CustomProxyConfigDialogState extends State<CustomProxyConfigDialog> {
                         labelText: l10n.proxyPort,
                         hintText: l10n.proxyPortHint,
                         border: const OutlineInputBorder(),
-                        prefixIcon: const Icon(Icons.numbers_rounded),
+                        prefixIcon: Icon(AppIcons.pick(AppIcons.hash, Icons.numbers_rounded)),
                       ),
                     ),
                     const SizedBox(height: 16),
@@ -177,7 +178,7 @@ class _CustomProxyConfigDialogState extends State<CustomProxyConfigDialog> {
                         labelText: l10n.proxyBypass,
                         hintText: l10n.proxyBypassHint,
                         border: const OutlineInputBorder(),
-                        prefixIcon: const Icon(Icons.alt_route_rounded),
+                        prefixIcon: Icon(AppIcons.pick(AppIcons.network, Icons.alt_route_rounded)),
                       ),
                     ),
                   ],
@@ -220,8 +221,8 @@ class _CustomProxyConfigDialogState extends State<CustomProxyConfigDialog> {
                       else
                         Icon(
                           _statusSuccess
-                              ? Icons.check_circle_outline_rounded
-                              : Icons.error_outline_rounded,
+                              ? AppIcons.pick(AppIcons.checkCircle, Icons.check_circle_outline_rounded)
+                              : AppIcons.pick(AppIcons.warning, Icons.error_outline_rounded),
                           size: 18,
                           color: _statusSuccess ? Colors.green : Colors.red,
                         ),
@@ -249,7 +250,7 @@ class _CustomProxyConfigDialogState extends State<CustomProxyConfigDialog> {
                             });
                           },
                           child: Icon(
-                            Icons.close,
+                            AppIcons.pick(AppIcons.close, Icons.close),
                             size: 16,
                             color: theme.colorScheme.onSurfaceVariant
                                 .withValues(alpha: 0.7),
@@ -276,7 +277,7 @@ class _CustomProxyConfigDialogState extends State<CustomProxyConfigDialog> {
                   height: 14,
                   child: CircularProgressIndicator(strokeWidth: 2),
                 )
-              : const Icon(Icons.network_ping_rounded, size: 16),
+              : Icon(AppIcons.pick(AppIcons.gauge, Icons.network_ping_rounded), size: 16),
           label: Text(l10n.proxyTestConnection),
         ),
         FilledButton(

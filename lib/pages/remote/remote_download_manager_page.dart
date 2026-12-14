@@ -14,6 +14,7 @@ import '../../utils/song_context_menu_utils.dart';
 import '../../widgets/desktop_window_title_bar.dart';
 import '../../widgets/mini_player_wrapper.dart';
 
+import 'package:vynody/utils/app_icons.dart';
 class RemoteDownloadManagerPage extends ConsumerStatefulWidget {
   final bool wrapWithMiniPlayer;
 
@@ -120,7 +121,7 @@ class _RemoteDownloadManagerPageState
         actions: [
           if (Platform.isWindows || Platform.isMacOS || Platform.isLinux)
             IconButton(
-              icon: const Icon(Icons.folder_outlined),
+              icon: Icon(AppIcons.pick(AppIcons.folder, Icons.folder_outlined)),
               tooltip: l10n.downloadFolder,
               onPressed: () async {
                 final notifier =
@@ -260,7 +261,7 @@ class _RemoteDownloadManagerPageState
           child: Row(
             children: [
               Icon(
-                Icons.folder_open_rounded,
+                AppIcons.pick(AppIcons.folderOpen, Icons.folder_open_rounded),
                 size: 18,
                 color: theme.colorScheme.primary,
               ),
@@ -333,7 +334,7 @@ class _RemoteDownloadManagerPageState
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Icon(
-              Icons.download_done_rounded,
+              AppIcons.pick(AppIcons.checkCircle, Icons.download_done_rounded),
               size: 56,
               color: theme.colorScheme.outlineVariant,
             ),
@@ -372,7 +373,7 @@ class _RemoteDownloadManagerPageState
             children: [
               if (totalSpeed > 0) ...[
                 Icon(
-                  Icons.speed_rounded,
+                  AppIcons.pick(AppIcons.gauge, Icons.speed_rounded),
                   size: 16,
                   color: theme.colorScheme.primary,
                 ),
@@ -397,7 +398,7 @@ class _RemoteDownloadManagerPageState
               const Spacer(),
               if (hasActive)
                 TextButton.icon(
-                  icon: const Icon(Icons.pause_rounded, size: 16),
+                  icon: Icon(AppIcons.pick(AppIcons.pause, Icons.pause_rounded), size: 16),
                   label: Text(l10n.pauseAll),
                   onPressed: () {
                     ref.read(remoteDownloadTasksProvider.notifier).pauseAll();
@@ -405,14 +406,14 @@ class _RemoteDownloadManagerPageState
                 ),
               if (hasPaused)
                 TextButton.icon(
-                  icon: const Icon(Icons.play_arrow_rounded, size: 16),
+                  icon: Icon(AppIcons.pick(AppIcons.play, Icons.play_arrow_rounded), size: 16),
                   label: Text(l10n.resumeAll),
                   onPressed: () {
                     ref.read(remoteDownloadTasksProvider.notifier).resumeAll();
                   },
                 ),
               TextButton.icon(
-                icon: const Icon(Icons.close_rounded, size: 16),
+                icon: Icon(AppIcons.pick(AppIcons.close, Icons.close_rounded), size: 16),
                 label: Text(l10n.cancelAll),
                 style: TextButton.styleFrom(
                   foregroundColor: theme.colorScheme.error,
@@ -506,27 +507,27 @@ class _RemoteDownloadManagerPageState
               // Controls
               if (isDownloading)
                 IconButton(
-                  icon: const Icon(Icons.pause_rounded, size: 20),
+                  icon: Icon(AppIcons.pick(AppIcons.pause, Icons.pause_rounded), size: 20),
                   visualDensity: VisualDensity.compact,
                   tooltip: l10n.pause,
                   onPressed: () => notifier.pauseTask(task.id),
                 )
               else if (isPaused)
                 IconButton(
-                  icon: const Icon(Icons.play_arrow_rounded, size: 20),
+                  icon: Icon(AppIcons.pick(AppIcons.play, Icons.play_arrow_rounded), size: 20),
                   visualDensity: VisualDensity.compact,
                   tooltip: l10n.resume,
                   onPressed: () => notifier.resumeTask(task.id),
                 )
               else if (isFailed)
                 IconButton(
-                  icon: const Icon(Icons.replay_rounded, size: 20),
+                  icon: Icon(AppIcons.pick(AppIcons.undo, Icons.replay_rounded), size: 20),
                   visualDensity: VisualDensity.compact,
                   tooltip: l10n.retry,
                   onPressed: () => notifier.retryTask(task.id),
                 ),
               IconButton(
-                icon: const Icon(Icons.close_rounded, size: 20),
+                icon: Icon(AppIcons.pick(AppIcons.close, Icons.close_rounded), size: 20),
                 visualDensity: VisualDensity.compact,
                 tooltip: l10n.cancel,
                 onPressed: () => notifier.cancelTask(task.id),
@@ -623,7 +624,7 @@ class _RemoteDownloadManagerPageState
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Icon(
-              Icons.inbox_outlined,
+              AppIcons.pick(AppIcons.tray, Icons.inbox_outlined),
               size: 56,
               color: theme.colorScheme.outlineVariant,
             ),
@@ -666,7 +667,7 @@ class _RemoteDownloadManagerPageState
                 ),
               ),
               TextButton.icon(
-                icon: const Icon(Icons.delete_sweep_outlined, size: 16),
+                icon: Icon(AppIcons.pick(AppIcons.broom, Icons.delete_sweep_outlined), size: 16),
                 label: Text(l10n.clearCompleted),
                 onPressed: () {
                   notifier.clearCompleted();
@@ -717,7 +718,7 @@ class _RemoteDownloadManagerPageState
           borderRadius: BorderRadius.circular(8),
         ),
         child: Icon(
-          isCancelled ? Icons.cancel_outlined : Icons.music_note_rounded,
+          isCancelled ? AppIcons.pick(AppIcons.closeCircle, Icons.cancel_outlined) : AppIcons.pick(AppIcons.song, Icons.music_note_rounded),
           color: isCancelled
               ? theme.colorScheme.error
               : theme.colorScheme.primary,
@@ -749,14 +750,14 @@ class _RemoteDownloadManagerPageState
                   Platform.isMacOS ||
                   Platform.isLinux))
             IconButton(
-              icon: const Icon(Icons.folder_open_rounded),
+              icon: Icon(AppIcons.pick(AppIcons.folderOpen, Icons.folder_open_rounded)),
               tooltip: l10n.openFolderLocation,
               onPressed: () async {
                 await openFolderLocation(p.dirname(task.targetPath));
               },
             ),
           IconButton(
-            icon: const Icon(Icons.delete_outline_rounded),
+            icon: Icon(AppIcons.pick(AppIcons.delete, Icons.delete_outline_rounded)),
             tooltip: l10n.remove,
             onPressed: () {
               notifier.removeTask(task.id);

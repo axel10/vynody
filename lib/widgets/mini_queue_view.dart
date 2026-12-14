@@ -13,6 +13,7 @@ import 'package:vynody/widgets/queue_file_drop_target.dart';
 import 'package:vynody/widgets/playing_equalizer_icon.dart';
 import 'package:vynody/player/platform/standalone_queue_window_manager.dart';
 
+import 'package:vynody/utils/app_icons.dart';
 const Color _miniQueuePanelBackgroundColor = Color.fromARGB(132, 0, 0, 0);
 const Color _miniQueuePanelBorderColor = Color(0x14FFFFFF);
 const Color _miniQueueTitleColor = Colors.white;
@@ -145,7 +146,7 @@ class _MiniQueueViewState extends ConsumerState<MiniQueueView> {
                   ),
                   if (queue.isNotEmpty)
                     IconButton(
-                      icon: const Icon(Icons.my_location, size: 16, color: _miniQueueTitleColor),
+                      icon: Icon(AppIcons.pick(AppIcons.locate, Icons.my_location), size: 16, color: _miniQueueTitleColor),
                       onPressed: _scrollToCurrentPlay,
                       tooltip: l10n.locateCurrentSong,
                       constraints: const BoxConstraints(),
@@ -356,7 +357,7 @@ class _MiniQueueTileState extends State<_MiniQueueTile> {
                           tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                         ),
                         icon: Icon(
-                          Icons.close_rounded,
+                          AppIcons.pick(AppIcons.close, Icons.close_rounded),
                           size: 16,
                           color: _miniQueueRemoveIconColor,
                         ),

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../l10n/app_localizations.dart';
 
+import 'package:vynody/utils/app_icons.dart';
 /// 流派 / 年份详情页顶部信息区。
 ///
 /// 不展示集合封面：集合的「代表曲」是伪概念（见 `library_catalog.dart` 的
@@ -81,7 +82,7 @@ class CollectionDetailHeader extends StatelessWidget {
                 color: theme.colorScheme.primary,
               ),
               child: Icon(
-                Icons.play_arrow,
+                AppIcons.pick(AppIcons.play, Icons.play_arrow),
                 size: 22,
                 color: theme.colorScheme.onPrimary,
               ),
@@ -92,7 +93,7 @@ class CollectionDetailHeader extends StatelessWidget {
             tooltip: l10n.shuffle,
             onPressed: onShufflePlay,
             icon: Icon(
-              Icons.shuffle,
+              AppIcons.pick(AppIcons.shuffle, Icons.shuffle),
               size: 22,
               color: theme.colorScheme.primary,
             ),
@@ -122,7 +123,7 @@ class CollectionDetailHeader extends StatelessWidget {
               children: [
                 FilledButton.icon(
                   onPressed: onPlayAll,
-                  icon: const Icon(Icons.play_arrow_rounded, size: 20),
+                  icon: Icon(AppIcons.pick(AppIcons.play, Icons.play_arrow_rounded), size: 20),
                   label: Text(l10n.playAll),
                   style: FilledButton.styleFrom(
                     padding: const EdgeInsets.symmetric(
@@ -144,13 +145,13 @@ class CollectionDetailHeader extends StatelessWidget {
                         shape: const CircleBorder(),
                         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                       ),
-                      child: const Icon(Icons.shuffle_rounded, size: 18),
+                      child: Icon(AppIcons.pick(AppIcons.shuffle, Icons.shuffle_rounded), size: 18),
                     ),
                   )
                 else
                   OutlinedButton.icon(
                     onPressed: onShufflePlay,
-                    icon: const Icon(Icons.shuffle_rounded, size: 18),
+                    icon: Icon(AppIcons.pick(AppIcons.shuffle, Icons.shuffle_rounded), size: 18),
                     label: Text(l10n.shuffle),
                     style: OutlinedButton.styleFrom(
                       padding: const EdgeInsets.symmetric(

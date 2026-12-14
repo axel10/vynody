@@ -11,6 +11,7 @@ import 'package:vynody/player/pro/pro_models.dart';
 import 'package:vynody/player/settings/settings_service.dart';
 import 'package:vynody/widgets/pro/pro_badge.dart';
 
+import 'package:vynody/utils/app_icons.dart';
 /// Animated live preview component displaying how the selected [ProgressBarStyle]
 /// looks and behaves during playback.
 class ProgressBarLivePreview extends StatefulWidget {
@@ -483,7 +484,7 @@ class _ProgressBarStyleDialogState
                 title: l10n.progressBarStyleFullWaveform,
                 subtitle: l10n.onboardingProgressBarStyleFullWaveformDesc,
                 tag: !isMobile ? l10n.onboardingRecommendedTag : null,
-                icon: Icons.graphic_eq_rounded,
+                icon: AppIcons.pick(AppIcons.waveform, Icons.graphic_eq_rounded),
                 isSelected: _selectedStyle == ProgressBarStyle.fullWaveform,
                 showProBadge: !isProUnlocked,
                 theme: theme,
@@ -493,7 +494,7 @@ class _ProgressBarStyleDialogState
                 title: l10n.progressBarStyleScrollingWaveform,
                 subtitle: l10n.onboardingProgressBarStyleScrollingWaveformDesc,
                 tag: isMobile ? l10n.onboardingRecommendedTag : null,
-                icon: Icons.waves_rounded,
+                icon: AppIcons.pick(AppIcons.waveform, Icons.waves_rounded),
                 isSelected: _selectedStyle == ProgressBarStyle.scrollingWaveform,
                 showProBadge: !isProUnlocked,
                 theme: theme,
@@ -524,7 +525,7 @@ class _ProgressBarStyleDialogState
           _buildStyleOption(
             title: l10n.progressBarStyleStandard,
             subtitle: l10n.onboardingProgressBarStyleStandardDesc,
-            icon: Icons.linear_scale_rounded,
+            icon: AppIcons.pick(AppIcons.faders, Icons.linear_scale_rounded),
             isSelected: _selectedStyle == ProgressBarStyle.standard,
             showProBadge: false,
             theme: theme,
@@ -665,8 +666,8 @@ class _ProgressBarStyleDialogState
                   ),
                 ),
                 child: isSelected
-                    ? const Icon(
-                        Icons.check_rounded,
+                    ? Icon(
+                        AppIcons.pick(AppIcons.check, Icons.check_rounded),
                         size: 13,
                         color: Colors.white,
                       )
@@ -726,7 +727,7 @@ Future<void> showProgressBarStyleDialog(
               borderRadius: BorderRadius.circular(10),
             ),
             child: Icon(
-              Icons.linear_scale_rounded,
+              AppIcons.pick(AppIcons.faders, Icons.linear_scale_rounded),
               color: theme.colorScheme.primary,
               size: 22,
             ),

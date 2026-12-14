@@ -8,6 +8,7 @@ import 'package:vynody/player/settings/settings_service.dart';
 import 'package:vynody/widgets/lyrics_provider_icon.dart';
 import '../widgets/settings_dropdown_tile.dart';
 
+import 'package:vynody/utils/app_icons.dart';
 class LyricsModelPickerDialog extends ConsumerStatefulWidget {
   const LyricsModelPickerDialog({
     super.key,
@@ -233,7 +234,7 @@ class _LyricsModelPickerDialogState
               },
               decoration: InputDecoration(
                 hintText: l10n.modelSearchHint,
-                prefixIcon: const Icon(Icons.search_rounded, size: 20),
+                prefixIcon: Icon(AppIcons.pick(AppIcons.search, Icons.search_rounded), size: 20),
                 suffixIcon: _searchQuery.isEmpty
                     ? null
                     : IconButton(
@@ -244,7 +245,7 @@ class _LyricsModelPickerDialogState
                             _searchQuery = '';
                           });
                         },
-                        icon: const Icon(Icons.clear_rounded, size: 18),
+                        icon: Icon(AppIcons.pick(AppIcons.close, Icons.clear_rounded), size: 18),
                       ),
                 isDense: true,
                 contentPadding: const EdgeInsets.symmetric(

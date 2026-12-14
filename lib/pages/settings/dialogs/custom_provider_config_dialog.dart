@@ -4,6 +4,7 @@ import 'package:vynody/l10n/app_localizations.dart';
 import 'package:vynody/player/ai/custom_ai_protocol.dart';
 import 'package:vynody/player/pro/app_channel.dart';
 
+import 'package:vynody/utils/app_icons.dart';
 final class CustomProviderConfig {
   const CustomProviderConfig({
     required this.baseUrl,
@@ -185,7 +186,7 @@ class _CustomProviderConfigDialogState
                         padding: const EdgeInsets.only(bottom: 16),
                         child: Row(
                           children: [
-                            Icon(Icons.info_outline_rounded,
+                            Icon(AppIcons.pick(AppIcons.info, Icons.info_outline_rounded),
                                 size: 18,
                                 color: Theme.of(context).hintColor),
                             const SizedBox(width: 8),
@@ -238,8 +239,8 @@ class _CustomProviderConfigDialogState
                         suffixIcon: IconButton(
                           icon: Icon(
                             _obscureApiKey
-                                ? Icons.visibility_off_rounded
-                                : Icons.visibility_rounded,
+                                ? AppIcons.pick(AppIcons.eyeSlash, Icons.visibility_off_rounded)
+                                : AppIcons.pick(AppIcons.eye, Icons.visibility_rounded),
                           ),
                           onPressed: () {
                             setState(() {
@@ -291,8 +292,8 @@ class _CustomProviderConfigDialogState
                       else
                         Icon(
                           _statusSuccess
-                              ? Icons.check_circle_outline_rounded
-                              : Icons.error_outline_rounded,
+                              ? AppIcons.pick(AppIcons.checkCircle, Icons.check_circle_outline_rounded)
+                              : AppIcons.pick(AppIcons.warning, Icons.error_outline_rounded),
                           size: 18,
                           color: _statusSuccess ? Colors.green : Colors.red,
                         ),
@@ -320,7 +321,7 @@ class _CustomProviderConfigDialogState
                             });
                           },
                           child: Icon(
-                            Icons.close,
+                            AppIcons.pick(AppIcons.close, Icons.close),
                             size: 16,
                             color: Theme.of(context)
                                 .colorScheme
@@ -355,7 +356,7 @@ class _CustomProviderConfigDialogState
                   height: 14,
                   child: CircularProgressIndicator(strokeWidth: 2),
                 )
-              : const Icon(Icons.network_ping_rounded, size: 16),
+              : Icon(AppIcons.pick(AppIcons.gauge, Icons.network_ping_rounded), size: 16),
           label: Text(
             _isTesting ? l10n.testingConnection : l10n.testConnection,
           ),

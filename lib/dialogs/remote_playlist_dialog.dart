@@ -14,6 +14,7 @@ import '../utils/playlist_name.dart';
 import '../widgets/remote_artwork_widget.dart';
 import '../widgets/song_thumbnail.dart';
 
+import 'package:vynody/utils/app_icons.dart';
 class RemoteAddToPlaylistDialog {
   static Future<void> show(
     BuildContext context, {
@@ -350,8 +351,8 @@ class _RemotePlaylistDialogContentState
           color: Colors.redAccent.withValues(alpha: 0.14),
           borderRadius: BorderRadius.circular(12),
         ),
-        child: const Icon(
-          Icons.favorite_rounded,
+        child: Icon(
+          AppIcons.pick(AppIcons.favoriteActive, Icons.favorite_rounded),
           color: Colors.redAccent,
           size: 22,
         ),
@@ -375,7 +376,7 @@ class _RemotePlaylistDialogContentState
         borderRadius: BorderRadius.circular(12),
       ),
       child: Icon(
-        Icons.queue_music_rounded,
+        AppIcons.pick(AppIcons.queue, Icons.queue_music_rounded),
         color: theme.colorScheme.onPrimaryContainer,
         size: 22,
       ),
@@ -406,7 +407,7 @@ class _RemotePlaylistDialogContentState
     final isJellyfin = widget.client.server.type.isJellyfinFamily;
     final serverColor = isJellyfin ? const Color(0xFF9D65C9) : Colors.orange;
     final serverBadgeText = isJellyfin ? 'Jellyfin' : 'Navidrome';
-    final serverIcon = isJellyfin ? Icons.movie_filter_rounded : Icons.cloud_done_rounded;
+    final serverIcon = isJellyfin ? AppIcons.pick(AppIcons.server, Icons.movie_filter_rounded) : AppIcons.pick(AppIcons.cloudActive, Icons.cloud_done_rounded);
 
     return Dialog(
       shape: RoundedRectangleBorder(
@@ -434,7 +435,7 @@ class _RemotePlaylistDialogContentState
                       borderRadius: BorderRadius.circular(14),
                     ),
                     child: Icon(
-                      Icons.playlist_add_rounded,
+                      AppIcons.pick(AppIcons.playlistAdd, Icons.playlist_add_rounded),
                       color: serverColor,
                       size: 24,
                     ),
@@ -515,12 +516,12 @@ class _RemotePlaylistDialogContentState
                   segments: [
                     ButtonSegment<int>(
                       value: 0,
-                      icon: const Icon(Icons.cloud_outlined, size: 18),
+                      icon: Icon(AppIcons.pick(AppIcons.cloud, Icons.cloud_outlined), size: 18),
                       label: Text(widget.l10n.serverPlaylists),
                     ),
                     ButtonSegment<int>(
                       value: 1,
-                      icon: const Icon(Icons.devices_rounded, size: 18),
+                      icon: Icon(AppIcons.pick(AppIcons.devices, Icons.devices_rounded), size: 18),
                       label: Text(widget.l10n.localPlaylists),
                     ),
                   ],
@@ -548,10 +549,10 @@ class _RemotePlaylistDialogContentState
                 controller: _searchController,
                 decoration: InputDecoration(
                   hintText: widget.l10n.search,
-                  prefixIcon: const Icon(Icons.search_rounded, size: 20),
+                  prefixIcon: Icon(AppIcons.pick(AppIcons.search, Icons.search_rounded), size: 20),
                   suffixIcon: _searchQuery.isNotEmpty
                       ? IconButton(
-                          icon: const Icon(Icons.clear_rounded, size: 18),
+                          icon: Icon(AppIcons.pick(AppIcons.close, Icons.clear_rounded), size: 18),
                           onPressed: () {
                             _searchController.clear();
                             setState(() {
@@ -612,7 +613,7 @@ class _RemotePlaylistDialogContentState
                     onPressed: _selectedTab == 0
                         ? _showCreateServerPlaylistDialog
                         : _showCreateLocalPlaylistDialog,
-                    icon: const Icon(Icons.add_rounded, size: 18),
+                    icon: Icon(AppIcons.pick(AppIcons.plus, Icons.add_rounded), size: 18),
                     label: Text(widget.l10n.createNewList),
                     style: FilledButton.styleFrom(
                       shape: RoundedRectangleBorder(
@@ -688,7 +689,7 @@ class _RemotePlaylistDialogContentState
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(
-              Icons.cloud_off_rounded,
+              AppIcons.pick(AppIcons.cloudSlash, Icons.cloud_off_rounded),
               size: 40,
               color: widget.theme.colorScheme.onSurfaceVariant
                   .withValues(alpha: 0.4),
@@ -730,7 +731,7 @@ class _RemotePlaylistDialogContentState
                 coverArtId: coverArtId,
                 size: 44,
                 borderRadius: BorderRadius.circular(12),
-                fallbackIcon: Icons.queue_music_rounded,
+                fallbackIcon: AppIcons.pick(AppIcons.queue, Icons.queue_music_rounded),
               ),
             ),
           );
@@ -743,7 +744,7 @@ class _RemotePlaylistDialogContentState
               borderRadius: BorderRadius.circular(12),
             ),
             child: Icon(
-              Icons.queue_music_rounded,
+              AppIcons.pick(AppIcons.queue, Icons.queue_music_rounded),
               color: serverColor,
               size: 22,
             ),
@@ -793,7 +794,7 @@ class _RemotePlaylistDialogContentState
                       ),
                     ),
                     Icon(
-                      Icons.add_circle_outline_rounded,
+                      AppIcons.pick(AppIcons.plusCircle, Icons.add_circle_outline_rounded),
                       size: 20,
                       color: widget.theme.colorScheme.primary
                           .withValues(alpha: 0.75),
@@ -815,7 +816,7 @@ class _RemotePlaylistDialogContentState
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(
-              Icons.queue_music_rounded,
+              AppIcons.pick(AppIcons.queue, Icons.queue_music_rounded),
               size: 40,
               color: widget.theme.colorScheme.onSurfaceVariant
                   .withValues(alpha: 0.4),
@@ -883,7 +884,7 @@ class _RemotePlaylistDialogContentState
                       ),
                     ),
                     Icon(
-                      Icons.add_circle_outline_rounded,
+                      AppIcons.pick(AppIcons.plusCircle, Icons.add_circle_outline_rounded),
                       size: 20,
                       color: widget.theme.colorScheme.primary
                           .withValues(alpha: 0.75),

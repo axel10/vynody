@@ -11,6 +11,7 @@ import 'package:vynody/pages/settings/dialogs/lyrics_model_picker_dialog.dart';
 import 'package:vynody/player/ai/lyrics_model_catalog_service.dart';
 import 'package:vynody/widgets/lyrics_provider_icon.dart';
 
+import 'package:vynody/utils/app_icons.dart';
 class _ApiKeyDialogResult {
   const _ApiKeyDialogResult({required this.success, required this.message});
 
@@ -200,8 +201,8 @@ class _ApiKeyDialogState extends State<_ApiKeyDialog> {
                   suffixIcon: IconButton(
                     icon: Icon(
                       _obscureText
-                          ? Icons.visibility_off_rounded
-                          : Icons.visibility_rounded,
+                          ? AppIcons.pick(AppIcons.eyeSlash, Icons.visibility_off_rounded)
+                          : AppIcons.pick(AppIcons.eye, Icons.visibility_rounded),
                     ),
                     onPressed: () {
                       setState(() {
@@ -224,7 +225,7 @@ class _ApiKeyDialogState extends State<_ApiKeyDialog> {
                   if (widget.getKeyUrl != null)
                     TextButton.icon(
                       onPressed: () => launchUrlString(widget.getKeyUrl!),
-                      icon: const Icon(Icons.open_in_new_rounded, size: 16),
+                      icon: Icon(AppIcons.pick(AppIcons.export, Icons.open_in_new_rounded), size: 16),
                       label: Text(widget.getKeyButtonLabel),
                     )
                   else
@@ -237,7 +238,7 @@ class _ApiKeyDialogState extends State<_ApiKeyDialog> {
                             height: 14,
                             child: CircularProgressIndicator(strokeWidth: 2),
                           )
-                        : const Icon(Icons.network_check_rounded, size: 16),
+                        : Icon(AppIcons.pick(AppIcons.wifi, Icons.network_check_rounded), size: 16),
                     label: Text(
                       _isTesting
                           ? AppLocalizations.of(context)!.testingConnection
@@ -918,7 +919,7 @@ class _LyricsApiKeyWizardDialogState
           ),
           child: Row(
             children: [
-              Icon(Icons.security_rounded, color: theme.colorScheme.primary),
+              Icon(AppIcons.pick(AppIcons.shieldCheck, Icons.security_rounded), color: theme.colorScheme.primary),
               const SizedBox(width: 12),
               Expanded(
                 child: Text(
@@ -1044,7 +1045,7 @@ class _LyricsApiKeyWizardDialogState
                               ),
                               if (isSelected)
                                 Icon(
-                                  Icons.check_circle,
+                                  AppIcons.pick(AppIcons.checkCircle, Icons.check_circle),
                                   color: theme.colorScheme.primary,
                                   size: 18,
                                 ),
@@ -1150,7 +1151,7 @@ class _LyricsApiKeyWizardDialogState
                                       top: 6,
                                       right: 6,
                                       child: Icon(
-                                        Icons.check_circle,
+                                        AppIcons.pick(AppIcons.checkCircle, Icons.check_circle),
                                         color: theme.colorScheme.primary,
                                         size: 16,
                                       ),
@@ -1276,8 +1277,8 @@ class _LyricsApiKeyWizardDialogState
             suffixIcon: IconButton(
               icon: Icon(
                 _obscureText
-                    ? Icons.visibility_off_rounded
-                    : Icons.visibility_rounded,
+                    ? AppIcons.pick(AppIcons.eyeSlash, Icons.visibility_off_rounded)
+                    : AppIcons.pick(AppIcons.eye, Icons.visibility_rounded),
               ),
               onPressed: () {
                 setState(() {
@@ -1299,7 +1300,7 @@ class _LyricsApiKeyWizardDialogState
           children: [
             TextButton.icon(
               onPressed: () => launchUrlString(getKeyUrl),
-              icon: const Icon(Icons.open_in_new_rounded, size: 16),
+              icon: Icon(AppIcons.pick(AppIcons.export, Icons.open_in_new_rounded), size: 16),
               label: Text(l10n.getApiKey),
             ),
             ElevatedButton.icon(
@@ -1310,7 +1311,7 @@ class _LyricsApiKeyWizardDialogState
                       height: 14,
                       child: CircularProgressIndicator(strokeWidth: 2),
                     )
-                  : const Icon(Icons.network_check_rounded, size: 16),
+                  : Icon(AppIcons.pick(AppIcons.wifi, Icons.network_check_rounded), size: 16),
               label: Text(_isTesting ? l10n.testing : l10n.testConnectionButton),
             ),
           ],

@@ -8,6 +8,7 @@ import 'package:vynody/player/audio/playback_source.dart';
 import 'app_context_menu.dart';
 import 'entity_context_menu.dart';
 
+import 'package:vynody/utils/app_icons.dart';
 /// 流派菜单的唯一声明。通用骨架见 [EntityContextMenuSpec]。
 final EntityContextMenuSpec<GenreSummary> genreMenuSpec =
     EntityContextMenuSpec<GenreSummary>(
@@ -20,21 +21,21 @@ final EntityContextMenuSpec<GenreSummary> genreMenuSpec =
         songs: genre.songs,
         artworkPath: genre.representativeArtworkPath,
         thumbnailPath: genre.representativeThumbnailPath,
-        fallbackIcon: Icons.style_rounded,
+        fallbackIcon: AppIcons.pick(AppIcons.genre, Icons.style_rounded),
       ),
       playbackSource: (l10n, genre) => PlaybackSource(
         type: PlaybackSourceType.genre,
         id: genre.queryKey,
         name: genre.name,
       ),
-      detailIcon: Icons.style_rounded,
+      detailIcon: AppIcons.pick(AppIcons.genre, Icons.style_rounded),
       detailLabel: (l10n) => l10n.viewGenreDetails,
       detailPageBuilder: (genre) => GenreDetailPage(genre: genre),
       secondaryActions: (l10n, genre) => [
         ContextMenuAction(
           value: 'copy_genre',
           label: l10n.copyGenreName,
-          icon: Icons.copy_rounded,
+          icon: AppIcons.pick(AppIcons.copy, Icons.copy_rounded),
         ),
       ],
       handleCustomAction: (context, ref, genre, action) async {

@@ -293,7 +293,7 @@ class LibrarySelectionPanel extends ConsumerWidget {
                     : null,
               )
             : SelectionActionItem(
-                icon: Icons.lyrics_outlined,
+                icon: AppIcons.pick(AppIcons.lyrics, Icons.lyrics_outlined),
                 label: l10n.importLyrics,
                 onPressed: isSingleSelected
                     ? () async {

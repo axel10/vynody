@@ -11,6 +11,7 @@ import 'package:vynody/widgets/song_thumbnail.dart';
 import 'package:vynody/l10n/app_localizations.dart';
 import '../widgets/app_bottom_sheet.dart';
 
+import 'package:vynody/utils/app_icons.dart';
 Future<void> showSongDetailsDialog(BuildContext context, MusicFile song) async {
   await showAppAdaptiveModal<void>(
     context: context,
@@ -311,7 +312,7 @@ class _SongDetailsDialogState extends ConsumerState<_SongDetailsDialog> {
                     child: Row(
                       children: [
                         Icon(
-                          Icons.info_outline_rounded,
+                          AppIcons.pick(AppIcons.info, Icons.info_outline_rounded),
                           size: 18,
                           color: theme.colorScheme.onSurfaceVariant,
                         ),

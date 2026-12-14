@@ -9,6 +9,7 @@ import 'package:vynody/player/audio/playback_source.dart';
 import 'app_context_menu.dart';
 import 'entity_context_menu.dart';
 
+import 'package:vynody/utils/app_icons.dart';
 /// 年份菜单的唯一声明。通用骨架见 [EntityContextMenuSpec]。
 final EntityContextMenuSpec<YearSummary> yearMenuSpec =
     EntityContextMenuSpec<YearSummary>(
@@ -21,21 +22,21 @@ final EntityContextMenuSpec<YearSummary> yearMenuSpec =
         songs: year.songs,
         artworkPath: year.representativeArtworkPath,
         thumbnailPath: year.representativeThumbnailPath,
-        fallbackIcon: Icons.calendar_month_rounded,
+        fallbackIcon: AppIcons.pick(AppIcons.years, Icons.calendar_month_rounded),
       ),
       playbackSource: (l10n, year) => PlaybackSource(
         type: PlaybackSourceType.year,
         id: year.queryKey,
         name: year.labelWith(l10n.unknownYear),
       ),
-      detailIcon: Icons.calendar_month_rounded,
+      detailIcon: AppIcons.pick(AppIcons.years, Icons.calendar_month_rounded),
       detailLabel: (l10n) => l10n.viewYearDetails,
       detailPageBuilder: (year) => YearDetailPage(year: year),
       secondaryActions: (l10n, year) => [
         ContextMenuAction(
           value: 'copy_year',
           label: l10n.copyYearName,
-          icon: Icons.copy_rounded,
+          icon: AppIcons.pick(AppIcons.copy, Icons.copy_rounded),
         ),
       ],
       handleCustomAction: (context, ref, year, action) async {

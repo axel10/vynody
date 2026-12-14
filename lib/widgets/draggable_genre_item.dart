@@ -6,6 +6,7 @@ import 'package:vynody/widgets/drag/drag_payload.dart';
 import 'package:vynody/widgets/drag/drag_preview_card.dart';
 import 'package:vynody/widgets/drag/drag_source.dart';
 
+import 'package:vynody/utils/app_icons.dart';
 /// Wraps a genre item widget to provide system-level native drag source support.
 ///
 /// Enables dragging a genre from the local library into the standalone queue
@@ -70,7 +71,7 @@ class DraggableGenreItem extends StatelessWidget {
             subtitle:
                 l10n.selectedGenresWithTotalSongs(batch.length, totalSongs),
             imagePath: coverPath,
-            defaultIcon: Icons.style_rounded,
+            defaultIcon: AppIcons.pick(AppIcons.genre, Icons.style_rounded),
             badgeText: '${batch.length}',
             count: batch.length,
             isBatch: true,
@@ -81,7 +82,7 @@ class DraggableGenreItem extends StatelessWidget {
           title: genre.name,
           subtitle: l10n.songsCountFormat(genre.songCount),
           imagePath: coverPath,
-          defaultIcon: Icons.style_rounded,
+          defaultIcon: AppIcons.pick(AppIcons.genre, Icons.style_rounded),
           badgeText: l10n.songsCountFormat(genre.songCount),
           count: genre.songCount,
         );

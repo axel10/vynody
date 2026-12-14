@@ -3,6 +3,7 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:vynody/utils/blur_constants.dart';
 
+import 'package:vynody/utils/app_icons.dart';
 /// 统一的抽屉顶部药丸状横条（Drag Handle / Grabber）
 class AppDragHandle extends StatelessWidget {
   /// 点击横条的回调，默认行为为关闭当前弹出的抽屉 [Navigator.pop]
@@ -602,7 +603,7 @@ class _AppAdaptiveSheetState extends State<AppAdaptiveSheet>
           if (effectiveShowClose) ...[
             const SizedBox(width: 4),
             IconButton(
-              icon: const Icon(Icons.close),
+              icon: Icon(AppIcons.pick(AppIcons.close, Icons.close)),
               tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
               onPressed: handleClose,
             ),

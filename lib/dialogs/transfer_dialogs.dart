@@ -14,6 +14,7 @@ import 'package:vynody/utils/blur_constants.dart';
 import 'package:vynody/utils/playlist_name.dart';
 import 'package:vynody/l10n/app_localizations.dart';
 
+import 'package:vynody/utils/app_icons.dart';
 void showIncomingTransferDialog(BuildContext context, IncomingTransferRequest request) {
   final theme = Theme.of(context);
   showDialog(
@@ -42,7 +43,7 @@ void showIncomingTransferDialog(BuildContext context, IncomingTransferRequest re
               ),
               title: Row(
                 children: [
-                  Icon(Icons.share, color: theme.colorScheme.primary),
+                  Icon(AppIcons.pick(AppIcons.share, Icons.share), color: theme.colorScheme.primary),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Text(
@@ -187,7 +188,7 @@ void showIncomingLyricsDialog(BuildContext context, IncomingLyricsRequest reques
           ),
           title: Row(
             children: [
-              Icon(Icons.lyrics, color: theme.colorScheme.primary),
+              Icon(AppIcons.pick(AppIcons.lyrics, Icons.lyrics), color: theme.colorScheme.primary),
               const SizedBox(width: 12),
               Expanded(
                 child: Text(
@@ -272,7 +273,7 @@ void showIncomingPlaylistDialog(
           title: Row(
             children: [
               Icon(
-                Icons.playlist_play_rounded,
+                AppIcons.pick(AppIcons.playlist, Icons.playlist_play_rounded),
                 color: theme.colorScheme.primary,
               ),
               const SizedBox(width: 12),
@@ -393,7 +394,7 @@ Future<List<Playlist>?> showSelectPlaylistsDialog(
                     ),
                     Row(
                       children: [
-                        const Icon(Icons.playlist_play_rounded, size: 24),
+                        Icon(AppIcons.pick(AppIcons.playlist, Icons.playlist_play_rounded), size: 24),
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
@@ -443,8 +444,8 @@ Future<List<Playlist>?> showSelectPlaylistsDialog(
                             ),
                             secondary: Icon(
                               isFavorite
-                                  ? Icons.favorite_rounded
-                                  : Icons.queue_music,
+                                  ? AppIcons.pick(AppIcons.favoriteActive, Icons.favorite_rounded)
+                                  : AppIcons.pick(AppIcons.queue, Icons.queue_music),
                               color: isFavorite ? Colors.redAccent : null,
                             ),
                             onChanged: (val) {
@@ -695,7 +696,7 @@ void showTransferProgressDialog(BuildContext context, String sessionId) {
                                         Row(
                                           children: [
                                             Icon(
-                                              Icons.audiotrack_rounded,
+                                              AppIcons.pick(AppIcons.song, Icons.audiotrack_rounded),
                                               size: 14,
                                               color: theme.colorScheme.primary.withValues(alpha: 0.7),
                                             ),
@@ -783,7 +784,7 @@ Future<String?> showConflictDialog(BuildContext context, String fileName) {
           ),
           title: Row(
             children: [
-              Icon(Icons.warning_amber_rounded, color: theme.colorScheme.error),
+              Icon(AppIcons.pick(AppIcons.warning, Icons.warning_amber_rounded), color: theme.colorScheme.error),
               const SizedBox(width: 12),
               Expanded(
                 child: Text(

@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 
+import 'package:vynody/utils/app_icons.dart';
 class ScrollToTopWrapper extends StatefulWidget {
   const ScrollToTopWrapper({
     super.key,
@@ -77,7 +78,7 @@ class _ScrollToTopWrapperState extends State<ScrollToTopWrapper> {
                     curve: Curves.easeOutCubic,
                   );
                 },
-                child: const Icon(Icons.arrow_upward_rounded),
+                child: Icon(AppIcons.pick(AppIcons.arrowUp, Icons.arrow_upward_rounded)),
               ),
             ),
           ),

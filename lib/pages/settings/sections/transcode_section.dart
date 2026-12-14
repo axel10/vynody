@@ -7,6 +7,7 @@ import '../widgets/settings_dropdown_tile.dart';
 import '../widgets/settings_group_card.dart';
 import '../widgets/settings_section_header.dart';
 
+import 'package:vynody/utils/app_icons.dart';
 class TranscodeSection extends StatelessWidget {
   final SettingsService settings;
 
@@ -40,7 +41,7 @@ class TranscodeSection extends StatelessWidget {
         ),
         SettingsGroupCard(
           title: l10n.transcodeSectionTitle,
-          icon: Icons.swap_horiz_rounded,
+          icon: AppIcons.pick(AppIcons.swap, Icons.swap_horiz_rounded),
           children: [
             SettingsDropdownTile<AudioFormat>(
               title: l10n.transcodeDefaultFormat,

@@ -8,6 +8,7 @@ import 'package:vynody/widgets/drag/drag_preview_card.dart';
 import 'package:vynody/widgets/drag/drag_source.dart';
 import 'package:vynody/widgets/library_selection_scope.dart';
 
+import 'package:vynody/utils/app_icons.dart';
 /// Wraps a song widget to provide system-level native drag source support.
 ///
 /// Enables dragging a song from library, albums, directories into the
@@ -89,7 +90,7 @@ class DraggableSongItem extends ConsumerWidget {
             thumbnailPath: song.thumbnailPath,
             artworkPath: song.artworkPath,
           ),
-          defaultIcon: Icons.music_note_rounded,
+          defaultIcon: AppIcons.pick(AppIcons.song, Icons.music_note_rounded),
           isBatch: isBatch,
           count: dragPaths.length,
         );

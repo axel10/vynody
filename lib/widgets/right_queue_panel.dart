@@ -660,7 +660,7 @@ class _RightQueuePanelState extends ConsumerState<RightQueuePanel> {
                   child: IconButton(
                     icon: Icon(
                       _selectedIndices.length == queueLength
-                          ? Icons.deselect_rounded
+                          ? AppIcons.pick(AppIcons.selectionSlash, Icons.deselect_rounded)
                           : AppIcons.pick(AppIcons.checkCircle, Icons.select_all_rounded),
                       size: 18,
                     ),
@@ -1433,7 +1433,7 @@ class _RightQueuePanelState extends ConsumerState<RightQueuePanel> {
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(
-              Icons.playlist_add_rounded,
+              AppIcons.pick(AppIcons.playlistAdd, Icons.playlist_add_rounded),
               size: 52,
               color: theme.colorScheme.onSurface.withValues(alpha: 0.2),
             ),

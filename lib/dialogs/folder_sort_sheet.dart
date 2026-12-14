@@ -5,6 +5,7 @@ import '../player/scanner/scanner_service.dart';
 import '../player/scanner/scanner_sorting.dart';
 import '../widgets/app_bottom_sheet.dart';
 
+import 'package:vynody/utils/app_icons.dart';
 /// 弹出「目录排序」自适应浮层：
 /// - 窄屏 / 竖屏：底部抽屉
 /// - 宽屏 / 横屏 / 桌面端：居中弹窗
@@ -121,17 +122,17 @@ class _FolderSortSheetState extends State<FolderSortSheet> {
                       _SortOption(
                         value: SortCriteria.title,
                         label: l10n.title,
-                        icon: Icons.title_rounded,
+                        icon: AppIcons.pick(AppIcons.textAa, Icons.title_rounded),
                       ),
                       _SortOption(
                         value: SortCriteria.filename,
                         label: l10n.fileName,
-                        icon: Icons.insert_drive_file_outlined,
+                        icon: AppIcons.pick(AppIcons.file, Icons.insert_drive_file_outlined),
                       ),
                       _SortOption(
                         value: SortCriteria.trackNumber,
                         label: l10n.trackNumber,
-                        icon: Icons.format_list_numbered_rounded,
+                        icon: AppIcons.pick(AppIcons.list, Icons.format_list_numbered_rounded),
                       ),
                     ],
                   ),
@@ -144,12 +145,12 @@ class _FolderSortSheetState extends State<FolderSortSheet> {
                       _SortOption(
                         value: SortOrder.ascending,
                         label: l10n.ascending,
-                        icon: Icons.arrow_upward_rounded,
+                        icon: AppIcons.pick(AppIcons.arrowUp, Icons.arrow_upward_rounded),
                       ),
                       _SortOption(
                         value: SortOrder.descending,
                         label: l10n.descending,
-                        icon: Icons.arrow_downward_rounded,
+                        icon: AppIcons.pick(AppIcons.arrowDown, Icons.arrow_downward_rounded),
                       ),
                     ],
                   ),
@@ -262,7 +263,7 @@ class _SortScopeCard extends StatelessWidget {
           ),
         ),
         secondary: Icon(
-          localized ? Icons.folder_outlined : Icons.public_rounded,
+          localized ? AppIcons.pick(AppIcons.folder, Icons.folder_outlined) : AppIcons.pick(AppIcons.globe, Icons.public_rounded),
           size: 20,
           color: localized
               ? theme.colorScheme.primary

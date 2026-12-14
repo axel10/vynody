@@ -6,6 +6,7 @@ import '../widgets/settings_dropdown_tile.dart';
 import '../widgets/settings_group_card.dart';
 import '../widgets/settings_section_header.dart';
 
+import 'package:vynody/utils/app_icons.dart';
 class ProxySection extends StatelessWidget {
   final SettingsService settings;
 
@@ -34,7 +35,7 @@ class ProxySection extends StatelessWidget {
         ),
         SettingsGroupCard(
           title: l10n.proxySettingsTitle,
-          icon: Icons.vpn_lock_rounded,
+          icon: AppIcons.pick(AppIcons.shieldCheck, Icons.vpn_lock_rounded),
           children: [
             SettingsDropdownTile<AppProxyMode>(
               title: l10n.proxyMode,
@@ -75,7 +76,7 @@ class ProxySection extends StatelessWidget {
             ),
             if (settings.proxyMode == AppProxyMode.custom) ...[
               ListTile(
-                leading: const Icon(Icons.settings_ethernet_rounded),
+                leading: Icon(AppIcons.pick(AppIcons.plug, Icons.settings_ethernet_rounded)),
                 title: Text(l10n.proxyModeCustom),
                 subtitle: Text(
                   '${settings.proxyCustomHost}:${settings.proxyCustomPort}'

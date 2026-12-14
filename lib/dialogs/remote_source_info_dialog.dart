@@ -12,6 +12,7 @@ import '../player/remote/remote_server_models.dart';
 import '../player/remote/remote_server_riverpod.dart';
 import '../utils/app_snack_bar.dart';
 
+import 'package:vynody/utils/app_icons.dart';
 /// Shows a dialog displaying detailed remote media source information
 /// (channel type, server name, remote folder path, and file name).
 Future<void> showRemoteSourceInfoDialog(
@@ -90,7 +91,7 @@ class _RemoteSourceInfoDialog extends ConsumerWidget {
               borderRadius: BorderRadius.circular(10),
             ),
             child: Icon(
-              Icons.cloud_rounded,
+              AppIcons.pick(AppIcons.cloud, Icons.cloud_rounded),
               color: theme.colorScheme.primary,
               size: 22,
             ),
@@ -147,7 +148,7 @@ class _RemoteSourceInfoDialog extends ConsumerWidget {
                   Row(
                     children: [
                       Icon(
-                        Icons.dns_outlined,
+                        AppIcons.pick(AppIcons.server, Icons.dns_outlined),
                         size: 18,
                         color: theme.colorScheme.primary,
                       ),
@@ -221,7 +222,7 @@ class _RemoteSourceInfoDialog extends ConsumerWidget {
                   Row(
                     children: [
                       Icon(
-                        Icons.folder_outlined,
+                        AppIcons.pick(AppIcons.folder, Icons.folder_outlined),
                         size: 18,
                         color: theme.colorScheme.secondary,
                       ),
@@ -292,7 +293,7 @@ class _RemoteSourceInfoDialog extends ConsumerWidget {
             Clipboard.setData(ClipboardData(text: copyTarget));
             showToast(l10n.pathCopied);
           },
-          icon: const Icon(Icons.copy_rounded, size: 16),
+          icon: Icon(AppIcons.pick(AppIcons.copy, Icons.copy_rounded), size: 16),
           label: Text(l10n.copyPath),
         ),
         FilledButton(

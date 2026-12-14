@@ -22,6 +22,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:scoped_file_access/scoped_file_access.dart';
 import 'package:vynody/player/remote/proxy/remote_media_resolver.dart';
 
+import 'package:vynody/utils/app_icons.dart';
 const String keepTagPlaceholder = '<keep>';
 
 class SongTagEditResult {
@@ -488,20 +489,20 @@ class _SongTagEditSheetState extends State<SongTagEditSheet> {
                   const SizedBox(height: 16),
                   if (isMobile) ...[
                     ListTile(
-                      leading: Icon(Icons.photo_library_rounded,
+                      leading: Icon(AppIcons.pick(AppIcons.image, Icons.photo_library_rounded),
                           color: theme.colorScheme.primary),
                       title: Text(l10n.chooseFromPhotos),
                       onTap: () => Navigator.of(context).pop('pick_gallery'),
                     ),
                     ListTile(
-                      leading: Icon(Icons.folder_open_rounded,
+                      leading: Icon(AppIcons.pick(AppIcons.folderOpen, Icons.folder_open_rounded),
                           color: theme.colorScheme.primary),
                       title: Text(l10n.chooseFromFiles),
                       onTap: () => Navigator.of(context).pop('pick_file'),
                     ),
                   ] else ...[
                     ListTile(
-                      leading: Icon(Icons.photo_library_rounded,
+                      leading: Icon(AppIcons.pick(AppIcons.image, Icons.photo_library_rounded),
                           color: theme.colorScheme.primary),
                       title: Text(l10n.changeArtwork),
                       onTap: () => Navigator.of(context).pop('change'),
@@ -509,7 +510,7 @@ class _SongTagEditSheetState extends State<SongTagEditSheet> {
                   ],
                   if (hasArtwork)
                     ListTile(
-                      leading: Icon(Icons.file_download_outlined,
+                      leading: Icon(AppIcons.pick(AppIcons.download, Icons.file_download_outlined),
                           color: theme.colorScheme.primary),
                       title: Text(l10n.exportArtwork),
                       onTap: () => Navigator.of(context).pop('export'),
@@ -517,13 +518,13 @@ class _SongTagEditSheetState extends State<SongTagEditSheet> {
                   if (hasArtwork)
                     ListTile(
                       leading:
-                          const Icon(Icons.delete_rounded, color: Colors.redAccent),
+                          Icon(AppIcons.pick(AppIcons.delete, Icons.delete_rounded), color: Colors.redAccent),
                       title: Text(l10n.clearArtwork,
                           style: const TextStyle(color: Colors.redAccent)),
                       onTap: () => Navigator.of(context).pop('clear'),
                     ),
                   ListTile(
-                    leading: const Icon(Icons.close_rounded),
+                    leading: Icon(AppIcons.pick(AppIcons.close, Icons.close_rounded)),
                     title: Text(l10n.cancel),
                     onTap: () => Navigator.of(context).pop(),
                   ),
@@ -979,7 +980,7 @@ class _SongTagEditSheetState extends State<SongTagEditSheet> {
                                           child: Tooltip(
                                             message: l10n.exportArtwork,
                                             child: Icon(
-                                              Icons.file_download_outlined,
+                                              AppIcons.pick(AppIcons.download, Icons.file_download_outlined),
                                               size: 14,
                                               color: isDark
                                                   ? Colors.white
@@ -1008,8 +1009,8 @@ class _SongTagEditSheetState extends State<SongTagEditSheet> {
                                           )
                                         ],
                                       ),
-                                      child: const Icon(
-                                        Icons.edit_rounded,
+                                      child: Icon(
+                                        AppIcons.pick(AppIcons.edit, Icons.edit_rounded),
                                         size: 14,
                                         color: Colors.white,
                                       ),
@@ -1024,35 +1025,35 @@ class _SongTagEditSheetState extends State<SongTagEditSheet> {
                           context: context,
                           controller: _titleController,
                           label: l10n.title,
-                          icon: Icons.title_rounded,
+                          icon: AppIcons.pick(AppIcons.textAa, Icons.title_rounded),
                         ),
                         const SizedBox(height: 12),
                         _buildField(
                           context: context,
                           controller: _artistController,
                           label: l10n.artistLabel,
-                          icon: Icons.mic_rounded,
+                          icon: AppIcons.pick(AppIcons.artist, Icons.mic_rounded),
                         ),
                         const SizedBox(height: 12),
                         _buildField(
                           context: context,
                           controller: _albumArtistController,
                           label: l10n.albumArtistLabel,
-                          icon: Icons.groups_rounded,
+                          icon: AppIcons.pick(AppIcons.users, Icons.groups_rounded),
                         ),
                         const SizedBox(height: 12),
                         _buildField(
                           context: context,
                           controller: _albumController,
                           label: l10n.albumLabel,
-                          icon: Icons.album_rounded,
+                          icon: AppIcons.pick(AppIcons.album, Icons.album_rounded),
                         ),
                         const SizedBox(height: 12),
                         _buildField(
                           context: context,
                           controller: _genresController,
                           label: l10n.genreLabel,
-                          icon: Icons.local_offer_rounded,
+                          icon: AppIcons.pick(AppIcons.genre, Icons.local_offer_rounded),
                           helperText: l10n.genresSeparatorHint,
                         ),
                         const SizedBox(height: 12),
@@ -1060,7 +1061,7 @@ class _SongTagEditSheetState extends State<SongTagEditSheet> {
                           context: context,
                           controller: _trackNumberController,
                           label: l10n.trackNumberLabel,
-                          icon: Icons.numbers_rounded,
+                          icon: AppIcons.pick(AppIcons.hash, Icons.numbers_rounded),
                           keyboardType: TextInputType.number,
                           helperText: l10n.leaveBlankKeepsCurrentValue,
                         ),
@@ -1069,7 +1070,7 @@ class _SongTagEditSheetState extends State<SongTagEditSheet> {
                           context: context,
                           controller: _yearController,
                           label: l10n.yearLabel,
-                          icon: Icons.event_rounded,
+                          icon: AppIcons.pick(AppIcons.years, Icons.event_rounded),
                           keyboardType: TextInputType.number,
                           helperText: l10n.leaveBlankKeepsCurrentValue,
                         ),
@@ -1082,7 +1083,7 @@ class _SongTagEditSheetState extends State<SongTagEditSheet> {
                               : (widget.effectiveSongs.isNotEmpty
                                   ? widget.effectiveSongs.first.path
                                   : ''),
-                          icon: Icons.folder_open_rounded,
+                          icon: AppIcons.pick(AppIcons.folderOpen, Icons.folder_open_rounded),
                         ),
                         const SizedBox(height: 10),
                         if (!canWriteToSourceFile)

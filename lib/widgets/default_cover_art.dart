@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
+import 'package:vynody/utils/app_icons.dart';
 /// Distinguishes default cover art categories.
 enum CoverArtType {
   album,
@@ -79,15 +80,15 @@ class DefaultCoverArt extends StatelessWidget {
     if (customIcon != null) return customIcon!;
     switch (type) {
       case CoverArtType.album:
-        return Icons.album_rounded;
+        return AppIcons.pick(AppIcons.album, Icons.album_rounded);
       case CoverArtType.folder:
-        return Icons.folder_rounded;
+        return AppIcons.pick(AppIcons.folder, Icons.folder_rounded);
       case CoverArtType.song:
-        return Icons.music_note_rounded;
+        return AppIcons.pick(AppIcons.song, Icons.music_note_rounded);
       case CoverArtType.systemFolder:
-        return Icons.library_music_rounded;
+        return AppIcons.pick(AppIcons.libraryHomeActive, Icons.library_music_rounded);
       case CoverArtType.cloudFolder:
-        return Icons.cloud_queue_rounded;
+        return AppIcons.pick(AppIcons.cloud, Icons.cloud_queue_rounded);
     }
   }
 

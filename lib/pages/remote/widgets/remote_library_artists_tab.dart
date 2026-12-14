@@ -24,17 +24,18 @@ import '../remote_artist_detail_page.dart';
 import 'remote_library_common_widgets.dart';
 import 'remote_library_toolbar_widgets.dart';
 
+import 'package:vynody/utils/app_icons.dart';
 List<SortOptionItem<String>> _remoteArtistSortOptions(AppLocalizations l10n) =>
     <SortOptionItem<String>>[
       SortOptionItem(
         value: 'name',
         label: l10n.sortByName,
-        icon: Icons.sort_by_alpha_rounded,
+        icon: AppIcons.pick(AppIcons.sortAsc, Icons.sort_by_alpha_rounded),
       ),
       SortOptionItem(
         value: 'albumCount',
         label: l10n.sortAlbumCount,
-        icon: Icons.album_rounded,
+        icon: AppIcons.pick(AppIcons.album, Icons.album_rounded),
       ),
     ];
 
@@ -286,7 +287,7 @@ class _RemoteLibraryArtistsViewState
     if (isLoading) {
       return RemoteLibraryLoadingView(
         server: server,
-        icon: Icons.mic_rounded,
+        icon: AppIcons.pick(AppIcons.artist, Icons.mic_rounded),
       );
     }
     if (error != null) {
@@ -328,8 +329,8 @@ class _RemoteLibraryArtistsViewState
                       color: starredOnly ? Colors.redAccent : null,
                       icon: Icon(
                         starredOnly
-                            ? Icons.favorite_rounded
-                            : Icons.favorite_border_rounded,
+                            ? AppIcons.pick(AppIcons.favoriteActive, Icons.favorite_rounded)
+                            : AppIcons.pick(AppIcons.favorite, Icons.favorite_border_rounded),
                       ),
                     ),
                 ],
@@ -636,10 +637,10 @@ class RemoteLibraryArtistZoomItem extends ConsumerWidget {
     );
 
     final titleSuffix = isStarred
-        ? const Padding(
+        ? Padding(
             padding: EdgeInsets.only(left: 4.0),
             child: Icon(
-              Icons.favorite_rounded,
+              AppIcons.pick(AppIcons.favoriteActive, Icons.favorite_rounded),
               size: 14,
               color: Colors.redAccent,
             ),
@@ -858,10 +859,10 @@ class RemoteLibraryArtistItem extends ConsumerWidget {
                             ),
                           ),
                           if (isStarred)
-                            const Padding(
+                            Padding(
                               padding: EdgeInsets.only(left: 4.0),
                               child: Icon(
-                                Icons.favorite_rounded,
+                                AppIcons.pick(AppIcons.favoriteActive, Icons.favorite_rounded),
                                 size: 14,
                                 color: Colors.redAccent,
                               ),
@@ -900,7 +901,7 @@ class RemoteLibraryArtistItem extends ConsumerWidget {
                     padding: EdgeInsets.zero,
                     constraints: const BoxConstraints(),
                     icon: Icon(
-                      Icons.more_vert_rounded,
+                      AppIcons.pick(AppIcons.moreVertical, Icons.more_vert_rounded),
                       size: 20,
                       color: theme.colorScheme.onSurfaceVariant,
                     ),

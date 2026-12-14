@@ -13,6 +13,7 @@ import 'package:vynody/player/lyrics/lyrics_generation_display_state.dart';
 import 'package:vynody/player/lyrics/lyrics_riverpod.dart';
 import 'package:vynody/player/lyrics/lyrics_task_queue_summary.dart';
 
+import 'package:vynody/utils/app_icons.dart';
 class LyricsTaskStatusBanner extends ConsumerStatefulWidget {
   const LyricsTaskStatusBanner({super.key});
 
@@ -420,8 +421,8 @@ class _BusyBannerBody extends StatelessWidget {
                 ),
                 child: Icon(
                   summary.showQueueCount
-                      ? Icons.queue_music_rounded
-                      : Icons.auto_awesome_rounded,
+                      ? AppIcons.pick(AppIcons.queue, Icons.queue_music_rounded)
+                      : AppIcons.pick(AppIcons.sparkle, Icons.auto_awesome_rounded),
                   color: accent,
                   size: 20,
                 ),
@@ -481,7 +482,7 @@ class _BusyBannerBody extends StatelessWidget {
                   ),
                   const SizedBox(height: 4),
                   _BannerInfoRow(
-                    icon: Icons.bolt_rounded,
+                    icon: AppIcons.pick(AppIcons.lightning, Icons.bolt_rounded),
                     value: [
                       if (providerLabel.isNotEmpty) providerLabel,
                       if (modelNameLabel.isNotEmpty) modelNameLabel,
@@ -491,7 +492,7 @@ class _BusyBannerBody extends StatelessWidget {
                   if (retryLabel.isNotEmpty) ...[
                     const SizedBox(height: 4),
                     _BannerInfoRow(
-                      icon: Icons.refresh_rounded,
+                      icon: AppIcons.pick(AppIcons.refresh, Icons.refresh_rounded),
                       value: retryLabel,
                       theme: theme,
                     ),
@@ -645,7 +646,7 @@ class _CancelButtonState extends State<_CancelButton> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Icon(
-                  Icons.close_rounded,
+                  AppIcons.pick(AppIcons.close, Icons.close_rounded),
                   size: 14,
                   color: _isButtonHovered ? hoverTextColor : normalTextColor,
                 ),

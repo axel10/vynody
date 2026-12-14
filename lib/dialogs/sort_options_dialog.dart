@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../l10n/app_localizations.dart';
 
+import 'package:vynody/utils/app_icons.dart';
 /// 打开「排序方式」弹窗的统一入口（本地库与远程库共用）。
 ///
 /// 返回 null 表示用户取消；否则携带新的「字段 + 升降序」。
@@ -154,7 +155,7 @@ class _SortOptionsDialogState<T> extends State<SortOptionsDialog<T>> {
       title: Row(
         children: [
           Icon(
-            Icons.sort_rounded,
+            AppIcons.pick(AppIcons.sort, Icons.sort_rounded),
             color: theme.colorScheme.primary,
           ),
           const SizedBox(width: 10),

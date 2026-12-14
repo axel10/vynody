@@ -9,6 +9,7 @@ import 'draggable_folder_item.dart';
 import 'folder_layout_utils.dart';
 import 'system_media_badge.dart';
 
+import 'package:vynody/utils/app_icons.dart';
 /// Unified folder item widget that smoothly morphs between List View and Grid View
 /// based on [FolderZoomLayoutMetrics].
 class FolderZoomItem extends StatelessWidget {
@@ -115,7 +116,7 @@ class FolderZoomItem extends StatelessWidget {
               ),
             ),
             child: Icon(
-              Icons.library_add_check_rounded,
+              AppIcons.pick(AppIcons.listChecks, Icons.library_add_check_rounded),
               size: lerpDouble(11.0, 13.0, gridMorph)!,
               color: theme.colorScheme.primary,
             ),

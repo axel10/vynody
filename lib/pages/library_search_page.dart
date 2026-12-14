@@ -34,6 +34,7 @@ import 'album_detail_page.dart';
 import 'artist_detail_page.dart';
 import 'playlist_detail_page.dart';
 
+import 'package:vynody/utils/app_icons.dart';
 /// 本地媒体库的全局搜索页。
 ///
 /// 与各分类页头里的过滤框并存：分类页是「在这一类里筛」，本页是「先找到东西，
@@ -456,7 +457,7 @@ class _LibrarySearchPageState extends ConsumerState<LibrarySearchPage>
 
   /// 多选态下的勾选圈，行类的 leading 统一换成它。
   Widget _selectionLeading(ThemeData theme, bool selected) => Icon(
-    selected ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded,
+    selected ? AppIcons.pick(AppIcons.checkCircle, Icons.check_circle_rounded) : AppIcons.pick(AppIcons.circle, Icons.radio_button_unchecked_rounded),
     color: selected ? theme.colorScheme.primary : theme.colorScheme.outlineVariant,
     size: 20,
   );
@@ -691,8 +692,8 @@ class _LibrarySearchPageState extends ConsumerState<LibrarySearchPage>
                       ),
                       child: Icon(
                         isSelected
-                            ? Icons.check_circle_rounded
-                            : Icons.radio_button_unchecked_rounded,
+                            ? AppIcons.pick(AppIcons.checkCircle, Icons.check_circle_rounded)
+                            : AppIcons.pick(AppIcons.circle, Icons.radio_button_unchecked_rounded),
                         size: 20,
                         color: isSelected
                             ? theme.colorScheme.primary

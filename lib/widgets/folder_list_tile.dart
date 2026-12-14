@@ -6,6 +6,7 @@ import 'package:vynody/widgets/song_thumbnail.dart';
 import 'default_cover_art.dart';
 import 'draggable_folder_item.dart';
 
+import 'package:vynody/utils/app_icons.dart';
 class FolderListTile extends StatelessWidget {
   const FolderListTile({
     super.key,
@@ -117,7 +118,7 @@ class FolderListTile extends StatelessWidget {
                     ),
                   ),
                   child: Icon(
-                    Icons.library_add_check_rounded,
+                    AppIcons.pick(AppIcons.listChecks, Icons.library_add_check_rounded),
                     size: 11,
                     color: theme.colorScheme.primary,
                   ),

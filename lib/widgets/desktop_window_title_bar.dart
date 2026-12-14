@@ -773,7 +773,7 @@ class _WasapiExclusiveBadgeState extends State<_WasapiExclusiveBadge> {
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
                   Icon(
-                    Icons.graphic_eq_rounded,
+                    AppIcons.pick(AppIcons.waveform, Icons.graphic_eq_rounded),
                     size: 13,
                     color: badgeFg,
                   ),

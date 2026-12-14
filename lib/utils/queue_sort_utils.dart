@@ -4,6 +4,7 @@ import '../l10n/app_localizations.dart';
 import '../models/music_file.dart';
 import 'pinyin_sort_utils.dart';
 
+import 'package:vynody/utils/app_icons.dart';
 enum QueueSortField {
   title,
   artist,
@@ -90,32 +91,32 @@ class QueueSortUtils {
           SortOptionItem(
             value: QueueSortField.title,
             label: l10n.title,
-            icon: Icons.title_rounded,
+            icon: AppIcons.pick(AppIcons.textAa, Icons.title_rounded),
           ),
           SortOptionItem(
             value: QueueSortField.artist,
             label: l10n.artists,
-            icon: Icons.mic_rounded,
+            icon: AppIcons.pick(AppIcons.artist, Icons.mic_rounded),
           ),
           SortOptionItem(
             value: QueueSortField.album,
             label: l10n.albums,
-            icon: Icons.album_rounded,
+            icon: AppIcons.pick(AppIcons.album, Icons.album_rounded),
           ),
           SortOptionItem(
             value: QueueSortField.duration,
             label: l10n.sortDuration,
-            icon: Icons.schedule_rounded,
+            icon: AppIcons.pick(AppIcons.timer, Icons.schedule_rounded),
           ),
           SortOptionItem(
             value: QueueSortField.filename,
             label: l10n.fileName,
-            icon: Icons.insert_drive_file_outlined,
+            icon: AppIcons.pick(AppIcons.file, Icons.insert_drive_file_outlined),
           ),
           SortOptionItem(
             value: QueueSortField.trackNumber,
             label: l10n.trackNumber,
-            icon: Icons.numbers_rounded,
+            icon: AppIcons.pick(AppIcons.hash, Icons.numbers_rounded),
           ),
         ],
       ),

@@ -251,14 +251,14 @@ class _FolderDetailViewState extends ConsumerState<FolderDetailView> {
         buildContextMenuItem<String>(
           value: 'parse',
           label: l10n.cueParseAction,
-          icon: Icons.content_cut_rounded,
+          icon: AppIcons.pick(AppIcons.scissors, Icons.content_cut_rounded),
           context: context,
         ),
         if (isDesktop)
           buildContextMenuItem<String>(
             value: 'open_location',
             label: l10n.openFileLocation,
-            icon: Icons.folder_open_rounded,
+            icon: AppIcons.pick(AppIcons.folderOpen, Icons.folder_open_rounded),
             context: context,
           ),
       ],
@@ -619,8 +619,8 @@ class _FolderDetailViewState extends ConsumerState<FolderDetailView> {
               child: Center(
                 child: Column(
                   children: [
-                    const Icon(
-                      Icons.lock_outline,
+                    Icon(
+                      AppIcons.pick(AppIcons.lock, Icons.lock_outline),
                       size: 64,
                       color: Colors.grey,
                     ),

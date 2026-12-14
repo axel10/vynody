@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../l10n/app_localizations.dart';
 
+import 'package:vynody/utils/app_icons.dart';
 Future<String?> showAcoustidApiKeyDialog(
   BuildContext context, {
   required String initialApiKey,
@@ -89,8 +90,8 @@ class _AcoustidApiKeyDialogState extends State<_AcoustidApiKeyDialog> {
                   suffixIcon: IconButton(
                     icon: Icon(
                       _obscureText
-                          ? Icons.visibility_off_rounded
-                          : Icons.visibility_rounded,
+                          ? AppIcons.pick(AppIcons.eyeSlash, Icons.visibility_off_rounded)
+                          : AppIcons.pick(AppIcons.eye, Icons.visibility_rounded),
                     ),
                     onPressed: () {
                       setState(() {

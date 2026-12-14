@@ -506,7 +506,7 @@ class _AlbumDetailPageState extends ConsumerState<AlbumDetailPage>
                   name: widget.album.title,
                 ),
               ),
-              icon: const Icon(Icons.shuffle),
+              icon: Icon(AppIcons.pick(AppIcons.shuffle, Icons.shuffle)),
               label: Text(l10n.shufflePlay),
             )
           : FilledButton.tonalIcon(

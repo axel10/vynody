@@ -24,6 +24,7 @@ import '../../../widgets/alphabet_index_bar.dart';
 import 'remote_library_common_widgets.dart';
 import 'remote_library_toolbar_widgets.dart';
 
+import 'package:vynody/utils/app_icons.dart';
 class RemoteLibraryAlbumsToolbar extends StatelessWidget {
   final TextEditingController searchController;
   final FocusNode? searchFocusNode;
@@ -78,29 +79,29 @@ class RemoteLibraryAlbumsToolbar extends StatelessWidget {
       SortOptionItem(
         value: 'alphabeticalByName',
         label: l10n.sortAllAZ,
-        icon: Icons.sort_by_alpha_rounded,
+        icon: AppIcons.pick(AppIcons.sortAsc, Icons.sort_by_alpha_rounded),
       ),
       SortOptionItem(
         value: 'newest',
         label: l10n.sortRecentAdded,
-        icon: Icons.access_time_rounded,
+        icon: AppIcons.pick(AppIcons.timer, Icons.access_time_rounded),
       ),
       if (!isJellyfin) ...[
         SortOptionItem(
           value: 'recent',
           label: l10n.sortRecentlyPlayed,
-          icon: Icons.history_rounded,
+          icon: AppIcons.pick(AppIcons.recentlyPlayed, Icons.history_rounded),
         ),
         SortOptionItem(
           value: 'frequent',
           label: l10n.sortMostPlayed,
-          icon: Icons.local_fire_department_rounded,
+          icon: AppIcons.pick(AppIcons.mostPlayed, Icons.local_fire_department_rounded),
         ),
       ],
       SortOptionItem(
         value: 'random',
         label: l10n.sortRandom,
-        icon: Icons.shuffle_rounded,
+        icon: AppIcons.pick(AppIcons.shuffle, Icons.shuffle_rounded),
       ),
     ];
 
@@ -233,7 +234,7 @@ class _RemoteLibraryAlbumsViewState
     if (widget.isLoading && widget.albums.isEmpty) {
       return RemoteLibraryLoadingView(
         server: widget.server,
-        icon: Icons.album_rounded,
+        icon: AppIcons.pick(AppIcons.album, Icons.album_rounded),
       );
     }
     if (widget.error != null && widget.albums.isEmpty) {

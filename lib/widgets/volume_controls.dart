@@ -250,7 +250,7 @@ class VolumeHUD extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Icon(
-                  isMuted ? Icons.volume_off : (volume > 0 ? Icons.volume_up : Icons.volume_off),
+                  isMuted ? AppIcons.pick(AppIcons.volumeMute, Icons.volume_off) : (volume > 0 ? AppIcons.pick(AppIcons.volumeHigh, Icons.volume_up) : AppIcons.pick(AppIcons.volumeMute, Icons.volume_off)),
                   color: Colors.white,
                 ),
                 const SizedBox(width: 12),

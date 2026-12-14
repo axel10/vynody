@@ -16,6 +16,7 @@ import '../widgets/settings_group_card.dart';
 import '../widgets/settings_section_header.dart';
 import 'package:vynody/utils/app_snack_bar.dart';
 
+import 'package:vynody/utils/app_icons.dart';
 class AboutSection extends ConsumerStatefulWidget {
   const AboutSection({super.key, @visibleForTesting this.isAppleStoreOverride});
 
@@ -250,7 +251,7 @@ class _AboutSectionState extends ConsumerState<AboutSection> {
         ),
         SettingsGroupCard(
           title: l10n.about,
-          icon: Icons.info_outline_rounded,
+          icon: AppIcons.pick(AppIcons.info, Icons.info_outline_rounded),
           children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
@@ -292,8 +293,8 @@ class _AboutSectionState extends ConsumerState<AboutSection> {
                           ),
                           child: Row(
                             children: [
-                              const Icon(
-                                Icons.workspace_premium_rounded,
+                              Icon(
+                                AppIcons.pick(AppIcons.crown, Icons.workspace_premium_rounded),
                                 size: 22,
                                 color: Color(0xFFFFB300),
                               ),
@@ -330,7 +331,7 @@ class _AboutSectionState extends ConsumerState<AboutSection> {
                               ),
                               TextButton.icon(
                                 onPressed: () => showUpgradeToProDialog(context),
-                                icon: const Icon(Icons.info_outline, size: 16),
+                                icon: Icon(AppIcons.pick(AppIcons.info, Icons.info_outline), size: 16),
                                 label: Text(
                                   license.isTrialExpired ? l10n.proSettingsUpgrade : l10n.proSettingsView,
                                   style: const TextStyle(fontSize: 12),
@@ -398,7 +399,7 @@ class _AboutSectionState extends ConsumerState<AboutSection> {
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             Icon(
-                              Icons.favorite_rounded,
+                              AppIcons.pick(AppIcons.favoriteActive, Icons.favorite_rounded),
                               size: 14,
                               color: Theme.of(
                                 context,
@@ -434,7 +435,7 @@ class _AboutSectionState extends ConsumerState<AboutSection> {
                                 height: 16,
                                 child: CircularProgressIndicator(strokeWidth: 2),
                               )
-                            : const Icon(Icons.system_update_alt_rounded),
+                            : Icon(AppIcons.pick(AppIcons.download, Icons.system_update_alt_rounded)),
                         label: Text(l10n.checkForUpdates),
                       ),
                       TextButton.icon(
@@ -445,7 +446,7 @@ class _AboutSectionState extends ConsumerState<AboutSection> {
                                 height: 14,
                                 child: CircularProgressIndicator(strokeWidth: 2),
                               )
-                            : const Icon(Icons.description_outlined, size: 18),
+                            : Icon(AppIcons.pick(AppIcons.fileText, Icons.description_outlined), size: 18),
                         label: Text(l10n.exportLogs),
                       ),
                     ],
@@ -538,7 +539,7 @@ class _UpdateAvailableBanner extends StatelessWidget {
           Row(
             children: [
               Icon(
-                Icons.new_releases_rounded,
+                AppIcons.pick(AppIcons.bell, Icons.new_releases_rounded),
                 size: 20,
                 color: colorScheme.primary,
               ),

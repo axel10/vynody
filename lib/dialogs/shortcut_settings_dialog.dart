@@ -6,6 +6,7 @@ import '../l10n/app_localizations.dart';
 import 'package:vynody/player/audio/audio_riverpod.dart';
 import 'package:vynody/player/settings/shortcut_bindings.dart';
 
+import 'package:vynody/utils/app_icons.dart';
 Future<void> showShortcutSettingsDialog(BuildContext context) {
   return showDialog<void>(
     context: context,
@@ -122,7 +123,7 @@ class _ShortcutSettingsDialogState
                   child: Row(
                     children: [
                       Icon(
-                        Icons.keyboard_outlined,
+                        AppIcons.pick(AppIcons.keyboard, Icons.keyboard_outlined),
                         size: 20,
                         color: theme.colorScheme.primary,
                       ),

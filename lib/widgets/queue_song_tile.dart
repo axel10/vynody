@@ -5,6 +5,7 @@ import 'package:vynody/widgets/app_tooltip.dart';
 import 'package:vynody/widgets/playing_equalizer_icon.dart';
 import 'package:vynody/widgets/song_thumbnail.dart';
 
+import 'package:vynody/utils/app_icons.dart';
 /// Unified song tile for Desktop Queue Drawer and Standalone Queue Window.
 /// Supports both queue items and playlist items, with hover states,
 /// selection mode, reorder handle, and duration / remove actions.
@@ -234,7 +235,7 @@ class _QueueSongTileState extends State<QueueSongTile> {
                   AppTooltip(
                     message: widget.removeTooltip ?? defaultRemoveTooltip,
                     child: IconButton(
-                      icon: const Icon(Icons.close_rounded, size: 16),
+                      icon: Icon(AppIcons.pick(AppIcons.close, Icons.close_rounded), size: 16),
                       onPressed: widget.onRemove,
                       visualDensity: VisualDensity.compact,
                       color: theme.colorScheme.onSurfaceVariant,

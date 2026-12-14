@@ -9,6 +9,7 @@ import 'artist_avatar.dart';
 import 'app_context_menu.dart';
 import 'entity_context_menu.dart';
 
+import 'package:vynody/utils/app_icons.dart';
 /// 艺术家菜单的唯一声明。通用骨架见 [EntityContextMenuSpec]。
 final EntityContextMenuSpec<ArtistSummary> artistMenuSpec =
     EntityContextMenuSpec<ArtistSummary>(
@@ -33,14 +34,14 @@ final EntityContextMenuSpec<ArtistSummary> artistMenuSpec =
         id: artist.queryKey,
         name: artist.name,
       ),
-      detailIcon: Icons.mic_rounded,
+      detailIcon: AppIcons.pick(AppIcons.artist, Icons.mic_rounded),
       detailLabel: (l10n) => l10n.viewArtistDetails,
       detailPageBuilder: (artist) => ArtistDetailPage(artist: artist),
       secondaryActions: (l10n, artist) => [
         ContextMenuAction(
           value: 'copy_artist',
           label: l10n.copyArtistName,
-          icon: Icons.copy_rounded,
+          icon: AppIcons.pick(AppIcons.copy, Icons.copy_rounded),
         ),
       ],
       handleCustomAction: (context, ref, artist, action) async {

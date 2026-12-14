@@ -2158,7 +2158,7 @@ class _PlaybackPageState extends ConsumerState<PlaybackPage> {
             Row(
               children: [
                 Icon(
-                  Icons.touch_app_rounded,
+                  AppIcons.pick(AppIcons.handTap, Icons.touch_app_rounded),
                   color: Theme.of(context).colorScheme.primary,
                   size: 24,
                 ),

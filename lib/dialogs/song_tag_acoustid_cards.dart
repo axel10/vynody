@@ -4,6 +4,7 @@ import '../l10n/app_localizations.dart';
 import 'package:vynody/player/metadata/acoustid_service.dart';
 import 'song_tag_completion_widgets.dart';
 
+import 'package:vynody/utils/app_icons.dart';
 class SongTagAcoustIDResultCard extends StatelessWidget {
   const SongTagAcoustIDResultCard({
     super.key,
@@ -170,8 +171,8 @@ class SongTagAcoustIDResultCard extends StatelessWidget {
                     const SizedBox(width: 12),
                     Icon(
                       isExpanded
-                          ? Icons.keyboard_arrow_up_rounded
-                          : Icons.keyboard_arrow_down_rounded,
+                          ? AppIcons.pick(AppIcons.chevronUp, Icons.keyboard_arrow_up_rounded)
+                          : AppIcons.pick(AppIcons.chevronDown, Icons.keyboard_arrow_down_rounded),
                       color: isDark
                           ? const Color(0xFF46D27A).withValues(alpha: 0.6)
                           : const Color(0xFF1E824C).withValues(alpha: 0.8),
@@ -447,7 +448,7 @@ class SongTagAcoustIDReleaseGroupRow extends StatelessWidget {
                           ? Colors.white.withValues(alpha: 0.04)
                           : Colors.black.withValues(alpha: 0.03),
                       child: Icon(
-                        Icons.album_rounded,
+                        AppIcons.pick(AppIcons.album, Icons.album_rounded),
                         color: isDark
                             ? Colors.white24
                             : theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.3),
@@ -517,7 +518,7 @@ class SongTagAcoustIDReleaseGroupRow extends StatelessWidget {
                   turns: isExpanded ? 0.5 : 0.0,
                   duration: const Duration(milliseconds: 180),
                   child: Icon(
-                    Icons.keyboard_arrow_down_rounded,
+                    AppIcons.pick(AppIcons.chevronDown, Icons.keyboard_arrow_down_rounded),
                     color: hasReleases
                         ? (isDark
                             ? Colors.white.withValues(alpha: 0.7)
@@ -620,7 +621,7 @@ class SongTagAcoustIDReleaseRow extends StatelessWidget {
                           ? Colors.white.withValues(alpha: 0.05)
                           : Colors.black.withValues(alpha: 0.03),
                       child: Icon(
-                        Icons.album_outlined,
+                        AppIcons.pick(AppIcons.album, Icons.album_outlined),
                         color: isDark
                             ? Colors.white24
                             : theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.3),

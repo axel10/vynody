@@ -15,6 +15,7 @@ import 'package:vynody/utils/app_snack_bar.dart';
 import '../widgets/settings_group_card.dart';
 import '../widgets/settings_section_header.dart';
 
+import 'package:vynody/utils/app_icons.dart';
 /// Last.fm 分组：开关、账号、远程库策略。
 ///
 /// 这里只做「能连上 / 能关掉」的最小闭环，不展示收听历史 ——
@@ -181,10 +182,10 @@ class _LastFmSectionState extends ConsumerState<LastFmSection> {
           ),
           SettingsGroupCard(
             title: l10n.lastFmSectionTitle,
-            icon: Icons.music_note_rounded,
+            icon: AppIcons.pick(AppIcons.song, Icons.music_note_rounded),
             children: [
               ListTile(
-                leading: const Icon(Icons.warning_amber_rounded),
+                leading: Icon(AppIcons.pick(AppIcons.warning, Icons.warning_amber_rounded)),
                 title: Text(l10n.lastFmCredentialsMissing),
               ),
             ],
@@ -205,7 +206,7 @@ class _LastFmSectionState extends ConsumerState<LastFmSection> {
         ),
         SettingsGroupCard(
           title: l10n.lastFmSectionTitle,
-          icon: Icons.music_note_rounded,
+          icon: AppIcons.pick(AppIcons.song, Icons.music_note_rounded),
           children: [
             SwitchListTile(
               title: Text(l10n.lastFmScrobblingEnabledTitle),
@@ -229,7 +230,7 @@ class _LastFmSectionState extends ConsumerState<LastFmSection> {
         ),
         SettingsGroupCard(
           title: l10n.lastFmAccountTitle,
-          icon: Icons.person_outline_rounded,
+          icon: AppIcons.pick(AppIcons.artist, Icons.person_outline_rounded),
           children: [
             ListTile(
               title: Text(l10n.lastFmAccountTitle),
@@ -252,7 +253,7 @@ class _LastFmSectionState extends ConsumerState<LastFmSection> {
             ),
             if (_pendingToken != null && !connected) ...[
               ListTile(
-                leading: const Icon(Icons.open_in_browser_rounded),
+                leading: Icon(AppIcons.pick(AppIcons.globe, Icons.open_in_browser_rounded)),
                 title: Text(l10n.lastFmAuthorizationPending),
                 subtitle: Text(l10n.lastFmAuthorizationHint),
                 trailing: TextButton(
@@ -261,7 +262,7 @@ class _LastFmSectionState extends ConsumerState<LastFmSection> {
                 ),
               ),
               ListTile(
-                leading: const Icon(Icons.check_circle_outline_rounded),
+                leading: Icon(AppIcons.pick(AppIcons.checkCircle, Icons.check_circle_outline_rounded)),
                 title: Text(l10n.lastFmCompleteAuthorization),
                 enabled: !_busy,
                 onTap: _busy ? null : _completeAuthorization,
@@ -305,7 +306,7 @@ class _StatusTile extends StatelessWidget {
                 ? l10n.lastFmNeverScrobbled
                 : l10n.lastFmLastScrobble(_formatTime(lastAt));
             return ListTile(
-              leading: const Icon(Icons.cloud_upload_outlined),
+              leading: Icon(AppIcons.pick(AppIcons.cloudUpload, Icons.cloud_upload_outlined)),
               title: Text(subtitle),
               subtitle: pending > 0
                   ? Text(l10n.lastFmPendingCount(pending))

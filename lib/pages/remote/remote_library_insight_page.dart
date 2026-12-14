@@ -21,6 +21,7 @@ import '../../widgets/library_toolbar_buttons.dart';
 import '../../widgets/remote_artwork_widget.dart';
 import '../../widgets/section_type_toggle.dart';
 
+import 'package:vynody/utils/app_icons.dart';
 /// 远程媒体库洞察页（最近播放 / 最多播放 / 最近添加）。
 ///
 /// 直接复用本地媒体库的 [LibraryInsightList]，保证横竖屏顶栏、缩放网格/列表、
@@ -408,13 +409,13 @@ class _RemoteLibraryInsightPageState
               )
             : null,
         headerAction: libraryToolbarIconButton(
-          icon: Icons.refresh_rounded,
+          icon: AppIcons.pick(AppIcons.refresh, Icons.refresh_rounded),
           tooltip: l10n.refresh,
           onPressed: () => _ensureCurrentTypeLoaded(forceRefresh: true),
         ),
         extraActions: [
           LibraryToolbarAction(
-            icon: Icons.refresh_rounded,
+            icon: AppIcons.pick(AppIcons.refresh, Icons.refresh_rounded),
             label: l10n.refresh,
             onPressed: () => _ensureCurrentTypeLoaded(forceRefresh: true),
           ),

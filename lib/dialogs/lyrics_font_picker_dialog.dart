@@ -4,6 +4,7 @@ import '../player/lyrics/custom_font_service.dart';
 import '../player/lyrics/system_fonts_service.dart';
 import '../utils/app_snack_bar.dart';
 
+import 'package:vynody/utils/app_icons.dart';
 /// Shows a comprehensive font picker dialog with live preview and grouped font listing.
 Future<String?> showLyricsFontPickerDialog(
   BuildContext context, {
@@ -209,7 +210,7 @@ class _LyricsFontPickerDialogState extends State<_LyricsFontPickerDialog> {
                       ),
                     ),
                   IconButton(
-                    icon: const Icon(Icons.close_rounded),
+                    icon: Icon(AppIcons.pick(AppIcons.close, Icons.close_rounded)),
                     tooltip: l10n.cancel,
                     onPressed: () => Navigator.of(context).pop(),
                   ),
@@ -235,10 +236,10 @@ class _LyricsFontPickerDialogState extends State<_LyricsFontPickerDialog> {
                     decoration: InputDecoration(
                       isDense: true,
                       hintText: l10n.searchFontHint,
-                      prefixIcon: const Icon(Icons.search_rounded, size: 20),
+                      prefixIcon: Icon(AppIcons.pick(AppIcons.search, Icons.search_rounded), size: 20),
                       suffixIcon: _searchController.text.isNotEmpty
                           ? IconButton(
-                              icon: const Icon(Icons.clear_rounded, size: 18),
+                              icon: Icon(AppIcons.pick(AppIcons.close, Icons.clear_rounded), size: 18),
                               onPressed: () {
                                 _searchController.clear();
                                 setState(() {});
@@ -310,7 +311,7 @@ class _LyricsFontPickerDialogState extends State<_LyricsFontPickerDialog> {
                     child: Align(
                       alignment: Alignment.centerLeft,
                       child: FilledButton.tonalIcon(
-                        icon: const Icon(Icons.file_upload_outlined, size: 18),
+                        icon: Icon(AppIcons.pick(AppIcons.export, Icons.file_upload_outlined), size: 18),
                         label: Text(
                           l10n.importFontFile,
                           overflow: TextOverflow.ellipsis,
@@ -388,7 +389,7 @@ class _LyricsFontPickerDialogState extends State<_LyricsFontPickerDialog> {
       if (customFonts.isNotEmpty) {
         items.add(_buildSectionHeader(
           title: l10n.importedFonts,
-          icon: Icons.folder_special_outlined,
+          icon: AppIcons.pick(AppIcons.folder, Icons.folder_special_outlined),
           count: customFonts.length,
           colorScheme: colorScheme,
         ));
@@ -401,7 +402,7 @@ class _LyricsFontPickerDialogState extends State<_LyricsFontPickerDialog> {
       if (cjkFonts.isNotEmpty) {
         items.add(_buildSectionHeader(
           title: l10n.cjkFonts,
-          icon: Icons.translate_rounded,
+          icon: AppIcons.pick(AppIcons.translate, Icons.translate_rounded),
           count: cjkFonts.length,
           colorScheme: colorScheme,
         ));
@@ -414,7 +415,7 @@ class _LyricsFontPickerDialogState extends State<_LyricsFontPickerDialog> {
       if (latinFonts.isNotEmpty) {
         items.add(_buildSectionHeader(
           title: l10n.latinFonts,
-          icon: Icons.language_rounded,
+          icon: AppIcons.pick(AppIcons.globe, Icons.language_rounded),
           count: latinFonts.length,
           colorScheme: colorScheme,
         ));
@@ -439,7 +440,7 @@ class _LyricsFontPickerDialogState extends State<_LyricsFontPickerDialog> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(Icons.font_download_outlined, size: 40, color: colorScheme.outline),
+                Icon(AppIcons.pick(AppIcons.textAa, Icons.font_download_outlined), size: 40, color: colorScheme.outline),
                 const SizedBox(height: 10),
                 Text(
                   l10n.noImportedFontsHint,
@@ -548,7 +549,7 @@ class _LyricsFontPickerDialogState extends State<_LyricsFontPickerDialog> {
         children: [
           Row(
             children: [
-              Icon(Icons.visibility_rounded, size: 16, color: colorScheme.primary),
+              Icon(AppIcons.pick(AppIcons.eye, Icons.visibility_rounded), size: 16, color: colorScheme.primary),
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
@@ -691,13 +692,13 @@ class _LyricsFontPickerDialogState extends State<_LyricsFontPickerDialog> {
           children: [
             if (onDelete != null)
               IconButton(
-                icon: const Icon(Icons.delete_outline_rounded, size: 20),
+                icon: Icon(AppIcons.pick(AppIcons.delete, Icons.delete_outline_rounded), size: 20),
                 tooltip: MaterialLocalizations.of(context).deleteButtonTooltip,
                 color: colorScheme.error.withValues(alpha: 0.7),
                 onPressed: onDelete,
               ),
             if (isSelected)
-              Icon(Icons.check_circle_rounded, color: colorScheme.primary, size: 20),
+              Icon(AppIcons.pick(AppIcons.checkCircle, Icons.check_circle_rounded), color: colorScheme.primary, size: 20),
           ],
         ),
         onTap: onTap,

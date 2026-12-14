@@ -6,6 +6,7 @@ import 'package:vynody/widgets/drag/drag_payload.dart';
 import 'package:vynody/widgets/drag/drag_preview_card.dart';
 import 'package:vynody/widgets/drag/drag_source.dart';
 
+import 'package:vynody/utils/app_icons.dart';
 /// Wraps an album card widget to provide system-level native drag source support.
 ///
 /// Enables dragging an album from library/album pages into the standalone queue
@@ -39,7 +40,7 @@ class DraggableAlbumItem extends StatelessWidget {
             thumbnailPath: representative.thumbnailPath,
             artworkPath: representative.artworkPath,
           ),
-          defaultIcon: Icons.album_rounded,
+          defaultIcon: AppIcons.pick(AppIcons.album, Icons.album_rounded),
           badgeText: l10n.songsCountFormat(album.trackCount),
           count: album.trackCount,
         );

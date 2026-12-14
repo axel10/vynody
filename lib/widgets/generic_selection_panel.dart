@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:vynody/l10n/app_localizations.dart';
 import 'package:vynody/utils/app_orientation_manager.dart';
 
+import 'package:vynody/utils/app_icons.dart';
 /// 多选面板中的单个操作动作项。
 class SelectionActionItem {
   final IconData icon;
@@ -201,7 +202,7 @@ class _GenericSelectionPanelState extends State<GenericSelectionPanel> {
                               ),
                             ),
                             IconButton(
-                              icon: const Icon(Icons.close_rounded, size: 20),
+                              icon: Icon(AppIcons.pick(AppIcons.close, Icons.close_rounded), size: 20),
                               visualDensity: VisualDensity.compact,
                               padding: const EdgeInsets.all(6),
                               constraints: const BoxConstraints(

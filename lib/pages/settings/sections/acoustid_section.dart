@@ -7,6 +7,7 @@ import 'package:vynody/utils/app_snack_bar.dart';
 import '../widgets/settings_group_card.dart';
 import '../widgets/settings_section_header.dart';
 
+import 'package:vynody/utils/app_icons.dart';
 class AcoustidSection extends StatelessWidget {
   final SettingsService settings;
 
@@ -28,11 +29,11 @@ class AcoustidSection extends StatelessWidget {
         ),
         SettingsGroupCard(
           title: l10n.acoustidSectionTitle,
-          icon: Icons.radar_rounded,
+          icon: AppIcons.pick(AppIcons.broadcast, Icons.radar_rounded),
           children: [
             ListTile(
               isThreeLine: true,
-              leading: const Icon(Icons.graphic_eq_rounded),
+              leading: Icon(AppIcons.pick(AppIcons.waveform, Icons.graphic_eq_rounded)),
               title: Text(l10n.acoustidApiKeyTitle),
               subtitle: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,

@@ -11,6 +11,7 @@ import 'package:vynody/player/pro/pro_models.dart';
 import 'package:vynody/utils/app_surface_palette.dart';
 import '../widgets/app_bottom_sheet.dart';
 
+import 'package:vynody/utils/app_icons.dart';
 class AddEditRemoteServerDialog extends ConsumerStatefulWidget {
   final RemoteServer? server;
 
@@ -295,11 +296,11 @@ class _AddEditRemoteServerDialogState
 
   IconData _getServerIcon(RemoteServerType type) {
     return switch (type) {
-      RemoteServerType.subsonic => Icons.library_music_rounded,
-      RemoteServerType.jellyfin => Icons.movie_filter_outlined,
-      RemoteServerType.emby => Icons.play_circle_outline_rounded,
-      RemoteServerType.webdav => Icons.folder_copy_outlined,
-      RemoteServerType.smb => Icons.dns_outlined,
+      RemoteServerType.subsonic => AppIcons.pick(AppIcons.libraryHomeActive, Icons.library_music_rounded),
+      RemoteServerType.jellyfin => AppIcons.pick(AppIcons.server, Icons.movie_filter_outlined),
+      RemoteServerType.emby => AppIcons.pick(AppIcons.playCircle, Icons.play_circle_outline_rounded),
+      RemoteServerType.webdav => AppIcons.pick(AppIcons.folder, Icons.folder_copy_outlined),
+      RemoteServerType.smb => AppIcons.pick(AppIcons.server, Icons.dns_outlined),
     };
   }
 
@@ -468,7 +469,7 @@ class _AddEditRemoteServerDialogState
                           decoration: InputDecoration(
                             labelText: l10n.serverName,
                             hintText: _resolveServerName(''),
-                            prefixIcon: const Icon(Icons.badge_outlined),
+                            prefixIcon: Icon(AppIcons.pick(AppIcons.artist, Icons.badge_outlined)),
                             border: const OutlineInputBorder(),
                           ),
                           validator: (val) {
@@ -501,7 +502,7 @@ class _AddEditRemoteServerDialogState
                               RemoteServerType.webdav => 'https://dav.example.com/remote.php/webdav',
                               RemoteServerType.smb => '192.168.1.100 or 192.168.1.100:445',
                             },
-                            prefixIcon: const Icon(Icons.link_rounded),
+                            prefixIcon: Icon(AppIcons.pick(AppIcons.link, Icons.link_rounded)),
                             border: const OutlineInputBorder(),
                           ),
                           validator: (val) {
@@ -519,7 +520,7 @@ class _AddEditRemoteServerDialogState
                               controller: _usernameController,
                               decoration: InputDecoration(
                                 labelText: l10n.serverUsername,
-                                prefixIcon: const Icon(Icons.person_outline),
+                                prefixIcon: Icon(AppIcons.pick(AppIcons.artist, Icons.person_outline)),
                                 border: const OutlineInputBorder(),
                               ),
                             );
@@ -528,11 +529,11 @@ class _AddEditRemoteServerDialogState
                               obscureText: _obscurePassword,
                               decoration: InputDecoration(
                                 labelText: l10n.serverPassword,
-                                prefixIcon: const Icon(Icons.lock_outline),
+                                prefixIcon: Icon(AppIcons.pick(AppIcons.lock, Icons.lock_outline)),
                                 suffixIcon: IconButton(
                                   icon: Icon(_obscurePassword
-                                      ? Icons.visibility_off
-                                      : Icons.visibility),
+                                      ? AppIcons.pick(AppIcons.eyeSlash, Icons.visibility_off)
+                                      : AppIcons.pick(AppIcons.eye, Icons.visibility)),
                                   onPressed: () {
                                     setState(() {
                                       _obscurePassword = !_obscurePassword;
@@ -570,7 +571,7 @@ class _AddEditRemoteServerDialogState
                             decoration: InputDecoration(
                               labelText: l10n.customPath,
                               hintText: '/Music',
-                              prefixIcon: const Icon(Icons.folder_open_outlined),
+                              prefixIcon: Icon(AppIcons.pick(AppIcons.folderOpen, Icons.folder_open_outlined)),
                               border: const OutlineInputBorder(),
                             ),
                           ),
@@ -582,7 +583,7 @@ class _AddEditRemoteServerDialogState
                             decoration: InputDecoration(
                               labelText: l10n.smbShareLabel,
                               hintText: l10n.smbShareHint,
-                              prefixIcon: const Icon(Icons.folder_shared_outlined),
+                              prefixIcon: Icon(AppIcons.pick(AppIcons.folder, Icons.folder_shared_outlined)),
                               border: const OutlineInputBorder(),
                             ),
                           ),
@@ -592,7 +593,7 @@ class _AddEditRemoteServerDialogState
                             decoration: InputDecoration(
                               labelText: l10n.smbDomainLabel,
                               hintText: 'WORKGROUP',
-                              prefixIcon: const Icon(Icons.domain_outlined),
+                              prefixIcon: Icon(AppIcons.pick(AppIcons.globe, Icons.domain_outlined)),
                               border: const OutlineInputBorder(),
                             ),
                           ),
@@ -608,7 +609,7 @@ class _AddEditRemoteServerDialogState
                             borderRadius: BorderRadius.circular(16),
                             decoration: InputDecoration(
                               labelText: l10n.maxBitRate,
-                              prefixIcon: const Icon(Icons.graphic_eq_rounded),
+                              prefixIcon: Icon(AppIcons.pick(AppIcons.waveform, Icons.graphic_eq_rounded)),
                               border: const OutlineInputBorder(),
                             ),
                             items: [
@@ -689,8 +690,8 @@ class _AddEditRemoteServerDialogState
                         children: [
                           Icon(
                             _testResult!.isSuccess
-                                ? Icons.check_circle_outline
-                                : Icons.error_outline,
+                                ? AppIcons.pick(AppIcons.checkCircle, Icons.check_circle_outline)
+                                : AppIcons.pick(AppIcons.warning, Icons.error_outline),
                             color: _testResult!.isSuccess
                                 ? Colors.green
                                 : Colors.red,
@@ -754,8 +755,8 @@ class _AddEditRemoteServerDialogState
                                                       .trim() ==
                                                   share;
                                           return ActionChip(
-                                            avatar: const Icon(
-                                                Icons.folder_shared,
+                                            avatar: Icon(
+                                                AppIcons.pick(AppIcons.folder, Icons.folder_shared),
                                                 size: 14),
                                             label: Text(share),
                                             backgroundColor: isSelected
@@ -797,7 +798,7 @@ class _AddEditRemoteServerDialogState
                               });
                             },
                             child: Icon(
-                              Icons.close,
+                              AppIcons.pick(AppIcons.close, Icons.close),
                               size: 16,
                               color: theme.colorScheme.onSurfaceVariant
                                   .withValues(alpha: 0.7),
@@ -823,8 +824,8 @@ class _AddEditRemoteServerDialogState
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Icon(
-                          Icons.warning_amber_rounded,
+                        Icon(
+                          AppIcons.pick(AppIcons.warning, Icons.warning_amber_rounded),
                           color: Colors.red,
                           size: 20,
                         ),
@@ -857,8 +858,8 @@ class _AddEditRemoteServerDialogState
                                     _lastVerifiedType = targetType;
                                   });
                                 },
-                                icon: const Icon(
-                                  Icons.swap_horiz_rounded,
+                                icon: Icon(
+                                  AppIcons.pick(AppIcons.swap, Icons.swap_horiz_rounded),
                                   size: 16,
                                 ),
                                 label: Text(
@@ -895,7 +896,7 @@ class _AddEditRemoteServerDialogState
                             });
                           },
                           child: Icon(
-                            Icons.close,
+                            AppIcons.pick(AppIcons.close, Icons.close),
                             size: 16,
                             color: theme.colorScheme.onSurfaceVariant
                                 .withValues(alpha: 0.7),
@@ -918,7 +919,7 @@ class _AddEditRemoteServerDialogState
                               height: 16,
                               child: CircularProgressIndicator(strokeWidth: 2),
                             )
-                          : const Icon(Icons.network_ping_rounded),
+                          : Icon(AppIcons.pick(AppIcons.gauge, Icons.network_ping_rounded)),
                       label: Text(
                         _isTesting
                             ? l10n.testingConnection

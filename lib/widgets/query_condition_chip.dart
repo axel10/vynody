@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../l10n/app_localizations.dart';
 
+import 'package:vynody/utils/app_icons.dart';
 class QueryConditionChip extends StatelessWidget {
   const QueryConditionChip({
     super.key,
@@ -80,8 +81,8 @@ class QueryConditionChip extends StatelessWidget {
           children: [
             Icon(
               isEnabled
-                  ? Icons.check_circle_outline_rounded
-                  : Icons.block_rounded,
+                  ? AppIcons.pick(AppIcons.checkCircle, Icons.check_circle_outline_rounded)
+                  : AppIcons.pick(AppIcons.prohibit, Icons.block_rounded),
               size: 13,
               color: iconColor,
             ),
@@ -112,7 +113,7 @@ class QueryConditionChip extends StatelessWidget {
                   height: 24,
                 ),
                 icon: Icon(
-                  Icons.edit_rounded,
+                  AppIcons.pick(AppIcons.edit, Icons.edit_rounded),
                   size: 13,
                   color: isEnabled
                       ? iconColor.withValues(alpha: 0.82)

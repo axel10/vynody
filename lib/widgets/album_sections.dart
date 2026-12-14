@@ -12,6 +12,7 @@ import 'playing_equalizer_icon.dart';
 import 'remote_media_badge.dart';
 import 'song_thumbnail.dart';
 
+import 'package:vynody/utils/app_icons.dart';
 /// 按专辑分组的歌曲集合。
 ///
 /// 艺术家、流派、年份三类详情页都以「专辑分组 + 曲目列表」的形式展示歌曲，
@@ -547,13 +548,13 @@ class AlbumSectionSliver extends ConsumerWidget {
         IconButton(
           tooltip: l10n.playAll,
           visualDensity: VisualDensity.compact,
-          icon: const Icon(Icons.play_arrow_rounded, size: 20),
+          icon: Icon(AppIcons.pick(AppIcons.play, Icons.play_arrow_rounded), size: 20),
           onPressed: () => _playAlbum(context, ref, shuffle: false),
         ),
         IconButton(
           tooltip: l10n.shufflePlay,
           visualDensity: VisualDensity.compact,
-          icon: const Icon(Icons.shuffle_rounded, size: 18),
+          icon: Icon(AppIcons.pick(AppIcons.shuffle, Icons.shuffle_rounded), size: 18),
           onPressed: () => _playAlbum(context, ref, shuffle: true),
         ),
       ],
@@ -838,7 +839,7 @@ class AlbumSongTile extends StatelessWidget {
                         child: Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 4),
                           child: Icon(
-                            Icons.more_horiz_rounded,
+                            AppIcons.pick(AppIcons.moreHorizontal, Icons.more_horiz_rounded),
                             size: 16,
                             color: theme.colorScheme.onSurfaceVariant
                                 .withValues(alpha: 0.7),

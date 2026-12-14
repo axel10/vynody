@@ -136,8 +136,8 @@ class _RatedSongsTabState extends ConsumerState<RatedSongsTab> {
           for (int star = 5; star >= 1; star--) ...[
             const SizedBox(width: 8),
             ChoiceChip(
-              avatar: const Icon(
-                Icons.star_rounded,
+              avatar: Icon(
+                AppIcons.pick(AppIcons.ratedSongsActive, Icons.star_rounded),
                 size: 16,
                 color: Color(0xFFF59E0B),
               ),

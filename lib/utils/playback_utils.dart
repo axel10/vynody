@@ -40,10 +40,10 @@ String getPlaylistModeName(AppPlaybackMode mode, AppLocalizations l10n) {
 }
 
 IconData getVolumeIcon(double volume, {bool isMuted = false}) {
-  if (isMuted) return Icons.volume_off;
-  if (volume <= 0) return Icons.volume_mute;
-  if (volume < 75) return Icons.volume_down;
-  return Icons.volume_up;
+  if (isMuted) return AppIcons.pick(AppIcons.volumeMute, Icons.volume_off);
+  if (volume <= 0) return AppIcons.pick(AppIcons.volumeNone, Icons.volume_mute);
+  if (volume < 75) return AppIcons.pick(AppIcons.volumeLow, Icons.volume_down);
+  return AppIcons.pick(AppIcons.volumeHigh, Icons.volume_up);
 }
 
 IconData getModernVolumeIcon(double volume, {bool isMuted = false}) {

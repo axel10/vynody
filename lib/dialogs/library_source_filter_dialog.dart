@@ -5,6 +5,7 @@ import '../l10n/app_localizations.dart';
 import '../player/library/library_source_filter.dart';
 import '../player/remote/remote_server_models.dart';
 
+import 'package:vynody/utils/app_icons.dart';
 Future<LibrarySourceFilter?> showLibrarySourceFilterDialog(BuildContext context) {
   return showDialog<LibrarySourceFilter>(
     context: context,
@@ -40,7 +41,7 @@ class _LibrarySourceFilterDialogState
       title: Row(
         children: [
           Icon(
-            Icons.tune_rounded,
+            AppIcons.pick(AppIcons.sliders, Icons.tune_rounded),
             color: theme.colorScheme.primary,
           ),
           const SizedBox(width: 10),
@@ -61,7 +62,7 @@ class _LibrarySourceFilterDialogState
                   borderRadius: BorderRadius.circular(12),
                 ),
                 secondary: Icon(
-                  Icons.library_music_rounded,
+                  AppIcons.pick(AppIcons.libraryHomeActive, Icons.library_music_rounded),
                   color: _selectedFilter.type == LibrarySourceType.all
                       ? theme.colorScheme.primary
                       : theme.colorScheme.onSurfaceVariant,
@@ -95,7 +96,7 @@ class _LibrarySourceFilterDialogState
                   borderRadius: BorderRadius.circular(12),
                 ),
                 secondary: Icon(
-                  Icons.devices_rounded,
+                  AppIcons.pick(AppIcons.devices, Icons.devices_rounded),
                   color: _selectedFilter.type == LibrarySourceType.local
                       ? theme.colorScheme.primary
                       : theme.colorScheme.onSurfaceVariant,
@@ -146,8 +147,8 @@ class _LibrarySourceFilterDialogState
                   );
                   final isSelected = _selectedFilter == serverFilter;
                   final icon = server.serverType == RemoteServerType.smb
-                      ? Icons.folder_shared_rounded
-                      : Icons.cloud_rounded;
+                      ? AppIcons.pick(AppIcons.folder, Icons.folder_shared_rounded)
+                      : AppIcons.pick(AppIcons.cloud, Icons.cloud_rounded);
 
                   return RadioListTile<LibrarySourceFilter>(
                     contentPadding: const EdgeInsets.symmetric(horizontal: 4),

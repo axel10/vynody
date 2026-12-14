@@ -492,7 +492,7 @@ class _StandaloneQueueAppState extends State<StandaloneQueueApp>
           value: 'clear_selection',
           child: Row(
             children: [
-              const Icon(Icons.deselect_rounded, size: 18),
+              Icon(AppIcons.pick(AppIcons.selectionSlash, Icons.deselect_rounded), size: 18),
               const SizedBox(width: 8),
               Text(l10n.cancelSelection),
             ],
@@ -967,8 +967,8 @@ class _StandaloneQueueAppState extends State<StandaloneQueueApp>
                   child: IconButton(
                     icon: Icon(
                       _selectedIndices.length == _queue.length
-                          ? Icons.deselect_rounded
-                          : Icons.select_all_rounded,
+                          ? AppIcons.pick(AppIcons.selectionSlash, Icons.deselect_rounded)
+                          : AppIcons.pick(AppIcons.checks, Icons.select_all_rounded),
                       size: 19,
                     ),
                     onPressed: _toggleSelectAll,
@@ -1577,7 +1577,7 @@ class _StandaloneQueueAppState extends State<StandaloneQueueApp>
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(
-              Icons.playlist_add_rounded,
+              AppIcons.pick(AppIcons.playlistAdd, Icons.playlist_add_rounded),
               size: 52,
               color: theme.colorScheme.onSurface.withValues(alpha: 0.2),
             ),
@@ -1826,7 +1826,7 @@ class _StandaloneQueueAppState extends State<StandaloneQueueApp>
         mainAxisSize: MainAxisSize.min,
         children: [
           Icon(
-            Icons.queue_music_rounded,
+            AppIcons.pick(AppIcons.queue, Icons.queue_music_rounded),
             size: 56,
             color: theme.colorScheme.onSurface.withValues(alpha: 0.25),
           ),

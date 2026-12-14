@@ -27,6 +27,7 @@ import 'package:vynody/utils/app_surface_palette.dart';
 import 'package:vynody/utils/song_context_menu_utils.dart';
 
 
+import 'package:vynody/utils/app_icons.dart';
 class TranscodeSubmitSummary {
   const TranscodeSubmitSummary({
     required this.successCount,
@@ -598,7 +599,7 @@ class _TranscodeDialogState extends ConsumerState<TranscodeDialog> {
                             height: 18,
                             child: CircularProgressIndicator(strokeWidth: 2),
                           )
-                        : const Icon(Icons.sync_alt_rounded),
+                        : Icon(AppIcons.pick(AppIcons.swap, Icons.sync_alt_rounded)),
                     label: Text(
                       _isSubmitting ? l10n.transcoding : l10n.startTranscode,
                     ),
@@ -963,7 +964,7 @@ class _TranscodeDialogState extends ConsumerState<TranscodeDialog> {
                   : () {
                       _resetDraftForPreset();
                     },
-              icon: const Icon(Icons.restart_alt_rounded),
+              icon: Icon(AppIcons.pick(AppIcons.refresh, Icons.restart_alt_rounded)),
               label: Text(
                 _supportsBitRateControls
                     ? l10n.transcodeResetToPreset
@@ -1005,7 +1006,7 @@ class _TranscodeDialogState extends ConsumerState<TranscodeDialog> {
           children: [
             OutlinedButton.icon(
               onPressed: _isSubmitting ? null : _pickOutputDirectory,
-              icon: const Icon(Icons.folder_open_rounded),
+              icon: Icon(AppIcons.pick(AppIcons.folderOpen, Icons.folder_open_rounded)),
               label: Text(l10n.transcodeChooseDirectory),
             ),
             if (!_hasRemoteSongs)
@@ -1019,7 +1020,7 @@ class _TranscodeDialogState extends ConsumerState<TranscodeDialog> {
                           );
                         });
                       },
-                icon: const Icon(Icons.undo_rounded),
+                icon: Icon(AppIcons.pick(AppIcons.undo, Icons.undo_rounded)),
                 label: Text(l10n.transcodeUseSourceDirectory),
               ),
           ],

@@ -27,6 +27,7 @@ import 'library_selection_scope.dart';
 import 'library_search_field.dart';
 import 'mini_player_wrapper.dart';
 
+import 'package:vynody/utils/app_icons.dart';
 /// 流派 / 年份等「集合型」条目的详情内容。
 ///
 /// 顶部为 [CollectionDetailHeader]，
@@ -202,7 +203,7 @@ class _CollectionDetailContentState extends ConsumerState<CollectionDetailConten
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(
-              Icons.search_off_rounded,
+              AppIcons.pick(AppIcons.search, Icons.search_off_rounded),
               size: 32,
               color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.6),
             ),
@@ -217,7 +218,7 @@ class _CollectionDetailContentState extends ConsumerState<CollectionDetailConten
             const SizedBox(height: 4),
             TextButton.icon(
               onPressed: _clearQuery,
-              icon: const Icon(Icons.clear_rounded, size: 18),
+              icon: Icon(AppIcons.pick(AppIcons.close, Icons.clear_rounded), size: 18),
               label: Text(l10n.clearSearch),
             ),
           ],

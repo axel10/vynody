@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../l10n/app_localizations.dart';
 import 'library_search_field.dart';
 
+import 'package:vynody/utils/app_icons.dart';
 /// 横屏主从分栏时，贴在左栏顶部的那一行工具条。
 ///
 /// 搜索与排序都只作用于左边这条列表，却被栏宽拆到两栏两侧会很别扭：
@@ -76,7 +77,7 @@ class LibraryMasterPaneHeader extends StatelessWidget {
             tooltip: l10n.sort,
             onPressed: onSortPressed,
             iconSize: 20,
-            icon: const Icon(Icons.sort_rounded),
+            icon: Icon(AppIcons.pick(AppIcons.sort, Icons.sort_rounded)),
           ),
         ],
       ],

@@ -15,6 +15,7 @@ import '../utils/app_surface_palette.dart';
 import '../utils/blur_constants.dart';
 import 'app_bottom_sheet.dart';
 
+import 'package:vynody/utils/app_icons.dart';
 class EqualizerPanel extends ConsumerStatefulWidget {
   const EqualizerPanel({super.key});
 
@@ -217,7 +218,7 @@ class _EqualizerPanelState extends ConsumerState<EqualizerPanel> {
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           Icon(
-            Icons.usb_rounded,
+            AppIcons.pick(AppIcons.usb, Icons.usb_rounded),
             size: 20,
             color: accent,
           ),
@@ -614,11 +615,11 @@ class _EqualizerPanelState extends ConsumerState<EqualizerPanel> {
                       Icon(
                         matchedPreset != null
                             ? (isCustomPreset
-                                ? Icons.person_pin_circle_outlined
-                                : Icons.graphic_eq_rounded)
+                                ? AppIcons.pick(AppIcons.artist, Icons.person_pin_circle_outlined)
+                                : AppIcons.pick(AppIcons.waveform, Icons.graphic_eq_rounded))
                             : (isModified
-                                ? Icons.tune_rounded
-                                : Icons.tune_rounded),
+                                ? AppIcons.pick(AppIcons.sliders, Icons.tune_rounded)
+                                : AppIcons.pick(AppIcons.sliders, Icons.tune_rounded)),
                         size: 18,
                         color: accentColor,
                       ),
@@ -657,7 +658,7 @@ class _EqualizerPanelState extends ConsumerState<EqualizerPanel> {
                       ],
                       const SizedBox(width: 4),
                       Icon(
-                        Icons.keyboard_arrow_down_rounded,
+                        AppIcons.pick(AppIcons.chevronDown, Icons.keyboard_arrow_down_rounded),
                         size: 18,
                         color: isDark
                             ? Colors.white54
@@ -683,7 +684,7 @@ class _EqualizerPanelState extends ConsumerState<EqualizerPanel> {
                 config.preampDb,
                 l10n,
               ),
-              icon: const Icon(Icons.save_rounded, size: 18),
+              icon: Icon(AppIcons.pick(AppIcons.save, Icons.save_rounded), size: 18),
               color: accentColor,
               style: IconButton.styleFrom(
                 backgroundColor: accentColor.withValues(alpha: 0.12),
@@ -708,7 +709,7 @@ class _EqualizerPanelState extends ConsumerState<EqualizerPanel> {
                 config.preampDb,
                 l10n,
               ),
-              icon: const Icon(Icons.bookmark_add_outlined, size: 18),
+              icon: Icon(AppIcons.pick(AppIcons.bookmark, Icons.bookmark_add_outlined), size: 18),
               color: accentColor,
               style: IconButton.styleFrom(
                 backgroundColor: accentColor.withValues(alpha: 0.12),
@@ -733,7 +734,7 @@ class _EqualizerPanelState extends ConsumerState<EqualizerPanel> {
                 config.preampDb,
                 l10n,
               ),
-              icon: const Icon(Icons.bookmark_add_outlined, size: 18),
+              icon: Icon(AppIcons.pick(AppIcons.bookmark, Icons.bookmark_add_outlined), size: 18),
               color: accentColor,
               style: IconButton.styleFrom(
                 backgroundColor: accentColor.withValues(alpha: 0.12),
@@ -930,7 +931,7 @@ class _EqualizerPanelState extends ConsumerState<EqualizerPanel> {
                 RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
             title: Row(
               children: [
-                Icon(Icons.edit_rounded, color: accentColor),
+                Icon(AppIcons.pick(AppIcons.edit, Icons.edit_rounded), color: accentColor),
                 const SizedBox(width: 10),
                 Text(
                   l10n.renamePreset,
@@ -952,7 +953,7 @@ class _EqualizerPanelState extends ConsumerState<EqualizerPanel> {
                     labelText: l10n.presetName,
                     errorText: errorText,
                     counterText: '',
-                    prefixIcon: const Icon(Icons.edit_outlined, size: 20),
+                    prefixIcon: Icon(AppIcons.pick(AppIcons.edit, Icons.edit_outlined), size: 20),
                     filled: true,
                     fillColor: isDark
                         ? Colors.white.withValues(alpha: 0.05)
@@ -1104,7 +1105,7 @@ class _EqualizerPanelState extends ConsumerState<EqualizerPanel> {
                 RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
             title: Row(
               children: [
-                Icon(Icons.bookmark_add_rounded, color: accentColor),
+                Icon(AppIcons.pick(AppIcons.bookmark, Icons.bookmark_add_rounded), color: accentColor),
                 const SizedBox(width: 10),
                 Text(
                   l10n.saveAsPreset,
@@ -1136,7 +1137,7 @@ class _EqualizerPanelState extends ConsumerState<EqualizerPanel> {
                     labelText: l10n.presetName,
                     errorText: errorText,
                     counterText: '',
-                    prefixIcon: const Icon(Icons.edit_outlined, size: 20),
+                    prefixIcon: Icon(AppIcons.pick(AppIcons.edit, Icons.edit_outlined), size: 20),
                     filled: true,
                     fillColor: isDark
                         ? Colors.white.withValues(alpha: 0.05)
@@ -1451,7 +1452,7 @@ class _EqualizerPanelState extends ConsumerState<EqualizerPanel> {
                       ),
                       const SizedBox(width: 4),
                       IconButton(
-                        icon: const Icon(Icons.restart_alt_rounded, size: 16),
+                        icon: Icon(AppIcons.pick(AppIcons.refresh, Icons.restart_alt_rounded), size: 16),
                         onPressed: config.preampDb.abs() < 0.05
                             ? null
                             : () => audio.setEqualizerPreamp(0.0),
@@ -1517,7 +1518,7 @@ class _EqualizerPanelState extends ConsumerState<EqualizerPanel> {
                           Padding(
                             padding: const EdgeInsets.only(top: 2.5),
                             child: Icon(
-                              Icons.warning_amber_rounded,
+                              AppIcons.pick(AppIcons.warning, Icons.warning_amber_rounded),
                               color: warningColor,
                               size: 14,
                             ),
@@ -1566,7 +1567,7 @@ class _EqualizerPanelState extends ConsumerState<EqualizerPanel> {
                                       mainAxisSize: MainAxisSize.min,
                                       children: [
                                         Icon(
-                                          Icons.auto_fix_high_rounded,
+                                          AppIcons.pick(AppIcons.magicWand, Icons.auto_fix_high_rounded),
                                           size: 11,
                                           color: warningColor,
                                         ),
@@ -1740,7 +1741,7 @@ class _PresetPickerDialog extends ConsumerWidget {
                       color: accentColor.withValues(alpha: 0.15),
                       borderRadius: BorderRadius.circular(10),
                     ),
-                    child: Icon(Icons.equalizer_rounded,
+                    child: Icon(AppIcons.pick(AppIcons.equalizer, Icons.equalizer_rounded),
                         color: accentColor, size: 20),
                   ),
                   const SizedBox(width: 12),
@@ -1758,7 +1759,7 @@ class _PresetPickerDialog extends ConsumerWidget {
                   ),
                   TextButton.icon(
                     onPressed: onSaveNewPresetTap,
-                    icon: const Icon(Icons.add, size: 16),
+                    icon: Icon(AppIcons.pick(AppIcons.plus, Icons.add), size: 16),
                     label: Text(
                       l10n.saveAsPreset,
                       style: const TextStyle(fontSize: 12),
@@ -1774,7 +1775,7 @@ class _PresetPickerDialog extends ConsumerWidget {
                   const SizedBox(width: 4),
                   IconButton(
                     onPressed: () => Navigator.of(context).pop(),
-                    icon: const Icon(Icons.close, size: 20),
+                    icon: Icon(AppIcons.pick(AppIcons.close, Icons.close), size: 20),
                     style: IconButton.styleFrom(
                       padding: const EdgeInsets.all(6),
                       minimumSize: Size.zero,
@@ -2037,7 +2038,7 @@ class _PresetPickerDialog extends ConsumerWidget {
                         ),
                         if (isSelected) ...[
                           const SizedBox(width: 4),
-                          Icon(Icons.check_circle_rounded,
+                          Icon(AppIcons.pick(AppIcons.checkCircle, Icons.check_circle_rounded),
                               size: 14, color: accentColor),
                         ],
                       ],
@@ -2055,7 +2056,7 @@ class _PresetPickerDialog extends ConsumerWidget {
               if (isCustom)
                 PopupMenuButton<String>(
                   icon: Icon(
-                    Icons.more_vert_rounded,
+                    AppIcons.pick(AppIcons.moreVertical, Icons.more_vert_rounded),
                     size: 18,
                     color: isDark ? Colors.white54 : Colors.black54,
                   ),
@@ -2076,7 +2077,7 @@ class _PresetPickerDialog extends ConsumerWidget {
                       value: 'rename',
                       child: Row(
                         children: [
-                          Icon(Icons.edit_outlined,
+                          Icon(AppIcons.pick(AppIcons.edit, Icons.edit_outlined),
                               size: 16,
                               color: isDark ? Colors.white70 : Colors.black87),
                           const SizedBox(width: 10),
@@ -2089,7 +2090,7 @@ class _PresetPickerDialog extends ConsumerWidget {
                       value: 'update',
                       child: Row(
                         children: [
-                          Icon(Icons.sync_rounded,
+                          Icon(AppIcons.pick(AppIcons.refresh, Icons.sync_rounded),
                               size: 16, color: accentColor),
                           const SizedBox(width: 10),
                           Text(
@@ -2105,7 +2106,7 @@ class _PresetPickerDialog extends ConsumerWidget {
                       value: 'delete',
                       child: Row(
                         children: [
-                          const Icon(Icons.delete_outline_rounded,
+                          Icon(AppIcons.pick(AppIcons.delete, Icons.delete_outline_rounded),
                               size: 16, color: Colors.redAccent),
                           const SizedBox(width: 10),
                           Text(

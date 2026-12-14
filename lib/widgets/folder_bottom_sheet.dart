@@ -14,6 +14,7 @@ import 'package:vynody/player/remote/proxy/remote_media_resolver.dart';
 import '../dialogs/transcode_dialog.dart';
 import 'app_context_menu.dart';
 
+import 'package:vynody/utils/app_icons.dart';
 /// Shows context menu (at mouse position) for a local folder.
 Future<String?> showFolderContextMenu({
   required BuildContext context,
@@ -44,35 +45,35 @@ Future<String?> showFolderContextMenu({
     buildContextMenuItem<String>(
       value: 'play_all',
       label: l10n.playAll,
-      icon: Icons.play_arrow_rounded,
+      icon: AppIcons.pick(AppIcons.play, Icons.play_arrow_rounded),
       enabled: songs.isNotEmpty,
       context: context,
     ),
     buildContextMenuItem<String>(
       value: 'shuffle',
       label: l10n.shufflePlay,
-      icon: Icons.shuffle_rounded,
+      icon: AppIcons.pick(AppIcons.shuffle, Icons.shuffle_rounded),
       enabled: songs.isNotEmpty,
       context: context,
     ),
     buildContextMenuItem<String>(
       value: 'play_next',
       label: l10n.playNext,
-      icon: Icons.queue_play_next_rounded,
+      icon: AppIcons.pick(AppIcons.playlist, Icons.queue_play_next_rounded),
       enabled: songs.isNotEmpty,
       context: context,
     ),
     buildContextMenuItem<String>(
       value: 'add_to_queue',
       label: l10n.addToQueue,
-      icon: Icons.queue_music_rounded,
+      icon: AppIcons.pick(AppIcons.queue, Icons.queue_music_rounded),
       enabled: songs.isNotEmpty,
       context: context,
     ),
     buildContextMenuItem<String>(
       value: 'add_to_playlist',
       label: l10n.addToPlaylist,
-      icon: Icons.playlist_add_rounded,
+      icon: AppIcons.pick(AppIcons.playlistAdd, Icons.playlist_add_rounded),
       enabled: songs.isNotEmpty,
       context: context,
     ),
@@ -81,14 +82,14 @@ Future<String?> showFolderContextMenu({
       label: songs.length > 1
           ? '${l10n.batchEditSongTagsTitle} (${songs.length})'
           : l10n.editSongTagsTitle,
-      icon: Icons.edit_note_rounded,
+      icon: AppIcons.pick(AppIcons.edit, Icons.edit_note_rounded),
       enabled: canEditTags,
       context: context,
     ),
     buildContextMenuItem<String>(
       value: 'transcode',
       label: l10n.transcodeAction,
-      icon: Icons.sync_rounded,
+      icon: AppIcons.pick(AppIcons.refresh, Icons.sync_rounded),
       enabled: songs.isNotEmpty,
       context: context,
     ),
@@ -96,7 +97,7 @@ Future<String?> showFolderContextMenu({
       buildContextMenuItem<String>(
         value: 'open_folder_location',
         label: l10n.openFolderLocation,
-        icon: Icons.folder_open_rounded,
+        icon: AppIcons.pick(AppIcons.folderOpen, Icons.folder_open_rounded),
         context: context,
       ),
     // 多选入口与歌曲行对齐：子目录同样提供，根目录额外的「移除」才需要 isRoot。
@@ -106,14 +107,14 @@ Future<String?> showFolderContextMenu({
       buildContextMenuItem<String>(
         value: 'multi_select',
         label: isRoot ? selectLabel : l10n.multiSelect,
-        icon: Icons.checklist_rounded,
+        icon: AppIcons.pick(AppIcons.listChecks, Icons.checklist_rounded),
         context: context,
       ),
     if (isRoot)
       buildContextMenuItem<String>(
         value: 'remove_root',
         label: removeLabel,
-        icon: Icons.delete_rounded,
+        icon: AppIcons.pick(AppIcons.delete, Icons.delete_rounded),
         iconColor: theme.colorScheme.error,
         context: context,
       ),
@@ -179,7 +180,7 @@ Future<String?> showFolderBottomSheet(
         // 子目录的面包屑已经显示路径，只有根目录需要额外标注位置。
         subtitle: isRoot && folder.path.isNotEmpty ? folder.path : null,
         leading: ActionSheetSquareIcon(
-          icon: isRoot ? Icons.folder_shared : Icons.folder_rounded,
+          icon: isRoot ? AppIcons.pick(AppIcons.folder, Icons.folder_shared) : AppIcons.pick(AppIcons.folder, Icons.folder_rounded),
           color: Colors.amber,
         ),
       ),
@@ -189,35 +190,35 @@ Future<String?> showFolderBottomSheet(
           context: context,
           value: 'play_all',
           label: l10n.playAll,
-          icon: Icons.play_arrow_rounded,
+          icon: AppIcons.pick(AppIcons.play, Icons.play_arrow_rounded),
           enabled: songs.isNotEmpty,
         ),
         _buildFolderBottomSheetItem(
           context: context,
           value: 'shuffle',
           label: l10n.shufflePlay,
-          icon: Icons.shuffle_rounded,
+          icon: AppIcons.pick(AppIcons.shuffle, Icons.shuffle_rounded),
           enabled: songs.isNotEmpty,
         ),
         _buildFolderBottomSheetItem(
           context: context,
           value: 'play_next',
           label: l10n.playNext,
-          icon: Icons.queue_play_next_rounded,
+          icon: AppIcons.pick(AppIcons.playlist, Icons.queue_play_next_rounded),
           enabled: songs.isNotEmpty,
         ),
         _buildFolderBottomSheetItem(
           context: context,
           value: 'add_to_queue',
           label: l10n.addToQueue,
-          icon: Icons.queue_music_rounded,
+          icon: AppIcons.pick(AppIcons.queue, Icons.queue_music_rounded),
           enabled: songs.isNotEmpty,
         ),
         _buildFolderBottomSheetItem(
           context: context,
           value: 'add_to_playlist',
           label: l10n.addToPlaylist,
-          icon: Icons.playlist_add_rounded,
+          icon: AppIcons.pick(AppIcons.playlistAdd, Icons.playlist_add_rounded),
           enabled: songs.isNotEmpty,
         ),
         _buildFolderBottomSheetItem(
@@ -226,14 +227,14 @@ Future<String?> showFolderBottomSheet(
           label: songs.length > 1
               ? '${l10n.batchEditSongTagsTitle} (${songs.length})'
               : l10n.editSongTagsTitle,
-          icon: Icons.edit_note_rounded,
+          icon: AppIcons.pick(AppIcons.edit, Icons.edit_note_rounded),
           enabled: canEditTags,
         ),
         _buildFolderBottomSheetItem(
           context: context,
           value: 'transcode',
           label: l10n.transcodeAction,
-          icon: Icons.sync_rounded,
+          icon: AppIcons.pick(AppIcons.refresh, Icons.sync_rounded),
           enabled: songs.isNotEmpty,
         ),
         if (canOpenLocation)
@@ -241,21 +242,21 @@ Future<String?> showFolderBottomSheet(
             context: context,
             value: 'open_folder_location',
             label: l10n.openFolderLocation,
-            icon: Icons.folder_open_rounded,
+            icon: AppIcons.pick(AppIcons.folderOpen, Icons.folder_open_rounded),
           ),
         if (onMultiSelect != null)
           _buildFolderBottomSheetItem(
             context: context,
             value: 'multi_select',
             label: isRoot ? selectLabel : l10n.multiSelect,
-            icon: Icons.checklist_rounded,
+            icon: AppIcons.pick(AppIcons.listChecks, Icons.checklist_rounded),
           ),
         if (isRoot)
           _buildFolderBottomSheetItem(
             context: context,
             value: 'remove_root',
             label: removeLabel,
-            icon: Icons.delete_rounded,
+            icon: AppIcons.pick(AppIcons.delete, Icons.delete_rounded),
             iconColor: theme.colorScheme.error,
           ),
       ],

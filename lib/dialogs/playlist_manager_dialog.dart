@@ -13,6 +13,7 @@ import '../utils/selection_utils.dart';
 import '../widgets/app_bottom_sheet.dart';
 import 'sort_options_dialog.dart';
 
+import 'package:vynody/utils/app_icons.dart';
 /// 统一的播放列表选择与管理弹窗
 /// 兼具快速切换当前歌单、新建歌单、排序、重命名、单项/批量删除、导入导出等完整功能。
 class PlaylistManagerDialog extends ConsumerStatefulWidget {
@@ -66,22 +67,22 @@ class _PlaylistManagerDialogState
           SortOptionItem(
             value: PlaylistSortField.updatedAt,
             label: l10n.sortRecentlyUpdated,
-            icon: Icons.update_rounded,
+            icon: AppIcons.pick(AppIcons.recentlyPlayed, Icons.update_rounded),
           ),
           SortOptionItem(
             value: PlaylistSortField.name,
             label: l10n.playlistName,
-            icon: Icons.sort_by_alpha_rounded,
+            icon: AppIcons.pick(AppIcons.sortAsc, Icons.sort_by_alpha_rounded),
           ),
           SortOptionItem(
             value: PlaylistSortField.trackCount,
             label: l10n.sortTrackCount,
-            icon: Icons.numbers_rounded,
+            icon: AppIcons.pick(AppIcons.hash, Icons.numbers_rounded),
           ),
           SortOptionItem(
             value: PlaylistSortField.createdAt,
             label: l10n.sortRecentlyCreated,
-            icon: Icons.calendar_today_rounded,
+            icon: AppIcons.pick(AppIcons.years, Icons.calendar_today_rounded),
           ),
         ],
       ),
@@ -347,7 +348,7 @@ class _PlaylistManagerDialogState
           mainAxisSize: MainAxisSize.min,
           children: [
             ListTile(
-              leading: const Icon(Icons.file_upload_outlined),
+              leading: Icon(AppIcons.pick(AppIcons.export, Icons.file_upload_outlined)),
               title: Text(l10n.exportPlaylistAsM3u),
               onTap: () {
                 Navigator.pop(bottomSheetContext);
@@ -355,7 +356,7 @@ class _PlaylistManagerDialogState
               },
             ),
             ListTile(
-              leading: const Icon(Icons.edit_outlined),
+              leading: Icon(AppIcons.pick(AppIcons.edit, Icons.edit_outlined)),
               title: Text(l10n.rename),
               enabled: !isFav,
               onTap: () {
@@ -365,7 +366,7 @@ class _PlaylistManagerDialogState
               },
             ),
             ListTile(
-              leading: const Icon(Icons.delete_outline),
+              leading: Icon(AppIcons.pick(AppIcons.delete, Icons.delete_outline)),
               title: Text(l10n.delete),
               enabled: !isFav,
               onTap: () {
@@ -463,7 +464,7 @@ class _PlaylistManagerDialogState
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: Icon(
-                    Icons.queue_music_rounded,
+                    AppIcons.pick(AppIcons.queue, Icons.queue_music_rounded),
                     color: theme.colorScheme.onPrimaryContainer,
                     size: 20,
                   ),
@@ -501,7 +502,7 @@ class _PlaylistManagerDialogState
                   padding: EdgeInsets.zero,
                   constraints: const BoxConstraints(),
                   tooltip: l10n.cancel,
-                  icon: const Icon(Icons.close_rounded),
+                  icon: Icon(AppIcons.pick(AppIcons.close, Icons.close_rounded)),
                   onPressed: () {
                     setState(() {
                       _isSelectionMode = false;
@@ -527,18 +528,18 @@ class _PlaylistManagerDialogState
               children: [
                 IconButton(
                   tooltip: l10n.createNewPlaylist,
-                  icon: const Icon(Icons.add_rounded),
+                  icon: Icon(AppIcons.pick(AppIcons.plus, Icons.add_rounded)),
                   onPressed: () => _showCreatePlaylistDialog(context),
                 ),
                 IconButton(
                   tooltip: l10n.sort,
-                  icon: const Icon(Icons.sort_rounded),
+                  icon: Icon(AppIcons.pick(AppIcons.sort, Icons.sort_rounded)),
                   onPressed: () => _showSortDialog(context),
                 ),
                 if (deletablePlaylists.isNotEmpty)
                   IconButton(
                     tooltip: l10n.batchDelete,
-                    icon: const Icon(Icons.checklist_rounded),
+                    icon: Icon(AppIcons.pick(AppIcons.listChecks, Icons.checklist_rounded)),
                     onPressed: () {
                       setState(() {
                         _isSelectionMode = true;
@@ -555,8 +556,8 @@ class _PlaylistManagerDialogState
                     tooltip: isAllSelected ? l10n.deselectAll : l10n.selectAll,
                     icon: Icon(
                       isAllSelected
-                          ? Icons.deselect_rounded
-                          : Icons.select_all_rounded,
+                          ? AppIcons.pick(AppIcons.selectionSlash, Icons.deselect_rounded)
+                          : AppIcons.pick(AppIcons.checks, Icons.select_all_rounded),
                     ),
                     onPressed: () {
                       setState(() {
@@ -573,7 +574,7 @@ class _PlaylistManagerDialogState
                 IconButton(
                   tooltip: l10n.delete,
                   icon: Icon(
-                    Icons.delete_outline_rounded,
+                    AppIcons.pick(AppIcons.delete, Icons.delete_outline_rounded),
                     color: _selectedPlaylistIds.isNotEmpty
                         ? Colors.redAccent
                         : null,
@@ -602,7 +603,7 @@ class _PlaylistManagerDialogState
                 child: Row(
                   children: [
                     Icon(
-                      Icons.file_download_outlined,
+                      AppIcons.pick(AppIcons.download, Icons.file_download_outlined),
                       size: 20,
                       color: theme.colorScheme.primary,
                     ),
@@ -618,7 +619,7 @@ class _PlaylistManagerDialogState
                       ),
                     ),
                     Icon(
-                      Icons.chevron_right_rounded,
+                      AppIcons.pick(AppIcons.chevronRight, Icons.chevron_right_rounded),
                       size: 20,
                       color: theme.colorScheme.primary.withValues(alpha: 0.6),
                     ),
@@ -642,8 +643,8 @@ class _PlaylistManagerDialogState
                       if (isFav) {
                         return ListTile(
                           enabled: false,
-                          leading: const Icon(
-                            Icons.favorite_rounded,
+                          leading: Icon(
+                            AppIcons.pick(AppIcons.favoriteActive, Icons.favorite_rounded),
                             color: Colors.grey,
                           ),
                           title: Text(
@@ -743,8 +744,8 @@ class _PlaylistManagerDialogState
                                   color: Colors.redAccent.withValues(alpha: 0.14),
                                   borderRadius: BorderRadius.circular(10),
                                 ),
-                                child: const Icon(
-                                  Icons.favorite_rounded,
+                                child: Icon(
+                                  AppIcons.pick(AppIcons.favoriteActive, Icons.favorite_rounded),
                                   color: Colors.redAccent,
                                   size: 20,
                                 ),
@@ -759,7 +760,7 @@ class _PlaylistManagerDialogState
                                   borderRadius: BorderRadius.circular(10),
                                 ),
                                 child: Icon(
-                                  Icons.playlist_play_rounded,
+                                  AppIcons.pick(AppIcons.playlist, Icons.playlist_play_rounded),
                                   color: isCurrent
                                       ? theme.colorScheme.primary
                                       : theme.colorScheme.onSurfaceVariant,
@@ -788,7 +789,7 @@ class _PlaylistManagerDialogState
                           children: [
                             IconButton(
                               tooltip: l10n.more,
-                              icon: const Icon(Icons.more_vert_rounded),
+                              icon: Icon(AppIcons.pick(AppIcons.moreVertical, Icons.more_vert_rounded)),
                               onPressed: () => _showPlaylistOptions(context, playlist),
                             ),
                             ReorderableDragStartListener(
@@ -796,7 +797,7 @@ class _PlaylistManagerDialogState
                               child: Padding(
                                 padding: const EdgeInsets.symmetric(horizontal: 4.0),
                                 child: Icon(
-                                  Icons.drag_handle_rounded,
+                                  AppIcons.pick(AppIcons.dragHandle, Icons.drag_handle_rounded),
                                   color: theme.colorScheme.outline.withValues(alpha: 0.7),
                                 ),
                               ),

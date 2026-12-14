@@ -5,6 +5,7 @@ import '../l10n/app_localizations.dart';
 import '../models/music_file.dart';
 import '../player/remote/proxy/remote_media_resolver.dart';
 
+import 'package:vynody/utils/app_icons.dart';
 /// Helper methods for determining remote media library status.
 class RemoteMediaHelper {
   RemoteMediaHelper._();
@@ -254,7 +255,7 @@ class RemoteMediaBadge extends StatelessWidget {
                   ),
                 ),
                 child: Icon(
-                  Icons.cloud_rounded,
+                  AppIcons.pick(AppIcons.cloud, Icons.cloud_rounded),
                   size: iconSize,
                   color: Colors.white,
                 ),
@@ -281,7 +282,7 @@ class RemoteMediaBadge extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Icon(
-                  Icons.cloud_rounded,
+                  AppIcons.pick(AppIcons.cloud, Icons.cloud_rounded),
                   size: iconSize,
                   color: theme.colorScheme.primary,
                 ),
@@ -312,7 +313,7 @@ class RemoteMediaBadge extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Icon(
-                  Icons.cloud_rounded,
+                  AppIcons.pick(AppIcons.cloud, Icons.cloud_rounded),
                   size: iconSize,
                   color: theme.colorScheme.secondary,
                 ),
@@ -336,7 +337,7 @@ class RemoteMediaBadge extends StatelessWidget {
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 2.0),
             child: Icon(
-              Icons.cloud_outlined,
+              AppIcons.pick(AppIcons.cloud, Icons.cloud_outlined),
               size: iconSize,
               color: theme.colorScheme.primary.withValues(alpha: 0.85),
             ),

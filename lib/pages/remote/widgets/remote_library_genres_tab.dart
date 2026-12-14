@@ -24,6 +24,7 @@ import '../remote_genre_detail_page.dart';
 import 'remote_library_common_widgets.dart';
 import 'remote_library_toolbar_widgets.dart';
 
+import 'package:vynody/utils/app_icons.dart';
 /// 远程媒体库的流派栏目。
 ///
 /// 竖屏：流派列表 → 点按 push 详情页；
@@ -137,12 +138,12 @@ class _RemoteLibraryGenresViewState
         SortOptionItem(
           value: 'name',
           label: l10n.sortByName,
-          icon: Icons.sort_by_alpha_rounded,
+          icon: AppIcons.pick(AppIcons.sortAsc, Icons.sort_by_alpha_rounded),
         ),
         SortOptionItem(
           value: 'songCount',
           label: l10n.sortTrackCount,
-          icon: Icons.format_list_numbered_rounded,
+          icon: AppIcons.pick(AppIcons.list, Icons.format_list_numbered_rounded),
         ),
       ];
 
@@ -164,7 +165,7 @@ class _RemoteLibraryGenresViewState
     if (widget.isLoading) {
       return RemoteLibraryLoadingView(
         server: widget.server,
-        icon: Icons.style_rounded,
+        icon: AppIcons.pick(AppIcons.genre, Icons.style_rounded),
       );
     }
     if (widget.error != null) {
@@ -250,7 +251,7 @@ class _RemoteLibraryGenresViewState
                         title: name,
                         subtitle: l10n.songCount(songCount),
                         songs: const [],
-                        fallbackIcon: Icons.style_rounded,
+                        fallbackIcon: AppIcons.pick(AppIcons.genre, Icons.style_rounded),
                         metrics: metrics,
                         customCover: RemoteArtworkWidget(
                           server: widget.server,
@@ -259,7 +260,7 @@ class _RemoteLibraryGenresViewState
                           size: 250,
                           width: double.infinity,
                           height: double.infinity,
-                          fallbackIcon: Icons.style_rounded,
+                          fallbackIcon: AppIcons.pick(AppIcons.genre, Icons.style_rounded),
                         ),
                         onTap: () {
                           Navigator.of(context).push(
@@ -470,7 +471,7 @@ class _RemoteGenreItem extends StatelessWidget {
                   size: 38,
                   width: 38,
                   height: 38,
-                  fallbackIcon: Icons.style_rounded,
+                  fallbackIcon: AppIcons.pick(AppIcons.genre, Icons.style_rounded),
                 ),
               ),
               const SizedBox(width: 10),

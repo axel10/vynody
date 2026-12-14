@@ -11,6 +11,7 @@ import 'package:vynody/utils/app_snack_bar.dart';
 import '../widgets/settings_group_card.dart';
 import '../widgets/settings_section_header.dart';
 
+import 'package:vynody/utils/app_icons.dart';
 class ScanningSection extends ConsumerWidget {
   final SettingsService settings;
 
@@ -35,7 +36,7 @@ class ScanningSection extends ConsumerWidget {
       children: [
         SettingsGroupCard(
           title: l10n.scanSectionTitle,
-          icon: Icons.filter_list_rounded,
+          icon: AppIcons.pick(AppIcons.filter, Icons.filter_list_rounded),
           children: [
             SwitchListTile(
               title: Text(l10n.skipShortAudioDuringScan),
@@ -55,7 +56,7 @@ class ScanningSection extends ConsumerWidget {
                   mainAxisAlignment: MainAxisAlignment.end,
                   children: [
                     IconButton(
-                      icon: const Icon(Icons.remove),
+                      icon: Icon(AppIcons.pick(AppIcons.minus, Icons.remove)),
                       onPressed: enabled && currentSeconds > minSeconds
                           ? () {
                               settings.skipShortAudioScanMinimumDurationSeconds =
@@ -65,7 +66,7 @@ class ScanningSection extends ConsumerWidget {
                     ),
                     Text(l10n.shortAudioScanThresholdValue(currentSeconds)),
                     IconButton(
-                      icon: const Icon(Icons.add),
+                      icon: Icon(AppIcons.pick(AppIcons.plus, Icons.add)),
                       onPressed: enabled && currentSeconds < maxSeconds
                           ? () {
                               settings.skipShortAudioScanMinimumDurationSeconds =
@@ -82,10 +83,10 @@ class ScanningSection extends ConsumerWidget {
         _buildRemoteRootsCard(context, ref),
         SettingsGroupCard(
           title: l10n.rebuildIndex,
-          icon: Icons.build_circle_outlined,
+          icon: AppIcons.pick(AppIcons.wrench, Icons.build_circle_outlined),
           children: [
             ListTile(
-              leading: const Icon(Icons.restart_alt),
+              leading: Icon(AppIcons.pick(AppIcons.refresh, Icons.restart_alt)),
               title: Text(l10n.rebuildIndex),
               subtitle: Text(l10n.rebuildIndexDescription),
               trailing: FilledButton.tonal(
@@ -140,11 +141,11 @@ class ScanningSection extends ConsumerWidget {
 
     return SettingsGroupCard(
       title: l10n.remoteMediaFolders,
-      icon: Icons.cloud_sync_rounded,
+      icon: AppIcons.pick(AppIcons.cloud, Icons.cloud_sync_rounded),
       children: [
         if (roots.isEmpty)
           ListTile(
-            leading: const Icon(Icons.cloud_off_rounded),
+            leading: Icon(AppIcons.pick(AppIcons.cloudSlash, Icons.cloud_off_rounded)),
             title: Text(l10n.noIndexedRemoteFolders),
             subtitle: Text(l10n.noIndexedRemoteFoldersDesc),
           )
@@ -153,8 +154,8 @@ class ScanningSection extends ConsumerWidget {
             ListTile(
               leading: Icon(
                 root.serverType.name == 'smb'
-                    ? Icons.dns_rounded
-                    : Icons.cloud_rounded,
+                    ? AppIcons.pick(AppIcons.server, Icons.dns_rounded)
+                    : AppIcons.pick(AppIcons.cloud, Icons.cloud_rounded),
                 color: Theme.of(context).colorScheme.primary,
               ),
               title: Text('${root.serverName} · ${root.remotePath}'),
@@ -177,7 +178,7 @@ class ScanningSection extends ConsumerWidget {
                     )
                   else
                     IconButton(
-                      icon: const Icon(Icons.refresh_rounded),
+                      icon: Icon(AppIcons.pick(AppIcons.refresh, Icons.refresh_rounded)),
                       tooltip: l10n.rebuild,
                       onPressed: () async {
                         final servers =
@@ -200,7 +201,7 @@ class ScanningSection extends ConsumerWidget {
                       },
                     ),
                   IconButton(
-                    icon: const Icon(Icons.delete_outline_rounded,
+                    icon: Icon(AppIcons.pick(AppIcons.delete, Icons.delete_outline_rounded),
                         color: Colors.redAccent),
                     tooltip: l10n.removeFromMediaLibrary,
                     onPressed: () async {

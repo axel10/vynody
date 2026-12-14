@@ -362,7 +362,7 @@ class _YearsTabState extends ConsumerState<YearsTab>
                               subtitle:
                                   '${l10n.songCount(year.songCount)} · ${l10n.albumCount(year.albumCount)}',
                               songs: year.songs,
-                              fallbackIcon: Icons.calendar_today_rounded,
+                              fallbackIcon: AppIcons.pick(AppIcons.years, Icons.calendar_today_rounded),
                               metrics: metrics,
                               isSelected: isItemSelection,
                               isSelectionMode: isSelectionMode,
@@ -543,7 +543,7 @@ class _YearsTabState extends ConsumerState<YearsTab>
               mainAxisSize: MainAxisSize.min,
               children: [
                 Icon(
-                  Icons.calendar_month_outlined,
+                  AppIcons.pick(AppIcons.years, Icons.calendar_month_outlined),
                   size: 56,
                   color: Theme.of(context).colorScheme.onSurfaceVariant,
                 ),

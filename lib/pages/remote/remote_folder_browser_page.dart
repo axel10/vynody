@@ -1477,7 +1477,7 @@ class _RemoteFolderBrowserPageState
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       Icon(
-                        Icons.error_outline_rounded,
+                        AppIcons.pick(AppIcons.warning, Icons.error_outline_rounded),
                         size: 48,
                         color: theme.colorScheme.error,
                       ),
@@ -1763,7 +1763,7 @@ class _RemoteFolderBrowserPageState
                     tooltip: l10n.more,
                     padding: EdgeInsets.zero,
                     icon: Icon(
-                      Icons.more_vert_rounded,
+                      AppIcons.pick(AppIcons.moreVertical, Icons.more_vert_rounded),
                       color: theme.colorScheme.onSurface,
                       size: 20,
                     ),
@@ -1813,7 +1813,7 @@ class _RemoteFolderBrowserPageState
                         value: 'sort',
                         child: Row(
                           children: [
-                            const Icon(Icons.sort_rounded, size: 20),
+                            Icon(AppIcons.pick(AppIcons.sort, Icons.sort_rounded), size: 20),
                             const SizedBox(width: 12),
                             Text(l10n.sortBy),
                           ],
@@ -1843,7 +1843,7 @@ class _RemoteFolderBrowserPageState
                         value: 'refresh',
                         child: Row(
                           children: [
-                            const Icon(Icons.refresh_rounded, size: 20),
+                            Icon(AppIcons.pick(AppIcons.refresh, Icons.refresh_rounded), size: 20),
                             const SizedBox(width: 12),
                             Text(l10n.refresh),
                           ],
@@ -1853,7 +1853,7 @@ class _RemoteFolderBrowserPageState
                         value: 'downloads',
                         child: Row(
                           children: [
-                            const Icon(Icons.download_rounded, size: 20),
+                            Icon(AppIcons.pick(AppIcons.download, Icons.download_rounded), size: 20),
                             const SizedBox(width: 12),
                             Text(l10n.downloadManager),
                           ],
@@ -2194,7 +2194,7 @@ class _RemoteFolderBrowserPageState
       mainAxisSize: MainAxisSize.min,
       children: [
         Icon(
-          Icons.cloud_queue_rounded,
+          AppIcons.pick(AppIcons.cloud, Icons.cloud_queue_rounded),
           size: 18,
           color: style.iconColor,
           shadows: style.shadows,
@@ -2278,7 +2278,7 @@ class _RemoteFolderBrowserPageState
                 value: 'search',
                 child: Row(
                   children: [
-                    const Icon(Icons.search_rounded, size: 20),
+                    Icon(AppIcons.pick(AppIcons.search, Icons.search_rounded), size: 20),
                     const SizedBox(width: 12),
                     Text(l10n.search),
                   ],
@@ -2302,7 +2302,7 @@ class _RemoteFolderBrowserPageState
                 value: 'sort',
                 child: Row(
                   children: [
-                    const Icon(Icons.sort_rounded, size: 20),
+                    Icon(AppIcons.pick(AppIcons.sort, Icons.sort_rounded), size: 20),
                     const SizedBox(width: 12),
                     Text(l10n.sortBy),
                   ],
@@ -2332,7 +2332,7 @@ class _RemoteFolderBrowserPageState
                 value: 'refresh',
                 child: Row(
                   children: [
-                    const Icon(Icons.refresh_rounded, size: 20),
+                    Icon(AppIcons.pick(AppIcons.refresh, Icons.refresh_rounded), size: 20),
                     const SizedBox(width: 12),
                     Text(l10n.refreshResults),
                   ],
@@ -2345,7 +2345,7 @@ class _RemoteFolderBrowserPageState
                     Badge(
                       isLabelVisible: activeDownloadsCount > 0,
                       label: Text('$activeDownloadsCount'),
-                      child: const Icon(Icons.download_rounded, size: 20),
+                      child: Icon(AppIcons.pick(AppIcons.download, Icons.download_rounded), size: 20),
                     ),
                     const SizedBox(width: 12),
                     Text(l10n.downloadManager),
@@ -2366,7 +2366,7 @@ class _RemoteFolderBrowserPageState
             style: style,
             tooltip: l10n.search,
             icon: Icon(
-              Icons.search_rounded,
+              AppIcons.pick(AppIcons.search, Icons.search_rounded),
               size: 20,
               color: style.iconColor,
               shadows: style.shadows,
@@ -2384,7 +2384,7 @@ class _RemoteFolderBrowserPageState
             style: style,
             tooltip: l10n.sortBy,
             icon: Icon(
-              Icons.sort_rounded,
+              AppIcons.pick(AppIcons.sort, Icons.sort_rounded),
               size: 20,
               color: style.iconColor,
               shadows: style.shadows,
@@ -2396,7 +2396,7 @@ class _RemoteFolderBrowserPageState
             style: style,
             tooltip: l10n.refreshResults,
             icon: Icon(
-              Icons.refresh_rounded,
+              AppIcons.pick(AppIcons.refresh, Icons.refresh_rounded),
               size: 20,
               color: style.iconColor,
               shadows: style.shadows,
@@ -2411,7 +2411,7 @@ class _RemoteFolderBrowserPageState
                 ? Text('$activeDownloadsCount')
                 : null,
             icon: Icon(
-              Icons.download_rounded,
+              AppIcons.pick(AppIcons.download, Icons.download_rounded),
               size: 20,
               color: style.iconColor,
               shadows: style.shadows,
@@ -2449,7 +2449,7 @@ class _RemoteFolderBrowserPageState
       children: [
         FolderBreadcrumbItem(
           style: style,
-          icon: Icons.home_rounded,
+          icon: AppIcons.pick(AppIcons.libraryHome, Icons.home_rounded),
           tooltip: l10n.backToRootDirectory,
           onTap: _handleGoToFoldersRoot,
         ),

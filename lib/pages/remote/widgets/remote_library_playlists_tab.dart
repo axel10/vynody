@@ -25,6 +25,7 @@ import '../../../widgets/library_large_title.dart';
 import '../../../widgets/remote_playlist_zoom_item.dart';
 import 'remote_library_toolbar_widgets.dart';
 
+import 'package:vynody/utils/app_icons.dart';
 /// 远程歌单页的排序字段。
 ///
 /// 服务端没有「歌单之间排序」的接口，这里只做展示层排序：不回写服务端、不提供拖拽重排。
@@ -97,14 +98,14 @@ class RemoteLibraryPlaylistsToolbar extends StatelessWidget {
           : (isZh ? '共 $totalCount 个歌单' : '$totalCount ${l10n.playlists}'),
       actions: [
         LibraryToolbarAction(
-          icon: Icons.add_rounded,
+          icon: AppIcons.pick(AppIcons.plus, Icons.add_rounded),
           label: l10n.createNewServerPlaylist,
           onPressed: onCreatePlaylist,
         ),
         // 排序入口与本地专辑页一致：单按钮点开选项弹窗。
         // 刷新交给下拉刷新与详情页回调，工具栏不再单独占位。
         LibraryToolbarAction(
-          icon: Icons.sort_rounded,
+          icon: AppIcons.pick(AppIcons.sort, Icons.sort_rounded),
           label: l10n.sort,
           onPressed: onSortPressed,
         ),
@@ -467,7 +468,7 @@ class _RemoteLibraryPlaylistsViewState
     if (widget.isLoading) {
       return RemoteLibraryLoadingView(
         server: widget.server,
-        icon: Icons.queue_music_rounded,
+        icon: AppIcons.pick(AppIcons.queue, Icons.queue_music_rounded),
       );
     }
     if (widget.error != null) {

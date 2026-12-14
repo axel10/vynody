@@ -6,6 +6,7 @@ import '../../../widgets/app_bottom_sheet.dart';
 import 'lyrics_timeline_entry.dart';
 import 'lyrics_timeline_service.dart';
 
+import 'package:vynody/utils/app_icons.dart';
 Future<LyricsTimelineEntry?> showLyricsTimelineDialog(
   BuildContext context, {
   required String cacheKey,
@@ -109,21 +110,21 @@ class _LyricsTimelineModalState extends ConsumerState<_LyricsTimelineModal> {
   IconData _getActionIcon(String actionType) {
     switch (actionType) {
       case LyricsTimelineActionType.manualEdit:
-        return Icons.edit_note_rounded;
+        return AppIcons.pick(AppIcons.edit, Icons.edit_note_rounded);
       case LyricsTimelineActionType.timelineAdjust:
-        return Icons.more_time_rounded;
+        return AppIcons.pick(AppIcons.clockCountdown, Icons.more_time_rounded);
       case LyricsTimelineActionType.onlineMatch:
-        return Icons.cloud_download_rounded;
+        return AppIcons.pick(AppIcons.cloudDownload, Icons.cloud_download_rounded);
       case LyricsTimelineActionType.importFile:
-        return Icons.file_upload_outlined;
+        return AppIcons.pick(AppIcons.export, Icons.file_upload_outlined);
       case LyricsTimelineActionType.aiGenerate:
-        return Icons.auto_awesome_rounded;
+        return AppIcons.pick(AppIcons.sparkle, Icons.auto_awesome_rounded);
       case LyricsTimelineActionType.initial:
-        return Icons.flag_outlined;
+        return AppIcons.pick(AppIcons.flag, Icons.flag_outlined);
       case LyricsTimelineActionType.restore:
-        return Icons.replay_rounded;
+        return AppIcons.pick(AppIcons.undo, Icons.replay_rounded);
       default:
-        return Icons.history_rounded;
+        return AppIcons.pick(AppIcons.recentlyPlayed, Icons.history_rounded);
     }
   }
 
@@ -168,7 +169,7 @@ class _LyricsTimelineModalState extends ConsumerState<_LyricsTimelineModal> {
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(
-              Icons.history_rounded,
+              AppIcons.pick(AppIcons.recentlyPlayed, Icons.history_rounded),
               size: 56,
               color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.4),
             ),
@@ -386,7 +387,7 @@ class _LyricsTimelineModalState extends ConsumerState<_LyricsTimelineModal> {
         ),
         const SizedBox(height: 12),
         FilledButton.icon(
-          icon: const Icon(Icons.restore_rounded, size: 18),
+          icon: Icon(AppIcons.pick(AppIcons.undo, Icons.restore_rounded), size: 18),
           label: Text(l10n.restoreThisVersion),
           onPressed: isCurrent
               ? null

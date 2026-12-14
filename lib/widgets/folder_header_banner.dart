@@ -576,7 +576,7 @@ class _FolderLandscapeHeaderBanner extends StatelessWidget {
                                       ),
                                       const SizedBox(width: 8),
                                       IconButton(
-                                        icon: const Icon(Icons.close_rounded, size: 20),
+                                        icon: Icon(AppIcons.pick(AppIcons.close, Icons.close_rounded), size: 20),
                                         onPressed: () {
                                           searchController!.clear();
                                           onSearchQueryChanged?.call('');
@@ -682,7 +682,7 @@ class _FolderLandscapeHeaderBanner extends StatelessWidget {
                                       ),
                                       const SizedBox(width: 8),
                                       IconButton(
-                                        icon: const Icon(Icons.close_rounded),
+                                        icon: Icon(AppIcons.pick(AppIcons.close, Icons.close_rounded)),
                                         onPressed: () {
                                           searchController!.clear();
                                           onSearchQueryChanged?.call('');
@@ -1153,7 +1153,7 @@ class _FolderPortraitHeaderBanner extends StatelessWidget {
                                                 const SizedBox(width: 8),
                                                 IconButton(
                                                   icon: Icon(
-                                                    Icons.close_rounded,
+                                                    AppIcons.pick(AppIcons.close, Icons.close_rounded),
                                                     size: 20,
                                                     color: (hasImage && isDark) ? Colors.white : theme.colorScheme.onSurface,
                                                   ),
@@ -1288,7 +1288,7 @@ class _FolderPortraitHeaderBanner extends StatelessWidget {
                                             const SizedBox(width: 8),
                                             IconButton(
                                               icon: Icon(
-                                                Icons.close_rounded,
+                                                AppIcons.pick(AppIcons.close, Icons.close_rounded),
                                                 color: (hasImage && isDark) ? Colors.white : theme.colorScheme.onSurface,
                                                 shadows: (hasImage && isDark)
                                                     ? const [
@@ -1573,7 +1573,7 @@ class _BannerSearchIconButton extends StatelessWidget {
     return IconButton(
       onPressed: onPressed,
       icon: Icon(
-        Icons.search_rounded,
+        AppIcons.pick(AppIcons.search, Icons.search_rounded),
         size: iconSize,
         color: fgColor,
       ),

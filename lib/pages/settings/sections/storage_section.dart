@@ -9,6 +9,7 @@ import '../widgets/settings_dropdown_tile.dart';
 import '../widgets/settings_group_card.dart';
 import '../widgets/settings_section_header.dart';
 
+import 'package:vynody/utils/app_icons.dart';
 class StorageSection extends ConsumerStatefulWidget {
   final SettingsService settings;
 
@@ -81,7 +82,7 @@ class _StorageSectionState extends ConsumerState<StorageSection> {
         SettingsSectionHeader(title: l10n.storageAndCache),
         SettingsGroupCard(
           title: l10n.remoteAudioCache,
-          icon: Icons.cloud_download_outlined,
+          icon: AppIcons.pick(AppIcons.cloudDownload, Icons.cloud_download_outlined),
           children: [
             ListTile(
               title: Text(l10n.remoteAudioCache),
@@ -200,7 +201,7 @@ class _StorageSectionState extends ConsumerState<StorageSection> {
         ),
         SettingsGroupCard(
           title: l10n.clearWaveformCache,
-          icon: Icons.graphic_eq_rounded,
+          icon: AppIcons.pick(AppIcons.waveform, Icons.graphic_eq_rounded),
           children: [
             ListTile(
               title: Text(l10n.clearWaveformCache),

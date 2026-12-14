@@ -348,7 +348,7 @@ class _GenresTabState extends ConsumerState<GenresTab>
                               subtitle:
                                   '${l10n.songCount(genre.songCount)} · ${l10n.albumCount(genre.albumCount)}',
                               songs: genre.songs,
-                              fallbackIcon: Icons.category_rounded,
+                              fallbackIcon: AppIcons.pick(AppIcons.genre, Icons.category_rounded),
                               metrics: metrics,
                               isSelected: isItemSelection,
                               isSelectionMode: isSelectionMode,
@@ -570,7 +570,7 @@ class _GenresTabState extends ConsumerState<GenresTab>
               mainAxisSize: MainAxisSize.min,
               children: [
                 Icon(
-                  Icons.style_outlined,
+                  AppIcons.pick(AppIcons.genre, Icons.style_outlined),
                   size: 56,
                   color: Theme.of(context).colorScheme.onSurfaceVariant,
                 ),

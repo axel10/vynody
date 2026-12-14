@@ -531,7 +531,7 @@ class _PlaylistTabState extends ConsumerState<PlaylistTab>
                                     previewBuilder: (context, _, count) =>
                                         buildZoomReorderPreview(
                                           context,
-                                          icon: Icons.queue_music_rounded,
+                                          icon: AppIcons.pick(AppIcons.queue, Icons.queue_music_rounded),
                                           count: count,
                                         ),
                                     directDragPreviewBuilder:
@@ -551,8 +551,8 @@ class _PlaylistTabState extends ConsumerState<PlaylistTab>
                                           subtitle: l10n
                                               .selectedPlaylistsCount(count),
                                           defaultIcon: isFavorite
-                                              ? Icons.favorite_rounded
-                                              : Icons.queue_music_rounded,
+                                              ? AppIcons.pick(AppIcons.favoriteActive, Icons.favorite_rounded)
+                                              : AppIcons.pick(AppIcons.queue, Icons.queue_music_rounded),
                                           badgeText: '$count',
                                           count: count,
                                           isBatch: true,
@@ -588,8 +588,8 @@ class _PlaylistTabState extends ConsumerState<PlaylistTab>
                                             : null,
                                         imagePath: coverPath,
                                         defaultIcon: isFavorite
-                                            ? Icons.favorite_rounded
-                                            : Icons.queue_music_rounded,
+                                            ? AppIcons.pick(AppIcons.favoriteActive, Icons.favorite_rounded)
+                                            : AppIcons.pick(AppIcons.queue, Icons.queue_music_rounded),
                                         badgeText: songCount > 0
                                             ? l10n.songsCountFormat(songCount)
                                             : null,

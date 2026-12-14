@@ -4,6 +4,7 @@ import 'package:vynody/player/settings/settings_service.dart';
 import '../widgets/settings_group_card.dart';
 import '../widgets/settings_section_header.dart';
 
+import 'package:vynody/utils/app_icons.dart';
 class TagsSection extends StatelessWidget {
   final SettingsService settings;
 
@@ -24,7 +25,7 @@ class TagsSection extends StatelessWidget {
         ),
         SettingsGroupCard(
           title: l10n.tags,
-          icon: Icons.label_outline_rounded,
+          icon: AppIcons.pick(AppIcons.genre, Icons.label_outline_rounded),
           children: [
             SwitchListTile(
               title: Text(l10n.autoSaveToSourceFile),

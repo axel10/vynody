@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:vynody/player/audio/audio_riverpod.dart';
 
+import 'package:vynody/utils/app_icons.dart';
 /// 柱条数量。
 const int _kBarCount = 4;
 
@@ -231,7 +232,7 @@ class _PlayingEqualizerIconState extends ConsumerState<PlayingEqualizerIcon>
         width: widget.size,
         height: widget.size,
         child: Icon(
-          _isPlaying ? Icons.pause_rounded : Icons.play_arrow_rounded,
+          _isPlaying ? AppIcons.pick(AppIcons.pause, Icons.pause_rounded) : AppIcons.pick(AppIcons.play, Icons.play_arrow_rounded),
           size: widget.size,
           color: widget.color,
         ),

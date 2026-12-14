@@ -417,7 +417,7 @@ class _FolderNavBarScaffoldState extends State<FolderNavBarScaffold>
                   parentTitle: widget.parentTitle ?? '',
                   icon: widget.onGoBack != null
                       ? kAppBackIcon
-                      : Icons.folder_rounded,
+                      : AppIcons.pick(AppIcons.folder, Icons.folder_rounded),
                   onBack: widget.onGoBack ??
                       () => AutoHideHeaderScope.scrollToTop(context),
                   showBack: true,
@@ -572,7 +572,7 @@ class FolderBreadcrumbItem extends StatelessWidget {
           child: Padding(
             padding: const EdgeInsets.all(4),
             child: Icon(
-              icon,
+              icon ?? AppIcons.pick(AppIcons.moreVertical, Icons.more_vert_rounded),
               size: iconSize,
               color: style.iconColor,
               shadows: style.shadows,
@@ -629,7 +629,7 @@ class FolderBreadcrumbSeparator extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 2),
       child: Icon(
-        Icons.chevron_right_rounded,
+        AppIcons.pick(AppIcons.chevronRight, Icons.chevron_right_rounded),
         size: 16,
         color: style.chevronColor,
         shadows: style.shadows,
@@ -645,14 +645,14 @@ class FolderNavActionMenu<T> extends StatelessWidget {
     required this.style,
     required this.itemBuilder,
     this.onSelected,
-    this.icon = Icons.more_vert_rounded,
+    this.icon,
     this.tooltip,
   });
 
   final FolderNavBarStyle style;
   final PopupMenuItemBuilder<T> itemBuilder;
   final PopupMenuItemSelected<T>? onSelected;
-  final IconData icon;
+  final IconData? icon;
   final String? tooltip;
 
   @override
@@ -662,7 +662,7 @@ class FolderNavActionMenu<T> extends StatelessWidget {
       splashRadius: 18,
       tooltip: tooltip,
       icon: Icon(
-        icon,
+        icon ?? AppIcons.pick(AppIcons.moreVertical, Icons.more_vert_rounded),
         size: 20,
         color: style.iconColor,
         shadows: style.shadows,

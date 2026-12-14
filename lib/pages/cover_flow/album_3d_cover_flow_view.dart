@@ -10,6 +10,7 @@ import '../../widgets/cover_flip_route.dart';
 import '../../widgets/song_thumbnail.dart';
 import '../album_detail_page.dart';
 
+import 'package:vynody/utils/app_icons.dart';
 class Album3DCoverFlowView extends ConsumerStatefulWidget {
   const Album3DCoverFlowView({
     super.key,
@@ -469,7 +470,7 @@ class Album3DCoverFlowViewState extends ConsumerState<Album3DCoverFlowView>
                         onPressed: _targetIndex > 0
                             ? () => _animateToPage(_targetIndex - 1)
                             : null,
-                        icon: const Icon(Icons.chevron_left_rounded, size: 28),
+                        icon: Icon(AppIcons.pick(AppIcons.chevronLeft, Icons.chevron_left_rounded), size: 28),
                       ),
                     ),
                     Positioned(
@@ -480,7 +481,7 @@ class Album3DCoverFlowViewState extends ConsumerState<Album3DCoverFlowView>
                         onPressed: _targetIndex < widget.albums.length - 1
                             ? () => _animateToPage(_targetIndex + 1)
                             : null,
-                        icon: const Icon(Icons.chevron_right_rounded, size: 28),
+                        icon: Icon(AppIcons.pick(AppIcons.chevronRight, Icons.chevron_right_rounded), size: 28),
                       ),
                     ),
                   ],
@@ -686,8 +687,8 @@ class Album3DCoverCard extends StatelessWidget {
                   ),
                   child: Icon(
                     isSelected
-                        ? Icons.check_circle_rounded
-                        : Icons.radio_button_unchecked_rounded,
+                        ? AppIcons.pick(AppIcons.checkCircle, Icons.check_circle_rounded)
+                        : AppIcons.pick(AppIcons.circle, Icons.radio_button_unchecked_rounded),
                     color: isSelected ? theme.colorScheme.primary : Colors.grey,
                     size: 20,
                   ),

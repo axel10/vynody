@@ -324,7 +324,7 @@ class _PlaylistDetailPageState extends ConsumerState<PlaylistDetailPage>
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Icon(
-                    Icons.queue_music_rounded,
+                    AppIcons.pick(AppIcons.queue, Icons.queue_music_rounded),
                     size: 64,
                     color: theme.colorScheme.outlineVariant,
                   ),
@@ -379,7 +379,7 @@ class _PlaylistDetailPageState extends ConsumerState<PlaylistDetailPage>
           handleChild: buildZoomReorderHandle(context),
           previewBuilder: (context, _, count) => buildZoomReorderPreview(
             context,
-            icon: Icons.music_note_rounded,
+            icon: AppIcons.pick(AppIcons.song, Icons.music_note_rounded),
             count: count,
           ),
           directDragPreviewBuilder: (context, index, selectedIndices) {
@@ -398,7 +398,7 @@ class _PlaylistDetailPageState extends ConsumerState<PlaylistDetailPage>
                 thumbnailPath: song.thumbnailPath,
                 artworkPath: song.artworkPath,
               ),
-              defaultIcon: Icons.music_note_rounded,
+              defaultIcon: AppIcons.pick(AppIcons.song, Icons.music_note_rounded),
               isBatch: isBatch,
               count: count,
             );

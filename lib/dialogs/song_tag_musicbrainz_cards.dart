@@ -4,6 +4,7 @@ import '../l10n/app_localizations.dart';
 import 'package:vynody/player/metadata/musicbrainz_tag_completion_service.dart';
 import 'song_tag_completion_widgets.dart';
 
+import 'package:vynody/utils/app_icons.dart';
 class SongTagMusicBrainzRecordingCard extends StatelessWidget {
   const SongTagMusicBrainzRecordingCard({
     super.key,
@@ -154,8 +155,8 @@ class SongTagMusicBrainzRecordingCard extends StatelessWidget {
                           duration: const Duration(milliseconds: 180),
                           child: Icon(
                             hasReleases
-                                ? Icons.keyboard_arrow_down_rounded
-                                : Icons.remove_rounded,
+                                ? AppIcons.pick(AppIcons.chevronDown, Icons.keyboard_arrow_down_rounded)
+                                : AppIcons.pick(AppIcons.minus, Icons.remove_rounded),
                             color: hasReleases
                                 ? (isDark ? Colors.white.withValues(alpha: 0.45) : theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.6))
                                 : (isDark ? Colors.white.withValues(alpha: 0.2) : theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.3)),
@@ -253,7 +254,7 @@ class SongTagMusicBrainzReleaseItem extends StatelessWidget {
                     errorBuilder: (context, error, stackTrace) => Container(
                       color: isDark ? Colors.white.withValues(alpha: 0.05) : Colors.black.withValues(alpha: 0.04),
                       child: Icon(
-                        Icons.album_outlined,
+                        AppIcons.pick(AppIcons.album, Icons.album_outlined),
                         color: isDark ? Colors.white24 : theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.3),
                         size: 18,
                       ),
@@ -300,7 +301,7 @@ class SongTagMusicBrainzReleaseItem extends StatelessWidget {
               ),
               const SizedBox(width: 8),
               Icon(
-                Icons.chevron_right_rounded,
+                AppIcons.pick(AppIcons.chevronRight, Icons.chevron_right_rounded),
                 color: isDark ? Colors.white.withValues(alpha: 0.3) : theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.5),
               ),
             ],

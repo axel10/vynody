@@ -15,6 +15,7 @@ import 'package:vynody/widgets/folder_layout_utils.dart';
 import 'package:vynody/widgets/folder_zoom_item.dart';
 import 'package:vynody/widgets/song_zoom_item.dart';
 
+import 'package:vynody/utils/app_icons.dart';
 /// Renders WebDAV subfolders in unified zoom-driven grid or list view.
 class WebDavSubfoldersSliver extends ConsumerWidget {
   /// 未接封面时的占位（永远为空）。
@@ -129,7 +130,7 @@ class WebDavSubfoldersSliver extends ConsumerWidget {
               trailing: Builder(
                 builder: (btnContext) {
                   return IconButton(
-                    icon: const Icon(Icons.more_vert_rounded, size: 20),
+                    icon: Icon(AppIcons.pick(AppIcons.moreVertical, Icons.more_vert_rounded), size: 20),
                     tooltip: AppLocalizations.of(btnContext)!.more,
                     onPressed: () {
                       final box = btnContext.findRenderObject() as RenderBox?;

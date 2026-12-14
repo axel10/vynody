@@ -30,6 +30,7 @@ import 'package:vynody/widgets/song_thumbnail.dart';
 import 'package:vynody/widgets/app_context_menu.dart';
 import 'package:vynody/utils/app_snack_bar.dart';
 
+import 'package:vynody/utils/app_icons.dart';
 enum SongContextMenuMode { full, title, artistAlbum }
 
 bool isVisibleSongText(String? value) {
@@ -334,7 +335,7 @@ Future<void> showSongContextMenu(
       buildContextMenuItem<String>(
         value: 'play_next',
         label: l10n.playNext,
-        icon: Icons.queue_play_next_rounded,
+        icon: AppIcons.pick(AppIcons.playlist, Icons.queue_play_next_rounded),
         context: context,
       ),
     );
@@ -344,7 +345,7 @@ Future<void> showSongContextMenu(
       buildContextMenuItem<String>(
         value: 'add_to_queue',
         label: l10n.addToQueue,
-        icon: Icons.queue_music_rounded,
+        icon: AppIcons.pick(AppIcons.queue, Icons.queue_music_rounded),
         context: context,
       ),
     );
@@ -354,7 +355,7 @@ Future<void> showSongContextMenu(
       buildContextMenuItem<String>(
         value: 'download',
         label: l10n.download,
-        icon: Icons.download_rounded,
+        icon: AppIcons.pick(AppIcons.download, Icons.download_rounded),
         context: context,
       ),
     );
@@ -364,7 +365,7 @@ Future<void> showSongContextMenu(
       buildContextMenuItem<String>(
         value: 'remove_from_queue',
         label: _getRemoveFromQueueLabel(context),
-        icon: Icons.playlist_remove_rounded,
+        icon: AppIcons.pick(AppIcons.minus, Icons.playlist_remove_rounded),
         context: context,
       ),
     );
@@ -374,7 +375,7 @@ Future<void> showSongContextMenu(
       buildContextMenuItem<String>(
         value: 'remove_from_playlist',
         label: _getRemoveFromPlaylistLabel(context),
-        icon: Icons.delete_outline_rounded,
+        icon: AppIcons.pick(AppIcons.delete, Icons.delete_outline_rounded),
         context: context,
       ),
     );
@@ -409,21 +410,21 @@ Future<void> showSongContextMenu(
             value: 'open_file_location',
             enabled: canOpenLocation,
             label: l10n.openFileLocation,
-            icon: Icons.folder_open_rounded,
+            icon: AppIcons.pick(AppIcons.folderOpen, Icons.folder_open_rounded),
             context: context,
           ),
         buildContextMenuItem<String>(
           value: 'import_lyrics',
           enabled: song != null,
           label: l10n.importLyrics,
-          icon: Icons.lyrics_outlined,
+          icon: AppIcons.pick(AppIcons.lyrics, Icons.lyrics_outlined),
           context: context,
         ),
         buildContextMenuItem<String>(
           value: 'song_details',
           enabled: song != null,
           label: l10n.songProperties,
-          icon: Icons.info_outline_rounded,
+          icon: AppIcons.pick(AppIcons.info, Icons.info_outline_rounded),
           context: context,
         ),
         buildContextMenuItem<String>(
@@ -432,7 +433,7 @@ Future<void> showSongContextMenu(
           label: isBatch
               ? '${l10n.batchEditSongTagsTitle} (${effectiveSongs.length})'
               : l10n.editSongTagsTitle,
-          icon: Icons.edit_note_rounded,
+          icon: AppIcons.pick(AppIcons.edit, Icons.edit_note_rounded),
           context: context,
         ),
         const PopupMenuDivider(),
@@ -440,21 +441,21 @@ Future<void> showSongContextMenu(
           value: 'copy_title',
           enabled: hasTitle,
           label: l10n.copyTitle,
-          icon: Icons.title_rounded,
+          icon: AppIcons.pick(AppIcons.textAa, Icons.title_rounded),
           context: context,
         ),
         buildContextMenuItem<String>(
           value: 'copy_album',
           enabled: hasAlbum,
           label: l10n.copyAlbumTitle,
-          icon: Icons.album_rounded,
+          icon: AppIcons.pick(AppIcons.album, Icons.album_rounded),
           context: context,
         ),
         buildContextMenuItem<String>(
           value: 'copy_artist',
           enabled: hasArtist,
           label: l10n.copyArtistName,
-          icon: Icons.mic_rounded,
+          icon: AppIcons.pick(AppIcons.artist, Icons.mic_rounded),
           context: context,
         ),
         const PopupMenuDivider(),
@@ -462,7 +463,7 @@ Future<void> showSongContextMenu(
           value: 'transcode',
           enabled: song != null || (songs != null && songs.isNotEmpty),
           label: l10n.transcodeAction,
-          icon: Icons.sync_rounded,
+          icon: AppIcons.pick(AppIcons.refresh, Icons.sync_rounded),
           context: context,
         ),
       ]);
@@ -473,7 +474,7 @@ Future<void> showSongContextMenu(
           value: 'copy_title',
           enabled: hasTitle,
           label: l10n.copyTitle,
-          icon: Icons.title_rounded,
+          icon: AppIcons.pick(AppIcons.textAa, Icons.title_rounded),
           context: context,
         ),
         if (canOpenLocation) ...[
@@ -482,7 +483,7 @@ Future<void> showSongContextMenu(
             value: 'open_file_location',
             enabled: canOpenLocation,
             label: l10n.openFileLocation,
-            icon: Icons.folder_open_rounded,
+            icon: AppIcons.pick(AppIcons.folderOpen, Icons.folder_open_rounded),
             context: context,
           ),
         ],
@@ -494,14 +495,14 @@ Future<void> showSongContextMenu(
           value: 'copy_artist',
           enabled: hasArtist,
           label: l10n.copyArtistName,
-          icon: Icons.mic_rounded,
+          icon: AppIcons.pick(AppIcons.artist, Icons.mic_rounded),
           context: context,
         ),
         buildContextMenuItem<String>(
           value: 'copy_album',
           enabled: hasAlbum,
           label: l10n.copyAlbumTitle,
-          icon: Icons.album_rounded,
+          icon: AppIcons.pick(AppIcons.album, Icons.album_rounded),
           context: context,
         ),
       ]);
@@ -516,7 +517,7 @@ Future<void> showSongContextMenu(
       buildContextMenuItem<String>(
         value: 'add_to_playlist',
         label: l10n.addToPlaylist,
-        icon: Icons.playlist_add_rounded,
+        icon: AppIcons.pick(AppIcons.playlistAdd, Icons.playlist_add_rounded),
         context: context,
       ),
     );
@@ -532,7 +533,7 @@ Future<void> showSongContextMenu(
       buildContextMenuItem<String>(
         value: 'multi_select',
         label: l10n.multiSelect,
-        icon: Icons.checklist_rounded,
+        icon: AppIcons.pick(AppIcons.listChecks, Icons.checklist_rounded),
         context: context,
       ),
     );
@@ -620,7 +621,7 @@ Widget _buildSongBottomSheetHeader({
         borderRadius: BorderRadius.circular(12),
       ),
       child: Icon(
-        Icons.library_music_rounded,
+        AppIcons.pick(AppIcons.libraryHomeActive, Icons.library_music_rounded),
         size: 28,
         color: theme.colorScheme.primary,
       ),
@@ -770,7 +771,7 @@ Future<void> showSongBottomSheet(
           context: context,
           value: 'play_next',
           label: l10n.playNext,
-          icon: Icons.queue_play_next_rounded,
+          icon: AppIcons.pick(AppIcons.playlist, Icons.queue_play_next_rounded),
         ),
       );
     }
@@ -780,7 +781,7 @@ Future<void> showSongBottomSheet(
           context: context,
           value: 'add_to_queue',
           label: l10n.addToQueue,
-          icon: Icons.queue_music_rounded,
+          icon: AppIcons.pick(AppIcons.queue, Icons.queue_music_rounded),
         ),
       );
     }
@@ -790,7 +791,7 @@ Future<void> showSongBottomSheet(
           context: context,
           value: 'add_to_playlist',
           label: l10n.addToPlaylist,
-          icon: Icons.playlist_add_rounded,
+          icon: AppIcons.pick(AppIcons.playlistAdd, Icons.playlist_add_rounded),
         ),
       );
     }
@@ -800,7 +801,7 @@ Future<void> showSongBottomSheet(
           context: context,
           value: 'download',
           label: l10n.download,
-          icon: Icons.download_rounded,
+          icon: AppIcons.pick(AppIcons.download, Icons.download_rounded),
         ),
       );
     }
@@ -810,7 +811,7 @@ Future<void> showSongBottomSheet(
           context: context,
           value: 'remove_from_queue',
           label: _getRemoveFromQueueLabel(context),
-          icon: Icons.playlist_remove_rounded,
+          icon: AppIcons.pick(AppIcons.minus, Icons.playlist_remove_rounded),
         ),
       );
     }
@@ -820,7 +821,7 @@ Future<void> showSongBottomSheet(
           context: context,
           value: 'remove_from_playlist',
           label: _getRemoveFromPlaylistLabel(context),
-          icon: Icons.delete_outline_rounded,
+          icon: AppIcons.pick(AppIcons.delete, Icons.delete_outline_rounded),
           iconColor: theme.colorScheme.error,
         ),
       );
@@ -837,7 +838,7 @@ Future<void> showSongBottomSheet(
               label: isBatch
                   ? '${l10n.batchEditSongTagsTitle} (${effectiveSongs.length})'
                   : l10n.editSongTagsTitle,
-              icon: Icons.edit_note_rounded,
+              icon: AppIcons.pick(AppIcons.edit, Icons.edit_note_rounded),
             ),
           );
         }
@@ -847,7 +848,7 @@ Future<void> showSongBottomSheet(
               context: context,
               value: 'song_details',
               label: l10n.songProperties,
-              icon: Icons.info_outline_rounded,
+              icon: AppIcons.pick(AppIcons.info, Icons.info_outline_rounded),
             ),
           );
           actions.add(
@@ -855,7 +856,7 @@ Future<void> showSongBottomSheet(
               context: context,
               value: 'import_lyrics',
               label: l10n.importLyrics,
-              icon: Icons.lyrics_outlined,
+              icon: AppIcons.pick(AppIcons.lyrics, Icons.lyrics_outlined),
             ),
           );
         }
@@ -865,7 +866,7 @@ Future<void> showSongBottomSheet(
               context: context,
               value: 'transcode',
               label: l10n.transcodeAction,
-              icon: Icons.sync_rounded,
+              icon: AppIcons.pick(AppIcons.refresh, Icons.sync_rounded),
             ),
           );
         }
@@ -875,7 +876,7 @@ Future<void> showSongBottomSheet(
               context: context,
               value: 'open_file_location',
               label: l10n.openFileLocation,
-              icon: Icons.folder_open_rounded,
+              icon: AppIcons.pick(AppIcons.folderOpen, Icons.folder_open_rounded),
             ),
           );
         }
@@ -885,7 +886,7 @@ Future<void> showSongBottomSheet(
               context: context,
               value: 'copy_title',
               label: l10n.copyTitle,
-              icon: Icons.title_rounded,
+              icon: AppIcons.pick(AppIcons.textAa, Icons.title_rounded),
             ),
           );
         }
@@ -895,7 +896,7 @@ Future<void> showSongBottomSheet(
               context: context,
               value: 'copy_album',
               label: l10n.copyAlbumTitle,
-              icon: Icons.album_rounded,
+              icon: AppIcons.pick(AppIcons.album, Icons.album_rounded),
             ),
           );
         }
@@ -905,7 +906,7 @@ Future<void> showSongBottomSheet(
               context: context,
               value: 'copy_artist',
               label: l10n.copyArtistName,
-              icon: Icons.mic_rounded,
+              icon: AppIcons.pick(AppIcons.artist, Icons.mic_rounded),
             ),
           );
         }
@@ -918,7 +919,7 @@ Future<void> showSongBottomSheet(
               context: context,
               value: 'copy_title',
               label: l10n.copyTitle,
-              icon: Icons.title_rounded,
+              icon: AppIcons.pick(AppIcons.textAa, Icons.title_rounded),
             ),
           );
         }
@@ -928,7 +929,7 @@ Future<void> showSongBottomSheet(
               context: context,
               value: 'open_file_location',
               label: l10n.openFileLocation,
-              icon: Icons.folder_open_rounded,
+              icon: AppIcons.pick(AppIcons.folderOpen, Icons.folder_open_rounded),
             ),
           );
         }
@@ -941,7 +942,7 @@ Future<void> showSongBottomSheet(
               context: context,
               value: 'copy_artist',
               label: l10n.copyArtistName,
-              icon: Icons.mic_rounded,
+              icon: AppIcons.pick(AppIcons.artist, Icons.mic_rounded),
             ),
           );
         }
@@ -951,7 +952,7 @@ Future<void> showSongBottomSheet(
               context: context,
               value: 'copy_album',
               label: l10n.copyAlbumTitle,
-              icon: Icons.album_rounded,
+              icon: AppIcons.pick(AppIcons.album, Icons.album_rounded),
             ),
           );
         }
@@ -964,7 +965,7 @@ Future<void> showSongBottomSheet(
           context: context,
           value: 'multi_select',
           label: l10n.multiSelect,
-          icon: Icons.checklist_rounded,
+          icon: AppIcons.pick(AppIcons.listChecks, Icons.checklist_rounded),
         ),
       );
     }
@@ -1177,7 +1178,7 @@ Future<void> showFolderContextMenu(
         value: 'open_folder_location',
         enabled: canOpenLocation,
         label: l10n.openFolderLocation,
-        icon: Icons.folder_open_rounded,
+        icon: AppIcons.pick(AppIcons.folderOpen, Icons.folder_open_rounded),
         context: context,
       ),
     ],

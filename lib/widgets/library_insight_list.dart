@@ -901,7 +901,7 @@ class _LibraryInsightListState extends ConsumerState<LibraryInsightList>
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Icon(
-                    Icons.search_off_rounded,
+                    AppIcons.pick(AppIcons.search, Icons.search_off_rounded),
                     size: 48,
                     color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.5),
                   ),

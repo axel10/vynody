@@ -413,7 +413,7 @@ class RemoteServersSliver extends ConsumerWidget {
                   return AppDraggablePreviewCard(
                     title: server.name,
                     subtitle: '$count',
-                    defaultIcon: Icons.cloud_queue_rounded,
+                    defaultIcon: AppIcons.pick(AppIcons.cloud, Icons.cloud_queue_rounded),
                     badgeText: '$count',
                     count: count,
                     isBatch: true,
@@ -740,7 +740,7 @@ class RemoteServerZoomItem extends StatelessWidget {
             ],
             const SizedBox(width: 8),
             Icon(
-              Icons.arrow_forward_ios_rounded,
+              AppIcons.pick(AppIcons.chevronRight, Icons.arrow_forward_ios_rounded),
               size: 13,
               color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.5),
             ),
@@ -1113,7 +1113,7 @@ class RemoteServerListTile extends StatelessWidget {
                 ],
                 trailing ??
                     Icon(
-                      Icons.arrow_forward_ios_rounded,
+                      AppIcons.pick(AppIcons.chevronRight, Icons.arrow_forward_ios_rounded),
                       size: 13,
                       color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.5),
                     ),
@@ -1135,7 +1135,7 @@ Widget buildRemoteServerReorderHandle(BuildContext context) {
 Widget buildRemoteServerReorderPreview(BuildContext context, int count) {
   return buildZoomReorderPreview(
     context,
-    icon: Icons.cloud_queue_rounded,
+    icon: AppIcons.pick(AppIcons.cloud, Icons.cloud_queue_rounded),
     count: count,
   );
 }
@@ -1174,12 +1174,12 @@ class CloudServerSelectionPanel extends StatelessWidget {
       onCancel: onCancel,
       customActions: [
         SelectionActionItem(
-          icon: Icons.edit_rounded,
+          icon: AppIcons.pick(AppIcons.edit, Icons.edit_rounded),
           label: l10n.edit,
           onPressed: onEdit,
         ),
         SelectionActionItem(
-          icon: Icons.delete_outline_rounded,
+          icon: AppIcons.pick(AppIcons.delete, Icons.delete_outline_rounded),
           label: l10n.delete,
           onPressed: onDelete,
           isDestructive: true,

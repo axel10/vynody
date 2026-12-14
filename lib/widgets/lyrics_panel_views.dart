@@ -14,6 +14,7 @@ import '../l10n/app_localizations.dart';
 import 'lyrics_interlude_indicator.dart';
 import 'playback_ui_tuning.dart';
 
+import 'package:vynody/utils/app_icons.dart';
 class LyricsPanelEmptyState extends StatelessWidget {
   const LyricsPanelEmptyState({
     super.key,
@@ -105,7 +106,7 @@ class LyricsPanelEmptyState extends StatelessWidget {
                               ),
                             ),
                           )
-                        : const Icon(Icons.auto_awesome, size: 18),
+                        : Icon(AppIcons.pick(AppIcons.sparkle, Icons.auto_awesome), size: 18),
                     label: Text(generateButtonLabel),
                   ),
                 ),

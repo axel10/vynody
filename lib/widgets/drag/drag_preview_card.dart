@@ -2,12 +2,13 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 
+import 'package:vynody/utils/app_icons.dart';
 /// Reusable visual preview card shown when dragging items across the app or desktop.
 class AppDraggablePreviewCard extends StatelessWidget {
   final String title;
   final String? subtitle;
   final String? imagePath;
-  final IconData defaultIcon;
+  final IconData? defaultIcon;
   final int count;
   final String? badgeText;
   final bool isBatch;
@@ -18,7 +19,7 @@ class AppDraggablePreviewCard extends StatelessWidget {
     required this.title,
     this.subtitle,
     this.imagePath,
-    this.defaultIcon = Icons.music_note_rounded,
+    this.defaultIcon,
     this.count = 1,
     this.badgeText,
     this.isBatch = false,
@@ -73,7 +74,7 @@ class AppDraggablePreviewCard extends StatelessWidget {
                   ),
                   child: !hasImage
                       ? Icon(
-                          defaultIcon,
+                          defaultIcon ?? AppIcons.pick(AppIcons.song, Icons.music_note_rounded),
                           size: 22,
                           color: theme.colorScheme.primary,
                         )

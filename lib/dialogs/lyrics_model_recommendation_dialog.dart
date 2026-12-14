@@ -5,6 +5,7 @@ import 'package:vynody/l10n/app_localizations.dart';
 import 'package:vynody/player/audio/audio_riverpod.dart';
 import 'package:vynody/player/settings/settings_service.dart';
 
+import 'package:vynody/utils/app_icons.dart';
 enum LyricsModelRecommendationAction {
   switchToRecommended,
   continueGeneration,
@@ -49,7 +50,7 @@ class _LyricsModelRecommendationDialogState
       title: Row(
         children: [
           Icon(
-            Icons.warning_amber_rounded,
+            AppIcons.pick(AppIcons.warning, Icons.warning_amber_rounded),
             color: theme.colorScheme.error,
           ),
           const SizedBox(width: 8),

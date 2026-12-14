@@ -23,6 +23,7 @@ import 'package:vynody/utils/file_selector_helper.dart';
 import 'package:vynody/utils/song_context_menu_utils.dart';
 import 'package:vynody/widgets/app_bottom_sheet.dart';
 
+import 'package:vynody/utils/app_icons.dart';
 /// Opens the adaptive modal (Dialog on desktop/landscape, BottomSheet on mobile)
 /// to parse [cuePath] and optionally split its tracks into standalone audio files.
 Future<void> showCueParseSplitModal(
@@ -524,7 +525,7 @@ class _CueParseSplitDialogState extends ConsumerState<CueParseSplitDialog> {
             mainAxisSize: MainAxisSize.min,
             children: [
               Icon(
-                Icons.error_outline_rounded,
+                AppIcons.pick(AppIcons.warning, Icons.error_outline_rounded),
                 size: 48,
                 color: theme.colorScheme.error,
               ),
@@ -567,7 +568,7 @@ class _CueParseSplitDialogState extends ConsumerState<CueParseSplitDialog> {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Icon(
-                    Icons.album_outlined,
+                    AppIcons.pick(AppIcons.album, Icons.album_outlined),
                     size: 48,
                     color: theme.colorScheme.onSurfaceVariant,
                   ),
@@ -626,12 +627,12 @@ class _CueParseSplitDialogState extends ConsumerState<CueParseSplitDialog> {
                   onPressed: () {
                     _cancellationToken?.cancel();
                   },
-                  icon: const Icon(Icons.stop_circle_outlined),
+                  icon: Icon(AppIcons.pick(AppIcons.stop, Icons.stop_circle_outlined)),
                   label: Text(l10n.cancel),
                 )
               : FilledButton.icon(
                   onPressed: readySelected.isEmpty ? null : _startSplit,
-                  icon: const Icon(Icons.content_cut_rounded),
+                  icon: Icon(AppIcons.pick(AppIcons.scissors, Icons.content_cut_rounded)),
                   label: Text(
                     '${l10n.cueStartSplit} (${readySelected.length})',
                   ),
@@ -789,8 +790,8 @@ class _CueParseSplitDialogState extends ConsumerState<CueParseSplitDialog> {
         children: [
           Icon(
             isMatched
-                ? Icons.check_circle_outline_rounded
-                : Icons.warning_amber_rounded,
+                ? AppIcons.pick(AppIcons.checkCircle, Icons.check_circle_outline_rounded)
+                : AppIcons.pick(AppIcons.warning, Icons.warning_amber_rounded),
             size: 20,
             color: isMatched
                 ? theme.colorScheme.primary
@@ -933,7 +934,7 @@ class _CueParseSplitDialogState extends ConsumerState<CueParseSplitDialog> {
               overflow: TextOverflow.ellipsis,
             ),
             trailing: IconButton(
-              icon: const Icon(Icons.edit_outlined, size: 18),
+              icon: Icon(AppIcons.pick(AppIcons.edit, Icons.edit_outlined), size: 18),
               tooltip: l10n.cueEditTrackTooltip,
               onPressed: _isSplitting
                   ? null
@@ -1050,7 +1051,7 @@ class _CueParseSplitDialogState extends ConsumerState<CueParseSplitDialog> {
           children: [
             OutlinedButton.icon(
               onPressed: _isSplitting ? null : _pickOutputDirectory,
-              icon: const Icon(Icons.folder_open_rounded),
+              icon: Icon(AppIcons.pick(AppIcons.folderOpen, Icons.folder_open_rounded)),
               label: Text(l10n.transcodeChooseDirectory),
             ),
             OutlinedButton.icon(
@@ -1063,7 +1064,7 @@ class _CueParseSplitDialogState extends ConsumerState<CueParseSplitDialog> {
                         );
                       });
                     },
-              icon: const Icon(Icons.undo_rounded),
+              icon: Icon(AppIcons.pick(AppIcons.undo, Icons.undo_rounded)),
               label: Text(l10n.transcodeUseSourceDirectory),
             ),
           ],
@@ -1099,7 +1100,7 @@ class _CueParseSplitDialogState extends ConsumerState<CueParseSplitDialog> {
       child: Row(
         children: [
           Icon(
-            Icons.info_outline_rounded,
+            AppIcons.pick(AppIcons.info, Icons.info_outline_rounded),
             size: 18,
             color: theme.colorScheme.primary,
           ),

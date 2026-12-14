@@ -82,7 +82,10 @@ void main() {
 
   test('ProFeature.wasapiExclusive exists and provides metadata', () {
     expect(ProFeature.values.contains(ProFeature.wasapiExclusive), isTrue);
-    expect(ProFeature.wasapiExclusive.icon, Icons.speaker_group_rounded);
+    expect(
+      ProFeature.wasapiExclusive.icon,
+      AppIcons.pick(AppIcons.headphones, Icons.speaker_group_rounded),
+    );
   });
 
   testWidgets('SettingsSectionHeader renders title and description', (tester) async {

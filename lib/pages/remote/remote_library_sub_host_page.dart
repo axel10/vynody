@@ -11,6 +11,7 @@ import '../../widgets/library_tab_navigator.dart';
 import '../../widgets/scroll_past_top.dart';
 import '../main_layout_riverpod.dart';
 
+import 'package:vynody/utils/app_icons.dart';
 /// 远程媒体库二级分类宿主，与本地库的 `LibrarySubHostPage` 同构。
 ///
 /// 只负责「容器与路由」，不持有数据：六个分类的根页面、标题、导航栈 key、
@@ -173,7 +174,7 @@ class _RemoteLibrarySubHostPageState
             // 仍然需要「重试当前分类」的入口。
             extraActions: <LibraryToolbarAction>[
               LibraryToolbarAction(
-                icon: Icons.refresh_rounded,
+                icon: AppIcons.pick(AppIcons.refresh, Icons.refresh_rounded),
                 label: AppLocalizations.of(context)!.refresh,
                 onPressed: () => widget.onRefresh(index),
               ),

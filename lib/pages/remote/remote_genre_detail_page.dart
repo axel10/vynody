@@ -24,6 +24,7 @@ import '../../widgets/remote_page_shell.dart';
 import '../../widgets/app_top_nav_bar.dart';
 import '../../utils/layout_constants.dart';
 
+import 'package:vynody/utils/app_icons.dart';
 /// 远程流派详情页：竖屏时由流派列表 push 进入。
 class RemoteGenreDetailPage extends ConsumerStatefulWidget {
   final RemoteServer server;
@@ -412,7 +413,7 @@ class RemoteGenreDetailContentState
     if (_isLoading) {
       return RemoteLibraryLoadingView(
         server: widget.server,
-        icon: Icons.style_rounded,
+        icon: AppIcons.pick(AppIcons.genre, Icons.style_rounded),
       );
     }
     if (_error != null) {
@@ -537,7 +538,7 @@ class RemoteGenreDetailContentState
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(
-              Icons.search_off_rounded,
+              AppIcons.pick(AppIcons.search, Icons.search_off_rounded),
               size: 32,
               color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.6),
             ),
@@ -552,7 +553,7 @@ class RemoteGenreDetailContentState
             const SizedBox(height: 4),
             TextButton.icon(
               onPressed: _clearQuery,
-              icon: const Icon(Icons.clear_rounded, size: 18),
+              icon: Icon(AppIcons.pick(AppIcons.close, Icons.clear_rounded), size: 18),
               label: Text(l10n.clearSearch),
             ),
           ],
@@ -827,7 +828,7 @@ class _RemoteGenreAlbumCard extends ConsumerWidget {
               width: coverSize,
               height: coverSize,
               borderRadius: BorderRadius.circular(10),
-              fallbackIcon: Icons.album_rounded,
+              fallbackIcon: AppIcons.pick(AppIcons.album, Icons.album_rounded),
             ),
             const SizedBox(height: 8),
             Text(
