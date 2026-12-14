@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../dialogs/sort_options_dialog.dart';
+import '../../../utils/app_icons.dart';
 import '../../../widgets/library_action_bar.dart';
 import '../../../widgets/library_category_header.dart';
 import '../../../widgets/library_toolbar_buttons.dart';
@@ -127,7 +128,7 @@ LibraryToolbarAction remoteSortAction<T>({
   bool showDirectionToggle = true,
 }) {
   return LibraryToolbarAction(
-    icon: Icons.sort_rounded,
+    icon: AppIcons.pick(AppIcons.sort, Icons.sort_rounded),
     label: label,
     onPressed: () async {
       final result = await showSortOptionsDialog<T>(
@@ -153,7 +154,9 @@ LibraryToolbarAction remoteStarAction({
   required ValueChanged<bool> onToggle,
 }) {
   return LibraryToolbarAction(
-    icon: active ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+    icon: active
+        ? AppIcons.pick(AppIcons.favoriteActive, Icons.favorite_rounded)
+        : AppIcons.pick(AppIcons.favorite, Icons.favorite_border_rounded),
     label: label,
     color: active ? Colors.redAccent : null,
     keepInNarrow: true,
@@ -168,7 +171,7 @@ LibraryToolbarAction remoteZoomAction({
   required LibraryZoomScope scope,
 }) {
   return LibraryToolbarAction(
-    icon: Icons.grid_view_rounded,
+    icon: AppIcons.pick(AppIcons.grid, Icons.grid_view_rounded),
     label: label,
     wideButton: LibraryZoomButton(
       scope: scope,
@@ -177,7 +180,7 @@ LibraryToolbarAction remoteZoomAction({
     menuEntries: (ctx) => [
       libraryToolbarMenuEntry(
         context: ctx,
-        icon: Icons.grid_view_rounded,
+        icon: AppIcons.pick(AppIcons.grid, Icons.grid_view_rounded),
         label: label,
         onTap: () => showLibraryZoomPopover(ctx, scope: scope),
       ),
@@ -223,7 +226,10 @@ class RemoteSearchBar extends StatelessWidget {
       suffix = trailing;
     } else if (hasText) {
       suffix = IconButton(
-        icon: const Icon(Icons.clear_rounded, size: 16),
+        icon: Icon(
+          AppIcons.pick(AppIcons.close, Icons.clear_rounded),
+          size: 16,
+        ),
         padding: EdgeInsets.zero,
         constraints: BoxConstraints(
           minWidth: height,
@@ -246,7 +252,10 @@ class RemoteSearchBar extends StatelessWidget {
             fontSize: 13,
             color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.6),
           ),
-          prefixIcon: const Icon(Icons.search_rounded, size: 18),
+          prefixIcon: Icon(
+            AppIcons.pick(AppIcons.search, Icons.search_rounded),
+            size: AppIcons.isDesktopPlatform ? 16 : 18,
+          ),
           prefixIconConstraints: BoxConstraints(
             minWidth: height,
             minHeight: height,

@@ -22,6 +22,7 @@ import '../player/platform/right_queue_drawer_controller.dart';
 import '../widgets/auto_hide_header.dart';
 import '../widgets/app_top_nav_bar.dart';
 import '../widgets/app_circular_back_button.dart';
+import '../utils/app_icons.dart';
 import '../utils/app_log.dart';
 import 'main_layout_riverpod.dart';
 
@@ -476,7 +477,12 @@ class _AlbumDetailPageState extends ConsumerState<AlbumDetailPage>
             name: widget.album.title,
           ),
         ),
-        icon: Icon(Icons.play_arrow, size: isShortLandscape ? 18 : 20),
+        icon: Icon(
+          AppIcons.pick(AppIcons.play, Icons.play_arrow),
+          size: isShortLandscape
+              ? 18
+              : (AppIcons.isDesktopPlatform ? 18 : 20),
+        ),
         label: Text(l10n.playAll),
         style: !isPortrait
             ? FilledButton.styleFrom(
@@ -512,7 +518,12 @@ class _AlbumDetailPageState extends ConsumerState<AlbumDetailPage>
                   name: widget.album.title,
                 ),
               ),
-              icon: Icon(Icons.shuffle, size: isShortLandscape ? 18 : 20),
+              icon: Icon(
+                AppIcons.pick(AppIcons.shuffle, Icons.shuffle),
+                size: isShortLandscape
+                    ? 18
+                    : (AppIcons.isDesktopPlatform ? 18 : 20),
+              ),
               label: Text(l10n.shufflePlay),
               style: FilledButton.styleFrom(
                 shape: const StadiumBorder(),

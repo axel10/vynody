@@ -10,6 +10,7 @@ import 'package:vynody/player/audio/playback_source.dart';
 import 'package:vynody/player/library/genre_library.dart';
 import 'package:vynody/player/settings/settings_service.dart';
 import '../utils/alphabet_index_utils.dart';
+import '../utils/app_icons.dart';
 import '../widgets/alphabet_index_bar.dart';
 import '../dialogs/sort_options_dialog.dart';
 import '../widgets/category_zoom_item.dart';
@@ -135,12 +136,12 @@ class _GenresTabState extends ConsumerState<GenresTab>
           SortOptionItem(
             value: GenreSortField.genre,
             label: l10n.genres,
-            icon: Icons.style_rounded,
+            icon: AppIcons.pick(AppIcons.genre, Icons.style_rounded),
           ),
           SortOptionItem(
             value: GenreSortField.songCount,
             label: l10n.sortTrackCount,
-            icon: Icons.format_list_numbered_rounded,
+            icon: AppIcons.pick(AppIcons.list, Icons.format_list_numbered_rounded),
           ),
         ],
       ),
@@ -458,7 +459,7 @@ class _GenresTabState extends ConsumerState<GenresTab>
             onSortPressed: () => _openSortDialog(context, l10n),
             extraActions: [
               LibraryToolbarAction(
-                icon: Icons.grid_view_rounded,
+                icon: AppIcons.pick(AppIcons.grid, Icons.grid_view_rounded),
                 label: l10n.listView,
                 wideButton: LibraryZoomButton(
                   scope: LibraryZoomScope.genre,
@@ -467,7 +468,7 @@ class _GenresTabState extends ConsumerState<GenresTab>
                 menuEntries: (ctx) => [
                   libraryToolbarMenuEntry(
                     context: ctx,
-                    icon: Icons.grid_view_rounded,
+                    icon: AppIcons.pick(AppIcons.grid, Icons.grid_view_rounded),
                     label: l10n.listView,
                     onTap: () => showLibraryZoomPopover(
                       ctx,

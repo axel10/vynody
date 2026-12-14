@@ -3,6 +3,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:oktoast/oktoast.dart';
+import 'package:vynody/utils/app_icons.dart';
 import '../utils/file_selector_helper.dart';
 import 'package:path/path.dart' as p;
 import 'package:permission_handler/permission_handler.dart' show openAppSettings;
@@ -797,7 +798,10 @@ class _SharingPageState extends ConsumerState<SharingPage>
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Icon(Icons.share_outlined, size: 18),
+                  Icon(
+                    AppIcons.pick(AppIcons.share, Icons.share_outlined),
+                    size: 18,
+                  ),
                   const SizedBox(width: 6),
                   Text(l10n.tabLanSharing),
                 ],
@@ -807,7 +811,10 @@ class _SharingPageState extends ConsumerState<SharingPage>
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Icon(Icons.cloud_outlined, size: 18),
+                  Icon(
+                    AppIcons.pick(AppIcons.cloud, Icons.cloud_outlined),
+                    size: 18,
+                  ),
                   const SizedBox(width: 6),
                   Text(l10n.tabCloudServers),
                 ],
@@ -1844,7 +1851,7 @@ class _SharingPageState extends ConsumerState<SharingPage>
                     children: [
                       FilledButton.icon(
                         onPressed: () => AddEditRemoteServerDialog.show(context, ref: ref),
-                        icon: const Icon(Icons.add_rounded),
+                        icon: Icon(AppIcons.pick(AppIcons.plus, Icons.add_rounded)),
                         label: Text(l10n.addRemoteServer),
                       ),
                       OutlinedButton.icon(
@@ -1861,7 +1868,9 @@ class _SharingPageState extends ConsumerState<SharingPage>
                           label: Text(
                             '${ref.watch(activeDownloadsCountProvider)}',
                           ),
-                          child: const Icon(Icons.download_rounded),
+                          child: Icon(
+                            AppIcons.pick(AppIcons.download, Icons.download_rounded),
+                          ),
                         ),
                         label: Text(l10n.downloadManager),
                       ),
@@ -1907,7 +1916,9 @@ class _SharingPageState extends ConsumerState<SharingPage>
                                 label: Text(
                                   '${ref.watch(activeDownloadsCountProvider)}',
                                 ),
-                                child: const Icon(Icons.download_rounded),
+                                child: Icon(
+                                  AppIcons.pick(AppIcons.download, Icons.download_rounded),
+                                ),
                               ),
                               tooltip: l10n.downloadManager,
                               onPressed: () {
@@ -1924,14 +1935,20 @@ class _SharingPageState extends ConsumerState<SharingPage>
                               IconButton.filledTonal(
                                 onPressed: () =>
                                     AddEditRemoteServerDialog.show(context, ref: ref),
-                                icon: const Icon(Icons.add_rounded, size: 20),
+                                icon: Icon(
+                                  AppIcons.pick(AppIcons.plus, Icons.add_rounded),
+                                  size: AppIcons.isDesktopPlatform ? 18 : 20,
+                                ),
                                 tooltip: l10n.addRemoteServer,
                               )
                             else
                               FilledButton.tonalIcon(
                                 onPressed: () =>
                                     AddEditRemoteServerDialog.show(context, ref: ref),
-                                icon: const Icon(Icons.add_rounded, size: 18),
+                                icon: Icon(
+                                  AppIcons.pick(AppIcons.plus, Icons.add_rounded),
+                                  size: 18,
+                                ),
                                 label: Text(l10n.addRemoteServer),
                               ),
                           ],
@@ -2054,7 +2071,9 @@ class _SharingPageState extends ConsumerState<SharingPage>
                   ),
                 ),
                 PopupMenuButton<String>(
-                  icon: const Icon(Icons.more_vert),
+                  icon: Icon(
+                    AppIcons.pick(AppIcons.moreVertical, Icons.more_vert),
+                  ),
                   onSelected: (val) async {
                     if (val == 'edit') {
                       AddEditRemoteServerDialog.show(context, server: server, ref: ref);
@@ -2090,7 +2109,10 @@ class _SharingPageState extends ConsumerState<SharingPage>
                       value: 'edit',
                       child: Row(
                         children: [
-                          const Icon(Icons.edit_outlined, size: 18),
+                          Icon(
+                            AppIcons.pick(AppIcons.edit, Icons.edit_outlined),
+                            size: AppIcons.isDesktopPlatform ? 17 : 18,
+                          ),
                           const SizedBox(width: 10),
                           Text(l10n.editRemoteServer),
                         ],
@@ -2100,7 +2122,11 @@ class _SharingPageState extends ConsumerState<SharingPage>
                       value: 'delete',
                       child: Row(
                         children: [
-                          const Icon(Icons.delete_outline, color: Colors.red, size: 18),
+                          Icon(
+                            AppIcons.pick(AppIcons.delete, Icons.delete_outline),
+                            color: Colors.red,
+                            size: AppIcons.isDesktopPlatform ? 17 : 18,
+                          ),
                           const SizedBox(width: 10),
                           Text(l10n.delete, style: const TextStyle(color: Colors.red)),
                         ],

@@ -12,6 +12,7 @@ import '../player/audio/playback_source.dart';
 import '../player/library/playlist_service.dart';
 import '../player/platform/right_queue_drawer_controller.dart';
 import '../utils/alphabet_index_utils.dart';
+import '../utils/app_icons.dart';
 import '../utils/app_log.dart';
 import '../utils/app_snack_bar.dart';
 import '../utils/drop_data_utils.dart';
@@ -173,22 +174,22 @@ class _PlaylistTabState extends ConsumerState<PlaylistTab>
           SortOptionItem(
             value: PlaylistSortField.updatedAt,
             label: l10n.sortRecentlyUpdated,
-            icon: Icons.update_rounded,
+            icon: AppIcons.pick(AppIcons.recentlyPlayed, Icons.update_rounded),
           ),
           SortOptionItem(
             value: PlaylistSortField.name,
             label: l10n.playlistName,
-            icon: Icons.sort_by_alpha_rounded,
+            icon: AppIcons.pick(AppIcons.sortAsc, Icons.sort_by_alpha_rounded),
           ),
           SortOptionItem(
             value: PlaylistSortField.trackCount,
             label: l10n.sortTrackCount,
-            icon: Icons.numbers_rounded,
+            icon: AppIcons.pick(AppIcons.list, Icons.numbers_rounded),
           ),
           SortOptionItem(
             value: PlaylistSortField.createdAt,
             label: l10n.sortRecentlyCreated,
-            icon: Icons.calendar_today_rounded,
+            icon: AppIcons.pick(AppIcons.years, Icons.calendar_today_rounded),
           ),
         ],
       ),
@@ -427,12 +428,15 @@ class _PlaylistTabState extends ConsumerState<PlaylistTab>
                         showSourceFilter: false,
                         extraActions: [
                           LibraryToolbarAction(
-                            icon: Icons.add_rounded,
+                            icon: AppIcons.pick(AppIcons.plus, Icons.add_rounded),
                             label: l10n.createPlaylist,
                             onPressed: () => _showCreatePlaylistDialog(context),
                           ),
                           LibraryToolbarAction(
-                            icon: Icons.file_download_outlined,
+                            icon: AppIcons.pick(
+                              AppIcons.download,
+                              Icons.file_download_outlined,
+                            ),
                             label: l10n.importPlaylist,
                             onPressed: () => _importM3uPlaylist(context),
                           ),
@@ -449,7 +453,10 @@ class _PlaylistTabState extends ConsumerState<PlaylistTab>
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 Icon(
-                                  Icons.queue_music_rounded,
+                                  AppIcons.pick(
+                                    AppIcons.playlist,
+                                    Icons.queue_music_rounded,
+                                  ),
                                   size: 64,
                                   color: Theme.of(
                                     context,

@@ -15,6 +15,7 @@ import 'package:vynody/player/audio/media_drop_import_service.dart';
 import 'package:vynody/player/library/playlist_service.dart';
 import 'package:vynody/player/platform/right_queue_drawer_controller.dart';
 import 'package:vynody/player/platform/standalone_queue_window_manager.dart';
+import 'package:vynody/utils/app_icons.dart';
 import 'package:vynody/utils/app_snack_bar.dart';
 import 'package:vynody/utils/list_reorder_utils.dart';
 import 'package:vynody/utils/playlist_name.dart';
@@ -638,7 +639,7 @@ class _RightQueuePanelState extends ConsumerState<RightQueuePanel> {
           ? Row(
               children: [
                 IconButton(
-                  icon: const Icon(Icons.close_rounded, size: 20),
+                  icon: Icon(AppIcons.pick(AppIcons.close, Icons.close_rounded), size: 18),
                   onPressed: _exitSelectionMode,
                   visualDensity: VisualDensity.compact,
                   tooltip: l10n.exitMultiSelect,
@@ -660,8 +661,8 @@ class _RightQueuePanelState extends ConsumerState<RightQueuePanel> {
                     icon: Icon(
                       _selectedIndices.length == queueLength
                           ? Icons.deselect_rounded
-                          : Icons.select_all_rounded,
-                      size: 19,
+                          : AppIcons.pick(AppIcons.checkCircle, Icons.select_all_rounded),
+                      size: 18,
                     ),
                     onPressed: () => _toggleSelectAll(queueLength),
                     visualDensity: VisualDensity.compact,
@@ -672,7 +673,10 @@ class _RightQueuePanelState extends ConsumerState<RightQueuePanel> {
                   AppTooltip(
                     message: l10n.addToPlaylist,
                     child: IconButton(
-                      icon: const Icon(Icons.playlist_add_rounded, size: 20),
+                      icon: Icon(
+                        AppIcons.pick(AppIcons.playlistAdd, Icons.playlist_add_rounded),
+                        size: 18,
+                      ),
                       onPressed: () => _addSelectedToPlaylist(context, queue),
                       visualDensity: VisualDensity.compact,
                       color: theme.colorScheme.onSurface,
@@ -681,7 +685,10 @@ class _RightQueuePanelState extends ConsumerState<RightQueuePanel> {
                   AppTooltip(
                     message: l10n.removeFromQueue,
                     child: IconButton(
-                      icon: const Icon(Icons.delete_outline_rounded, size: 19),
+                      icon: Icon(
+                        AppIcons.pick(AppIcons.delete, Icons.delete_outline_rounded),
+                        size: 18,
+                      ),
                       onPressed: () => _removeSelected(queue),
                       visualDensity: VisualDensity.compact,
                       color: theme.colorScheme.error,
@@ -694,9 +701,9 @@ class _RightQueuePanelState extends ConsumerState<RightQueuePanel> {
               children: [
                 Icon(
                   _currentTabIndex == 0
-                      ? Icons.queue_music_rounded
-                      : Icons.playlist_play_rounded,
-                  size: 20,
+                      ? AppIcons.pick(AppIcons.queue, Icons.queue_music_rounded)
+                      : AppIcons.pick(AppIcons.playlist, Icons.playlist_play_rounded),
+                  size: 18,
                   color: theme.colorScheme.primary,
                 ),
                 const SizedBox(width: 8),
@@ -714,7 +721,10 @@ class _RightQueuePanelState extends ConsumerState<RightQueuePanel> {
                     AppTooltip(
                       message: l10n.locateCurrentSong,
                       child: IconButton(
-                        icon: const Icon(Icons.my_location_rounded, size: 18),
+                        icon: Icon(
+                          AppIcons.pick(AppIcons.locate, Icons.my_location_rounded),
+                          size: 17,
+                        ),
                         onPressed: _scrollToCurrent,
                         visualDensity: VisualDensity.compact,
                         color: theme.colorScheme.onSurfaceVariant,
@@ -723,7 +733,10 @@ class _RightQueuePanelState extends ConsumerState<RightQueuePanel> {
                     AppTooltip(
                       message: l10n.sortBy,
                       child: IconButton(
-                        icon: const Icon(Icons.sort_rounded, size: 18),
+                        icon: Icon(
+                          AppIcons.pick(AppIcons.sort, Icons.sort_rounded),
+                          size: 17,
+                        ),
                         onPressed: () => _showSortDialog(context),
                         visualDensity: VisualDensity.compact,
                         color: theme.colorScheme.onSurfaceVariant,
@@ -732,7 +745,10 @@ class _RightQueuePanelState extends ConsumerState<RightQueuePanel> {
                     AppTooltip(
                       message: l10n.clearPlaybackQueue,
                       child: IconButton(
-                        icon: const Icon(Icons.delete_sweep_outlined, size: 18),
+                        icon: Icon(
+                          AppIcons.pick(AppIcons.broom, Icons.delete_sweep_outlined),
+                          size: 17,
+                        ),
                         onPressed: () => _showClearConfirmDialog(context),
                         visualDensity: VisualDensity.compact,
                         color: theme.colorScheme.onSurfaceVariant,
@@ -743,7 +759,10 @@ class _RightQueuePanelState extends ConsumerState<RightQueuePanel> {
                 AppTooltip(
                   message: l10n.detachToStandaloneWindow,
                   child: IconButton(
-                    icon: const Icon(Icons.open_in_new_rounded, size: 18),
+                    icon: Icon(
+                      AppIcons.pick(AppIcons.export, Icons.open_in_new_rounded),
+                      size: 17,
+                    ),
                     onPressed: () {
                       ref.read(rightQueueDrawerProvider.notifier).close();
                       ref
@@ -757,7 +776,10 @@ class _RightQueuePanelState extends ConsumerState<RightQueuePanel> {
                 AppTooltip(
                   message: l10n.closeDrawer,
                   child: IconButton(
-                    icon: const Icon(Icons.close_rounded, size: 18),
+                    icon: Icon(
+                      AppIcons.pick(AppIcons.close, Icons.close_rounded),
+                      size: 17,
+                    ),
                     onPressed: () {
                       ref.read(rightQueueDrawerProvider.notifier).close();
                     },
@@ -947,7 +969,7 @@ class _RightQueuePanelState extends ConsumerState<RightQueuePanel> {
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(
-              Icons.queue_music_rounded,
+              AppIcons.pick(AppIcons.queue, Icons.queue_music_rounded),
               size: 52,
               color: theme.colorScheme.onSurface.withValues(alpha: 0.2),
             ),
@@ -1075,7 +1097,7 @@ class _RightQueuePanelState extends ConsumerState<RightQueuePanel> {
             mainAxisSize: MainAxisSize.min,
             children: [
               Icon(
-                Icons.playlist_play_rounded,
+                AppIcons.pick(AppIcons.playlist, Icons.playlist_play_rounded),
                 size: 52,
                 color: theme.colorScheme.onSurface.withValues(alpha: 0.2),
               ),
@@ -1091,7 +1113,7 @@ class _RightQueuePanelState extends ConsumerState<RightQueuePanel> {
               const SizedBox(height: 12),
               FilledButton.tonalIcon(
                 onPressed: () => _showCreatePlaylistDialog(context),
-                icon: const Icon(Icons.add_rounded, size: 18),
+                icon: Icon(AppIcons.pick(AppIcons.plus, Icons.add_rounded), size: 16),
                 label: Text(l10n.createPlaylist),
               ),
             ],
@@ -1183,11 +1205,11 @@ class _RightQueuePanelState extends ConsumerState<RightQueuePanel> {
                             children: [
                               Icon(
                                 isFav
-                                    ? Icons.favorite_rounded
+                                    ? AppIcons.pick(AppIcons.favoriteActive, Icons.favorite_rounded)
                                     : (isDef
-                                        ? Icons.queue_music_rounded
-                                        : Icons.playlist_play_rounded),
-                                size: 18,
+                                        ? AppIcons.pick(AppIcons.queue, Icons.queue_music_rounded)
+                                        : AppIcons.pick(AppIcons.playlist, Icons.playlist_play_rounded)),
+                                size: 16,
                                 color: isFav
                                     ? Colors.redAccent
                                     : (isSelected
@@ -1222,8 +1244,8 @@ class _RightQueuePanelState extends ConsumerState<RightQueuePanel> {
                               if (isSelected) ...[
                                 const SizedBox(width: 6),
                                 Icon(
-                                  Icons.check_rounded,
-                                  size: 16,
+                                  AppIcons.pick(AppIcons.check, Icons.check_rounded),
+                                  size: 15,
                                   color: theme.colorScheme.primary,
                                 ),
                               ],
@@ -1250,11 +1272,11 @@ class _RightQueuePanelState extends ConsumerState<RightQueuePanel> {
                     children: [
                       Icon(
                         isFavorite
-                            ? Icons.favorite_rounded
+                            ? AppIcons.pick(AppIcons.favoriteActive, Icons.favorite_rounded)
                             : (isDefault
-                                ? Icons.queue_music_rounded
-                                : Icons.playlist_play_rounded),
-                        size: 16,
+                                ? AppIcons.pick(AppIcons.queue, Icons.queue_music_rounded)
+                                : AppIcons.pick(AppIcons.playlist, Icons.playlist_play_rounded)),
+                        size: 15,
                         color: isFavorite
                             ? Colors.redAccent
                             : theme.colorScheme.primary,
@@ -1273,8 +1295,8 @@ class _RightQueuePanelState extends ConsumerState<RightQueuePanel> {
                         ),
                       ),
                       Icon(
-                        Icons.keyboard_arrow_down_rounded,
-                        size: 18,
+                        AppIcons.pick(AppIcons.chevronDown, Icons.keyboard_arrow_down_rounded),
+                        size: 15,
                         color: theme.colorScheme.onSurfaceVariant,
                       ),
                     ],
@@ -1288,7 +1310,10 @@ class _RightQueuePanelState extends ConsumerState<RightQueuePanel> {
             AppTooltip(
               message: l10n.playAll,
               child: IconButton(
-                icon: const Icon(Icons.play_circle_fill_rounded, size: 20),
+                icon: Icon(
+                  AppIcons.pick(AppIcons.playCircle, Icons.play_circle_fill_rounded),
+                  size: 19,
+                ),
                 onPressed: () => audioService.playPlaylist(
                   activePlaylist.songs,
                   source: PlaybackSource(
@@ -1304,7 +1329,10 @@ class _RightQueuePanelState extends ConsumerState<RightQueuePanel> {
             AppTooltip(
               message: l10n.appendToQueueEnd,
               child: IconButton(
-                icon: const Icon(Icons.playlist_add_rounded, size: 20),
+                icon: Icon(
+                  AppIcons.pick(AppIcons.playlistAdd, Icons.playlist_add_rounded),
+                  size: 19,
+                ),
                 onPressed: () {
                   audioService.appendToQueue(activePlaylist.songs);
                   AppSnackBar.show(
@@ -1323,14 +1351,20 @@ class _RightQueuePanelState extends ConsumerState<RightQueuePanel> {
           AppTooltip(
             message: l10n.createPlaylist,
             child: IconButton(
-              icon: const Icon(Icons.add_rounded, size: 20),
+              icon: Icon(
+                AppIcons.pick(AppIcons.plus, Icons.add_rounded),
+                size: 18,
+              ),
               onPressed: () => _showCreatePlaylistDialog(context),
               visualDensity: VisualDensity.compact,
               color: theme.colorScheme.onSurfaceVariant,
             ),
           ),
           PopupMenuButton<String>(
-            icon: const Icon(Icons.more_vert_rounded, size: 18),
+            icon: Icon(
+              AppIcons.pick(AppIcons.moreVertical, Icons.more_vert_rounded),
+              size: 17,
+            ),
             tooltip: l10n.moreOptions,
             onSelected: (action) async {
               if (action == 'clear') {
@@ -1354,7 +1388,7 @@ class _RightQueuePanelState extends ConsumerState<RightQueuePanel> {
                   value: 'clear',
                   child: Row(
                     children: [
-                      const Icon(Icons.clear_all_rounded, size: 18),
+                      Icon(AppIcons.pick(AppIcons.broom, Icons.clear_all_rounded), size: 17),
                       const SizedBox(width: 8),
                       Text(l10n.clearSongs),
                     ],
@@ -1365,7 +1399,7 @@ class _RightQueuePanelState extends ConsumerState<RightQueuePanel> {
                   value: 'rename',
                   child: Row(
                     children: [
-                      const Icon(Icons.edit_outlined, size: 18),
+                      Icon(AppIcons.pick(AppIcons.edit, Icons.edit_outlined), size: 17),
                       const SizedBox(width: 8),
                       Text(l10n.renamePlaylist),
                     ],
@@ -1375,7 +1409,7 @@ class _RightQueuePanelState extends ConsumerState<RightQueuePanel> {
                   value: 'delete',
                   child: Row(
                     children: [
-                      const Icon(Icons.delete_outline_rounded, size: 18, color: Colors.redAccent),
+                      Icon(AppIcons.pick(AppIcons.delete, Icons.delete_outline_rounded), size: 17, color: Colors.redAccent),
                       const SizedBox(width: 8),
                       Text(l10n.deletePlaylist, style: const TextStyle(color: Colors.redAccent)),
                     ],

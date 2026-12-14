@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:vynody/l10n/app_localizations.dart';
 import 'package:vynody/player/audio/audio_riverpod.dart';
 import 'package:vynody/player/settings/windows_association_service.dart';
+import 'package:vynody/utils/app_icons.dart';
 import 'package:vynody/utils/app_snack_bar.dart';
 import '../widgets/settings_group_card.dart';
 import '../widgets/settings_section_header.dart';
@@ -53,10 +54,10 @@ class _WindowsSectionState extends ConsumerState<WindowsSection> {
         ),
         SettingsGroupCard(
           title: l10n.fileAssociationTitle,
-          icon: Icons.open_in_new_rounded,
+          icon: AppIcons.export,
           children: [
             ListTile(
-              leading: const Icon(Icons.open_in_new_rounded),
+              leading: const Icon(AppIcons.export),
               title: Text(l10n.fileAssociationTitle),
               subtitle: Text(
                 _isAssociated ? l10n.fileAssociationEnabled : l10n.fileAssociationDisabled,
@@ -120,7 +121,7 @@ class _WindowsSectionState extends ConsumerState<WindowsSection> {
             ),
             if (!isPackaged) ...[
               SwitchListTile(
-                secondary: const Icon(Icons.settings_suggest_rounded),
+                secondary: const Icon(AppIcons.wrench),
                 title: Text(l10n.windowsAutoRepairShortcut),
                 subtitle: Text(l10n.windowsAutoRepairShortcutDescription),
                 value: settings.windowsAutoRepairShortcut,

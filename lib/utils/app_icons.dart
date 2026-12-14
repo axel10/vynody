@@ -14,321 +14,172 @@ const IconData kAppBackIcon = Icons.chevron_left_rounded;
 /// 直接构造 `const IconData(...)` 而非继承 `IconData`，以兼容 Flutter 3.47+
 /// 将 `IconData` 设为 `final class` 并标记 `@RecordUse` 的限制。
 /// 统一使用 Regular（细线）与 Fill（实心）成对变体，避免 Material Rounded
-/// 图标在桌面端高分屏下的厚重感，并保证侧边栏激活态与未激活态的线条一致性。
+/// 图标在桌面端高分屏下的厚重感，并保证激活态与未激活态的线条一致性。
 abstract final class AppIcons {
   static bool get isDesktopPlatform =>
       !kIsWeb && (Platform.isWindows || Platform.isLinux || Platform.isMacOS);
+
+  /// 根据当前运行平台选择图标：仅桌面系统返回 [desktop]，移动端返回 [mobile]。
+  static IconData pick(IconData desktop, IconData mobile) =>
+      isDesktopPlatform ? desktop : mobile;
 
   static const String _kRegularFont = 'PhosphorRegular';
   static const String _kFillFont = 'PhosphorFill';
 
   // ── 窗口标题栏与桌面控制 ──────────────────────────────────────────────────
-  static const IconData miniMode = IconData(
-    0xe64c,
-    fontFamily: _kRegularFont,
-    matchTextDirection: true,
-  );
-  static const IconData restoreWindow = IconData(
-    0xe0a6,
-    fontFamily: _kRegularFont,
-    matchTextDirection: true,
-  );
-  static const IconData desktopLyrics = IconData(
-    0xe1a8,
-    fontFamily: _kRegularFont,
-    matchTextDirection: true,
-  );
-  static const IconData desktopLyricsActive = IconData(
-    0xe1a8,
-    fontFamily: _kFillFont,
-    matchTextDirection: true,
-  );
-  static const IconData queue = IconData(
-    0xe6ac,
-    fontFamily: _kRegularFont,
-    matchTextDirection: true,
-  );
-  static const IconData queueActive = IconData(
-    0xe6ac,
-    fontFamily: _kFillFont,
-    matchTextDirection: true,
-  );
-  static const IconData pin = IconData(
-    0xe3e2,
-    fontFamily: _kRegularFont,
-    matchTextDirection: true,
-  );
-  static const IconData pinActive = IconData(
-    0xe3e2,
-    fontFamily: _kFillFont,
-    matchTextDirection: true,
-  );
-  static const IconData lyrics = IconData(
-    0xe660,
-    fontFamily: _kRegularFont,
-    matchTextDirection: true,
-  );
-  static const IconData fullscreen = IconData(
-    0xe1d0,
-    fontFamily: _kRegularFont,
-    matchTextDirection: true,
-  );
-  static const IconData fullscreenExit = IconData(
-    0xe1ce,
-    fontFamily: _kRegularFont,
-    matchTextDirection: true,
-  );
-  static const IconData windowMinimize = IconData(
-    0xe32a,
-    fontFamily: _kRegularFont,
-    matchTextDirection: true,
-  );
-  static const IconData windowMaximize = IconData(
-    0xe45e,
-    fontFamily: _kRegularFont,
-    matchTextDirection: true,
-  );
-  static const IconData windowRestore = IconData(
-    0xe0f6,
-    fontFamily: _kRegularFont,
-    matchTextDirection: true,
-  );
-  static const IconData windowClose = IconData(
-    0xe4f6,
-    fontFamily: _kRegularFont,
-    matchTextDirection: true,
-  );
+  static const IconData miniMode = IconData(0xe64c, fontFamily: _kRegularFont, matchTextDirection: true);
+  static const IconData restoreWindow = IconData(0xe0a6, fontFamily: _kRegularFont, matchTextDirection: true);
+  static const IconData desktopLyrics = IconData(0xe1a8, fontFamily: _kRegularFont, matchTextDirection: true);
+  static const IconData desktopLyricsActive = IconData(0xe1a8, fontFamily: _kFillFont, matchTextDirection: true);
+  static const IconData queue = IconData(0xe6ac, fontFamily: _kRegularFont, matchTextDirection: true);
+  static const IconData queueActive = IconData(0xe6ac, fontFamily: _kFillFont, matchTextDirection: true);
+  static const IconData pin = IconData(0xe3e2, fontFamily: _kRegularFont, matchTextDirection: true);
+  static const IconData pinActive = IconData(0xe3e2, fontFamily: _kFillFont, matchTextDirection: true);
+  static const IconData lyrics = IconData(0xe660, fontFamily: _kRegularFont, matchTextDirection: true);
+  static const IconData fullscreen = IconData(0xe1d0, fontFamily: _kRegularFont, matchTextDirection: true);
+  static const IconData fullscreenExit = IconData(0xe1ce, fontFamily: _kRegularFont, matchTextDirection: true);
+  static const IconData windowMinimize = IconData(0xe32a, fontFamily: _kRegularFont, matchTextDirection: true);
+  static const IconData windowMaximize = IconData(0xe45e, fontFamily: _kRegularFont, matchTextDirection: true);
+  static const IconData windowRestore = IconData(0xe0f6, fontFamily: _kRegularFont, matchTextDirection: true);
+  static const IconData windowClose = IconData(0xe4f6, fontFamily: _kRegularFont, matchTextDirection: true);
 
   // ── 侧边栏主导航（Regular / Fill 成对）────────────────────────────────────
-  static const IconData folder = IconData(
-    0xe24a,
-    fontFamily: _kRegularFont,
-    matchTextDirection: true,
-  );
-  static const IconData folderActive = IconData(
-    0xe24a,
-    fontFamily: _kFillFont,
-    matchTextDirection: true,
-  );
-  static const IconData cloud = IconData(
-    0xe1aa,
-    fontFamily: _kRegularFont,
-    matchTextDirection: true,
-  );
-  static const IconData cloudActive = IconData(
-    0xe1aa,
-    fontFamily: _kFillFont,
-    matchTextDirection: true,
-  );
-  static const IconData libraryHome = IconData(
-    0xe340,
-    fontFamily: _kRegularFont,
-    matchTextDirection: true,
-  );
-  static const IconData libraryHomeActive = IconData(
-    0xe340,
-    fontFamily: _kFillFont,
-    matchTextDirection: true,
-  );
-  static const IconData share = IconData(
-    0xe408,
-    fontFamily: _kRegularFont,
-    matchTextDirection: true,
-  );
-  static const IconData shareActive = IconData(
-    0xe408,
-    fontFamily: _kFillFont,
-    matchTextDirection: true,
-  );
-  static const IconData settings = IconData(
-    0xe272,
-    fontFamily: _kRegularFont,
-    matchTextDirection: true,
-  );
-  static const IconData settingsActive = IconData(
-    0xe272,
-    fontFamily: _kFillFont,
-    matchTextDirection: true,
-  );
+  static const IconData folder = IconData(0xe24a, fontFamily: _kRegularFont, matchTextDirection: true);
+  static const IconData folderActive = IconData(0xe24a, fontFamily: _kFillFont, matchTextDirection: true);
+  static const IconData folderOpen = IconData(0xe256, fontFamily: _kRegularFont, matchTextDirection: true);
+  static const IconData folderPlus = IconData(0xe258, fontFamily: _kRegularFont, matchTextDirection: true);
+  static const IconData cloud = IconData(0xe1aa, fontFamily: _kRegularFont, matchTextDirection: true);
+  static const IconData cloudActive = IconData(0xe1aa, fontFamily: _kFillFont, matchTextDirection: true);
+  static const IconData libraryHome = IconData(0xe340, fontFamily: _kRegularFont, matchTextDirection: true);
+  static const IconData libraryHomeActive = IconData(0xe340, fontFamily: _kFillFont, matchTextDirection: true);
+  static const IconData share = IconData(0xe408, fontFamily: _kRegularFont, matchTextDirection: true);
+  static const IconData shareActive = IconData(0xe408, fontFamily: _kFillFont, matchTextDirection: true);
+  static const IconData settings = IconData(0xe272, fontFamily: _kRegularFont, matchTextDirection: true);
+  static const IconData settingsActive = IconData(0xe272, fontFamily: _kFillFont, matchTextDirection: true);
 
   // ── 媒体库分类导航 ────────────────────────────────────────────────────────
-  static const IconData album = IconData(
-    0xecac,
-    fontFamily: _kRegularFont,
-    matchTextDirection: true,
-  );
-  static const IconData albumActive = IconData(
-    0xecac,
-    fontFamily: _kFillFont,
-    matchTextDirection: true,
-  );
-  static const IconData artist = IconData(
-    0xe75c,
-    fontFamily: _kRegularFont,
-    matchTextDirection: true,
-  );
-  static const IconData artistActive = IconData(
-    0xe75c,
-    fontFamily: _kFillFont,
-    matchTextDirection: true,
-  );
-  static const IconData genre = IconData(
-    0xe478,
-    fontFamily: _kRegularFont,
-    matchTextDirection: true,
-  );
-  static const IconData genreActive = IconData(
-    0xe478,
-    fontFamily: _kFillFont,
-    matchTextDirection: true,
-  );
-  static const IconData song = IconData(
-    0xe33c,
-    fontFamily: _kRegularFont,
-    matchTextDirection: true,
-  );
-  static const IconData songActive = IconData(
-    0xe33c,
-    fontFamily: _kFillFont,
-    matchTextDirection: true,
-  );
-  static const IconData playlist = IconData(
-    0xe6aa,
-    fontFamily: _kRegularFont,
-    matchTextDirection: true,
-  );
-  static const IconData playlistActive = IconData(
-    0xe6aa,
-    fontFamily: _kFillFont,
-    matchTextDirection: true,
-  );
-  static const IconData search = IconData(
-    0xe30c,
-    fontFamily: _kRegularFont,
-    matchTextDirection: true,
-  );
-  static const IconData searchActive = IconData(
-    0xe30c,
-    fontFamily: _kFillFont,
-    matchTextDirection: true,
-  );
-  static const IconData recentlyPlayed = IconData(
-    0xe1a0,
-    fontFamily: _kRegularFont,
-    matchTextDirection: true,
-  );
-  static const IconData recentlyPlayedActive = IconData(
-    0xe1a0,
-    fontFamily: _kFillFont,
-    matchTextDirection: true,
-  );
-  static const IconData mostPlayed = IconData(
-    0xe242,
-    fontFamily: _kRegularFont,
-    matchTextDirection: true,
-  );
-  static const IconData mostPlayedActive = IconData(
-    0xe242,
-    fontFamily: _kFillFont,
-    matchTextDirection: true,
-  );
-  static const IconData recentlyAdded = IconData(
-    0xe6a2,
-    fontFamily: _kRegularFont,
-    matchTextDirection: true,
-  );
-  static const IconData recentlyAddedActive = IconData(
-    0xe6a2,
-    fontFamily: _kFillFont,
-    matchTextDirection: true,
-  );
-  static const IconData ratedSongs = IconData(
-    0xe46a,
-    fontFamily: _kRegularFont,
-    matchTextDirection: true,
-  );
-  static const IconData ratedSongsActive = IconData(
-    0xe46a,
-    fontFamily: _kFillFont,
-    matchTextDirection: true,
-  );
-  static const IconData years = IconData(
-    0xe108,
-    fontFamily: _kRegularFont,
-    matchTextDirection: true,
-  );
-  static const IconData yearsActive = IconData(
-    0xe108,
-    fontFamily: _kFillFont,
-    matchTextDirection: true,
-  );
-  static const IconData favorite = IconData(
-    0xe2a8,
-    fontFamily: _kRegularFont,
-    matchTextDirection: true,
-  );
-  static const IconData favoriteActive = IconData(
-    0xe2a8,
-    fontFamily: _kFillFont,
-    matchTextDirection: true,
-  );
+  static const IconData album = IconData(0xecac, fontFamily: _kRegularFont, matchTextDirection: true);
+  static const IconData albumActive = IconData(0xecac, fontFamily: _kFillFont, matchTextDirection: true);
+  static const IconData artist = IconData(0xe75c, fontFamily: _kRegularFont, matchTextDirection: true);
+  static const IconData artistActive = IconData(0xe75c, fontFamily: _kFillFont, matchTextDirection: true);
+  static const IconData genre = IconData(0xe478, fontFamily: _kRegularFont, matchTextDirection: true);
+  static const IconData genreActive = IconData(0xe478, fontFamily: _kFillFont, matchTextDirection: true);
+  static const IconData song = IconData(0xe33c, fontFamily: _kRegularFont, matchTextDirection: true);
+  static const IconData songActive = IconData(0xe33c, fontFamily: _kFillFont, matchTextDirection: true);
+  static const IconData playlist = IconData(0xe6aa, fontFamily: _kRegularFont, matchTextDirection: true);
+  static const IconData playlistActive = IconData(0xe6aa, fontFamily: _kFillFont, matchTextDirection: true);
+  static const IconData search = IconData(0xe30c, fontFamily: _kRegularFont, matchTextDirection: true);
+  static const IconData searchActive = IconData(0xe30c, fontFamily: _kFillFont, matchTextDirection: true);
+  static const IconData recentlyPlayed = IconData(0xe1a0, fontFamily: _kRegularFont, matchTextDirection: true);
+  static const IconData recentlyPlayedActive = IconData(0xe1a0, fontFamily: _kFillFont, matchTextDirection: true);
+  static const IconData mostPlayed = IconData(0xe242, fontFamily: _kRegularFont, matchTextDirection: true);
+  static const IconData mostPlayedActive = IconData(0xe242, fontFamily: _kFillFont, matchTextDirection: true);
+  static const IconData recentlyAdded = IconData(0xe6a2, fontFamily: _kRegularFont, matchTextDirection: true);
+  static const IconData recentlyAddedActive = IconData(0xe6a2, fontFamily: _kFillFont, matchTextDirection: true);
+  static const IconData ratedSongs = IconData(0xe46a, fontFamily: _kRegularFont, matchTextDirection: true);
+  static const IconData ratedSongsActive = IconData(0xe46a, fontFamily: _kFillFont, matchTextDirection: true);
+  static const IconData years = IconData(0xe108, fontFamily: _kRegularFont, matchTextDirection: true);
+  static const IconData yearsActive = IconData(0xe108, fontFamily: _kFillFont, matchTextDirection: true);
+  static const IconData favorite = IconData(0xe2a8, fontFamily: _kRegularFont, matchTextDirection: true);
+  static const IconData favoriteActive = IconData(0xe2a8, fontFamily: _kFillFont, matchTextDirection: true);
 
-  // ── 通用辅助图标 ──────────────────────────────────────────────────────────
-  static const IconData chevronDown = IconData(
-    0xe136,
-    fontFamily: _kRegularFont,
-    matchTextDirection: true,
-  );
-  static const IconData chevronRight = IconData(
-    0xe13a,
-    fontFamily: _kRegularFont,
-    matchTextDirection: true,
-  );
-  static const IconData check = IconData(
-    0xe182,
-    fontFamily: _kRegularFont,
-    matchTextDirection: true,
-  );
+  // ── 通用导航与辅助操作 ────────────────────────────────────────────────────
+  static const IconData back = IconData(0xe138, fontFamily: _kRegularFont, matchTextDirection: true);
+  static const IconData chevronLeft = IconData(0xe138, fontFamily: _kRegularFont, matchTextDirection: true);
+  static const IconData chevronRight = IconData(0xe13a, fontFamily: _kRegularFont, matchTextDirection: true);
+  static const IconData chevronUp = IconData(0xe13c, fontFamily: _kRegularFont, matchTextDirection: true);
+  static const IconData chevronDown = IconData(0xe136, fontFamily: _kRegularFont, matchTextDirection: true);
+  static const IconData arrowLeft = IconData(0xe058, fontFamily: _kRegularFont, matchTextDirection: true);
+  static const IconData arrowRight = IconData(0xe06c, fontFamily: _kRegularFont, matchTextDirection: true);
+  static const IconData arrowUp = IconData(0xe08e, fontFamily: _kRegularFont, matchTextDirection: true);
+  static const IconData arrowDown = IconData(0xe03e, fontFamily: _kRegularFont, matchTextDirection: true);
+  static const IconData check = IconData(0xe182, fontFamily: _kRegularFont, matchTextDirection: true);
+  static const IconData checkCircle = IconData(0xe184, fontFamily: _kRegularFont, matchTextDirection: true);
+  static const IconData close = IconData(0xe4f6, fontFamily: _kRegularFont, matchTextDirection: true);
+  static const IconData closeCircle = IconData(0xe4f8, fontFamily: _kRegularFont, matchTextDirection: true);
+  static const IconData plus = IconData(0xe3d4, fontFamily: _kRegularFont, matchTextDirection: true);
+  static const IconData plusCircle = IconData(0xe3d6, fontFamily: _kRegularFont, matchTextDirection: true);
+  static const IconData minus = IconData(0xe32a, fontFamily: _kRegularFont, matchTextDirection: true);
+  static const IconData delete = IconData(0xe4a6, fontFamily: _kRegularFont, matchTextDirection: true);
+  static const IconData edit = IconData(0xe3b4, fontFamily: _kRegularFont, matchTextDirection: true);
+  static const IconData copy = IconData(0xe1cc, fontFamily: _kRegularFont, matchTextDirection: true);
+  static const IconData save = IconData(0xe248, fontFamily: _kRegularFont, matchTextDirection: true);
+  static const IconData refresh = IconData(0xe094, fontFamily: _kRegularFont, matchTextDirection: true);
+  static const IconData filter = IconData(0xe266, fontFamily: _kRegularFont, matchTextDirection: true);
+  static const IconData sort = IconData(0xe098, fontFamily: _kRegularFont, matchTextDirection: true);
+  static const IconData sortAsc = IconData(0xe444, fontFamily: _kRegularFont, matchTextDirection: true);
+  static const IconData sortDesc = IconData(0xe446, fontFamily: _kRegularFont, matchTextDirection: true);
+  static const IconData grid = IconData(0xe464, fontFamily: _kRegularFont, matchTextDirection: true);
+  static const IconData gridDense = IconData(0xe296, fontFamily: _kRegularFont, matchTextDirection: true);
+  static const IconData list = IconData(0xe2f2, fontFamily: _kRegularFont, matchTextDirection: true);
+  static const IconData listDashes = IconData(0xe2f4, fontFamily: _kRegularFont, matchTextDirection: true);
+  static const IconData playlistAdd = IconData(0xe2f8, fontFamily: _kRegularFont, matchTextDirection: true);
+  static const IconData rows = IconData(0xe5a2, fontFamily: _kRegularFont, matchTextDirection: true);
+  static const IconData stack = IconData(0xe466, fontFamily: _kRegularFont, matchTextDirection: true);
+  static const IconData zoomIn = IconData(0xe310, fontFamily: _kRegularFont, matchTextDirection: true);
+  static const IconData zoomOut = IconData(0xe30e, fontFamily: _kRegularFont, matchTextDirection: true);
+  static const IconData locate = IconData(0xe1d6, fontFamily: _kRegularFont, matchTextDirection: true);
+  static const IconData moreHorizontal = IconData(0xe1fe, fontFamily: _kRegularFont, matchTextDirection: true);
+  static const IconData moreVertical = IconData(0xe208, fontFamily: _kRegularFont, matchTextDirection: true);
 
-  // ── 播控与音量 ────────────────────────────────────────────────────────────
-  static const IconData play = IconData(
-    0xe3d0,
-    fontFamily: _kFillFont,
-    matchTextDirection: true,
-  );
-  static const IconData pause = IconData(
-    0xe39e,
-    fontFamily: _kFillFont,
-    matchTextDirection: true,
-  );
-  static const IconData skipPrevious = IconData(
-    0xe5a4,
-    fontFamily: _kFillFont,
-    matchTextDirection: true,
-  );
-  static const IconData skipNext = IconData(
-    0xe5a6,
-    fontFamily: _kFillFont,
-    matchTextDirection: true,
-  );
-  static const IconData volumeMute = IconData(
-    0xe45a,
-    fontFamily: _kRegularFont,
-    matchTextDirection: true,
-  );
-  static const IconData volumeNone = IconData(
-    0xe44e,
-    fontFamily: _kRegularFont,
-    matchTextDirection: true,
-  );
-  static const IconData volumeLow = IconData(
-    0xe44c,
-    fontFamily: _kRegularFont,
-    matchTextDirection: true,
-  );
-  static const IconData volumeHigh = IconData(
-    0xe44a,
-    fontFamily: _kRegularFont,
-    matchTextDirection: true,
-  );
+  // ── 播控与音频 ────────────────────────────────────────────────────────────
+  static const IconData play = IconData(0xe3d0, fontFamily: _kFillFont, matchTextDirection: true);
+  static const IconData playRegular = IconData(0xe3d0, fontFamily: _kRegularFont, matchTextDirection: true);
+  static const IconData playCircle = IconData(0xe3d2, fontFamily: _kRegularFont, matchTextDirection: true);
+  static const IconData pause = IconData(0xe39e, fontFamily: _kFillFont, matchTextDirection: true);
+  static const IconData pauseCircle = IconData(0xe3a0, fontFamily: _kRegularFont, matchTextDirection: true);
+  static const IconData stop = IconData(0xe46c, fontFamily: _kRegularFont, matchTextDirection: true);
+  static const IconData skipPrevious = IconData(0xe5a4, fontFamily: _kFillFont, matchTextDirection: true);
+  static const IconData skipNext = IconData(0xe5a6, fontFamily: _kFillFont, matchTextDirection: true);
+  static const IconData shuffle = IconData(0xe422, fontFamily: _kRegularFont, matchTextDirection: true);
+  static const IconData repeat = IconData(0xe3f6, fontFamily: _kRegularFont, matchTextDirection: true);
+  static const IconData repeatOne = IconData(0xe3f8, fontFamily: _kRegularFont, matchTextDirection: true);
+  static const IconData volumeMute = IconData(0xe45a, fontFamily: _kRegularFont, matchTextDirection: true);
+  static const IconData volumeNone = IconData(0xe44e, fontFamily: _kRegularFont, matchTextDirection: true);
+  static const IconData volumeLow = IconData(0xe44c, fontFamily: _kRegularFont, matchTextDirection: true);
+  static const IconData volumeHigh = IconData(0xe44a, fontFamily: _kRegularFont, matchTextDirection: true);
+  static const IconData waveform = IconData(0xe802, fontFamily: _kRegularFont, matchTextDirection: true);
+  static const IconData sliders = IconData(0xe434, fontFamily: _kRegularFont, matchTextDirection: true);
+  static const IconData faders = IconData(0xe228, fontFamily: _kRegularFont, matchTextDirection: true);
+  static const IconData headphones = IconData(0xe2a6, fontFamily: _kRegularFont, matchTextDirection: true);
+
+  // ── 设备、网络、传输与设置 ────────────────────────────────────────────────
+  static const IconData download = IconData(0xe20c, fontFamily: _kRegularFont, matchTextDirection: true);
+  static const IconData upload = IconData(0xe4c0, fontFamily: _kRegularFont, matchTextDirection: true);
+  static const IconData export = IconData(0xeaf0, fontFamily: _kRegularFont, matchTextDirection: true);
+  static const IconData link = IconData(0xe2e2, fontFamily: _kRegularFont, matchTextDirection: true);
+  static const IconData qrCode = IconData(0xe3e6, fontFamily: _kRegularFont, matchTextDirection: true);
+  static const IconData desktop = IconData(0xe560, fontFamily: _kRegularFont, matchTextDirection: true);
+  static const IconData mobile = IconData(0xe1e0, fontFamily: _kRegularFont, matchTextDirection: true);
+  static const IconData server = IconData(0xe2a0, fontFamily: _kRegularFont, matchTextDirection: true);
+  static const IconData database = IconData(0xe1de, fontFamily: _kRegularFont, matchTextDirection: true);
+  static const IconData wifi = IconData(0xe4ea, fontFamily: _kRegularFont, matchTextDirection: true);
+  static const IconData globe = IconData(0xe288, fontFamily: _kRegularFont, matchTextDirection: true);
+  static const IconData translate = IconData(0xe4a2, fontFamily: _kRegularFont, matchTextDirection: true);
+  static const IconData palette = IconData(0xe6c8, fontFamily: _kRegularFont, matchTextDirection: true);
+  static const IconData keyboard = IconData(0xe2d8, fontFamily: _kRegularFont, matchTextDirection: true);
+  static const IconData info = IconData(0xe2ce, fontFamily: _kRegularFont, matchTextDirection: true);
+  static const IconData warning = IconData(0xe4e0, fontFamily: _kRegularFont, matchTextDirection: true);
+  static const IconData lock = IconData(0xe2fa, fontFamily: _kRegularFont, matchTextDirection: true);
+  static const IconData lockOpen = IconData(0xe306, fontFamily: _kRegularFont, matchTextDirection: true);
+  static const IconData eye = IconData(0xe220, fontFamily: _kRegularFont, matchTextDirection: true);
+  static const IconData eyeSlash = IconData(0xe224, fontFamily: _kRegularFont, matchTextDirection: true);
+  static const IconData broom = IconData(0xec54, fontFamily: _kRegularFont, matchTextDirection: true);
+  static const IconData magicWand = IconData(0xe6b6, fontFamily: _kRegularFont, matchTextDirection: true);
+  static const IconData broadcast = IconData(0xe0f2, fontFamily: _kRegularFont, matchTextDirection: true);
+  static const IconData plug = IconData(0xe946, fontFamily: _kRegularFont, matchTextDirection: true);
+  static const IconData power = IconData(0xe3da, fontFamily: _kRegularFont, matchTextDirection: true);
+  static const IconData lightning = IconData(0xe2de, fontFamily: _kRegularFont, matchTextDirection: true);
+  static const IconData timer = IconData(0xe492, fontFamily: _kRegularFont, matchTextDirection: true);
+  static const IconData bell = IconData(0xe0ce, fontFamily: _kRegularFont, matchTextDirection: true);
+  static const IconData chatText = IconData(0xe17a, fontFamily: _kRegularFont, matchTextDirection: true);
+  static const IconData shieldCheck = IconData(0xe40c, fontFamily: _kRegularFont, matchTextDirection: true);
+  static const IconData bug = IconData(0xe5f4, fontFamily: _kRegularFont, matchTextDirection: true);
+  static const IconData wrench = IconData(0xe5d4, fontFamily: _kRegularFont, matchTextDirection: true);
+  static const IconData terminal = IconData(0xeae8, fontFamily: _kRegularFont, matchTextDirection: true);
+  static const IconData code = IconData(0xe1bc, fontFamily: _kRegularFont, matchTextDirection: true);
+  static const IconData cpu = IconData(0xe610, fontFamily: _kRegularFont, matchTextDirection: true);
+  static const IconData compass = IconData(0xe1c8, fontFamily: _kRegularFont, matchTextDirection: true);
+  static const IconData archive = IconData(0xe00c, fontFamily: _kRegularFont, matchTextDirection: true);
+  static const IconData bookmark = IconData(0xe0ea, fontFamily: _kRegularFont, matchTextDirection: true);
 }

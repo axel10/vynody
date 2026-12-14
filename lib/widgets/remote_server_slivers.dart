@@ -12,6 +12,7 @@ import 'library_selection_panel.dart';
 import 'pro/pro_badge.dart';
 import 'zoom_reorder_ui.dart';
 import '../player/pro/pro_license_service.dart';
+import '../utils/app_icons.dart';
 import '../utils/drop_data_utils.dart';
 import 'drag/drag_preview_card.dart';
 
@@ -41,8 +42,8 @@ class _RemoteServerVisuals {
             shadowColor: Colors.orange,
             badgeBgColor: Colors.orange.withValues(alpha: 0.12),
             badgeTextColor: Colors.orange.shade800,
-            icon: Icons.library_music_rounded,
-            badgeIcon: Icons.cloud_done_rounded,
+            icon: AppIcons.pick(AppIcons.libraryHomeActive, Icons.library_music_rounded),
+            badgeIcon: AppIcons.pick(AppIcons.cloudActive, Icons.cloud_done_rounded),
             typeLabel: 'Navidrome',
           ),
         RemoteServerType.jellyfin => _RemoteServerVisuals(
@@ -50,8 +51,8 @@ class _RemoteServerVisuals {
             shadowColor: const Color(0xFF00A4DC),
             badgeBgColor: Colors.blue.withValues(alpha: 0.12),
             badgeTextColor: Colors.blue.shade800,
-            icon: Icons.movie_filter_outlined,
-            badgeIcon: Icons.folder_shared_rounded,
+            icon: AppIcons.pick(AppIcons.server, Icons.movie_filter_outlined),
+            badgeIcon: AppIcons.pick(AppIcons.folder, Icons.folder_shared_rounded),
             typeLabel: 'Jellyfin',
           ),
         RemoteServerType.emby => _RemoteServerVisuals(
@@ -59,8 +60,8 @@ class _RemoteServerVisuals {
             shadowColor: const Color(0xFF52B54B),
             badgeBgColor: const Color(0xFF52B54B).withValues(alpha: 0.12),
             badgeTextColor: const Color(0xFF2E7D32),
-            icon: Icons.play_circle_outline_rounded,
-            badgeIcon: Icons.play_circle_outline_rounded,
+            icon: AppIcons.pick(AppIcons.playCircle, Icons.play_circle_outline_rounded),
+            badgeIcon: AppIcons.pick(AppIcons.playCircle, Icons.play_circle_outline_rounded),
             typeLabel: 'Emby',
           ),
         RemoteServerType.smb => _RemoteServerVisuals(
@@ -68,8 +69,8 @@ class _RemoteServerVisuals {
             shadowColor: Colors.blue,
             badgeBgColor: Colors.blue.withValues(alpha: 0.12),
             badgeTextColor: Colors.blue.shade800,
-            icon: Icons.dns_outlined,
-            badgeIcon: Icons.folder_shared_rounded,
+            icon: AppIcons.pick(AppIcons.server, Icons.dns_outlined),
+            badgeIcon: AppIcons.pick(AppIcons.folder, Icons.folder_shared_rounded),
             typeLabel: 'SMB',
           ),
         RemoteServerType.webdav => _RemoteServerVisuals(
@@ -77,8 +78,8 @@ class _RemoteServerVisuals {
             shadowColor: Colors.blue,
             badgeBgColor: Colors.blue.withValues(alpha: 0.12),
             badgeTextColor: Colors.blue.shade800,
-            icon: Icons.cloud_queue_rounded,
-            badgeIcon: Icons.folder_shared_rounded,
+            icon: AppIcons.pick(AppIcons.cloud, Icons.cloud_queue_rounded),
+            badgeIcon: AppIcons.pick(AppIcons.folder, Icons.folder_shared_rounded),
             typeLabel: 'WebDAV',
           ),
       };
@@ -108,7 +109,7 @@ Future<void> showRemoteServerContextMenu({
       ContextMenuAction(
         value: 'edit',
         label: l10n.editRemoteServer,
-        icon: Icons.edit_rounded,
+        icon: AppIcons.pick(AppIcons.edit, Icons.edit_rounded),
       ),
     ],
     // 没传回调的调用方不该看到一个点了没反应的「多选」项。
@@ -118,15 +119,15 @@ Future<void> showRemoteServerContextMenu({
           value: isMultiSelectMode ? 'exit_multi_select' : 'multi_select',
           label: isMultiSelectMode ? l10n.exitMultiSelect : l10n.multiSelect,
           icon: isMultiSelectMode
-              ? Icons.close_rounded
-              : Icons.checklist_rounded,
+              ? AppIcons.pick(AppIcons.close, Icons.close_rounded)
+              : AppIcons.pick(AppIcons.checkCircle, Icons.checklist_rounded),
         ),
       ],
     [
       ContextMenuAction(
         value: 'delete',
         label: l10n.delete,
-        icon: Icons.delete_outline_rounded,
+        icon: AppIcons.pick(AppIcons.delete, Icons.delete_outline_rounded),
         accentColor: theme.colorScheme.error,
       ),
     ],
@@ -242,7 +243,7 @@ class RemoteServersSectionHeaderSliver extends StatelessWidget {
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Icon(
-                    Icons.cloud_sync_rounded,
+                    AppIcons.pick(AppIcons.cloud, Icons.cloud_sync_rounded),
                     size: 18,
                     color: theme.colorScheme.primary,
                   ),
@@ -289,7 +290,10 @@ class RemoteServersSectionHeaderSliver extends StatelessWidget {
                   const SizedBox(width: 8),
                   TextButton.icon(
                     onPressed: onAddServer,
-                    icon: const Icon(Icons.add_rounded, size: 16),
+                    icon: Icon(
+                      AppIcons.pick(AppIcons.plus, Icons.add_rounded),
+                      size: 16,
+                    ),
                     label: Text(
                       l10n.addRemoteServer,
                       maxLines: 1,

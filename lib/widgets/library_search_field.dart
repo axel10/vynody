@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../l10n/app_localizations.dart';
 import '../models/music_file.dart';
+import '../utils/app_icons.dart';
 import 'song_thumbnail.dart';
 
 /// 本地媒体库通用的搜索输入框。
@@ -44,18 +45,18 @@ class LibrarySearchField extends StatelessWidget {
           color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.65),
         ),
         prefixIcon: Icon(
-          Icons.search_rounded,
+          AppIcons.pick(AppIcons.search, Icons.search_rounded),
           color: theme.colorScheme.onSurfaceVariant,
-          size: 20,
+          size: AppIcons.isDesktopPlatform ? 18 : 20,
         ),
         suffixIcon: query.isEmpty
             ? null
             : IconButton(
                 onPressed: onClear,
                 icon: Icon(
-                  Icons.close_rounded,
+                  AppIcons.pick(AppIcons.close, Icons.close_rounded),
                   color: theme.colorScheme.onSurfaceVariant,
-                  size: 18,
+                  size: AppIcons.isDesktopPlatform ? 16 : 18,
                 ),
               ),
         filled: true,
@@ -272,9 +273,9 @@ class SearchFolderTile extends StatelessWidget {
                 borderRadius: BorderRadius.circular(8),
               ),
               child: Icon(
-                Icons.folder_rounded,
+                AppIcons.pick(AppIcons.folder, Icons.folder_rounded),
                 color: theme.colorScheme.primary,
-                size: 26,
+                size: AppIcons.isDesktopPlatform ? 22 : 26,
               ),
             ),
             const SizedBox(width: 12),
@@ -314,8 +315,8 @@ class SearchFolderTile extends StatelessWidget {
             ],
             const SizedBox(width: 4),
             Icon(
-              Icons.chevron_right_rounded,
-              size: 20,
+              AppIcons.pick(AppIcons.chevronRight, Icons.chevron_right_rounded),
+              size: AppIcons.isDesktopPlatform ? 16 : 20,
               color: theme.colorScheme.onSurfaceVariant,
             ),
           ],

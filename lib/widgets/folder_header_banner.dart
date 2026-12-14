@@ -11,6 +11,7 @@ import 'package:vynody/player/metadata/artwork_resolver.dart';
 import 'package:vynody/player/remote/proxy/remote_media_resolver.dart';
 import 'package:vynody/player/remote/remote_service_providers.dart';
 import 'package:vynody/player/scanner/scanner_path_utils.dart';
+import 'package:vynody/utils/app_icons.dart';
 import 'package:vynody/utils/scoped_file_image_provider.dart';
 import 'package:vynody/utils/layout_constants.dart';
 import 'folder_scan_widgets.dart';
@@ -1463,10 +1464,16 @@ class _BannerSearchTextField extends StatelessWidget {
       style: theme.textTheme.bodyMedium,
       decoration: InputDecoration(
         hintText: hintText,
-        prefixIcon: const Icon(Icons.search_rounded, size: 20),
+        prefixIcon: Icon(
+          AppIcons.pick(AppIcons.search, Icons.search_rounded),
+          size: AppIcons.isDesktopPlatform ? 18 : 20,
+        ),
         suffixIcon: query.isNotEmpty
             ? IconButton(
-                icon: const Icon(Icons.clear_rounded, size: 20),
+                icon: Icon(
+                  AppIcons.pick(AppIcons.close, Icons.clear_rounded),
+                  size: AppIcons.isDesktopPlatform ? 18 : 20,
+                ),
                 onPressed: () {
                   controller.clear();
                   onChanged('');
@@ -1671,7 +1678,10 @@ class FolderPlayActionButtons extends StatelessWidget {
     final playAllButton = isWiderScreen
         ? FilledButton.icon(
             onPressed: isDisabled ? null : () => onPlayAll?.call(),
-            icon: Icon(Icons.play_arrow_rounded, size: iconSize),
+            icon: Icon(
+              AppIcons.pick(AppIcons.play, Icons.play_arrow_rounded),
+              size: iconSize,
+            ),
             label: Text(l10n.playAll),
             style: FilledButton.styleFrom(
               backgroundColor: playBg,
@@ -1704,14 +1714,20 @@ class FolderPlayActionButtons extends StatelessWidget {
                 visualDensity: isCompactPortrait ? VisualDensity.standard : VisualDensity.compact,
                 shape: const StadiumBorder(),
               ),
-              child: Icon(Icons.play_arrow_rounded, size: iconSize),
+              child: Icon(
+                AppIcons.pick(AppIcons.play, Icons.play_arrow_rounded),
+                size: iconSize,
+              ),
             ),
           );
 
     final shuffleButton = isWiderScreen
         ? FilledButton.icon(
             onPressed: isDisabled ? null : () => onShufflePlay?.call(),
-            icon: Icon(Icons.shuffle_rounded, size: iconSize),
+            icon: Icon(
+              AppIcons.pick(AppIcons.shuffle, Icons.shuffle_rounded),
+              size: iconSize,
+            ),
             label: Text(l10n.shuffle),
             style: FilledButton.styleFrom(
               backgroundColor: shuffleBg,
@@ -1744,7 +1760,10 @@ class FolderPlayActionButtons extends StatelessWidget {
                 visualDensity: isCompactPortrait ? VisualDensity.standard : VisualDensity.compact,
                 shape: const StadiumBorder(),
               ),
-              child: Icon(Icons.shuffle_rounded, size: iconSize),
+              child: Icon(
+                AppIcons.pick(AppIcons.shuffle, Icons.shuffle_rounded),
+                size: iconSize,
+              ),
             ),
           );
 

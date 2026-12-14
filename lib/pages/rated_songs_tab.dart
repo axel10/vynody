@@ -7,6 +7,7 @@ import 'package:vynody/player/audio/audio_riverpod.dart';
 import 'package:vynody/player/library/library_insights_service.dart';
 import 'package:vynody/player/library/library_overview_providers.dart';
 import 'package:vynody/player/settings/settings_service.dart';
+import 'package:vynody/utils/app_icons.dart';
 import 'package:vynody/utils/pinyin_sort_utils.dart';
 import '../widgets/library_action_bar.dart';
 import '../widgets/library_insight_list.dart';
@@ -85,22 +86,22 @@ class _RatedSongsTabState extends ConsumerState<RatedSongsTab> {
           SortOptionItem(
             value: RatedSongSortField.rating,
             label: l10n.sortRating,
-            icon: Icons.star_rounded,
+            icon: AppIcons.pick(AppIcons.ratedSongsActive, Icons.star_rounded),
           ),
           SortOptionItem(
             value: RatedSongSortField.recentAdded,
             label: l10n.sortRecentAdded,
-            icon: Icons.access_time_rounded,
+            icon: AppIcons.pick(AppIcons.timer, Icons.access_time_rounded),
           ),
           SortOptionItem(
             value: RatedSongSortField.title,
             label: l10n.sortSongTitle,
-            icon: Icons.title_rounded,
+            icon: AppIcons.pick(AppIcons.song, Icons.title_rounded),
           ),
           SortOptionItem(
             value: RatedSongSortField.artist,
             label: l10n.sortArtist,
-            icon: Icons.mic_rounded,
+            icon: AppIcons.pick(AppIcons.artist, Icons.mic_rounded),
           ),
         ],
       ),
@@ -187,13 +188,16 @@ class _RatedSongsTabState extends ConsumerState<RatedSongsTab> {
           customFilterBar: _buildFilterBar(theme, l10n),
           headerAction: IconButton(
             tooltip: l10n.sort,
-            icon: const Icon(Icons.sort_rounded),
+            icon: Icon(
+              AppIcons.pick(AppIcons.sort, Icons.sort_rounded),
+              size: AppIcons.isDesktopPlatform ? 20 : 24,
+            ),
             onPressed: () => _showSortDialog(context, l10n),
           ),
           // 竖屏「更多」里的排序入口；横屏仍走上面的 headerAction。
           extraActions: [
             LibraryToolbarAction(
-              icon: Icons.sort_rounded,
+              icon: AppIcons.pick(AppIcons.sort, Icons.sort_rounded),
               label: l10n.sort,
               onPressed: () => _showSortDialog(context, l10n),
             ),
@@ -205,10 +209,10 @@ class _RatedSongsTabState extends ConsumerState<RatedSongsTab> {
           songTrailing: (context, entry) => Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(
-                Icons.star_rounded,
-                size: 18,
-                color: Color(0xFFF59E0B),
+              Icon(
+                AppIcons.pick(AppIcons.ratedSongsActive, Icons.star_rounded),
+                size: AppIcons.isDesktopPlatform ? 15 : 18,
+                color: const Color(0xFFF59E0B),
               ),
               const SizedBox(width: 4),
               Text(

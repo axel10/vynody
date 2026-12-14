@@ -10,6 +10,7 @@ import 'package:vynody/player/audio/playback_source.dart';
 import 'package:vynody/player/library/year_library.dart';
 import 'package:vynody/player/settings/settings_service.dart';
 import '../dialogs/sort_options_dialog.dart';
+import '../utils/app_icons.dart';
 import '../widgets/category_zoom_item.dart';
 import '../widgets/folder_layout_utils.dart';
 import '../widgets/folder_zoom_gesture_layer.dart';
@@ -142,12 +143,12 @@ class _YearsTabState extends ConsumerState<YearsTab>
           SortOptionItem(
             value: YearSortField.year,
             label: l10n.years,
-            icon: Icons.calendar_month_rounded,
+            icon: AppIcons.pick(AppIcons.years, Icons.calendar_month_rounded),
           ),
           SortOptionItem(
             value: YearSortField.songCount,
             label: l10n.sortTrackCount,
-            icon: Icons.format_list_numbered_rounded,
+            icon: AppIcons.pick(AppIcons.list, Icons.format_list_numbered_rounded),
           ),
         ],
       ),
@@ -470,7 +471,7 @@ class _YearsTabState extends ConsumerState<YearsTab>
             onSortPressed: () => _openSortDialog(context, l10n),
             extraActions: [
               LibraryToolbarAction(
-                icon: Icons.grid_view_rounded,
+                icon: AppIcons.pick(AppIcons.grid, Icons.grid_view_rounded),
                 label: l10n.listView,
                 wideButton: LibraryZoomButton(
                   scope: LibraryZoomScope.year,
@@ -479,7 +480,7 @@ class _YearsTabState extends ConsumerState<YearsTab>
                 menuEntries: (ctx) => [
                   libraryToolbarMenuEntry(
                     context: ctx,
-                    icon: Icons.grid_view_rounded,
+                    icon: AppIcons.pick(AppIcons.grid, Icons.grid_view_rounded),
                     label: l10n.listView,
                     onTap: () => showLibraryZoomPopover(
                       ctx,

@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:vynody/l10n/app_localizations.dart';
+import 'package:vynody/utils/app_icons.dart';
 
 /// 设置分组的归口。
 ///
@@ -47,20 +48,34 @@ enum SettingsSection {
 
   IconData get icon {
     return switch (this) {
-      SettingsSection.home => Icons.settings,
-      SettingsSection.general => Icons.tune_rounded,
-      SettingsSection.audio => Icons.graphic_eq_rounded,
-      SettingsSection.proxy => Icons.vpn_lock_rounded,
-      SettingsSection.scanning => Icons.search_rounded,
-      SettingsSection.tags => Icons.label_outline_rounded,
-      SettingsSection.transcode => Icons.swap_horiz_rounded,
-      SettingsSection.lyrics => Icons.auto_awesome_rounded,
-      SettingsSection.acoustid => Icons.radar_rounded,
-      SettingsSection.lastFm => Icons.music_note_rounded,
-      SettingsSection.storage => Icons.storage_rounded,
-      SettingsSection.shortcuts => Icons.keyboard_rounded,
-      SettingsSection.windows => Icons.open_in_new_rounded,
-      SettingsSection.about => Icons.info_outline_rounded,
+      SettingsSection.home =>
+        AppIcons.pick(AppIcons.settings, Icons.settings),
+      SettingsSection.general =>
+        AppIcons.pick(AppIcons.sliders, Icons.tune_rounded),
+      SettingsSection.audio =>
+        AppIcons.pick(AppIcons.waveform, Icons.graphic_eq_rounded),
+      SettingsSection.proxy =>
+        AppIcons.pick(AppIcons.shieldCheck, Icons.vpn_lock_rounded),
+      SettingsSection.scanning =>
+        AppIcons.pick(AppIcons.search, Icons.search_rounded),
+      SettingsSection.tags =>
+        AppIcons.pick(AppIcons.genre, Icons.label_outline_rounded),
+      SettingsSection.transcode =>
+        AppIcons.pick(AppIcons.refresh, Icons.swap_horiz_rounded),
+      SettingsSection.lyrics =>
+        AppIcons.pick(AppIcons.recentlyAdded, Icons.auto_awesome_rounded),
+      SettingsSection.acoustid =>
+        AppIcons.pick(AppIcons.broadcast, Icons.radar_rounded),
+      SettingsSection.lastFm =>
+        AppIcons.pick(AppIcons.song, Icons.music_note_rounded),
+      SettingsSection.storage =>
+        AppIcons.pick(AppIcons.database, Icons.storage_rounded),
+      SettingsSection.shortcuts =>
+        AppIcons.pick(AppIcons.keyboard, Icons.keyboard_rounded),
+      SettingsSection.windows =>
+        AppIcons.pick(AppIcons.export, Icons.open_in_new_rounded),
+      SettingsSection.about =>
+        AppIcons.pick(AppIcons.info, Icons.info_outline_rounded),
     };
   }
 

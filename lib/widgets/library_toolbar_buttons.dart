@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:vynody/utils/app_icons.dart';
 
 /// 媒体库二级页页头（`LibraryCategoryHeader`、`LibraryLargeTitle`、
 /// `LibraryInsightList` 自带页头）内所有图标按钮尺寸的**唯一入口**。
@@ -13,17 +14,17 @@ abstract final class LibraryToolbarMetrics {
   /// 按钮盒边长，同时也是最小命中区。
   ///
   /// 返回键必须与右侧动作按钮同高，否则同一行会出现肉眼可见的高低差。
-  static const double buttonSize = 40.0;
+  static double get buttonSize => AppIcons.isDesktopPlatform ? 36.0 : 40.0;
 
   /// 常规动作图标尺寸（播放全部、随机、排序、来源筛选、缩放…）。
-  static const double iconSize = 24.0;
+  static double get iconSize => AppIcons.isDesktopPlatform ? 20.0 : 24.0;
 
   /// 返回箭头图标尺寸。
   ///
   /// `chevron_left_rounded` 是细笔画折线，与 24 的实心 `play_arrow_rounded`
   /// 并排时视觉重量明显偏轻，故比常规图标放大 4px 作补偿；按钮盒仍按
   /// [buttonSize] 走，不再用 `VisualDensity.compact` 把命中区吃掉。
-  static const double backIconSize = 28.0;
+  static double get backIconSize => AppIcons.isDesktopPlatform ? 20.0 : 28.0;
 
   /// 返回键与标题之间的横向间距。
   ///
@@ -40,14 +41,19 @@ IconButton libraryToolbarIconButton({
   required IconData icon,
   String? tooltip,
   VoidCallback? onPressed,
-  double iconSize = LibraryToolbarMetrics.iconSize,
+  double? iconSize,
   Color? color,
   Widget Function(Widget icon)? wrapIcon,
 }) {
-  Widget iconWidget = Icon(icon, size: iconSize, color: color);
+  Widget iconWidget = Icon(
+    icon,
+    size: iconSize ?? LibraryToolbarMetrics.iconSize,
+    color: color,
+  );
   if (wrapIcon != null) {
     iconWidget = wrapIcon(iconWidget);
   }
+  final buttonSize = LibraryToolbarMetrics.buttonSize;
   return IconButton(
     key: key,
     tooltip: tooltip,
@@ -55,9 +61,9 @@ IconButton libraryToolbarIconButton({
     padding: EdgeInsets.zero,
     // 显式钉住 standard，避免主题级 visualDensity 把按钮盒再吃掉一档。
     visualDensity: VisualDensity.standard,
-    constraints: const BoxConstraints(
-      minWidth: LibraryToolbarMetrics.buttonSize,
-      minHeight: LibraryToolbarMetrics.buttonSize,
+    constraints: BoxConstraints(
+      minWidth: buttonSize,
+      minHeight: buttonSize,
     ),
     icon: iconWidget,
   );

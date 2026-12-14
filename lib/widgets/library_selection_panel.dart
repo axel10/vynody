@@ -9,6 +9,7 @@ import 'package:vynody/dialogs/transcode_dialog.dart';
 import 'package:vynody/dialogs/song_details_dialog.dart';
 import 'package:vynody/player/remote/proxy/remote_media_resolver.dart';
 import 'package:vynody/utils/song_context_menu_utils.dart';
+import 'package:vynody/utils/app_icons.dart';
 import 'package:vynody/utils/app_snack_bar.dart';
 import 'package:vynody/l10n/app_localizations.dart';
 import 'generic_selection_panel.dart';
@@ -129,7 +130,7 @@ class LibrarySelectionPanel extends ConsumerWidget {
     final actions = <SelectionActionItem>[
       // 1. 播放下一首
       SelectionActionItem(
-        icon: Icons.queue_play_next_rounded,
+        icon: AppIcons.pick(AppIcons.playlist, Icons.queue_play_next_rounded),
         label: l10n.playNext,
         onPressed: (isEmpty || (onPlayNext == null && isSongSelectionEmpty))
             ? null
@@ -144,7 +145,7 @@ class LibrarySelectionPanel extends ConsumerWidget {
       ),
       // 3. 添加到队列
       SelectionActionItem(
-        icon: Icons.queue_music_rounded,
+        icon: AppIcons.pick(AppIcons.queue, Icons.queue_music_rounded),
         label: l10n.addToQueue,
         shortLabel: l10n.queue,
         onPressed: (isEmpty || (onAddToQueue == null && isSongSelectionEmpty))
@@ -160,7 +161,7 @@ class LibrarySelectionPanel extends ConsumerWidget {
       ),
       // 4. 添加到歌单
       SelectionActionItem(
-        icon: Icons.playlist_add_rounded,
+        icon: AppIcons.pick(AppIcons.playlistAdd, Icons.playlist_add_rounded),
         label: l10n.addToPlaylist,
         shortLabel: l10n.playlist,
         onPressed: (isEmpty || (onAddToPlaylist == null && isSongSelectionEmpty))
@@ -184,7 +185,7 @@ class LibrarySelectionPanel extends ConsumerWidget {
       if (!replaceFavoritesWithSongDetails) {
         actions.add(
           SelectionActionItem(
-            icon: Icons.favorite_rounded,
+            icon: AppIcons.pick(AppIcons.favoriteActive, Icons.favorite_rounded),
             label: favoritesLabel ??
                 (onAddToCloudFavorites != null
                     ? l10n.addToLocalFavorites
@@ -222,7 +223,8 @@ class LibrarySelectionPanel extends ConsumerWidget {
         if (onAddToCloudFavorites != null) {
           actions.add(
             SelectionActionItem(
-              icon: cloudFavoritesIcon ?? Icons.cloud_done_rounded,
+              icon: cloudFavoritesIcon ??
+                  AppIcons.pick(AppIcons.cloudActive, Icons.cloud_done_rounded),
               label: cloudFavoritesLabel ?? l10n.addToCloudFavorites,
               onPressed: isEmpty ? null : onAddToCloudFavorites,
             ),
@@ -233,7 +235,7 @@ class LibrarySelectionPanel extends ConsumerWidget {
       if (!hideSongProperties) {
         actions.add(
           SelectionActionItem(
-            icon: Icons.info_outline_rounded,
+            icon: AppIcons.pick(AppIcons.info, Icons.info_outline_rounded),
             label: l10n.songProperties,
             onPressed: isSingleSelected
                 ? () => showSongDetailsDialog(
@@ -251,7 +253,7 @@ class LibrarySelectionPanel extends ConsumerWidget {
           selectedSongs.any((s) => !RemoteMediaResolver.isRemoteUri(s.path));
       actions.add(
         SelectionActionItem(
-          icon: Icons.edit_note_rounded,
+          icon: AppIcons.pick(AppIcons.edit, Icons.edit_note_rounded),
           label: l10n.editTagsAction,
           onPressed: canEditTags
               ? () async {
@@ -275,7 +277,7 @@ class LibrarySelectionPanel extends ConsumerWidget {
       actions.add(
         (Platform.isWindows || Platform.isMacOS || Platform.isLinux)
             ? SelectionActionItem(
-                icon: Icons.folder_open_rounded,
+                icon: AppIcons.pick(AppIcons.folderOpen, Icons.folder_open_rounded),
                 label: openLocationLabel ?? l10n.openFileLocation,
                 onPressed: canOpenLocation
                     ? () async {
@@ -313,7 +315,7 @@ class LibrarySelectionPanel extends ConsumerWidget {
       if (onAddToMediaLibrary != null) {
         actions.add(
           SelectionActionItem(
-            icon: Icons.library_add_rounded,
+            icon: AppIcons.pick(AppIcons.playlistAdd, Icons.library_add_rounded),
             label: addToMediaLibraryLabel ?? l10n.addToMediaLibrary,
             onPressed: isEmpty ? null : onAddToMediaLibrary,
           ),
@@ -323,7 +325,7 @@ class LibrarySelectionPanel extends ConsumerWidget {
       if (onDownload != null) {
         actions.add(
           SelectionActionItem(
-            icon: Icons.download_rounded,
+            icon: AppIcons.pick(AppIcons.download, Icons.download_rounded),
             label: l10n.download,
             onPressed: isEmpty ? null : onDownload,
           ),
@@ -333,7 +335,7 @@ class LibrarySelectionPanel extends ConsumerWidget {
       if (onDelete != null) {
         actions.add(
           SelectionActionItem(
-            icon: Icons.delete_outline_rounded,
+            icon: AppIcons.pick(AppIcons.delete, Icons.delete_outline_rounded),
             label: deleteLabel ?? l10n.delete,
             onPressed: isEmpty ? null : onDelete,
             isDestructive: true,
@@ -343,7 +345,7 @@ class LibrarySelectionPanel extends ConsumerWidget {
 
       actions.add(
         SelectionActionItem(
-          icon: Icons.sync_rounded,
+          icon: AppIcons.pick(AppIcons.refresh, Icons.sync_rounded),
           label: l10n.transcodeAction,
           onPressed: (isEmpty || (onTranscode == null && isSongSelectionEmpty))
               ? null

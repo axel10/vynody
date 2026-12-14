@@ -12,6 +12,7 @@ import 'package:vynody/player/audio/audio_riverpod.dart';
 import 'package:vynody/player/audio/playback_source.dart';
 import 'package:vynody/player/metadata/theaudiodb_artist_service.dart';
 import '../utils/alphabet_index_utils.dart';
+import '../utils/app_icons.dart';
 import '../widgets/alphabet_index_bar.dart';
 import 'artist_detail_page.dart';
 import '../widgets/artist_avatar.dart';
@@ -427,7 +428,7 @@ class _ArtistsTabState extends ConsumerState<ArtistsTab>
             onSortPressed: () => _openSortDialog(context, l10n),
             extraActions: [
               LibraryToolbarAction(
-                icon: Icons.grid_view_rounded,
+                icon: AppIcons.pick(AppIcons.grid, Icons.grid_view_rounded),
                 label: l10n.listView,
                 wideButton: LibraryZoomButton(
                   scope: LibraryZoomScope.artist,
@@ -436,7 +437,7 @@ class _ArtistsTabState extends ConsumerState<ArtistsTab>
                 menuEntries: (ctx) => [
                   libraryToolbarMenuEntry(
                     context: ctx,
-                    icon: Icons.grid_view_rounded,
+                    icon: AppIcons.pick(AppIcons.grid, Icons.grid_view_rounded),
                     label: l10n.listView,
                     onTap: () => showLibraryZoomPopover(
                       ctx,
@@ -574,12 +575,12 @@ class _ArtistsTabState extends ConsumerState<ArtistsTab>
           SortOptionItem(
             value: ArtistSortField.artist,
             label: l10n.sortArtistAsc,
-            icon: Icons.mic_rounded,
+            icon: AppIcons.pick(AppIcons.artist, Icons.mic_rounded),
           ),
           SortOptionItem(
             value: ArtistSortField.songCount,
             label: l10n.sortTrackCount,
-            icon: Icons.format_list_numbered_rounded,
+            icon: AppIcons.pick(AppIcons.list, Icons.format_list_numbered_rounded),
           ),
         ],
       ),

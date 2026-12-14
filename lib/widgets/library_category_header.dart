@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../dialogs/library_source_filter_dialog.dart';
 import '../l10n/app_localizations.dart';
+import '../utils/app_icons.dart';
 import 'package:vynody/player/library/library_source_filter.dart';
 import 'frosted_header_bar.dart';
 import 'library_action_bar.dart';
@@ -89,7 +90,7 @@ class LibraryCategoryHeader extends ConsumerWidget {
     final actions = <LibraryToolbarAction>[
       if (onSortPressed != null)
         LibraryToolbarAction(
-          icon: Icons.sort_rounded,
+          icon: AppIcons.pick(AppIcons.sort, Icons.sort_rounded),
           label: l10n.sort,
           onPressed: onSortPressed!,
           hideInWide: !showSortActionInWide,
@@ -97,7 +98,7 @@ class LibraryCategoryHeader extends ConsumerWidget {
       ...?extraActions,
       if (showSourceFilter)
         LibraryToolbarAction(
-          icon: Icons.tune_rounded,
+          icon: AppIcons.pick(AppIcons.sliders, Icons.tune_rounded),
           label: l10n.filterBySource,
           onPressed: () => showLibrarySourceFilterDialog(context),
           color: isFiltered ? theme.colorScheme.primary : null,

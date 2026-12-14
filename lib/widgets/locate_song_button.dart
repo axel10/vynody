@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:vynody/utils/app_icons.dart';
 import 'package:vynody/utils/song_locator_helper.dart';
 
 import 'folder_nav_bar_scaffold.dart';
@@ -54,8 +55,8 @@ class LocateSongNavButton extends StatelessWidget {
         icon: locating
             ? LocateSpinner(size: 20, color: style.iconColor)
             : Icon(
-                Icons.my_location_rounded,
-                size: 20,
+                AppIcons.pick(AppIcons.locate, Icons.my_location_rounded),
+                size: AppIcons.isDesktopPlatform ? 18 : 20,
                 color: style.iconColor,
                 shadows: style.shadows,
               ),
@@ -87,7 +88,10 @@ class LocateSongIconButton extends StatelessWidget {
         tooltip: tooltip,
         icon: locating
             ? LocateSpinner(size: iconSize, color: primary)
-            : Icon(Icons.my_location_rounded, size: iconSize),
+            : Icon(
+                AppIcons.pick(AppIcons.locate, Icons.my_location_rounded),
+                size: AppIcons.isDesktopPlatform ? 18 : iconSize,
+              ),
         onPressed: locating ? null : onPressed,
       ),
     );

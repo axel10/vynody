@@ -122,14 +122,14 @@ class _FloatingCoverFlowToolbarState extends State<FloatingCoverFlowToolbar> {
             children: [
               IconButton(
                 tooltip: '${l10n.gridView} (ESC)',
-                iconSize: 20,
+                iconSize: AppIcons.isDesktopPlatform ? 18 : 20,
                 visualDensity: VisualDensity.compact,
                 onPressed: widget.onViewModeToggled,
-                icon: const Icon(kAppBackIcon),
+                icon: Icon(AppIcons.pick(AppIcons.back, kAppBackIcon)),
               ),
               const SizedBox(width: 2),
               Icon(
-                Icons.album_rounded,
+                AppIcons.pick(AppIcons.album, Icons.album_rounded),
                 size: 16,
                 color: theme.colorScheme.primary,
               ),
@@ -176,8 +176,8 @@ class _FloatingCoverFlowToolbarState extends State<FloatingCoverFlowToolbar> {
                           children: [
                             const SizedBox(width: 8),
                             Icon(
-                              Icons.search_rounded,
-                              size: 18,
+                              AppIcons.pick(AppIcons.search, Icons.search_rounded),
+                              size: AppIcons.isDesktopPlatform ? 16 : 18,
                               color: theme.colorScheme.primary,
                             ),
                             const SizedBox(width: 6),
@@ -242,7 +242,9 @@ class _FloatingCoverFlowToolbarState extends State<FloatingCoverFlowToolbar> {
                                   _collapseSearch();
                                 }
                               },
-                              icon: const Icon(Icons.close_rounded),
+                              icon: Icon(
+                                AppIcons.pick(AppIcons.close, Icons.close_rounded),
+                              ),
                             ),
                             Container(
                               width: 1,
@@ -254,10 +256,12 @@ class _FloatingCoverFlowToolbarState extends State<FloatingCoverFlowToolbar> {
                         )
                       : IconButton(
                           tooltip: l10n.search,
-                          iconSize: 20,
+                          iconSize: AppIcons.isDesktopPlatform ? 18 : 20,
                           visualDensity: VisualDensity.compact,
                           onPressed: _expandSearch,
-                          icon: const Icon(Icons.search_rounded),
+                          icon: Icon(
+                            AppIcons.pick(AppIcons.search, Icons.search_rounded),
+                          ),
                         ),
                 ),
                 Consumer(
@@ -266,14 +270,14 @@ class _FloatingCoverFlowToolbarState extends State<FloatingCoverFlowToolbar> {
                     final isFiltered = filter.type != LibrarySourceType.all;
                     return IconButton(
                       tooltip: l10n.filterBySource,
-                      iconSize: 20,
+                      iconSize: AppIcons.isDesktopPlatform ? 18 : 20,
                       visualDensity: VisualDensity.compact,
                       onPressed: () => showLibrarySourceFilterDialog(context),
                       icon: Badge(
                         isLabelVisible: isFiltered,
                         smallSize: 6,
                         child: Icon(
-                          Icons.tune_rounded,
+                          AppIcons.pick(AppIcons.sliders, Icons.tune_rounded),
                           color: isFiltered ? theme.colorScheme.primary : null,
                         ),
                       ),
@@ -282,14 +286,16 @@ class _FloatingCoverFlowToolbarState extends State<FloatingCoverFlowToolbar> {
                 ),
                 IconButton(
                   tooltip: l10n.shuffleAlbumOrder,
-                  iconSize: 20,
+                  iconSize: AppIcons.isDesktopPlatform ? 18 : 20,
                   visualDensity: VisualDensity.compact,
                   onPressed: widget.onShufflePressed,
-                  icon: const Icon(Icons.shuffle_rounded),
+                  icon: Icon(
+                    AppIcons.pick(AppIcons.shuffle, Icons.shuffle_rounded),
+                  ),
                 ),
                 IconButton(
                   tooltip: l10n.albumSort,
-                  iconSize: 20,
+                  iconSize: AppIcons.isDesktopPlatform ? 18 : 20,
                   visualDensity: VisualDensity.compact,
                   onPressed: () async {
                     final result = await showDialog<SortResult<AlbumSortField>>(
@@ -302,27 +308,36 @@ class _FloatingCoverFlowToolbarState extends State<FloatingCoverFlowToolbar> {
                           SortOptionItem(
                             value: AlbumSortField.artist,
                             label: l10n.sortArtistAsc,
-                            icon: Icons.mic_rounded,
+                            icon: AppIcons.pick(AppIcons.artist, Icons.mic_rounded),
                           ),
                           SortOptionItem(
                             value: AlbumSortField.title,
                             label: l10n.sortTitleAsc,
-                            icon: Icons.album_rounded,
+                            icon: AppIcons.pick(AppIcons.album, Icons.album_rounded),
                           ),
                           SortOptionItem(
                             value: AlbumSortField.trackCount,
                             label: l10n.sortTrackCount,
-                            icon: Icons.format_list_numbered_rounded,
+                            icon: AppIcons.pick(
+                              AppIcons.list,
+                              Icons.format_list_numbered_rounded,
+                            ),
                           ),
                           SortOptionItem(
                             value: AlbumSortField.duration,
                             label: l10n.sortDuration,
-                            icon: Icons.access_time_rounded,
+                            icon: AppIcons.pick(
+                              AppIcons.timer,
+                              Icons.access_time_rounded,
+                            ),
                           ),
                           SortOptionItem(
                             value: AlbumSortField.recentAdded,
                             label: l10n.sortRecentAdded,
-                            icon: Icons.add_circle_outline_rounded,
+                            icon: AppIcons.pick(
+                              AppIcons.plusCircle,
+                              Icons.add_circle_outline_rounded,
+                            ),
                           ),
                         ],
                       ),
@@ -331,7 +346,7 @@ class _FloatingCoverFlowToolbarState extends State<FloatingCoverFlowToolbar> {
                       widget.onSortChanged(result.field, result.sortAscending);
                     }
                   },
-                  icon: const Icon(Icons.sort_rounded),
+                  icon: Icon(AppIcons.pick(AppIcons.sort, Icons.sort_rounded)),
                 ),
               ],
             ),

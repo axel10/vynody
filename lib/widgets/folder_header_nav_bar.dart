@@ -5,6 +5,7 @@ import 'package:vynody/l10n/app_localizations.dart';
 import 'package:vynody/models/music_folder.dart';
 import 'package:vynody/player/audio/audio_riverpod.dart';
 import 'package:vynody/player/scanner/scanner_path_utils.dart';
+import 'package:vynody/utils/app_icons.dart';
 import 'package:vynody/utils/song_locator_helper.dart';
 import 'folder_nav_bar_scaffold.dart';
 import 'folder_scan_widgets.dart';
@@ -246,8 +247,8 @@ class FolderHeaderNavBar extends ConsumerWidget {
                     child: Row(
                       children: [
                         Icon(
-                          Icons.play_arrow_rounded,
-                          size: 20,
+                          AppIcons.pick(AppIcons.play, Icons.play_arrow_rounded),
+                          size: AppIcons.isDesktopPlatform ? 18 : 20,
                           color: hasPlayableSongs
                               ? null
                               : Theme.of(context).disabledColor,
@@ -271,8 +272,8 @@ class FolderHeaderNavBar extends ConsumerWidget {
                     child: Row(
                       children: [
                         Icon(
-                          Icons.shuffle_rounded,
-                          size: 20,
+                          AppIcons.pick(AppIcons.shuffle, Icons.shuffle_rounded),
+                          size: AppIcons.isDesktopPlatform ? 18 : 20,
                           color: hasPlayableSongs
                               ? null
                               : Theme.of(context).disabledColor,
@@ -294,7 +295,10 @@ class FolderHeaderNavBar extends ConsumerWidget {
                     value: 'search',
                     child: Row(
                       children: [
-                        const Icon(Icons.search_rounded, size: 20),
+                        Icon(
+                          AppIcons.pick(AppIcons.search, Icons.search_rounded),
+                          size: AppIcons.isDesktopPlatform ? 18 : 20,
+                        ),
                         const SizedBox(width: 12),
                         Text(l10n.search),
                       ],
@@ -307,7 +311,10 @@ class FolderHeaderNavBar extends ConsumerWidget {
                   value: 'locate',
                   child: Row(
                     children: [
-                      const Icon(Icons.my_location_rounded, size: 20),
+                      Icon(
+                        AppIcons.pick(AppIcons.locate, Icons.my_location_rounded),
+                        size: AppIcons.isDesktopPlatform ? 18 : 20,
+                      ),
                       const SizedBox(width: 12),
                       Text(l10n.locateCurrentSong),
                     ],
@@ -318,7 +325,10 @@ class FolderHeaderNavBar extends ConsumerWidget {
                   value: 'refresh',
                   child: Row(
                     children: [
-                      const Icon(Icons.refresh_rounded, size: 20),
+                      Icon(
+                        AppIcons.pick(AppIcons.refresh, Icons.refresh_rounded),
+                        size: AppIcons.isDesktopPlatform ? 18 : 20,
+                      ),
                       const SizedBox(width: 12),
                       Text(l10n.refresh),
                     ],
@@ -330,8 +340,10 @@ class FolderHeaderNavBar extends ConsumerWidget {
                   child: Row(
                     children: [
                       Icon(
-                        isSortActive ? Icons.check_rounded : Icons.sort,
-                        size: 20,
+                        isSortActive
+                            ? AppIcons.pick(AppIcons.check, Icons.check_rounded)
+                            : AppIcons.pick(AppIcons.sort, Icons.sort),
+                        size: AppIcons.isDesktopPlatform ? 18 : 20,
                         color: _sortHighlighted
                             ? Theme.of(context).colorScheme.primary
                             : null,
@@ -392,8 +404,8 @@ class FolderHeaderNavBar extends ConsumerWidget {
                             style: style,
                             tooltip: l10n.playAll,
                             icon: Icon(
-                              Icons.play_arrow_rounded,
-                              size: 20,
+                              AppIcons.pick(AppIcons.play, Icons.play_arrow_rounded),
+                              size: AppIcons.isDesktopPlatform ? 18 : 20,
                               color: hasPlayableSongs
                                   ? style.iconColor
                                   : style.iconColor.withValues(alpha: 0.35),
@@ -406,7 +418,7 @@ class FolderHeaderNavBar extends ConsumerWidget {
                             style: style,
                             tooltip: l10n.shufflePlay,
                             icon: Icon(
-                              Icons.shuffle_rounded,
+                              AppIcons.pick(AppIcons.shuffle, Icons.shuffle_rounded),
                               size: 18,
                               color: hasPlayableSongs
                                   ? style.iconColor
@@ -421,8 +433,8 @@ class FolderHeaderNavBar extends ConsumerWidget {
                             tooltip: l10n.search,
                             isSelected: isSearching,
                             icon: Icon(
-                              Icons.search_rounded,
-                              size: 19,
+                              AppIcons.pick(AppIcons.search, Icons.search_rounded),
+                              size: AppIcons.isDesktopPlatform ? 18 : 19,
                               color: isSearching
                                   ? Theme.of(context).colorScheme.primary
                                   : style.iconColor,
@@ -458,8 +470,10 @@ class FolderHeaderNavBar extends ConsumerWidget {
               tooltip: l10n.sort,
               isSelected: isSortActive,
               icon: Icon(
-                isSortActive ? Icons.check_rounded : Icons.sort,
-                size: 20,
+                isSortActive
+                    ? AppIcons.pick(AppIcons.check, Icons.check_rounded)
+                    : AppIcons.pick(AppIcons.sort, Icons.sort),
+                size: AppIcons.isDesktopPlatform ? 18 : 20,
                 color: _sortHighlighted
                     ? Theme.of(context).colorScheme.primary
                     : style.iconColor,
@@ -472,8 +486,8 @@ class FolderHeaderNavBar extends ConsumerWidget {
               style: style,
               tooltip: l10n.refresh,
               icon: Icon(
-                Icons.refresh_rounded,
-                size: 20,
+                AppIcons.pick(AppIcons.refresh, Icons.refresh_rounded),
+                size: AppIcons.isDesktopPlatform ? 18 : 20,
                 color: style.iconColor,
                 shadows: style.shadows,
               ),

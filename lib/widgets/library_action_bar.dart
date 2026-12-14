@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../l10n/app_localizations.dart';
+import '../utils/app_icons.dart';
 import 'library_search_field.dart';
 import 'library_toolbar_buttons.dart';
 
@@ -135,7 +136,11 @@ PopupMenuEntry<void> libraryToolbarMenuEntry({
             ),
           ),
         if (selected)
-          Icon(Icons.check_rounded, size: 16, color: theme.colorScheme.primary),
+          Icon(
+            AppIcons.pick(AppIcons.check, Icons.check_rounded),
+            size: 16,
+            color: theme.colorScheme.primary,
+          ),
       ],
     ),
   );
@@ -167,10 +172,12 @@ PopupMenuEntry<void> _libraryToolbarDefaultMenuEntry(
 Widget libraryToolbarMoreButton({
   required List<LibraryToolbarAction> Function() actions,
   String? tooltip,
-  double buttonSize = LibraryToolbarMetrics.buttonSize,
-  double iconSize = LibraryToolbarMetrics.iconSize,
+  double? buttonSize,
+  double? iconSize,
   Color? color,
 }) {
+  final effectiveButtonSize = buttonSize ?? LibraryToolbarMetrics.buttonSize;
+  final effectiveIconSize = iconSize ?? LibraryToolbarMetrics.iconSize;
   return Builder(
     builder: (context) {
       final theme = Theme.of(context);
@@ -193,11 +200,11 @@ Widget libraryToolbarMoreButton({
           ];
         },
         child: SizedBox(
-          width: buttonSize,
-          height: buttonSize,
+          width: effectiveButtonSize,
+          height: effectiveButtonSize,
           child: Icon(
-            Icons.more_vert_rounded,
-            size: iconSize,
+            AppIcons.pick(AppIcons.moreVertical, Icons.more_vert_rounded),
+            size: effectiveIconSize,
             color: color ?? theme.colorScheme.onSurfaceVariant,
           ),
         ),
@@ -354,13 +361,13 @@ class _LibraryActionBarState extends State<LibraryActionBar> {
     final playButtons = <Widget>[
       if (widget.onPlayAll != null)
         libraryToolbarIconButton(
-          icon: Icons.play_arrow_rounded,
+          icon: AppIcons.pick(AppIcons.play, Icons.play_arrow_rounded),
           tooltip: l10n.playAll,
           onPressed: widget.onPlayAll,
         ),
       if (widget.onShufflePlay != null)
         libraryToolbarIconButton(
-          icon: Icons.shuffle_rounded,
+          icon: AppIcons.pick(AppIcons.shuffle, Icons.shuffle_rounded),
           tooltip: l10n.shufflePlay,
           onPressed: widget.onShufflePlay,
         ),
@@ -373,19 +380,19 @@ class _LibraryActionBarState extends State<LibraryActionBar> {
     widget.onResolvedActions?.call(<LibraryToolbarAction>[
       if (widget.onPlayAll != null)
         LibraryToolbarAction(
-          icon: Icons.play_arrow_rounded,
+          icon: AppIcons.pick(AppIcons.play, Icons.play_arrow_rounded),
           label: l10n.playAll,
           onPressed: widget.onPlayAll,
         ),
       if (widget.onShufflePlay != null)
         LibraryToolbarAction(
-          icon: Icons.shuffle_rounded,
+          icon: AppIcons.pick(AppIcons.shuffle, Icons.shuffle_rounded),
           label: l10n.shufflePlay,
           onPressed: widget.onShufflePlay,
         ),
       if (widget.showSearch)
         LibraryToolbarAction(
-          icon: Icons.search_rounded,
+          icon: AppIcons.pick(AppIcons.search, Icons.search_rounded),
           label: l10n.search,
           onPressed: _openSearch,
         ),
@@ -446,7 +453,7 @@ class _LibraryActionBarState extends State<LibraryActionBar> {
                     playButtons.length * LibraryToolbarMetrics.buttonSize +
                     countReserveWidth;
             final availableForActions = math.max(0.0, maxWidth - fixedWidth);
-            const btnSize = LibraryToolbarMetrics.buttonSize;
+            final btnSize = LibraryToolbarMetrics.buttonSize;
 
             final bool needsMoreButton = hasAlwaysCollapsed ||
                 candidateActions.length * btnSize > availableForActions;
@@ -534,7 +541,7 @@ class _LibraryActionBarState extends State<LibraryActionBar> {
                   Expanded(child: searchField),
                   const SizedBox(width: 4),
                   libraryToolbarIconButton(
-                    icon: Icons.close_rounded,
+                    icon: AppIcons.pick(AppIcons.close, Icons.close_rounded),
                     tooltip: l10n.cancel,
                     onPressed: _closeSearch,
                   ),
@@ -546,7 +553,7 @@ class _LibraryActionBarState extends State<LibraryActionBar> {
                   ...playButtons,
                   if (widget.showSearch)
                     libraryToolbarIconButton(
-                      icon: Icons.search_rounded,
+                      icon: AppIcons.pick(AppIcons.search, Icons.search_rounded),
                       tooltip: l10n.search,
                       onPressed: _openSearch,
                     ),

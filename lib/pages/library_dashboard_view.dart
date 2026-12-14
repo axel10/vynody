@@ -17,6 +17,7 @@ import 'package:vynody/player/library/artist_library.dart';
 import 'package:vynody/player/library/library_insights_service.dart';
 import 'package:vynody/player/library/library_overview_providers.dart';
 import 'package:vynody/player/metadata/theaudiodb_artist_service.dart';
+import 'package:vynody/utils/app_icons.dart';
 import 'package:vynody/utils/song_context_menu_utils.dart';
 import 'package:vynody/widgets/album_context_menu.dart';
 import 'package:vynody/widgets/album_cover.dart';
@@ -357,49 +358,52 @@ class _WideQuickAccessBar extends ConsumerWidget {
       (
         index: _searchEntryIndex,
         title: l10n.search,
-        icon: Icons.search_rounded,
+        icon: AppIcons.pick(AppIcons.search, Icons.search_rounded),
         gradient: const [Color(0xFF8E8E93), Color(0xFF6D6D72)],
         badgeText: null,
       ),
       (
         index: 1,
         title: l10n.recentlyPlayed,
-        icon: Icons.history_rounded,
+        icon: AppIcons.pick(AppIcons.recentlyPlayed, Icons.history_rounded),
         gradient: const [Color(0xFF34C759), Color(0xFF28A745)],
         badgeText: null,
       ),
       (
         index: 2,
         title: l10n.mostPlayed,
-        icon: Icons.local_fire_department_rounded,
+        icon: AppIcons.pick(
+          AppIcons.mostPlayed,
+          Icons.local_fire_department_rounded,
+        ),
         gradient: const [Color(0xFFFF3B30), Color(0xFFE02B20)],
         badgeText: null,
       ),
       (
         index: 3,
         title: l10n.recentlyAdded,
-        icon: Icons.auto_awesome_rounded,
+        icon: AppIcons.pick(AppIcons.recentlyAdded, Icons.auto_awesome_rounded),
         gradient: const [Color(0xFFFF9F0A), Color(0xFFE68B00)],
         badgeText: null,
       ),
       (
         index: 6,
         title: l10n.ratedSongs,
-        icon: Icons.star_rounded,
+        icon: AppIcons.pick(AppIcons.ratedSongs, Icons.star_rounded),
         gradient: const [Color(0xFFFFCC00), Color(0xFFE6B800)],
         badgeText: null,
       ),
       (
         index: 0,
         title: l10n.playlist,
-        icon: Icons.queue_music_rounded,
+        icon: AppIcons.pick(AppIcons.playlist, Icons.queue_music_rounded),
         gradient: const [Color(0xFFFA243C), Color(0xFFE01E37)],
         badgeText: playlistsCount > 0 ? '$playlistsCount' : null,
       ),
       (
         index: 5,
         title: l10n.artists,
-        icon: Icons.mic_external_on_rounded,
+        icon: AppIcons.pick(AppIcons.artist, Icons.mic_external_on_rounded),
         gradient: const [Color(0xFFFF9500), Color(0xFFE07D00)],
         badgeText:
             artistsCount != null && artistsCount > 0 ? '$artistsCount' : null,
@@ -407,7 +411,7 @@ class _WideQuickAccessBar extends ConsumerWidget {
       (
         index: 4,
         title: l10n.albums,
-        icon: Icons.album_rounded,
+        icon: AppIcons.pick(AppIcons.album, Icons.album_rounded),
         gradient: const [Color(0xFF007AFF), Color(0xFF0062D2)],
         badgeText:
             albumsCount != null && albumsCount > 0 ? '$albumsCount' : null,
@@ -415,7 +419,7 @@ class _WideQuickAccessBar extends ConsumerWidget {
       (
         index: 7,
         title: l10n.genres,
-        icon: Icons.style_rounded,
+        icon: AppIcons.pick(AppIcons.genre, Icons.style_rounded),
         gradient: const [Color(0xFF5856D6), Color(0xFF4745BA)],
         badgeText:
             genresCount != null && genresCount > 0 ? '$genresCount' : null,
@@ -423,7 +427,7 @@ class _WideQuickAccessBar extends ConsumerWidget {
       (
         index: 8,
         title: l10n.years,
-        icon: Icons.calendar_month_rounded,
+        icon: AppIcons.pick(AppIcons.years, Icons.calendar_month_rounded),
         gradient: const [Color(0xFF30B0C7), Color(0xFF258C9E)],
         badgeText:
             yearsCount != null && yearsCount > 0 ? '$yearsCount' : null,
@@ -662,20 +666,20 @@ class _PortraitLibraryMenuCard extends ConsumerWidget {
 
     final items = [
       _LibraryMenuItem(
-        icon: Icons.search_rounded,
+        icon: AppIcons.pick(AppIcons.search, Icons.search_rounded),
         iconGradient: const [Color(0xFF8E8E93), Color(0xFF6D6D72)],
         title: l10n.search,
         onTap: onOpenSearch,
       ),
       _LibraryMenuItem(
-        icon: Icons.queue_music_rounded,
+        icon: AppIcons.pick(AppIcons.playlist, Icons.queue_music_rounded),
         iconGradient: const [Color(0xFFFA243C), Color(0xFFE01E37)],
         title: l10n.playlist,
         badgeText: playlistsCount > 0 ? '$playlistsCount' : null,
         onTap: () => onTapSubIndex(0),
       ),
       _LibraryMenuItem(
-        icon: Icons.mic_external_on_rounded,
+        icon: AppIcons.pick(AppIcons.artist, Icons.mic_external_on_rounded),
         iconGradient: const [Color(0xFFFF9500), Color(0xFFE07D00)],
         title: l10n.artists,
         badgeText:
@@ -683,7 +687,7 @@ class _PortraitLibraryMenuCard extends ConsumerWidget {
         onTap: () => onTapSubIndex(5),
       ),
       _LibraryMenuItem(
-        icon: Icons.album_rounded,
+        icon: AppIcons.pick(AppIcons.album, Icons.album_rounded),
         iconGradient: const [Color(0xFF007AFF), Color(0xFF0062D2)],
         title: l10n.albums,
         badgeText:
@@ -691,7 +695,7 @@ class _PortraitLibraryMenuCard extends ConsumerWidget {
         onTap: () => onTapSubIndex(4),
       ),
       _LibraryMenuItem(
-        icon: Icons.style_rounded,
+        icon: AppIcons.pick(AppIcons.genre, Icons.style_rounded),
         iconGradient: const [Color(0xFF5856D6), Color(0xFF4745BA)],
         title: l10n.genres,
         badgeText:
@@ -699,7 +703,7 @@ class _PortraitLibraryMenuCard extends ConsumerWidget {
         onTap: () => onTapSubIndex(7),
       ),
       _LibraryMenuItem(
-        icon: Icons.calendar_month_rounded,
+        icon: AppIcons.pick(AppIcons.years, Icons.calendar_month_rounded),
         iconGradient: const [Color(0xFF30B0C7), Color(0xFF258C9E)],
         title: l10n.years,
         badgeText:
@@ -707,25 +711,28 @@ class _PortraitLibraryMenuCard extends ConsumerWidget {
         onTap: () => onTapSubIndex(8),
       ),
       _LibraryMenuItem(
-        icon: Icons.history_rounded,
+        icon: AppIcons.pick(AppIcons.recentlyPlayed, Icons.history_rounded),
         iconGradient: const [Color(0xFF34C759), Color(0xFF28A745)],
         title: l10n.recentlyPlayed,
         onTap: () => onTapSubIndex(1),
       ),
       _LibraryMenuItem(
-        icon: Icons.local_fire_department_rounded,
+        icon: AppIcons.pick(
+          AppIcons.mostPlayed,
+          Icons.local_fire_department_rounded,
+        ),
         iconGradient: const [Color(0xFFFF3B30), Color(0xFFE02B20)],
         title: l10n.mostPlayed,
         onTap: () => onTapSubIndex(2),
       ),
       _LibraryMenuItem(
-        icon: Icons.auto_awesome_rounded,
+        icon: AppIcons.pick(AppIcons.recentlyAdded, Icons.auto_awesome_rounded),
         iconGradient: const [Color(0xFFFF9F0A), Color(0xFFE68B00)],
         title: l10n.recentlyAdded,
         onTap: () => onTapSubIndex(3),
       ),
       _LibraryMenuItem(
-        icon: Icons.star_rounded,
+        icon: AppIcons.pick(AppIcons.ratedSongs, Icons.star_rounded),
         iconGradient: const [Color(0xFFFFCC00), Color(0xFFE6B800)],
         title: l10n.ratedSongs,
         onTap: () => onTapSubIndex(6),
@@ -830,8 +837,8 @@ class _PortraitLibraryMenuCard extends ConsumerWidget {
                 const SizedBox(width: 6),
               ],
               Icon(
-                Icons.chevron_right_rounded,
-                size: 20,
+                AppIcons.pick(AppIcons.chevronRight, Icons.chevron_right_rounded),
+                size: AppIcons.isDesktopPlatform ? 16 : 20,
                 color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.5),
               ),
             ],
@@ -1147,9 +1154,11 @@ class _CoverPlayButtonState extends State<_CoverPlayButton> {
               child: Padding(
                 padding: const EdgeInsets.only(left: 1.5),
                 child: Icon(
-                  Icons.play_arrow_rounded,
+                  AppIcons.pick(AppIcons.play, Icons.play_arrow_rounded),
                   color: Colors.white,
-                  size: widget.iconSize,
+                  size: AppIcons.isDesktopPlatform
+                      ? (widget.iconSize * 0.72)
+                      : widget.iconSize,
                 ),
               ),
             ),
@@ -2469,8 +2478,8 @@ class _SectionHeaderState extends State<_SectionHeader> {
             duration: const Duration(milliseconds: 180),
             curve: Curves.easeOutCubic,
             child: Icon(
-              Icons.chevron_right_rounded,
-              size: 20,
+              AppIcons.pick(AppIcons.chevronRight, Icons.chevron_right_rounded),
+              size: AppIcons.isDesktopPlatform ? 16 : 20,
               color: _isHovered
                   ? theme.colorScheme.onSurface
                   : theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.8),

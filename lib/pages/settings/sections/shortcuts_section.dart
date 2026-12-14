@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:vynody/utils/app_icons.dart';
 import 'package:vynody/dialogs/shortcut_settings_dialog.dart';
 import 'package:vynody/l10n/app_localizations.dart';
 import '../widgets/settings_group_card.dart';
@@ -24,10 +25,12 @@ class ShortcutsSection extends StatelessWidget {
         ),
         SettingsGroupCard(
           title: l10n.shortcutSettingsTitle,
-          icon: Icons.keyboard_rounded,
+          icon: AppIcons.pick(AppIcons.keyboard, Icons.keyboard_rounded),
           children: [
             ListTile(
-              leading: const Icon(Icons.keyboard),
+              leading: Icon(
+                AppIcons.pick(AppIcons.keyboard, Icons.keyboard),
+              ),
               title: Text(l10n.shortcutSettingsTitle),
               subtitle: Text(
                 isMobile

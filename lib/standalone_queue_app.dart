@@ -11,6 +11,7 @@ import 'package:super_drag_and_drop/super_drag_and_drop.dart';
 import 'package:vynody/models/music_file.dart';
 import 'package:vynody/player/settings/shortcut_bindings.dart';
 import 'package:vynody/utils/drop_data_utils.dart';
+import 'package:vynody/utils/app_icons.dart';
 import 'package:vynody/utils/app_surface_palette.dart';
 import 'package:vynody/utils/list_reorder_utils.dart';
 import 'package:vynody/utils/localized_text.dart';
@@ -466,7 +467,7 @@ class _StandaloneQueueAppState extends State<StandaloneQueueApp>
           value: 'remove_selected',
           child: Row(
             children: [
-              const Icon(Icons.delete_outline_rounded, size: 18, color: Colors.redAccent),
+              const Icon(AppIcons.delete, size: 17, color: Colors.redAccent),
               const SizedBox(width: 8),
               Text(l10n.removeFromQueueWithCount(count)),
             ],
@@ -479,7 +480,7 @@ class _StandaloneQueueAppState extends State<StandaloneQueueApp>
           value: 'select_all',
           child: Row(
             children: [
-              const Icon(Icons.select_all_rounded, size: 18),
+              const Icon(AppIcons.checkCircle, size: 17),
               const SizedBox(width: 8),
               Text(l10n.selectAll),
             ],
@@ -504,7 +505,7 @@ class _StandaloneQueueAppState extends State<StandaloneQueueApp>
           value: 'play',
           child: Row(
             children: [
-              const Icon(Icons.play_arrow_rounded, size: 18),
+              const Icon(AppIcons.play, size: 17),
               const SizedBox(width: 8),
               Text(l10n.play),
             ],
@@ -516,7 +517,7 @@ class _StandaloneQueueAppState extends State<StandaloneQueueApp>
           value: 'remove',
           child: Row(
             children: [
-              const Icon(Icons.delete_outline_rounded, size: 18, color: Colors.redAccent),
+              const Icon(AppIcons.delete, size: 17, color: Colors.redAccent),
               const SizedBox(width: 8),
               Text(l10n.removeFromQueue),
             ],
@@ -529,7 +530,7 @@ class _StandaloneQueueAppState extends State<StandaloneQueueApp>
           value: 'enter_select',
           child: Row(
             children: [
-              const Icon(Icons.checklist_rounded, size: 18),
+              const Icon(AppIcons.checkCircle, size: 17),
               const SizedBox(width: 8),
               Text(l10n.multiSelect),
             ],
@@ -945,7 +946,7 @@ class _StandaloneQueueAppState extends State<StandaloneQueueApp>
           ? Row(
               children: [
                 IconButton(
-                  icon: const Icon(Icons.close_rounded, size: 20),
+                  icon: const Icon(AppIcons.close, size: 18),
                   onPressed: _exitSelectionMode,
                   visualDensity: VisualDensity.compact,
                   tooltip: l10n.exitMultiSelect,
@@ -979,7 +980,7 @@ class _StandaloneQueueAppState extends State<StandaloneQueueApp>
                   AppTooltip(
                     message: l10n.removeFromQueue,
                     child: IconButton(
-                      icon: const Icon(Icons.delete_outline_rounded, size: 19),
+                      icon: const Icon(AppIcons.delete, size: 18),
                       onPressed: _removeSelected,
                       visualDensity: VisualDensity.compact,
                       color: theme.colorScheme.error,
@@ -991,9 +992,9 @@ class _StandaloneQueueAppState extends State<StandaloneQueueApp>
                     child: IconButton(
                       icon: Icon(
                         _isAlwaysOnTop
-                            ? Icons.push_pin
-                            : Icons.push_pin_outlined,
-                        size: 18,
+                            ? AppIcons.pinActive
+                            : AppIcons.pin,
+                        size: 17,
                       ),
                       onPressed: _toggleAlwaysOnTop,
                       visualDensity: VisualDensity.compact,
@@ -1005,7 +1006,7 @@ class _StandaloneQueueAppState extends State<StandaloneQueueApp>
                 AppTooltip(
                   message: l10n.dockBackToMainWindow,
                   child: IconButton(
-                    icon: const Icon(Icons.vertical_align_bottom_rounded, size: 18),
+                    icon: const Icon(AppIcons.download, size: 17),
                     onPressed: _dockToMainWindow,
                     visualDensity: VisualDensity.compact,
                     color: theme.colorScheme.onSurfaceVariant,
@@ -1020,9 +1021,9 @@ class _StandaloneQueueAppState extends State<StandaloneQueueApp>
                 else ...[
                   Icon(
                     _currentTabIndex == 0
-                        ? Icons.queue_music_rounded
-                        : Icons.playlist_play_rounded,
-                    size: 20,
+                        ? AppIcons.queue
+                        : AppIcons.playlist,
+                    size: 18,
                     color: theme.colorScheme.primary,
                   ),
                   const SizedBox(width: 8),
@@ -1040,7 +1041,7 @@ class _StandaloneQueueAppState extends State<StandaloneQueueApp>
                   AppTooltip(
                     message: l10n.locateCurrentSong,
                     child: IconButton(
-                      icon: const Icon(Icons.my_location_rounded, size: 18),
+                      icon: const Icon(AppIcons.locate, size: 17),
                       onPressed: _scrollToCurrent,
                       visualDensity: VisualDensity.compact,
                       color: theme.colorScheme.onSurfaceVariant,
@@ -1049,7 +1050,7 @@ class _StandaloneQueueAppState extends State<StandaloneQueueApp>
                   AppTooltip(
                     message: l10n.clearPlaybackQueue,
                     child: IconButton(
-                      icon: const Icon(Icons.delete_sweep_outlined, size: 18),
+                      icon: const Icon(AppIcons.broom, size: 17),
                       onPressed: () {
                         _showClearConfirmDialog(context);
                       },
@@ -1064,9 +1065,9 @@ class _StandaloneQueueAppState extends State<StandaloneQueueApp>
                     child: IconButton(
                       icon: Icon(
                         _isAlwaysOnTop
-                            ? Icons.push_pin
-                            : Icons.push_pin_outlined,
-                        size: 18,
+                            ? AppIcons.pinActive
+                            : AppIcons.pin,
+                        size: 17,
                       ),
                       onPressed: _toggleAlwaysOnTop,
                       visualDensity: VisualDensity.compact,
@@ -1078,7 +1079,7 @@ class _StandaloneQueueAppState extends State<StandaloneQueueApp>
                 AppTooltip(
                   message: l10n.dockBackToMainWindow,
                   child: IconButton(
-                    icon: const Icon(Icons.vertical_align_bottom_rounded, size: 18),
+                    icon: const Icon(AppIcons.download, size: 17),
                     onPressed: _dockToMainWindow,
                     visualDensity: VisualDensity.compact,
                     color: theme.colorScheme.onSurfaceVariant,
@@ -1275,7 +1276,7 @@ class _StandaloneQueueAppState extends State<StandaloneQueueApp>
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(
-              Icons.playlist_play_rounded,
+              AppIcons.playlist,
               size: 52,
               color: theme.colorScheme.onSurface.withValues(alpha: 0.25),
             ),
@@ -1291,7 +1292,7 @@ class _StandaloneQueueAppState extends State<StandaloneQueueApp>
             const SizedBox(height: 12),
             FilledButton.tonalIcon(
               onPressed: () => _showCreatePlaylistDialog(context),
-              icon: const Icon(Icons.add_rounded, size: 18),
+              icon: const Icon(AppIcons.plus, size: 17),
               label: Text(l10n.createPlaylist),
             ),
           ],
@@ -1383,11 +1384,11 @@ class _StandaloneQueueAppState extends State<StandaloneQueueApp>
                             children: [
                               Icon(
                                 isFav
-                                    ? Icons.favorite_rounded
+                                    ? AppIcons.favoriteActive
                                     : (isDef
-                                        ? Icons.queue_music_rounded
-                                        : Icons.playlist_play_rounded),
-                                size: 18,
+                                        ? AppIcons.queue
+                                        : AppIcons.playlist),
+                                size: 16,
                                 color: isFav
                                     ? Colors.redAccent
                                     : (isCurrentSelected
@@ -1441,11 +1442,11 @@ class _StandaloneQueueAppState extends State<StandaloneQueueApp>
                     children: [
                       Icon(
                         isFavorite
-                            ? Icons.favorite_rounded
+                            ? AppIcons.favoriteActive
                             : (isDefault
-                                ? Icons.queue_music_rounded
-                                : Icons.playlist_play_rounded),
-                        size: 16,
+                                ? AppIcons.queue
+                                : AppIcons.playlist),
+                        size: 15,
                         color: isFavorite
                             ? Colors.redAccent
                             : theme.colorScheme.primary,
@@ -1464,8 +1465,8 @@ class _StandaloneQueueAppState extends State<StandaloneQueueApp>
                         ),
                       ),
                       Icon(
-                        Icons.keyboard_arrow_down_rounded,
-                        size: 18,
+                        AppIcons.chevronDown,
+                        size: 15,
                         color: theme.colorScheme.onSurfaceVariant,
                       ),
                     ],
@@ -1480,7 +1481,7 @@ class _StandaloneQueueAppState extends State<StandaloneQueueApp>
             AppTooltip(
               message: l10n.playAll,
               child: IconButton(
-                icon: const Icon(Icons.play_circle_fill_rounded, size: 20),
+                icon: const Icon(AppIcons.playCircle, size: 19),
                 onPressed: () => _sendIpc('play_playlist', {
                   'playlistId': plId,
                   'initialIndex': 0,
@@ -1492,7 +1493,7 @@ class _StandaloneQueueAppState extends State<StandaloneQueueApp>
             AppTooltip(
               message: l10n.appendToQueueEnd,
               child: IconButton(
-                icon: const Icon(Icons.playlist_add_rounded, size: 20),
+                icon: const Icon(AppIcons.playlistAdd, size: 19),
                 onPressed: () => _sendIpc('append_playlist_to_queue', {
                   'playlistId': plId,
                 }),
@@ -1504,14 +1505,14 @@ class _StandaloneQueueAppState extends State<StandaloneQueueApp>
           AppTooltip(
             message: l10n.createPlaylist,
             child: IconButton(
-              icon: const Icon(Icons.add_rounded, size: 20),
+              icon: const Icon(AppIcons.plus, size: 18),
               onPressed: () => _showCreatePlaylistDialog(context),
               visualDensity: VisualDensity.compact,
               color: theme.colorScheme.onSurfaceVariant,
             ),
           ),
           PopupMenuButton<String>(
-            icon: const Icon(Icons.more_vert_rounded, size: 18),
+            icon: const Icon(AppIcons.moreVertical, size: 17),
             tooltip: l10n.moreOptions,
             onSelected: (action) async {
               if (action == 'clear') {
@@ -1528,7 +1529,7 @@ class _StandaloneQueueAppState extends State<StandaloneQueueApp>
                   value: 'clear',
                   child: Row(
                     children: [
-                      const Icon(Icons.clear_all_rounded, size: 18),
+                      const Icon(AppIcons.broom, size: 17),
                       const SizedBox(width: 8),
                       Text(l10n.clearSongs),
                     ],
@@ -1539,7 +1540,7 @@ class _StandaloneQueueAppState extends State<StandaloneQueueApp>
                   value: 'rename',
                   child: Row(
                     children: [
-                      const Icon(Icons.edit_outlined, size: 18),
+                      const Icon(AppIcons.edit, size: 17),
                       const SizedBox(width: 8),
                       Text(l10n.renamePlaylist),
                     ],
@@ -1549,7 +1550,7 @@ class _StandaloneQueueAppState extends State<StandaloneQueueApp>
                   value: 'delete',
                   child: Row(
                     children: [
-                      const Icon(Icons.delete_outline_rounded, size: 18, color: Colors.redAccent),
+                      const Icon(AppIcons.delete, size: 17, color: Colors.redAccent),
                       const SizedBox(width: 8),
                       Text(l10n.deletePlaylist, style: const TextStyle(color: Colors.redAccent)),
                     ],
@@ -1680,7 +1681,7 @@ class _StandaloneQueueAppState extends State<StandaloneQueueApp>
           value: 'play',
           child: Row(
             children: [
-              Icon(Icons.play_arrow_rounded, size: 18, color: Theme.of(context).colorScheme.primary),
+              Icon(AppIcons.play, size: 17, color: Theme.of(context).colorScheme.primary),
               const SizedBox(width: 8),
               Text(l10n.playNow),
             ],
@@ -1690,7 +1691,7 @@ class _StandaloneQueueAppState extends State<StandaloneQueueApp>
           value: 'next',
           child: Row(
             children: [
-              const Icon(Icons.playlist_play_rounded, size: 18),
+              const Icon(AppIcons.playlist, size: 17),
               const SizedBox(width: 8),
               Text(l10n.playNext),
             ],
@@ -1700,7 +1701,7 @@ class _StandaloneQueueAppState extends State<StandaloneQueueApp>
           value: 'queue',
           child: Row(
             children: [
-              const Icon(Icons.playlist_add_rounded, size: 18),
+              const Icon(AppIcons.playlistAdd, size: 17),
               const SizedBox(width: 8),
               Text(l10n.addToQueue),
             ],
@@ -1711,7 +1712,7 @@ class _StandaloneQueueAppState extends State<StandaloneQueueApp>
           value: 'remove',
           child: Row(
             children: [
-              const Icon(Icons.remove_circle_outline_rounded, size: 18, color: Colors.redAccent),
+              const Icon(AppIcons.minus, size: 17, color: Colors.redAccent),
               const SizedBox(width: 8),
               Text(l10n.removeFromPlaylist, style: const TextStyle(color: Colors.redAccent)),
             ],

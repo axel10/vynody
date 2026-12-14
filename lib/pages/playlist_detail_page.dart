@@ -10,6 +10,7 @@ import '../models/music_file.dart';
 import '../player/audio/audio_riverpod.dart';
 import '../player/audio/playback_source.dart';
 import '../player/library/playlist_service.dart';
+import '../utils/app_icons.dart';
 import '../utils/app_log.dart';
 import '../utils/playlist_name.dart';
 import '../utils/song_context_menu_utils.dart';
@@ -176,7 +177,10 @@ class _PlaylistDetailPageState extends ConsumerState<PlaylistDetailPage>
                 ),
               )
             : null,
-        icon: const Icon(Icons.play_arrow),
+        icon: Icon(
+          AppIcons.pick(AppIcons.play, Icons.play_arrow),
+          size: AppIcons.isDesktopPlatform ? 18 : 20,
+        ),
         label: Text(l10n.playAll),
         style: !isPortrait
             ? FilledButton.styleFrom(
@@ -200,7 +204,10 @@ class _PlaylistDetailPageState extends ConsumerState<PlaylistDetailPage>
                       ),
                     )
                   : null,
-              icon: const Icon(Icons.shuffle),
+              icon: Icon(
+                AppIcons.pick(AppIcons.shuffle, Icons.shuffle),
+                size: AppIcons.isDesktopPlatform ? 18 : 20,
+              ),
               label: Text(l10n.shufflePlay),
             )
           : FilledButton.tonalIcon(
@@ -214,7 +221,10 @@ class _PlaylistDetailPageState extends ConsumerState<PlaylistDetailPage>
                       ),
                     )
                   : null,
-              icon: const Icon(Icons.shuffle),
+              icon: Icon(
+                AppIcons.pick(AppIcons.shuffle, Icons.shuffle),
+                size: AppIcons.isDesktopPlatform ? 18 : 20,
+              ),
               label: Text(l10n.shufflePlay),
               style: FilledButton.styleFrom(
                 shape: const StadiumBorder(),
@@ -226,7 +236,10 @@ class _PlaylistDetailPageState extends ConsumerState<PlaylistDetailPage>
             ),
       PopupMenuButton<String>(
         tooltip: l10n.more,
-        icon: const Icon(Icons.more_horiz_rounded),
+        icon: Icon(
+          AppIcons.pick(AppIcons.moreHorizontal, Icons.more_horiz_rounded),
+          size: AppIcons.isDesktopPlatform ? 18 : 20,
+        ),
         onSelected: (value) async {
           switch (value) {
             case 'rename':
@@ -262,27 +275,27 @@ class _PlaylistDetailPageState extends ConsumerState<PlaylistDetailPage>
             buildContextMenuItem<String>(
               value: 'rename',
               label: l10n.renamePlaylist,
-              icon: Icons.edit_outlined,
+              icon: AppIcons.pick(AppIcons.edit, Icons.edit_outlined),
               context: context,
             ),
           if (activePlaylist.songs.isNotEmpty) ...[
             buildContextMenuItem<String>(
               value: 'export',
               label: l10n.exportPlaylist,
-              icon: Icons.file_upload_outlined,
+              icon: AppIcons.pick(AppIcons.export, Icons.file_upload_outlined),
               context: context,
             ),
             buildContextMenuItem<String>(
               value: 'clear',
               label: l10n.clearPlaylist,
-              icon: Icons.clear_all_rounded,
+              icon: AppIcons.pick(AppIcons.broom, Icons.clear_all_rounded),
               iconColor: theme.colorScheme.error,
               context: context,
             ),
             buildContextMenuItem<String>(
               value: 'multi_select',
               label: l10n.multiSelect,
-              icon: Icons.checklist_rounded,
+              icon: AppIcons.pick(AppIcons.checkCircle, Icons.checklist_rounded),
               context: context,
             ),
           ],
@@ -290,7 +303,7 @@ class _PlaylistDetailPageState extends ConsumerState<PlaylistDetailPage>
             buildContextMenuItem<String>(
               value: 'delete',
               label: l10n.deletePlaylist,
-              icon: Icons.delete_outline_rounded,
+              icon: AppIcons.pick(AppIcons.delete, Icons.delete_outline_rounded),
               iconColor: theme.colorScheme.error,
               context: context,
             ),

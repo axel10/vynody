@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:window_manager/window_manager.dart';
 
 import '../l10n/app_localizations.dart';
+import '../utils/app_icons.dart';
 import 'package:vynody/player/audio/audio_riverpod.dart';
 import 'package:vynody/player/settings/settings_service.dart';
 import '../widgets/desktop_window_title_bar.dart';
@@ -28,7 +29,6 @@ import 'settings/sections/windows_section.dart';
 import 'settings/settings_search_registry.dart';
 import 'settings/settings_section.dart';
 import 'package:vynody/utils/layout_constants.dart';
-import 'package:vynody/utils/app_icons.dart';
 import 'main_layout_riverpod.dart';
 
 export 'settings/settings_section.dart';
@@ -236,8 +236,8 @@ class SettingsPageState extends ConsumerState<SettingsPage> {
                   ),
                   const SizedBox(width: 4),
                   Icon(
-                    Icons.chevron_right_rounded,
-                    size: 16,
+                    AppIcons.pick(AppIcons.chevronRight, Icons.chevron_right_rounded),
+                    size: AppIcons.isDesktopPlatform ? 14 : 16,
                     color: colorScheme.primary,
                   ),
                 ],
@@ -845,8 +845,8 @@ class _SettingsGroupCard extends StatelessWidget {
                 ),
               ),
               Icon(
-                Icons.chevron_right_rounded,
-                size: 20,
+                AppIcons.pick(AppIcons.chevronRight, Icons.chevron_right_rounded),
+                size: AppIcons.isDesktopPlatform ? 16 : 20,
                 color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.5),
               ),
             ],

@@ -5,6 +5,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../l10n/app_localizations.dart';
+import '../utils/app_icons.dart';
 import 'cover_flow/album_3d_cover_flow_view.dart';
 import 'cover_flow/floating_cover_flow_toolbar.dart';
 import 'package:vynody/models/album_summary.dart';
@@ -266,14 +267,14 @@ class _AlbumsTabState extends ConsumerState<AlbumsTab>
                   extraActions: [
                     if (_is3DView)
                       LibraryToolbarAction(
-                        icon: Icons.shuffle_rounded,
+                        icon: AppIcons.pick(AppIcons.shuffle, Icons.shuffle_rounded),
                         label: l10n.shuffleAlbumOrder,
                         onPressed: () => _onShufflePressed(albums),
                       ),
                     // 视图档位：横屏平铺原按钮，竖屏进「更多」（3D 视图没有档位）。
                     if (!_is3DView)
                       LibraryToolbarAction(
-                        icon: Icons.grid_view_rounded,
+                        icon: AppIcons.pick(AppIcons.grid, Icons.grid_view_rounded),
                         label: libraryZoomModeLabel(l10n, albumZoomScale),
                         wideButton: LibraryZoomButton(
                           scope: LibraryZoomScope.album,
@@ -282,7 +283,7 @@ class _AlbumsTabState extends ConsumerState<AlbumsTab>
                         menuEntries: (ctx) => [
                           libraryToolbarMenuEntry(
                             context: ctx,
-                            icon: Icons.grid_view_rounded,
+                            icon: AppIcons.pick(AppIcons.grid, Icons.grid_view_rounded),
                             label: libraryZoomModeLabel(l10n, albumZoomScale),
                             onTap: () => showLibraryZoomPopover(
                               ctx,
@@ -293,8 +294,8 @@ class _AlbumsTabState extends ConsumerState<AlbumsTab>
                       ),
                     LibraryToolbarAction(
                       icon: _is3DView
-                          ? Icons.grid_view_rounded
-                          : Icons.view_carousel_rounded,
+                          ? AppIcons.pick(AppIcons.grid, Icons.grid_view_rounded)
+                          : AppIcons.pick(AppIcons.stack, Icons.view_carousel_rounded),
                       label: _is3DView ? l10n.gridView : l10n.threeDView,
                       onPressed: () {
                         AppOrientationManager.toggleCoverFlow(
@@ -644,27 +645,27 @@ class _AlbumsTabState extends ConsumerState<AlbumsTab>
           SortOptionItem(
             value: AlbumSortField.artist,
             label: l10n.sortArtistAsc,
-            icon: Icons.mic_rounded,
+            icon: AppIcons.pick(AppIcons.artist, Icons.mic_rounded),
           ),
           SortOptionItem(
             value: AlbumSortField.title,
             label: l10n.sortTitleAsc,
-            icon: Icons.album_rounded,
+            icon: AppIcons.pick(AppIcons.album, Icons.album_rounded),
           ),
           SortOptionItem(
             value: AlbumSortField.trackCount,
             label: l10n.sortTrackCount,
-            icon: Icons.format_list_numbered_rounded,
+            icon: AppIcons.pick(AppIcons.list, Icons.format_list_numbered_rounded),
           ),
           SortOptionItem(
             value: AlbumSortField.duration,
             label: l10n.sortDuration,
-            icon: Icons.access_time_rounded,
+            icon: AppIcons.pick(AppIcons.timer, Icons.access_time_rounded),
           ),
           SortOptionItem(
             value: AlbumSortField.recentAdded,
             label: l10n.sortRecentAdded,
-            icon: Icons.add_circle_outline_rounded,
+            icon: AppIcons.pick(AppIcons.plusCircle, Icons.add_circle_outline_rounded),
           ),
         ],
       ),

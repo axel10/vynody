@@ -129,7 +129,7 @@ class LibraryLargeTitle extends StatelessWidget {
               // 尺寸与命中区统一走 LibraryToolbarMetrics：图标 28 补偿 chevron
               // 细笔画的视觉失重，按钮盒 48 与右侧「播放全部」等动作按钮同高。
               child: libraryToolbarIconButton(
-                icon: kAppBackIcon,
+                icon: AppIcons.pick(AppIcons.back, kAppBackIcon),
                 iconSize: LibraryToolbarMetrics.backIconSize,
                 onPressed: () => _handleBack(context),
               ),

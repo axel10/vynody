@@ -13,6 +13,7 @@ import '../widgets/frosted_header_bar.dart';
 import '../widgets/header_title_block.dart';
 import '../widgets/library_zoom_popover.dart';
 import '../widgets/song_zoom_item.dart';
+import 'package:vynody/utils/app_icons.dart';
 import 'package:vynody/utils/song_context_menu_utils.dart';
 import 'package:vynody/utils/deleted_song_snack.dart';
 import 'package:vynody/utils/app_snack_bar.dart';
@@ -355,8 +356,8 @@ class _QueuePageState extends ConsumerState<QueuePage>
       children: [
         IconButton(
           icon: Icon(
-            Icons.sort_rounded,
-            size: 20,
+            AppIcons.pick(AppIcons.sort, Icons.sort_rounded),
+            size: AppIcons.isDesktopPlatform ? 18 : 20,
             color: canSort
                 ? headerIconColor
                 : headerIconColor.withValues(alpha: 0.38),
@@ -366,8 +367,8 @@ class _QueuePageState extends ConsumerState<QueuePage>
         ),
         IconButton(
           icon: Icon(
-            Icons.my_location_rounded,
-            size: 20,
+            AppIcons.pick(AppIcons.locate, Icons.my_location_rounded),
+            size: AppIcons.isDesktopPlatform ? 18 : 20,
             color: canLocate
                 ? headerIconColor
                 : headerIconColor.withValues(alpha: 0.38),
@@ -378,13 +379,13 @@ class _QueuePageState extends ConsumerState<QueuePage>
         if (!isPortrait)
           LibraryZoomButton(
             scope: LibraryZoomScope.queue,
-            iconSize: 20,
+            iconSize: AppIcons.isDesktopPlatform ? 18 : 20,
             color: headerIconColor,
           ),
         IconButton(
           icon: Icon(
-            Icons.delete_sweep_rounded,
-            size: 20,
+            AppIcons.pick(AppIcons.broom, Icons.delete_sweep_rounded),
+            size: AppIcons.isDesktopPlatform ? 18 : 20,
             color: canClear
                 ? headerIconColor
                 : headerIconColor.withValues(alpha: 0.38),
@@ -443,7 +444,7 @@ class _QueuePageState extends ConsumerState<QueuePage>
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       Icon(
-                        Icons.queue_music,
+                        AppIcons.pick(AppIcons.queue, Icons.queue_music),
                         size: 64,
                         color: Colors.grey.withValues(alpha: 0.5),
                       ),
@@ -813,9 +814,9 @@ class _QueuePageState extends ConsumerState<QueuePage>
                           tooltip: l10n.more,
                           padding: const EdgeInsets.all(10.0),
                           icon: Icon(
-                            Icons.more_vert_rounded,
+                            AppIcons.pick(AppIcons.moreVertical, Icons.more_vert_rounded),
                             color: theme.colorScheme.onSurface,
-                            size: 20,
+                            size: AppIcons.isDesktopPlatform ? 18 : 20,
                           ),
                           onSelected: (value) {
                             switch (value) {
@@ -837,8 +838,8 @@ class _QueuePageState extends ConsumerState<QueuePage>
                               child: Row(
                                 children: [
                                   Icon(
-                                    Icons.sort_rounded,
-                                    size: 20,
+                                    AppIcons.pick(AppIcons.sort, Icons.sort_rounded),
+                                    size: AppIcons.isDesktopPlatform ? 18 : 20,
                                     color: canSort
                                         ? theme.colorScheme.onSurface
                                         : theme.disabledColor,
@@ -854,8 +855,8 @@ class _QueuePageState extends ConsumerState<QueuePage>
                               child: Row(
                                 children: [
                                   Icon(
-                                    Icons.my_location_rounded,
-                                    size: 20,
+                                    AppIcons.pick(AppIcons.locate, Icons.my_location_rounded),
+                                    size: AppIcons.isDesktopPlatform ? 18 : 20,
                                     color: canLocate
                                         ? theme.colorScheme.onSurface
                                         : theme.disabledColor,
@@ -871,8 +872,8 @@ class _QueuePageState extends ConsumerState<QueuePage>
                               child: Row(
                                 children: [
                                   Icon(
-                                    Icons.delete_sweep_rounded,
-                                    size: 20,
+                                    AppIcons.pick(AppIcons.broom, Icons.delete_sweep_rounded),
+                                    size: AppIcons.isDesktopPlatform ? 18 : 20,
                                     color: canClear
                                         ? theme.colorScheme.onSurface
                                         : theme.disabledColor,
@@ -967,14 +968,14 @@ class _QueuePageState extends ConsumerState<QueuePage>
           context,
           value: 0,
           text: AppLocalizations.of(context)!.queue,
-          icon: Icons.queue_music,
+          icon: AppIcons.pick(AppIcons.queue, Icons.queue_music),
           isSelected: _viewIndex == 0,
         ),
         _buildPopupMenuItem(
           context,
           value: 1,
           text: AppLocalizations.of(context)!.randomHistory,
-          icon: Icons.history,
+          icon: AppIcons.pick(AppIcons.recentlyPlayed, Icons.history),
           isSelected: _viewIndex == 1,
         ),
         if (isShuffleRandomMode)
@@ -982,7 +983,7 @@ class _QueuePageState extends ConsumerState<QueuePage>
             context,
             value: 2,
             text: AppLocalizations.of(context)!.randomQueue,
-            icon: Icons.shuffle,
+            icon: AppIcons.pick(AppIcons.shuffle, Icons.shuffle),
             isSelected: _viewIndex == 2,
           ),
       ],
@@ -1006,7 +1007,8 @@ class _QueuePageState extends ConsumerState<QueuePage>
             ),
             const SizedBox(width: 2),
             Icon(
-              Icons.arrow_drop_down,
+              AppIcons.pick(AppIcons.chevronDown, Icons.arrow_drop_down),
+              size: AppIcons.isDesktopPlatform ? 16 : 20,
               color: theme.colorScheme.onSurfaceVariant,
             ),
           ],
@@ -1054,8 +1056,8 @@ class _QueuePageState extends ConsumerState<QueuePage>
           ),
           if (isSelected)
             Icon(
-              Icons.check_rounded,
-              size: 18,
+              AppIcons.pick(AppIcons.check, Icons.check_rounded),
+              size: AppIcons.isDesktopPlatform ? 16 : 18,
               color: theme.colorScheme.primary,
             ),
         ],

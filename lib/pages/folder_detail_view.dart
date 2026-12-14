@@ -15,6 +15,7 @@ import 'package:vynody/player/audio/playback_source.dart';
 import 'package:vynody/player/library/music_file_utils.dart';
 import 'package:vynody/player/scanner/scanner_service.dart';
 import 'package:vynody/player/scanner/scanner_path_utils.dart';
+import 'package:vynody/utils/app_icons.dart';
 import 'package:vynody/utils/song_context_menu_utils.dart';
 import 'package:vynody/widgets/app_context_menu.dart';
 import '../dialogs/cue_parse_split_dialog.dart';
@@ -864,9 +865,9 @@ class _FolderDetailViewState extends ConsumerState<FolderDetailView> {
                       tooltip: l10n.more,
                       padding: EdgeInsets.zero,
                       icon: Icon(
-                        Icons.more_vert_rounded,
+                        AppIcons.pick(AppIcons.moreVertical, Icons.more_vert_rounded),
                         color: theme.colorScheme.onSurface,
-                        size: 20,
+                        size: AppIcons.isDesktopPlatform ? 18 : 20,
                       ),
                       onSelected: (val) {
                         switch (val) {
@@ -890,7 +891,10 @@ class _FolderDetailViewState extends ConsumerState<FolderDetailView> {
                             value: 'locate',
                             child: Row(
                               children: [
-                                const Icon(Icons.my_location_rounded, size: 20),
+                                Icon(
+  AppIcons.pick(AppIcons.locate, Icons.my_location_rounded),
+  size: AppIcons.isDesktopPlatform ? 18 : 20,
+),
                                 const SizedBox(width: 12),
                                 Text(l10n.locateCurrentSong),
                               ],
@@ -900,7 +904,10 @@ class _FolderDetailViewState extends ConsumerState<FolderDetailView> {
                           value: 'refresh',
                           child: Row(
                             children: [
-                              const Icon(Icons.refresh_rounded, size: 20),
+                              Icon(
+  AppIcons.pick(AppIcons.refresh, Icons.refresh_rounded),
+  size: AppIcons.isDesktopPlatform ? 18 : 20,
+),
                               const SizedBox(width: 12),
                               Text(l10n.refresh),
                             ],
@@ -911,8 +918,8 @@ class _FolderDetailViewState extends ConsumerState<FolderDetailView> {
                           child: Row(
                             children: [
                               Icon(
-                                Icons.sort,
-                                size: 20,
+                                AppIcons.pick(AppIcons.sort, Icons.sort),
+                                size: AppIcons.isDesktopPlatform ? 18 : 20,
                                 color: scanner.hasSortOverrideForFolder(
                                   _effectiveFolder.path,
                                 )
@@ -1141,7 +1148,7 @@ class _FolderDetailViewState extends ConsumerState<FolderDetailView> {
     items.add(
       FolderBreadcrumbItem(
         style: style,
-        icon: Icons.home_rounded,
+        icon: AppIcons.pick(AppIcons.libraryHome, Icons.home_rounded),
         tooltip: l10n.scanDirectory,
         onTap: () {
           scanner.setNavigationState(null, []);
@@ -1208,7 +1215,10 @@ class _FolderDetailViewState extends ConsumerState<FolderDetailView> {
                       value: 'search',
                       child: Row(
                         children: [
-                          const Icon(Icons.search_rounded, size: 20),
+                          Icon(
+                            AppIcons.pick(AppIcons.search, Icons.search_rounded),
+                            size: AppIcons.isDesktopPlatform ? 18 : 20,
+                          ),
                           const SizedBox(width: 12),
                           Text(l10n.search),
                         ],
@@ -1219,7 +1229,10 @@ class _FolderDetailViewState extends ConsumerState<FolderDetailView> {
                         value: 'locate',
                         child: Row(
                           children: [
-                            const Icon(Icons.my_location_rounded, size: 20),
+                            Icon(
+  AppIcons.pick(AppIcons.locate, Icons.my_location_rounded),
+  size: AppIcons.isDesktopPlatform ? 18 : 20,
+),
                             const SizedBox(width: 12),
                             Text(l10n.locateCurrentSong),
                           ],
@@ -1229,7 +1242,10 @@ class _FolderDetailViewState extends ConsumerState<FolderDetailView> {
                       value: 'refresh',
                       child: Row(
                         children: [
-                          const Icon(Icons.refresh_rounded, size: 20),
+                          Icon(
+  AppIcons.pick(AppIcons.refresh, Icons.refresh_rounded),
+  size: AppIcons.isDesktopPlatform ? 18 : 20,
+),
                           const SizedBox(width: 12),
                           Text(l10n.refresh),
                         ],
@@ -1240,8 +1256,8 @@ class _FolderDetailViewState extends ConsumerState<FolderDetailView> {
                       child: Row(
                         children: [
                           Icon(
-                            Icons.sort,
-                            size: 20,
+                            AppIcons.pick(AppIcons.sort, Icons.sort),
+                            size: AppIcons.isDesktopPlatform ? 18 : 20,
                             color: isSortOverridden
                                 ? Theme.of(context).colorScheme.primary
                                 : null,

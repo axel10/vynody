@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../l10n/app_localizations.dart';
+import '../../utils/app_icons.dart';
 import '../../player/remote/clients/remote_media_library_client.dart';
 import '../../player/remote/remote_server_models.dart';
 import '../../widgets/carousel_scroll_wrapper.dart';
@@ -348,24 +349,24 @@ class _DashboardHeader extends StatelessWidget {
         final actions = <Widget>[
           if (onPlayAll != null)
             libraryToolbarIconButton(
-              icon: Icons.play_arrow_rounded,
+              icon: AppIcons.pick(AppIcons.play, Icons.play_arrow_rounded),
               tooltip: l10n.playAll,
               onPressed: onPlayAll,
             ),
           if (onShufflePlay != null)
             libraryToolbarIconButton(
-              icon: Icons.shuffle_rounded,
+              icon: AppIcons.pick(AppIcons.shuffle, Icons.shuffle_rounded),
               tooltip: l10n.shufflePlay,
               onPressed: onShufflePlay,
             ),
           if (!hideRefresh)
             libraryToolbarIconButton(
-              icon: Icons.refresh_rounded,
+              icon: AppIcons.pick(AppIcons.refresh, Icons.refresh_rounded),
               tooltip: l10n.refresh,
               onPressed: onRefresh,
             ),
           libraryToolbarIconButton(
-            icon: Icons.link_off_rounded,
+            icon: AppIcons.pick(AppIcons.power, Icons.link_off_rounded),
             tooltip: l10n.remoteDisconnect,
             onPressed: onDisconnect,
           ),
@@ -439,7 +440,7 @@ List<_LibraryQuickItem> _buildQuickItems({
   _LibraryQuickItem(
     tab: RemoteLibraryDashboardView.tabSearch,
     title: l10n.search,
-    icon: Icons.search_rounded,
+    icon: AppIcons.pick(AppIcons.search, Icons.search_rounded),
     gradient: const [Color(0xFF8E8E93), Color(0xFF6D6D72)],
     badgeText: null,
   ),
@@ -447,54 +448,54 @@ List<_LibraryQuickItem> _buildQuickItems({
     _LibraryQuickItem(
       insightType: RemoteInsightType.recentlyPlayed,
       title: l10n.recentlyPlayed,
-      icon: Icons.history_rounded,
+      icon: AppIcons.pick(AppIcons.recentlyPlayed, Icons.history_rounded),
       gradient: const [Color(0xFF34C759), Color(0xFF28A745)],
     ),
     _LibraryQuickItem(
       insightType: RemoteInsightType.mostPlayed,
       title: l10n.mostPlayed,
-      icon: Icons.local_fire_department_rounded,
+      icon: AppIcons.pick(AppIcons.mostPlayed, Icons.local_fire_department_rounded),
       gradient: const [Color(0xFFFF3B30), Color(0xFFE02B20)],
     ),
     _LibraryQuickItem(
       insightType: RemoteInsightType.recentlyAdded,
       title: l10n.recentlyAdded,
-      icon: Icons.auto_awesome_rounded,
+      icon: AppIcons.pick(AppIcons.recentlyAdded, Icons.auto_awesome_rounded),
       gradient: const [Color(0xFFFF9F0A), Color(0xFFE68B00)],
     ),
   ],
   _LibraryQuickItem(
     tab: RemoteLibraryDashboardView.tabAlbums,
     title: l10n.albums,
-    icon: Icons.album_rounded,
+    icon: AppIcons.pick(AppIcons.album, Icons.album_rounded),
     gradient: const [Color(0xFF007AFF), Color(0xFF0062D2)],
     badgeText: albumCount != null && albumCount > 0 ? '$albumCount' : null,
   ),
   _LibraryQuickItem(
     tab: RemoteLibraryDashboardView.tabArtists,
     title: l10n.artists,
-    icon: Icons.mic_external_on_rounded,
+    icon: AppIcons.pick(AppIcons.artist, Icons.mic_external_on_rounded),
     gradient: const [Color(0xFFFF9500), Color(0xFFE07D00)],
     badgeText: artistCount != null && artistCount > 0 ? '$artistCount' : null,
   ),
   _LibraryQuickItem(
     tab: RemoteLibraryDashboardView.tabGenres,
     title: l10n.genres,
-    icon: Icons.style_rounded,
+    icon: AppIcons.pick(AppIcons.genre, Icons.style_rounded),
     gradient: const [Color(0xFF5856D6), Color(0xFF4745BA)],
     badgeText: genreCount != null && genreCount > 0 ? '$genreCount' : null,
   ),
   _LibraryQuickItem(
     tab: RemoteLibraryDashboardView.tabSongs,
     title: l10n.songs,
-    icon: Icons.music_note_rounded,
+    icon: AppIcons.pick(AppIcons.song, Icons.music_note_rounded),
     gradient: const [Color(0xFF2AC8A8), Color(0xFF1EAE91)],
     badgeText: songCount != null && songCount > 0 ? '$songCount' : null,
   ),
   _LibraryQuickItem(
     tab: RemoteLibraryDashboardView.tabPlaylists,
     title: l10n.playlists,
-    icon: Icons.queue_music_rounded,
+    icon: AppIcons.pick(AppIcons.playlist, Icons.queue_music_rounded),
     gradient: const [Color(0xFFFA243C), Color(0xFFE01E37)],
     badgeText:
         playlistCount != null && playlistCount > 0 ? '$playlistCount' : null,
@@ -864,8 +865,8 @@ class _PortraitLibraryMenuCard extends StatelessWidget {
                 const SizedBox(width: 6),
               ],
               Icon(
-                Icons.chevron_right_rounded,
-                size: 20,
+                AppIcons.pick(AppIcons.chevronRight, Icons.chevron_right_rounded),
+                size: AppIcons.isDesktopPlatform ? 16 : 20,
                 color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.5),
               ),
             ],

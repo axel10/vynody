@@ -13,6 +13,7 @@ import '../../player/remote/clients/remote_media_library_client.dart';
 import '../../player/remote/proxy/remote_media_resolver.dart';
 import '../../widgets/mini_player_wrapper.dart';
 import '../../l10n/app_localizations.dart';
+import '../../utils/app_icons.dart';
 import '../../player/remote/services/remote_download_service.dart';
 import '../../widgets/library_selection_scope.dart';
 import '../../widgets/dock_reset_navigator_observer.dart';
@@ -39,7 +40,6 @@ import '../../utils/song_locator_helper.dart';
 import '../../utils/remote_library_playback.dart';
 import '../../utils/alphabet_index_utils.dart';
 import '../../player/platform/right_queue_drawer_controller.dart';
-import '../../utils/app_icons.dart';
 import '../../utils/layout_constants.dart';
 import '../../dialogs/sort_options_dialog.dart';
 
@@ -2301,7 +2301,7 @@ class RemoteLibraryPageState extends ConsumerState<RemoteLibraryPage> {
     final activeCount = ref.watch(activeDownloadsCountProvider);
     return [
       LibraryToolbarAction(
-        icon: Icons.refresh_rounded,
+        icon: AppIcons.pick(AppIcons.refresh, Icons.refresh_rounded),
         label: l10n.refresh,
         onPressed: () {
           final tabIndex = ref.read(remoteLibraryActiveTabIndexProvider);
@@ -2311,12 +2311,12 @@ class RemoteLibraryPageState extends ConsumerState<RemoteLibraryPage> {
         },
       ),
       LibraryToolbarAction(
-        icon: Icons.my_location_rounded,
+        icon: AppIcons.pick(AppIcons.locate, Icons.my_location_rounded),
         label: l10n.locateCurrentSong,
         onPressed: _locateCurrentSong,
       ),
       LibraryToolbarAction(
-        icon: Icons.download_rounded,
+        icon: AppIcons.pick(AppIcons.download, Icons.download_rounded),
         label: l10n.downloadManager,
         showBadge: activeCount > 0,
         onPressed: () {
@@ -3276,22 +3276,22 @@ class RemoteLibraryPageState extends ConsumerState<RemoteLibraryPage> {
         SortOptionItem(
           value: 'title',
           label: l10n.songs,
-          icon: Icons.sort_by_alpha_rounded,
+          icon: AppIcons.pick(AppIcons.sortAsc, Icons.sort_by_alpha_rounded),
         ),
         SortOptionItem(
           value: 'artist',
           label: l10n.artists,
-          icon: Icons.person_rounded,
+          icon: AppIcons.pick(AppIcons.artist, Icons.person_rounded),
         ),
         SortOptionItem(
           value: 'album',
           label: l10n.albums,
-          icon: Icons.album_rounded,
+          icon: AppIcons.pick(AppIcons.album, Icons.album_rounded),
         ),
         SortOptionItem(
           value: 'duration',
           label: l10n.durationLabel,
-          icon: Icons.access_time_rounded,
+          icon: AppIcons.pick(AppIcons.timer, Icons.access_time_rounded),
         ),
       ],
     );
@@ -3320,22 +3320,22 @@ class RemoteLibraryPageState extends ConsumerState<RemoteLibraryPage> {
         SortOptionItem(
           value: RemotePlaylistSortField.serverOrder,
           label: l10n.sortServerOrder,
-          icon: Icons.cloud_queue_rounded,
+          icon: AppIcons.pick(AppIcons.cloud, Icons.cloud_queue_rounded),
         ),
         SortOptionItem(
           value: RemotePlaylistSortField.name,
           label: l10n.playlistName,
-          icon: Icons.sort_by_alpha_rounded,
+          icon: AppIcons.pick(AppIcons.sortAsc, Icons.sort_by_alpha_rounded),
         ),
         SortOptionItem(
           value: RemotePlaylistSortField.songCount,
           label: l10n.sortTrackCount,
-          icon: Icons.format_list_numbered_rounded,
+          icon: AppIcons.pick(AppIcons.list, Icons.format_list_numbered_rounded),
         ),
         SortOptionItem(
           value: RemotePlaylistSortField.duration,
           label: l10n.sortDuration,
-          icon: Icons.access_time_rounded,
+          icon: AppIcons.pick(AppIcons.timer, Icons.access_time_rounded),
         ),
       ],
     );

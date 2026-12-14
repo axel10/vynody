@@ -17,6 +17,7 @@ import '../widgets/song_thumbnail.dart';
 import '../widgets/default_cover_art.dart';
 import 'package:vynody/player/remote/remote_server_models.dart';
 import 'package:vynody/player/remote/remote_server_riverpod.dart';
+import 'package:vynody/utils/app_icons.dart';
 import 'package:vynody/utils/song_context_menu_utils.dart';
 import 'package:vynody/utils/folder_helpers.dart';
 import 'package:vynody/utils/song_locator_helper.dart';
@@ -576,9 +577,9 @@ class _FolderRootViewState extends ConsumerState<FolderRootView> {
                     tooltip: l10n.more,
                     padding: EdgeInsets.zero,
                     icon: Icon(
-                      Icons.more_vert_rounded,
+                      AppIcons.pick(AppIcons.moreVertical, Icons.more_vert_rounded),
                       color: theme.colorScheme.onSurface,
-                      size: 20,
+                      size: AppIcons.isDesktopPlatform ? 18 : 20,
                     ),
                     onSelected: (val) {
                       switch (val) {
@@ -599,7 +600,10 @@ class _FolderRootViewState extends ConsumerState<FolderRootView> {
                           value: 'locate',
                           child: Row(
                             children: [
-                              const Icon(Icons.my_location_rounded, size: 20),
+                              Icon(
+  AppIcons.pick(AppIcons.locate, Icons.my_location_rounded),
+  size: AppIcons.isDesktopPlatform ? 18 : 20,
+),
                               const SizedBox(width: 12),
                               Text(l10n.locateCurrentSong),
                             ],
@@ -609,7 +613,10 @@ class _FolderRootViewState extends ConsumerState<FolderRootView> {
                         value: 'refresh',
                         child: Row(
                           children: [
-                            const Icon(Icons.refresh_rounded, size: 20),
+                            Icon(
+  AppIcons.pick(AppIcons.refresh, Icons.refresh_rounded),
+  size: AppIcons.isDesktopPlatform ? 18 : 20,
+),
                             const SizedBox(width: 12),
                             Text(l10n.refresh),
                           ],
@@ -748,7 +755,7 @@ class _FolderRootViewState extends ConsumerState<FolderRootView> {
       breadcrumbItems: [
         FolderBreadcrumbItem(
           style: style,
-          icon: Icons.home_rounded,
+          icon: AppIcons.pick(AppIcons.libraryHome, Icons.home_rounded),
           tooltip: l10n.scanDirectory,
           onTap: () => AutoHideHeaderScope.scrollToTop(context),
         ),
@@ -781,7 +788,10 @@ class _FolderRootViewState extends ConsumerState<FolderRootView> {
                 value: 'search',
                 child: Row(
                   children: [
-                    const Icon(Icons.search_rounded, size: 20),
+                    Icon(
+                      AppIcons.pick(AppIcons.search, Icons.search_rounded),
+                      size: AppIcons.isDesktopPlatform ? 18 : 20,
+                    ),
                     const SizedBox(width: 12),
                     Text(l10n.search),
                   ],
@@ -792,7 +802,10 @@ class _FolderRootViewState extends ConsumerState<FolderRootView> {
                   value: 'locate',
                   child: Row(
                     children: [
-                      const Icon(Icons.my_location_rounded, size: 20),
+                      Icon(
+  AppIcons.pick(AppIcons.locate, Icons.my_location_rounded),
+  size: AppIcons.isDesktopPlatform ? 18 : 20,
+),
                       const SizedBox(width: 12),
                       Text(l10n.locateCurrentSong),
                     ],
@@ -802,7 +815,10 @@ class _FolderRootViewState extends ConsumerState<FolderRootView> {
                 value: 'refresh',
                 child: Row(
                   children: [
-                    const Icon(Icons.refresh_rounded, size: 20),
+                    Icon(
+  AppIcons.pick(AppIcons.refresh, Icons.refresh_rounded),
+  size: AppIcons.isDesktopPlatform ? 18 : 20,
+),
                     const SizedBox(width: 12),
                     Text(l10n.refresh),
                   ],

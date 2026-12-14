@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../l10n/app_localizations.dart';
+import '../utils/app_icons.dart';
 import 'library_large_title.dart';
 import 'package:vynody/models/album_summary.dart';
 import 'package:vynody/models/music_file.dart';
@@ -432,7 +433,7 @@ class _LibraryInsightListState extends ConsumerState<LibraryInsightList>
 
         final playAllButton = libraryToolbarIconButton(
           tooltip: l10n.playAll,
-          icon: Icons.play_arrow_rounded,
+          icon: AppIcons.pick(AppIcons.play, Icons.play_arrow_rounded),
           onPressed: canPlayAll
               ? () => _playAll(visibleSongs, visibleAlbums)
               : null,
@@ -440,7 +441,7 @@ class _LibraryInsightListState extends ConsumerState<LibraryInsightList>
 
         final shufflePlayButton = libraryToolbarIconButton(
           tooltip: l10n.shufflePlay,
-          icon: Icons.shuffle_rounded,
+          icon: AppIcons.pick(AppIcons.shuffle, Icons.shuffle_rounded),
           onPressed: canPlayAll
               ? () => _playAll(visibleSongs, visibleAlbums, shuffle: true)
               : null,
@@ -453,33 +454,33 @@ class _LibraryInsightListState extends ConsumerState<LibraryInsightList>
         // 与分类页一样折叠进「更多」。
         final resolvedActions = <LibraryToolbarAction>[
           LibraryToolbarAction(
-            icon: Icons.play_arrow_rounded,
+            icon: AppIcons.pick(AppIcons.play, Icons.play_arrow_rounded),
             label: l10n.playAll,
             onPressed: canPlayAll
                 ? () => _playAll(visibleSongs, visibleAlbums)
                 : null,
           ),
           LibraryToolbarAction(
-            icon: Icons.shuffle_rounded,
+            icon: AppIcons.pick(AppIcons.shuffle, Icons.shuffle_rounded),
             label: l10n.shufflePlay,
             onPressed: canPlayAll
                 ? () => _playAll(visibleSongs, visibleAlbums, shuffle: true)
                 : null,
           ),
           LibraryToolbarAction(
-            icon: Icons.search_rounded,
+            icon: AppIcons.pick(AppIcons.search, Icons.search_rounded),
             label: l10n.search,
             onPressed: _openSearch,
           ),
           ...widget.extraActions,
           LibraryToolbarAction(
-            icon: Icons.grid_view_rounded,
+            icon: AppIcons.pick(AppIcons.grid, Icons.grid_view_rounded),
             label: l10n.listView,
             wideButton: zoomButton,
             menuEntries: (ctx) => [
               libraryToolbarMenuEntry(
                 context: ctx,
-                icon: Icons.grid_view_rounded,
+                icon: AppIcons.pick(AppIcons.grid, Icons.grid_view_rounded),
                 label: l10n.listView,
                 onTap: () => showLibraryZoomPopover(ctx, scope: currentScope),
               ),
@@ -575,7 +576,9 @@ class _LibraryInsightListState extends ConsumerState<LibraryInsightList>
                                         const SizedBox(width: 8),
                                         IconButton(
                                           tooltip: l10n.cancel,
-                                          icon: const Icon(Icons.close_rounded),
+                                          icon: Icon(
+                                            AppIcons.pick(AppIcons.close, Icons.close_rounded),
+                                          ),
                                           onPressed: () {
                                             _searchController.clear();
                                             setState(() {
@@ -593,7 +596,10 @@ class _LibraryInsightListState extends ConsumerState<LibraryInsightList>
                                         playAllButton,
                                         shufflePlayButton,
                                         libraryToolbarIconButton(
-                                          icon: Icons.search_rounded,
+                                          icon: AppIcons.pick(
+                                            AppIcons.search,
+                                            Icons.search_rounded,
+                                          ),
                                           tooltip: l10n.search,
                                           onPressed: _openSearch,
                                         ),
@@ -915,7 +921,10 @@ class _LibraryInsightListState extends ConsumerState<LibraryInsightList>
                         _searchQuery = '';
                       });
                     },
-                    icon: const Icon(Icons.clear_rounded, size: 18),
+                    icon: Icon(
+                      AppIcons.pick(AppIcons.close, Icons.clear_rounded),
+                      size: AppIcons.isDesktopPlatform ? 16 : 18,
+                    ),
                     label: Text(l10n.clearSearch),
                   ),
                 ],

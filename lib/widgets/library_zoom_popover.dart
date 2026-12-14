@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:vynody/l10n/app_localizations.dart';
 import 'package:vynody/player/audio/audio_riverpod.dart';
 import 'package:vynody/player/settings/settings_service.dart';
+import 'package:vynody/utils/app_icons.dart';
 import 'package:vynody/utils/blur_constants.dart';
 import 'folder_layout_utils.dart';
 
@@ -21,13 +22,13 @@ export 'package:vynody/player/settings/settings_service.dart'
 /// 档位对应的备用图标（若无法使用 [ZoomTierIcon] 控件时降级使用）。
 IconData getFolderZoomTierIcon(double zoomScale) {
   return switch (getFolderZoomTier(zoomScale)) {
-    FolderZoomTier.minimalList => Icons.view_headline_rounded,
-    FolderZoomTier.compactList => Icons.view_list_rounded,
-    FolderZoomTier.standardList => Icons.table_rows_rounded,
-    FolderZoomTier.largeList => Icons.view_agenda_rounded,
-    FolderZoomTier.smallGrid => Icons.grid_on_rounded,
-    FolderZoomTier.mediumGrid => Icons.grid_view_rounded,
-    FolderZoomTier.largeGrid => Icons.view_module_rounded,
+    FolderZoomTier.minimalList => AppIcons.pick(AppIcons.listDashes, Icons.view_headline_rounded),
+    FolderZoomTier.compactList => AppIcons.pick(AppIcons.list, Icons.view_list_rounded),
+    FolderZoomTier.standardList => AppIcons.pick(AppIcons.rows, Icons.table_rows_rounded),
+    FolderZoomTier.largeList => AppIcons.pick(AppIcons.stack, Icons.view_agenda_rounded),
+    FolderZoomTier.smallGrid => AppIcons.pick(AppIcons.gridDense, Icons.grid_on_rounded),
+    FolderZoomTier.mediumGrid => AppIcons.pick(AppIcons.grid, Icons.grid_view_rounded),
+    FolderZoomTier.largeGrid => AppIcons.pick(AppIcons.grid, Icons.view_module_rounded),
   };
 }
 
@@ -54,7 +55,7 @@ class LibraryZoomModeIcon extends StatelessWidget {
   Widget build(BuildContext context) {
     if (isHybrid) {
       return Icon(
-        Icons.view_quilt_rounded,
+        AppIcons.pick(AppIcons.grid, Icons.view_quilt_rounded),
         size: size,
         color: color,
         shadows: shadows,
@@ -62,7 +63,7 @@ class LibraryZoomModeIcon extends StatelessWidget {
     }
     if (isMasterDetail) {
       return Icon(
-        Icons.view_sidebar_rounded,
+        AppIcons.pick(AppIcons.rows, Icons.view_sidebar_rounded),
         size: size,
         color: color,
         shadows: shadows,
@@ -316,7 +317,10 @@ class LibraryZoomPopoverCard extends ConsumerWidget {
                                 minHeight: 28,
                               ),
                               padding: EdgeInsets.zero,
-                              icon: const Icon(Icons.remove_rounded, size: 18),
+                              icon: Icon(
+                                AppIcons.pick(AppIcons.minus, Icons.remove_rounded),
+                                size: 16,
+                              ),
                               onPressed:
                                   !isScaleLocked && zoomScale > minScale + 0.001
                                       ? () => setScale(
@@ -353,7 +357,10 @@ class LibraryZoomPopoverCard extends ConsumerWidget {
                                 minHeight: 28,
                               ),
                               padding: EdgeInsets.zero,
-                              icon: const Icon(Icons.add_rounded, size: 18),
+                              icon: Icon(
+                                AppIcons.pick(AppIcons.plus, Icons.add_rounded),
+                                size: 16,
+                              ),
                               onPressed: !isScaleLocked &&
                                       zoomScale < (maxScale - 0.001)
                                   ? () => setScale(
@@ -398,7 +405,7 @@ class LibraryZoomPopoverCard extends ConsumerWidget {
                   ),
                   const SizedBox(height: 6),
                   _HybridViewToggleRow(
-                    icon: Icons.view_sidebar_rounded,
+                    icon: AppIcons.pick(AppIcons.rows, Icons.view_sidebar_rounded),
                     label: l10n.masterDetailView,
                     value: isMasterDetail,
                     onChanged: (val) =>
@@ -533,7 +540,7 @@ class _ZoomTierPresetRow extends StatelessWidget {
 
 class _HybridViewToggleRow extends StatelessWidget {
   const _HybridViewToggleRow({
-    this.icon = Icons.view_quilt_rounded,
+    this.icon,
     required this.label,
     required this.value,
     required this.onChanged,
@@ -541,7 +548,7 @@ class _HybridViewToggleRow extends StatelessWidget {
     this.onOpenSettings,
   });
 
-  final IconData icon;
+  final IconData? icon;
   final String label;
   final bool value;
   final ValueChanged<bool> onChanged;
@@ -559,7 +566,7 @@ class _HybridViewToggleRow extends StatelessWidget {
         child: Row(
           children: [
             Icon(
-              icon,
+              icon ?? AppIcons.pick(AppIcons.grid, Icons.view_quilt_rounded),
               size: 16,
               color: value
                   ? theme.colorScheme.primary
@@ -588,7 +595,9 @@ class _HybridViewToggleRow extends StatelessWidget {
                 padding: EdgeInsets.zero,
                 iconSize: 16,
                 color: theme.colorScheme.primary,
-                icon: const Icon(Icons.settings_outlined),
+                icon: Icon(
+                  AppIcons.pick(AppIcons.settings, Icons.settings_outlined),
+                ),
                 onPressed: onOpenSettings,
               ),
               const SizedBox(width: 4),
@@ -638,7 +647,7 @@ class HybridViewSettingsDialog extends ConsumerWidget {
       title: Row(
         children: [
           Icon(
-            Icons.view_quilt_rounded,
+            AppIcons.pick(AppIcons.grid, Icons.view_quilt_rounded),
             color: theme.colorScheme.primary,
           ),
           const SizedBox(width: 10),
@@ -652,14 +661,14 @@ class HybridViewSettingsDialog extends ConsumerWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             _HybridTierSection(
-              icon: Icons.folder_rounded,
+              icon: AppIcons.pick(AppIcons.folder, Icons.folder_rounded),
               label: l10n.hybridViewFolderItemLabel,
               zoomScale: itemZoomScale,
               onSelect: (value) => settings.folderHybridItemZoomScale = value,
             ),
             const SizedBox(height: 16),
             _HybridTierSection(
-              icon: Icons.music_note_rounded,
+              icon: AppIcons.pick(AppIcons.song, Icons.music_note_rounded),
               label: l10n.hybridViewSongItemLabel,
               zoomScale: songZoomScale,
               onSelect: (value) => settings.folderHybridSongZoomScale = value,

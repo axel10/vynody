@@ -14,6 +14,7 @@ import '../../player/remote/clients/webdav_client.dart';
 import '../../player/remote/clients/smb_client.dart';
 import '../../player/remote/proxy/remote_media_resolver.dart';
 import '../../l10n/app_localizations.dart';
+import '../../utils/app_icons.dart';
 import '../../utils/pinyin_sort_utils.dart';
 import '../../player/remote/services/remote_download_service.dart';
 import '../../player/remote/services/remote_folder_cover_service.dart';
@@ -1799,7 +1800,10 @@ class _RemoteFolderBrowserPageState
                           value: 'locate',
                           child: Row(
                             children: [
-                              const Icon(Icons.my_location_rounded, size: 20),
+                              Icon(
+  AppIcons.pick(AppIcons.locate, Icons.my_location_rounded),
+  size: AppIcons.isDesktopPlatform ? 18 : 20,
+),
                               const SizedBox(width: 12),
                               Text(l10n.locateCurrentSong),
                             ],
@@ -2285,7 +2289,10 @@ class _RemoteFolderBrowserPageState
                   value: 'locate',
                   child: Row(
                     children: [
-                      const Icon(Icons.my_location_rounded, size: 20),
+                      Icon(
+  AppIcons.pick(AppIcons.locate, Icons.my_location_rounded),
+  size: AppIcons.isDesktopPlatform ? 18 : 20,
+),
                       const SizedBox(width: 12),
                       Text(l10n.locateCurrentSong),
                     ],
