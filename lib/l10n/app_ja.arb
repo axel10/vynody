@@ -2450,5 +2450,11 @@
   "cueNoTracksFound": "この CUE シートから有効なトラックが見つかりませんでした",
   "cueLoadFailed": "CUE ファイルの読み込みまたは解析に失敗しました",
   "cueUnknownAlbum": "不明なアルバム",
-  "cueUnknownArtist": "不明なアーティスト"
+  "cueUnknownArtist": "不明なアーティスト",
+  "autoCheckUpdatesTitle": "起動時にアップデートを自動確認",
+  "autoCheckUpdatesDescription": "ローカル再生を妨げずに新しいリリースを静かに確認します",
+  "ignoreThisVersion": "このバージョンを無視",
+  "viewUpdate": "表示",
+  "updateAvailableToast": "新しいバージョン v{version} が利用可能です",
+  "updateAvailableBannerSubtitle": "現在のバージョン v{currentVersion}。リリースページから最新版を入手できます。"
 }

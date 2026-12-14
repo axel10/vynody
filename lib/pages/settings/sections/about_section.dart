@@ -7,6 +7,8 @@ import 'package:vynody/dialogs/upgrade_to_pro_dialog.dart';
 import 'package:vynody/l10n/app_localizations.dart';
 import 'package:vynody/player/pro/app_channel.dart';
 import 'package:vynody/player/pro/pro_license_service.dart';
+import 'package:vynody/player/update/app_update_provider.dart';
+import 'package:vynody/player/update/app_update_service.dart';
 import 'package:vynody/utils/app_log.dart';
 import 'package:vynody/utils/file_selector_helper.dart';
 import 'package:vynody/widgets/pro/pro_badge.dart';
@@ -14,19 +16,18 @@ import '../widgets/settings_group_card.dart';
 import '../widgets/settings_section_header.dart';
 import 'package:vynody/utils/app_snack_bar.dart';
 
-class AboutSection extends StatefulWidget {
+class AboutSection extends ConsumerStatefulWidget {
   const AboutSection({super.key, @visibleForTesting this.isAppleStoreOverride});
 
   @visibleForTesting
   final bool? isAppleStoreOverride;
 
   @override
-  State<AboutSection> createState() => _AboutSectionState();
+  ConsumerState<AboutSection> createState() => _AboutSectionState();
 }
 
-class _AboutSectionState extends State<AboutSection> {
+class _AboutSectionState extends ConsumerState<AboutSection> {
   String _appVersion = '';
-  bool _isCheckingUpdates = false;
   bool _isExportingLogs = false;
 
   static const String _appStoreId = String.fromEnvironment(
@@ -62,24 +63,14 @@ class _AboutSectionState extends State<AboutSection> {
     } catch (_) {}
   }
 
-  List<int> _parseVersionParts(String version) {
-    final cleaned = version.trim().replaceFirst(RegExp(r'^[vV]'), '');
-    final core = cleaned.split('+').first.split('-').first;
-    final parts = core.split('.');
-    return List<int>.generate(3, (index) {
-      if (index >= parts.length) return 0;
-      return int.tryParse(parts[index]) ?? 0;
-    });
-  }
-
-  int _compareVersions(String current, String latest) {
-    final currentParts = _parseVersionParts(current);
-    final latestParts = _parseVersionParts(latest);
-    for (var i = 0; i < 3; i++) {
-      final diff = currentParts[i].compareTo(latestParts[i]);
-      if (diff != 0) return diff;
+  Future<void> _launchReleaseUrl(String releaseUrl) async {
+    final uri = Uri.tryParse(releaseUrl);
+    if (uri == null) return;
+    try {
+      await launchUrl(uri, mode: LaunchMode.externalApplication);
+    } catch (e) {
+      debugPrint('Failed to open release page: $e');
     }
-    return 0;
   }
 
   Future<void> _checkForUpdates() async {
@@ -116,98 +107,52 @@ class _AboutSectionState extends State<AboutSection> {
       return;
     }
 
-    if (_isCheckingUpdates) return;
+    final result = await ref.read(appUpdateProvider.notifier).checkManually();
+    if (!mounted || result.skipped) return;
 
-    setState(() {
-      _isCheckingUpdates = true;
-    });
-
-    try {
-      final client = HttpClient();
-      client.userAgent = 'Vynody';
-
-      final request = await client.getUrl(
-        Uri.parse('https://github.com/axel10/vynody/releases/latest'),
-      );
-      request.followRedirects = false;
-      request.headers.set(HttpHeaders.acceptHeader, 'text/html');
-
-      final response = await request.close();
-      final location = response.headers.value(HttpHeaders.locationHeader) ?? '';
-      final latestTag = location.isNotEmpty
-          ? Uri.parse(location).pathSegments.isNotEmpty
-                ? Uri.parse(location).pathSegments.last
-                : ''
-          : '';
-      final latestVersion = latestTag.replaceFirst(RegExp(r'^[vV]'), '');
-      final releaseUrl = location.isNotEmpty
-          ? location.startsWith('http')
-                ? location
-                : 'https://github.com$location'
-          : 'https://github.com/axel10/vynody/releases/latest';
-
-      final socket = await response.detachSocket();
-      socket.destroy();
-      client.close(force: true);
-
-      if (latestVersion.isEmpty) {
-        throw StateError('Missing latest release version');
-      }
-
-      final currentVersion = _appVersion.isEmpty
-          ? (await PackageInfo.fromPlatform()).version
-          : _appVersion;
-
-      if (!mounted) return;
-
-      if (_compareVersions(currentVersion, latestVersion) >= 0) {
-        final l10n = AppLocalizations.of(context)!;
+    final l10n = AppLocalizations.of(context)!;
+    switch (result.status) {
+      case AppUpdateCheckStatus.upToDate:
         AppSnackBar.show(
           context,
-          null,
+          ref,
           SnackBar(content: Text(l10n.alreadyLatestVersion)),
         );
-        return;
-      }
-
-      await showDialog<void>(
-        context: context,
-        builder: (dialogContext) {
-          final l10n = AppLocalizations.of(dialogContext)!;
-          return AlertDialog(
-            title: Text(l10n.updateAvailable),
-            content: Text(l10n.newVersionAvailable(latestVersion)),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.of(dialogContext).pop(),
-                child: Text(l10n.cancel),
-              ),
-              FilledButton(
-                onPressed: () async {
-                  Navigator.of(dialogContext).pop();
-                  final uri = Uri.parse(releaseUrl);
-                  await launchUrl(uri, mode: LaunchMode.externalApplication);
-                },
-                child: Text(l10n.openRelease),
-              ),
-            ],
-          );
-        },
-      );
-    } catch (_) {
-      if (!mounted) return;
-      final l10n = AppLocalizations.of(context)!;
-      AppSnackBar.show(
-        context,
-        null,
-        SnackBar(content: Text(l10n.checkUpdateFailedNetwork)),
-      );
-    } finally {
-      if (mounted) {
-        setState(() {
-          _isCheckingUpdates = false;
-        });
-      }
+      case AppUpdateCheckStatus.available:
+        final update = result.update;
+        if (update == null) return;
+        await showDialog<void>(
+          context: context,
+          builder: (dialogContext) {
+            final dialogL10n = AppLocalizations.of(dialogContext)!;
+            return AlertDialog(
+              title: Text(dialogL10n.updateAvailable),
+              content: Text(dialogL10n.newVersionAvailable(update.version)),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.of(dialogContext).pop(),
+                  child: Text(dialogL10n.cancel),
+                ),
+                FilledButton(
+                  onPressed: () async {
+                    Navigator.of(dialogContext).pop();
+                    await _launchReleaseUrl(update.releaseUrl);
+                  },
+                  child: Text(dialogL10n.openRelease),
+                ),
+              ],
+            );
+          },
+        );
+      case AppUpdateCheckStatus.failed:
+        AppSnackBar.show(
+          context,
+          ref,
+          SnackBar(content: Text(l10n.checkUpdateFailedNetwork)),
+        );
+      case AppUpdateCheckStatus.idle:
+      case AppUpdateCheckStatus.checking:
+        break;
     }
   }
 
@@ -291,6 +236,11 @@ class _AboutSectionState extends State<AboutSection> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final updateState = AppChannel.isGitHubRelease
+        ? ref.watch(appUpdateProvider)
+        : const AppUpdateState();
+    final availableUpdate = updateState.availableUpdate;
+
     return ListView(
       padding: const EdgeInsets.only(bottom: 100),
       children: [
@@ -393,6 +343,18 @@ class _AboutSectionState extends State<AboutSection> {
                     ),
                   ],
                   if (AppChannel.isGitHubRelease) ...[
+                    if (availableUpdate != null) ...[
+                      const SizedBox(height: 12),
+                      _UpdateAvailableBanner(
+                        update: availableUpdate,
+                        currentVersion: _appVersion,
+                        onOpenRelease: () =>
+                            _launchReleaseUrl(availableUpdate.releaseUrl),
+                        onIgnore: () => ref
+                            .read(appUpdateProvider.notifier)
+                            .ignoreVersion(availableUpdate.version),
+                      ),
+                    ],
                     const SizedBox(height: 12),
                     InkWell(
                       onTap: () async {
@@ -464,8 +426,9 @@ class _AboutSectionState extends State<AboutSection> {
                     runSpacing: 8,
                     children: [
                       FilledButton.tonalIcon(
-                        onPressed: _isCheckingUpdates ? null : _checkForUpdates,
-                        icon: _isCheckingUpdates
+                        onPressed:
+                            updateState.isChecking ? null : _checkForUpdates,
+                        icon: updateState.isChecking
                             ? const SizedBox(
                                 width: 16,
                                 height: 16,
@@ -520,9 +483,102 @@ class _AboutSectionState extends State<AboutSection> {
                 ],
               ),
             ),
+            if (AppChannel.isGitHubRelease) ...[
+              const Divider(height: 1),
+              SwitchListTile(
+                title: Text(l10n.autoCheckUpdatesTitle),
+                subtitle: Text(l10n.autoCheckUpdatesDescription),
+                value: updateState.autoCheckEnabled,
+                onChanged: (value) {
+                  ref
+                      .read(appUpdateProvider.notifier)
+                      .setAutoCheckEnabled(value);
+                },
+              ),
+            ],
           ],
         ),
       ],
+    );
+  }
+}
+
+class _UpdateAvailableBanner extends StatelessWidget {
+  const _UpdateAvailableBanner({
+    required this.update,
+    required this.currentVersion,
+    required this.onOpenRelease,
+    required this.onIgnore,
+  });
+
+  final AppUpdateInfo update;
+  final String currentVersion;
+  final VoidCallback onOpenRelease;
+  final VoidCallback onIgnore;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final isDark = theme.brightness == Brightness.dark;
+
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: colorScheme.primary.withValues(alpha: isDark ? 0.14 : 0.08),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: colorScheme.primary.withValues(alpha: isDark ? 0.30 : 0.22),
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(
+                Icons.new_releases_rounded,
+                size: 20,
+                color: colorScheme.primary,
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  '${l10n.updateAvailable} · v${update.version}',
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          if (currentVersion.isNotEmpty) ...[
+            const SizedBox(height: 6),
+            Text(
+              l10n.updateAvailableBannerSubtitle(currentVersion),
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ],
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 8,
+            runSpacing: 6,
+            children: [
+              FilledButton.tonal(
+                onPressed: onOpenRelease,
+                child: Text(l10n.openRelease),
+              ),
+              TextButton(
+                onPressed: onIgnore,
+                child: Text(l10n.ignoreThisVersion),
+              ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 }

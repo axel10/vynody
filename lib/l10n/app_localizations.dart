@@ -11474,6 +11474,42 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'未知艺术家'**
   String get cueUnknownArtist;
+
+  /// No description provided for @autoCheckUpdatesTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'启动时自动检查更新'**
+  String get autoCheckUpdatesTitle;
+
+  /// No description provided for @autoCheckUpdatesDescription.
+  ///
+  /// In zh, this message translates to:
+  /// **'静默检测新版本，不干扰本地播放体验'**
+  String get autoCheckUpdatesDescription;
+
+  /// No description provided for @ignoreThisVersion.
+  ///
+  /// In zh, this message translates to:
+  /// **'忽略此版本'**
+  String get ignoreThisVersion;
+
+  /// No description provided for @viewUpdate.
+  ///
+  /// In zh, this message translates to:
+  /// **'查看'**
+  String get viewUpdate;
+
+  /// No description provided for @updateAvailableToast.
+  ///
+  /// In zh, this message translates to:
+  /// **'发现新版本 v{version}'**
+  String updateAvailableToast(String version);
+
+  /// No description provided for @updateAvailableBannerSubtitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前版本 v{currentVersion}，可前往发布页获取最新版本'**
+  String updateAvailableBannerSubtitle(String currentVersion);
 }
 
 class _AppLocalizationsDelegate

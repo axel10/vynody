@@ -40,6 +40,9 @@ import 'package:vynody/dialogs/lan_sync_dialogs.dart';
 import 'package:vynody/dialogs/remote_pair_dialogs.dart';
 import 'package:vynody/player/library/music_file_utils.dart';
 import 'package:vynody/player/pro/pro_license_service.dart';
+import 'package:vynody/player/pro/app_channel.dart';
+import 'package:vynody/player/update/app_update_provider.dart';
+import 'package:vynody/player/update/app_update_service.dart';
 import 'package:vynody/models/music_file.dart';
 import 'package:collection/collection.dart';
 import 'package:vynody/player/library/playlist_service.dart';
@@ -196,6 +199,7 @@ class _MainLayoutState extends ConsumerState<MainLayout>
   bool _isTrialResetNoticeDialogOpen = false;
   bool _isMouseActive = false;
   Timer? _mouseInactiveTimer;
+  Timer? _startupUpdateTimer;
 
   MainLayoutUiController get _ui => _uiController;
 
@@ -649,6 +653,13 @@ class _MainLayoutState extends ConsumerState<MainLayout>
         if (modalRoute == null || modalRoute.isCurrent) {
           _checkAndShowTrialResetNotice();
         }
+        if (!isStressTest && AppChannel.isGitHubRelease) {
+          _startupUpdateTimer?.cancel();
+          _startupUpdateTimer = Timer(
+            const Duration(seconds: 3),
+            _runStartupUpdateCheck,
+          );
+        }
       }
     });
 
@@ -689,6 +700,7 @@ class _MainLayoutState extends ConsumerState<MainLayout>
     _playbackDrawerAnimController.dispose();
     _windowResizeDebounceTimer?.cancel();
     _mouseInactiveTimer?.cancel();
+    _startupUpdateTimer?.cancel();
     if (Platform.isWindows || Platform.isLinux || Platform.isMacOS) {
       windowManager.removeListener(this);
     }
@@ -1039,15 +1051,59 @@ class _MainLayoutState extends ConsumerState<MainLayout>
     });
   }
 
-  Future<void> _openSettingsPage() async {
+  Future<void> _runStartupUpdateCheck() async {
+    if (!mounted || !AppChannel.isGitHubRelease) return;
+    final notifier = ref.read(appUpdateProvider.notifier);
+    final result = await notifier.checkOnStartup();
+    if (!mounted ||
+        result.status != AppUpdateCheckStatus.available ||
+        !result.shouldShowStartupToast ||
+        result.update == null) {
+      return;
+    }
+
+    final update = result.update!;
+    await notifier.markToastShown(update.version);
+    if (!mounted) return;
+
+    final l10n = AppLocalizations.of(context);
+    if (l10n == null) return;
+
+    AppSnackBar.show(
+      context,
+      ref,
+      SnackBar(
+        content: Text(l10n.updateAvailableToast(update.version)),
+        duration: const Duration(seconds: 5),
+        action: SnackBarAction(
+          label: l10n.viewUpdate,
+          onPressed: () {
+            if (!mounted) return;
+            _openSettingsPage(initialSection: SettingsSection.about);
+          },
+        ),
+      ),
+    );
+  }
+
+  Future<void> _openSettingsPage({
+    SettingsSection initialSection = SettingsSection.home,
+  }) async {
+    final isLandscape =
+        MediaQuery.orientationOf(context) == Orientation.landscape;
+    final Widget page =
+        (initialSection != SettingsSection.home && !isLandscape)
+            ? SettingsDetailPage(section: initialSection)
+            : SettingsPage(initialSection: initialSection);
+
     if (Platform.isIOS || Platform.isMacOS) {
       await Navigator.of(
         context,
-      ).push(CupertinoPageRoute<void>(builder: (_) => const SettingsPage()));
+      ).push(CupertinoPageRoute<void>(builder: (_) => page));
     } else {
       await Navigator.of(
         context,
-      ).push(MaterialPageRoute<void>(builder: (_) => const SettingsPage()));
+      ).push(MaterialPageRoute<void>(builder: (_) => page));
     }
   }
 
@@ -2342,6 +2398,7 @@ class _SlidingNavigationRailState extends ConsumerState<SlidingNavigationRail> {
     final bool isLibrarySubActive = activeSubIndex != null;
     /// 远程库当前选中的二级分类；null = 停在概览页。
     final int? remoteSubIndex = ref.watch(remoteLibraryActiveTabIndexProvider);
+    final bool hasUpdateBadge = ref.watch(hasAvailableUpdateBadgeProvider);
 
     // 设置页固定钉在左下角，其余条目放进可滚动区
     final rows = <_RailRow>[];
@@ -2796,6 +2853,7 @@ class _SlidingNavigationRailState extends ConsumerState<SlidingNavigationRail> {
                         isSelected: widget.isSettingsActive,
                         activeColor: activeColor,
                         inactiveColor: inactiveColor,
+                        showBadge: hasUpdateBadge,
                         onTap: () {
                           if (_isEditingLibrary) {
                             setState(() {
@@ -3148,10 +3206,36 @@ class _SlidingNavigationRailState extends ConsumerState<SlidingNavigationRail> {
     required VoidCallback onTap,
     Widget? leading,
     Widget? trailing,
+    bool showBadge = false,
     ValueChanged<bool>? onHover,
   }) {
     final Color color = isSelected ? activeColor : inactiveColor;
     final double iconSize = AppIcons.isDesktopPlatform ? 18.0 : 20.0;
+    final Widget baseIcon = Icon(
+      isSelected ? selectedIcon : icon,
+      size: iconSize,
+      color: color,
+    );
+    final Widget iconWithBadge = showBadge
+        ? Stack(
+            clipBehavior: Clip.none,
+            children: [
+              baseIcon,
+              Positioned(
+                right: -3,
+                top: -2,
+                child: Container(
+                  width: 7,
+                  height: 7,
+                  decoration: BoxDecoration(
+                    color: Theme.of(context).colorScheme.primary,
+                    shape: BoxShape.circle,
+                  ),
+                ),
+              ),
+            ],
+          )
+        : baseIcon;
 
     final Widget content;
     if (widget.extended) {
@@ -3163,11 +3247,7 @@ class _SlidingNavigationRailState extends ConsumerState<SlidingNavigationRail> {
         child: Row(
           children: [
             if (leading != null) ...[leading, const SizedBox(width: 8)],
-            Icon(
-              isSelected ? selectedIcon : icon,
-              size: iconSize,
-              color: color,
-            ),
+            iconWithBadge,
             const SizedBox(width: 14),
             Expanded(
               child: Text(
@@ -3186,13 +3266,7 @@ class _SlidingNavigationRailState extends ConsumerState<SlidingNavigationRail> {
         ),
       );
     } else {
-      content = Center(
-        child: Icon(
-          isSelected ? selectedIcon : icon,
-          size: iconSize,
-          color: color,
-        ),
-      );
+      content = Center(child: iconWithBadge);
     }
 
     Widget tile = Material(

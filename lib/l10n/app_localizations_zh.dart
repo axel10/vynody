@@ -6211,6 +6211,28 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get cueUnknownArtist => '未知艺术家';
+
+  @override
+  String get autoCheckUpdatesTitle => '启动时自动检查更新';
+
+  @override
+  String get autoCheckUpdatesDescription => '静默检测新版本，不干扰本地播放体验';
+
+  @override
+  String get ignoreThisVersion => '忽略此版本';
+
+  @override
+  String get viewUpdate => '查看';
+
+  @override
+  String updateAvailableToast(String version) {
+    return '发现新版本 v$version';
+  }
+
+  @override
+  String updateAvailableBannerSubtitle(String currentVersion) {
+    return '当前版本 v$currentVersion，可前往发布页获取最新版本';
+  }
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -12420,4 +12442,26 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get cueUnknownArtist => '未知藝術家';
+
+  @override
+  String get autoCheckUpdatesTitle => '啟動時自動檢查更新';
+
+  @override
+  String get autoCheckUpdatesDescription => '靜默偵測新版本，不干擾本地播放體驗';
+
+  @override
+  String get ignoreThisVersion => '忽略此版本';
+
+  @override
+  String get viewUpdate => '檢視';
+
+  @override
+  String updateAvailableToast(String version) {
+    return '發現新版本 v$version';
+  }
+
+  @override
+  String updateAvailableBannerSubtitle(String currentVersion) {
+    return '目前版本 v$currentVersion，可前往發佈頁取得最新版本';
+  }
 }

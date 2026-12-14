@@ -13,6 +13,7 @@ import '../widgets/library_search_field.dart';
 import 'package:vynody/dialogs/upgrade_to_pro_dialog.dart';
 import 'package:vynody/player/pro/app_channel.dart';
 import 'package:vynody/player/pro/pro_license_service.dart';
+import 'package:vynody/player/update/app_update_provider.dart';
 import 'settings/sections/about_section.dart';
 import 'settings/sections/acoustid_section.dart';
 import 'settings/sections/audio_section.dart';
@@ -256,6 +257,7 @@ class SettingsPageState extends ConsumerState<SettingsPage> {
 
   Widget _buildHomeBody(BuildContext context) {
     final isSearching = _searchQuery.trim().isNotEmpty;
+    final hasUpdateBadge = ref.watch(hasAvailableUpdateBadgeProvider);
 
     // 分组与组内条目唯一来源：SettingsSection.homeGroups。
     final groups = SettingsSection.homeGroups.values.toList();
@@ -286,6 +288,7 @@ class SettingsPageState extends ConsumerState<SettingsPage> {
                       if (i > 0) const SizedBox(height: 14),
                       _SettingsGroupCard(
                         sections: groups[i],
+                        hasUpdateBadge: hasUpdateBadge,
                         onSectionTap: _openSection,
                       ),
                     ],
@@ -464,6 +467,7 @@ class SettingsPageState extends ConsumerState<SettingsPage> {
     final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
     final sidebarSections = SettingsSection.visibleSections;
+    final hasUpdateBadge = ref.watch(hasAvailableUpdateBadgeProvider);
     final statusBarTop = MediaQuery.paddingOf(context).top;
 
     // 与 MainLayout 的左侧 Rail 保持同一套文字色：用纯白 / 近黑，
@@ -535,6 +539,16 @@ class SettingsPageState extends ConsumerState<SettingsPage> {
                   textColor: itemTextColor,
                   iconColor: itemTextColor,
                   leading: Icon(icon, size: 20),
+                  trailing: (section == SettingsSection.about && hasUpdateBadge)
+                      ? Container(
+                          width: 7,
+                          height: 7,
+                          decoration: BoxDecoration(
+                            color: theme.colorScheme.primary,
+                            shape: BoxShape.circle,
+                          ),
+                        )
+                      : null,
                   title: Text(
                     title,
                     maxLines: 1,
@@ -760,10 +774,12 @@ class SettingsDetailPage extends ConsumerWidget {
 
 class _SettingsGroupCard extends StatelessWidget {
   final List<SettingsSection> sections;
+  final bool hasUpdateBadge;
   final void Function(SettingsSection) onSectionTap;
 
   const _SettingsGroupCard({
     required this.sections,
+    this.hasUpdateBadge = false,
     required this.onSectionTap,
   });
 
@@ -844,6 +860,17 @@ class _SettingsGroupCard extends StatelessWidget {
                   ),
                 ),
               ),
+              if (section == SettingsSection.about && hasUpdateBadge) ...[
+                Container(
+                  width: 7,
+                  height: 7,
+                  decoration: BoxDecoration(
+                    color: theme.colorScheme.primary,
+                    shape: BoxShape.circle,
+                  ),
+                ),
+                const SizedBox(width: 8),
+              ],
               Icon(
                 AppIcons.pick(AppIcons.chevronRight, Icons.chevron_right_rounded),
                 size: AppIcons.isDesktopPlatform ? 16 : 20,

@@ -2066,5 +2066,11 @@
   "cueNoTracksFound": "未能從該 CUE 檔案解析出有效音軌",
   "cueLoadFailed": "讀取或解析 CUE 檔案失敗",
   "cueUnknownAlbum": "未知專輯",
-  "cueUnknownArtist": "未知藝術家"
+  "cueUnknownArtist": "未知藝術家",
+  "autoCheckUpdatesTitle": "啟動時自動檢查更新",
+  "autoCheckUpdatesDescription": "靜默偵測新版本，不干擾本地播放體驗",
+  "ignoreThisVersion": "忽略此版本",
+  "viewUpdate": "檢視",
+  "updateAvailableToast": "發現新版本 v{version}",
+  "updateAvailableBannerSubtitle": "目前版本 v{currentVersion}，可前往發佈頁取得最新版本"
 }

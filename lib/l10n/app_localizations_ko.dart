@@ -6325,4 +6325,26 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get cueUnknownArtist => '알 수 없는 아티스트';
+
+  @override
+  String get autoCheckUpdatesTitle => '시작 시 업데이트 자동 확인';
+
+  @override
+  String get autoCheckUpdatesDescription => '로컬 재생을 방해하지 않고 새 버전을 조용히 확인합니다';
+
+  @override
+  String get ignoreThisVersion => '이 버전 무시';
+
+  @override
+  String get viewUpdate => '보기';
+
+  @override
+  String updateAvailableToast(String version) {
+    return '새 버전 v$version 사용 가능';
+  }
+
+  @override
+  String updateAvailableBannerSubtitle(String currentVersion) {
+    return '현재 버전 v$currentVersion. 릴리스 페이지에서 최신 버전을 다운로드할 수 있습니다.';
+  }
 }

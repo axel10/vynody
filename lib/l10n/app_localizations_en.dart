@@ -6515,4 +6515,27 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get cueUnknownArtist => 'Unknown Artist';
+
+  @override
+  String get autoCheckUpdatesTitle => 'Check for updates on startup';
+
+  @override
+  String get autoCheckUpdatesDescription =>
+      'Silently check for new releases without interrupting playback';
+
+  @override
+  String get ignoreThisVersion => 'Ignore this version';
+
+  @override
+  String get viewUpdate => 'View';
+
+  @override
+  String updateAvailableToast(String version) {
+    return 'New version v$version available';
+  }
+
+  @override
+  String updateAvailableBannerSubtitle(String currentVersion) {
+    return 'Current version v$currentVersion. Visit the release page to download.';
+  }
 }

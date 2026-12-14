@@ -6318,4 +6318,26 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get cueUnknownArtist => '不明なアーティスト';
+
+  @override
+  String get autoCheckUpdatesTitle => '起動時にアップデートを自動確認';
+
+  @override
+  String get autoCheckUpdatesDescription => 'ローカル再生を妨げずに新しいリリースを静かに確認します';
+
+  @override
+  String get ignoreThisVersion => 'このバージョンを無視';
+
+  @override
+  String get viewUpdate => '表示';
+
+  @override
+  String updateAvailableToast(String version) {
+    return '新しいバージョン v$version が利用可能です';
+  }
+
+  @override
+  String updateAvailableBannerSubtitle(String currentVersion) {
+    return '現在のバージョン v$currentVersion。リリースページから最新版を入手できます。';
+  }
 }

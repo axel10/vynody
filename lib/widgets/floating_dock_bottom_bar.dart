@@ -12,6 +12,7 @@ import 'package:vynody/widgets/animated_play_pause_button.dart';
 import 'package:vynody/widgets/app_tooltip.dart';
 import 'package:vynody/player/pro/pro_license_service.dart';
 import 'package:vynody/player/remote/remote_server_riverpod.dart';
+import 'package:vynody/player/update/app_update_provider.dart';
 import 'package:vynody/utils/layout_constants.dart';
 import 'package:vynody/widgets/mini_player_widgets.dart';
 import 'package:vynody/widgets/playback/playback_cover_flight.dart';
@@ -199,6 +200,7 @@ class _FloatingDockBottomBarState extends ConsumerState<FloatingDockBottomBar>
         (ref.watch(activeRemoteSessionProvider)?.server.type.isMediaLibrary ??
             false) &&
         ref.watch(isProUnlockedProvider);
+    final bool hasUpdateBadge = ref.watch(hasAvailableUpdateBadgeProvider);
 
     final tabs = [
       _TabItem(
@@ -237,6 +239,7 @@ class _FloatingDockBottomBarState extends ConsumerState<FloatingDockBottomBar>
         label: l10n.settings,
         icon: Icons.settings_outlined,
         selectedIcon: Icons.settings,
+        showBadge: hasUpdateBadge,
       ),
     ];
 
@@ -959,12 +962,14 @@ class _TabItem {
   final String label;
   final IconData icon;
   final IconData selectedIcon;
+  final bool showBadge;
 
   const _TabItem({
     required this.index,
     required this.label,
     required this.icon,
     required this.selectedIcon,
+    this.showBadge = false,
   });
 }
 
@@ -1011,23 +1016,41 @@ class _TabButton extends StatelessWidget {
                   width: isTablet ? 58.0 : 52.0,
                   height: isTablet ? 38.0 : 34.0,
                   child: Center(
-                    child: AnimatedCrossFade(
-                      duration: const Duration(milliseconds: 200),
-                      firstCurve: Curves.easeOutCubic,
-                      secondCurve: Curves.easeOutCubic,
-                      crossFadeState: isSelected
-                          ? CrossFadeState.showSecond
-                          : CrossFadeState.showFirst,
-                      firstChild: Icon(
-                        item.icon,
-                        size: isTablet ? 24.0 : 22.0,
-                        color: inactiveColor,
-                      ),
-                      secondChild: Icon(
-                        item.selectedIcon,
-                        size: isTablet ? 24.0 : 22.0,
-                        color: activeColor,
-                      ),
+                    child: Stack(
+                      clipBehavior: Clip.none,
+                      children: [
+                        AnimatedCrossFade(
+                          duration: const Duration(milliseconds: 200),
+                          firstCurve: Curves.easeOutCubic,
+                          secondCurve: Curves.easeOutCubic,
+                          crossFadeState: isSelected
+                              ? CrossFadeState.showSecond
+                              : CrossFadeState.showFirst,
+                          firstChild: Icon(
+                            item.icon,
+                            size: isTablet ? 24.0 : 22.0,
+                            color: inactiveColor,
+                          ),
+                          secondChild: Icon(
+                            item.selectedIcon,
+                            size: isTablet ? 24.0 : 22.0,
+                            color: activeColor,
+                          ),
+                        ),
+                        if (item.showBadge)
+                          Positioned(
+                            right: -3,
+                            top: -2,
+                            child: Container(
+                              width: 6.5,
+                              height: 6.5,
+                              decoration: BoxDecoration(
+                                color: Theme.of(context).colorScheme.primary,
+                                shape: BoxShape.circle,
+                              ),
+                            ),
+                          ),
+                      ],
                     ),
                   ),
                 ),

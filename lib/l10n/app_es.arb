@@ -2351,5 +2351,11 @@
   "cueNoTracksFound": "No se encontraron pistas de audio válidas en esta hoja CUE",
   "cueLoadFailed": "Error al leer o analizar el archivo CUE",
   "cueUnknownAlbum": "Álbum desconocido",
-  "cueUnknownArtist": "Artista desconocido"
+  "cueUnknownArtist": "Artista desconocido",
+  "autoCheckUpdatesTitle": "Buscar actualizaciones al iniciar",
+  "autoCheckUpdatesDescription": "Comprueba silenciosamente nuevas versiones sin interrumpir la reproducción",
+  "ignoreThisVersion": "Ignorar esta versión",
+  "viewUpdate": "Ver",
+  "updateAvailableToast": "Nueva versión v{version} disponible",
+  "updateAvailableBannerSubtitle": "Versión actual v{currentVersion}. Visita la página de lanzamientos para descargar."
 }

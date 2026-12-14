@@ -2483,5 +2483,11 @@
   "cueNoTracksFound": "Bu CUE dosyasında geçerli ses parçası bulunamadı",
   "cueLoadFailed": "CUE dosyası okunamadı veya ayrıştırılamadı",
   "cueUnknownAlbum": "Bilinmeyen Albüm",
-  "cueUnknownArtist": "Bilinmeyen Sanatçı"
+  "cueUnknownArtist": "Bilinmeyen Sanatçı",
+  "autoCheckUpdatesTitle": "Başlangıçta güncellemeleri denetle",
+  "autoCheckUpdatesDescription": "Oynatmayı kesintiye uğratmadan yeni sürümleri sessizce denetle",
+  "ignoreThisVersion": "Bu sürümü yoksay",
+  "viewUpdate": "Görüntüle",
+  "updateAvailableToast": "Yeni sürüm v{version} mevcut",
+  "updateAvailableBannerSubtitle": "Geçerli sürüm v{currentVersion}. İndirmek için sürüm sayfasını ziyaret edin."
 }

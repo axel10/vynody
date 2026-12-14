@@ -234,9 +234,14 @@ void main() {
   });
 
   testWidgets('AboutSection renders correctly', (tester) async {
+    final prefs = await SharedPreferences.getInstance();
+    final settings = SettingsService(prefs);
     await tester.pumpWidget(
-      const ProviderScope(
-        child: MaterialApp(
+      ProviderScope(
+        overrides: [
+          settingsServiceProvider.overrideWith((ref) => settings),
+        ],
+        child: const MaterialApp(
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           home: Scaffold(
@@ -254,9 +259,14 @@ void main() {
   testWidgets('AboutSection displays ICP record number on Apple Store builds', (
     tester,
   ) async {
+    final prefs = await SharedPreferences.getInstance();
+    final settings = SettingsService(prefs);
     await tester.pumpWidget(
-      const ProviderScope(
-        child: MaterialApp(
+      ProviderScope(
+        overrides: [
+          settingsServiceProvider.overrideWith((ref) => settings),
+        ],
+        child: const MaterialApp(
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           home: Scaffold(

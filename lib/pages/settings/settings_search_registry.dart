@@ -467,6 +467,14 @@ final List<SettingSearchItem> settingsSearchRegistry = [
     icon: Icons.system_update_alt_rounded,
     title: (l10n) => l10n.checkForUpdates,
   ),
+  if (AppChannel.isGitHubRelease)
+    SettingSearchItem(
+      id: 'about.auto_check_updates',
+      section: SettingsSection.about,
+      icon: Icons.autorenew_rounded,
+      title: (l10n) => l10n.autoCheckUpdatesTitle,
+      description: (l10n) => l10n.autoCheckUpdatesDescription,
+    ),
   SettingSearchItem(
     id: 'about.export_logs',
     section: SettingsSection.about,

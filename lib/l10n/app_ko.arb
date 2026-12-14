@@ -2351,5 +2351,11 @@
   "cueNoTracksFound": "이 CUE 시트에서 유효한 오디오 트랙을 찾을 수 없습니다",
   "cueLoadFailed": "CUE 파일을 읽거나 분석하지 못했습니다",
   "cueUnknownAlbum": "알 수 없는 앨범",
-  "cueUnknownArtist": "알 수 없는 아티스트"
+  "cueUnknownArtist": "알 수 없는 아티스트",
+  "autoCheckUpdatesTitle": "시작 시 업데이트 자동 확인",
+  "autoCheckUpdatesDescription": "로컬 재생을 방해하지 않고 새 버전을 조용히 확인합니다",
+  "ignoreThisVersion": "이 버전 무시",
+  "viewUpdate": "보기",
+  "updateAvailableToast": "새 버전 v{version} 사용 가능",
+  "updateAvailableBannerSubtitle": "현재 버전 v{currentVersion}. 릴리스 페이지에서 최신 버전을 다운로드할 수 있습니다."
 }

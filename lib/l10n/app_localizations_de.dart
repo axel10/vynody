@@ -6595,4 +6595,27 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get cueUnknownArtist => 'Unbekannter Künstler';
+
+  @override
+  String get autoCheckUpdatesTitle => 'Beim Start nach Updates suchen';
+
+  @override
+  String get autoCheckUpdatesDescription =>
+      'Neue Versionen still im Hintergrund prüfen, ohne die Wiedergabe zu stören';
+
+  @override
+  String get ignoreThisVersion => 'Diese Version ignorieren';
+
+  @override
+  String get viewUpdate => 'Ansehen';
+
+  @override
+  String updateAvailableToast(String version) {
+    return 'Neue Version v$version verfügbar';
+  }
+
+  @override
+  String updateAvailableBannerSubtitle(String currentVersion) {
+    return 'Aktuelle Version v$currentVersion. Besuchen Sie die Release-Seite zum Herunterladen.';
+  }
 }

@@ -6545,4 +6545,27 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get cueUnknownArtist => 'Bilinmeyen Sanatçı';
+
+  @override
+  String get autoCheckUpdatesTitle => 'Başlangıçta güncellemeleri denetle';
+
+  @override
+  String get autoCheckUpdatesDescription =>
+      'Oynatmayı kesintiye uğratmadan yeni sürümleri sessizce denetle';
+
+  @override
+  String get ignoreThisVersion => 'Bu sürümü yoksay';
+
+  @override
+  String get viewUpdate => 'Görüntüle';
+
+  @override
+  String updateAvailableToast(String version) {
+    return 'Yeni sürüm v$version mevcut';
+  }
+
+  @override
+  String updateAvailableBannerSubtitle(String currentVersion) {
+    return 'Geçerli sürüm v$currentVersion. İndirmek için sürüm sayfasını ziyaret edin.';
+  }
 }

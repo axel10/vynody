@@ -2865,5 +2865,11 @@
   "cueNoTracksFound": "No valid audio tracks found in this CUE sheet",
   "cueLoadFailed": "Failed to read or parse CUE file",
   "cueUnknownAlbum": "Unknown Album",
-  "cueUnknownArtist": "Unknown Artist"
+  "cueUnknownArtist": "Unknown Artist",
+  "autoCheckUpdatesTitle": "Check for updates on startup",
+  "autoCheckUpdatesDescription": "Silently check for new releases without interrupting playback",
+  "ignoreThisVersion": "Ignore this version",
+  "viewUpdate": "View",
+  "updateAvailableToast": "New version v{version} available",
+  "updateAvailableBannerSubtitle": "Current version v{currentVersion}. Visit the release page to download."
 }
