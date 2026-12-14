@@ -493,6 +493,9 @@ class AudioService extends Notifier<AudioSnapshot> {
             }
           }
         }
+        if (state == AppLifecycleState.resumed && Platform.isIOS) {
+          unawaited(_darwinIntegration?.onAppResumed());
+        }
       },
     );
     ref.onDispose(() {
@@ -594,6 +597,9 @@ class AudioService extends Notifier<AudioSnapshot> {
     _darwinIntegration = (Platform.isIOS || Platform.isMacOS)
         ? DarwinIntegrationService(this)
         : null;
+    if (Platform.isIOS && _darwinIntegration != null) {
+      _player.player.onBeforePlay = _darwinIntegration.ensureAudioSessionActive;
+    }
     _linuxIntegration = Platform.isLinux ? LinuxIntegrationService(this) : null;
     _desktopTrayIntegration =
         !kIsWeb && (Platform.isWindows || Platform.isLinux || Platform.isMacOS)

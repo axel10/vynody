@@ -105,11 +105,7 @@ class MyAudioHandler extends BaseAudioHandler with SeekHandler {
       '[AudioHandler] play() called | appIsPlaying=${appAudio.isPlaying} '
       'playerState=${player.currentState} transitioning=${player.isAudioSessionTransitioning}',
     );
-    if (!appAudio.isPlaying) {
-      await appAudio.togglePlay();
-    } else {
-      debugPrint('[AudioHandler] play() skipped: appAudio.isPlaying is already true');
-    }
+    await player.play(bypassGuard: true);
   }
 
   @override
@@ -119,11 +115,7 @@ class MyAudioHandler extends BaseAudioHandler with SeekHandler {
       '[AudioHandler] pause() called | appIsPlaying=${appAudio.isPlaying} '
       'playerState=${player.currentState} transitioning=${player.isAudioSessionTransitioning}',
     );
-    if (appAudio.isPlaying) {
-      await appAudio.togglePlay();
-    } else {
-      debugPrint('[AudioHandler] pause() skipped: appAudio.isPlaying is already false');
-    }
+    await player.pause(bypassGuard: true);
   }
 
   @override

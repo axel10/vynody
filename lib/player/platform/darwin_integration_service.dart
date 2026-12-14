@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'package:audio_service/audio_service.dart';
 import 'package:audio_session/audio_session.dart';
@@ -15,6 +16,7 @@ class DarwinIntegrationService {
   bool _hasForwardedTimeline = false;
   DateTime _lastTimelineForwardedAt = DateTime.fromMillisecondsSinceEpoch(0);
   Duration _lastTimelinePosition = Duration.zero;
+  Future<void>? _activatingSessionFuture;
 
   DarwinIntegrationService(this.audioService) {
     if (!Platform.isIOS && !Platform.isMacOS) return;
@@ -111,6 +113,43 @@ class DarwinIntegrationService {
 
   bool? _lastIsPlaying;
 
+  Future<void> ensureAudioSessionActive() async {
+    if (!Platform.isIOS) return;
+    final inFlight = _activatingSessionFuture;
+    if (inFlight != null) {
+      await inFlight;
+      return;
+    }
+    final future = () async {
+      try {
+        final session = await AudioSession.instance;
+        final activated = await session.setActive(true);
+        debugPrint('[DarwinIntegration] ensureAudioSessionActive -> $activated');
+      } catch (e) {
+        debugPrint('[DarwinIntegration] ensureAudioSessionActive failed: $e');
+      } finally {
+        _activatingSessionFuture = null;
+      }
+    }();
+    _activatingSessionFuture = future;
+    await future;
+  }
+
+  Future<void> onAppResumed() async {
+    if (!Platform.isIOS || !_initialized) return;
+    if (!audioService.isPlaying) return;
+    debugPrint(
+      '[DarwinIntegration] App resumed while playing, re-activating AudioSession & nudging playback',
+    );
+    await ensureAudioSessionActive();
+    if (audioService.isPlaying) {
+      await audioService.playbackController.player.play(
+        withFade: false,
+        bypassGuard: true,
+      );
+    }
+  }
+
   void updatePlaybackStatus(bool isPlaying) {
     if ((!Platform.isIOS && !Platform.isMacOS) || !_initialized) return;
     if (_lastIsPlaying == isPlaying) return;
@@ -123,17 +162,7 @@ class DarwinIntegrationService {
     if (Platform.isIOS) {
       final player = audioService.playbackController.player;
       if (isPlaying) {
-        player.isAudioSessionTransitioning = true;
-        debugPrint('[DarwinIntegration] Activating iOS AudioSession (isPlaying=true)');
-        AudioSession.instance.then((session) {
-          return session.setActive(true);
-        }).then((activated) {
-          debugPrint('[DarwinIntegration] iOS AudioSession setActive(true) -> $activated');
-          player.isAudioSessionTransitioning = false;
-        }).catchError((Object error) {
-          debugPrint('Failed to update iOS audio session active state: $error');
-          player.isAudioSessionTransitioning = false;
-        });
+        unawaited(ensureAudioSessionActive());
       } else {
         // Do not call session.setActive(false) on pause on iOS.
         // The Rust audio engine (cpal) maintains an active AudioUnit stream.
