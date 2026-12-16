@@ -878,6 +878,7 @@ class AudioService extends Notifier<AudioSnapshot> {
 
       if (restoredIndex >= 0 && restoredIndex < session.queue.length) {
         final currentSong = session.queue[restoredIndex];
+        _resetPlaybackTrackingForSong(currentSong);
 
         // 原子写入：队列替换与选中 restoredIndex 必须一步完成。
         // 不能拆成 addTracksToPlaylist + setActivePlaylist 两步——前者在
@@ -955,6 +956,7 @@ class AudioService extends Notifier<AudioSnapshot> {
         _darwinIntegration?.updateTimeline(_position, duration);
         _linuxIntegration?.updateTimeline(_position, duration);
         unawaited(_updateCurrentMetadata(currentSong));
+        unawaited(_applyLoudnessNormalizationForPath(currentSong.path));
       } else {
         await _player.playlist.clear();
         _position = Duration.zero;
@@ -1999,6 +2001,7 @@ class AudioService extends Notifier<AudioSnapshot> {
     // Sync current playback song if path changed
     if (currentSong != null &&
         !_isTransitioning &&
+        !_restoringPlaybackSession &&
         currentSong.path != _trackedPlaybackSongPath) {
       _lastActionNext = true;
       unawaited(_syncCurrentPlaybackSong(currentSong));

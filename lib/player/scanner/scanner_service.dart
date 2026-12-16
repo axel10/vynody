@@ -93,6 +93,8 @@ class ScannerService extends ChangeNotifier with WidgetsBindingObserver {
   /// 媒体观察者），每次扫完都 `unawaited` 地起一场「重读全部条目」的后台任务。
   /// 两场并发时同一路径会在 `processMetadata` 的「读库 → 写库」窗口里撞车
   /// （UNIQUE constraint failed: songs.path），还会把上千个文件的标签读两遍。
+  Future<void>? _scanSystemMediaInFlight;
+  bool _startupScanStarted = false;
   Future<void>? _androidMediaMetadataInFlight;
   /// 在途期间又被请求重读的最新一批条目。
   List<AndroidMediaLibraryEntry>? _pendingAndroidMediaEntries;
@@ -1071,7 +1073,9 @@ class ScannerService extends ChangeNotifier with WidgetsBindingObserver {
     }
 
     if (Platform.isAndroid) {
-      unawaited(checkPermissionStatus());
+      unawaited(
+        checkPermissionStatus(triggerSystemMediaScan: _startupScanStarted),
+      );
     } else if (_supportsPersistentAccess && !Platform.isLinux) {
       unawaited(_syncAppleScopedAccessState());
     }
@@ -1436,7 +1440,7 @@ class ScannerService extends ChangeNotifier with WidgetsBindingObserver {
         );
       }
       await _timeInitStep('check and request permissions', () {
-        return checkPermissionStatus();
+        return checkPermissionStatus(triggerSystemMediaScan: false);
       });
       await _timeInitStep(
         'sync root availability',
@@ -1475,9 +1479,18 @@ class ScannerService extends ChangeNotifier with WidgetsBindingObserver {
         _readyCompleter.complete();
       }
       // Auto scan on startup: delay slightly so first frame and initial UI animations settle smoothly
-      await Future<void>.delayed(const Duration(milliseconds: 500));
+      await Future<void>.delayed(const Duration(milliseconds: 1200));
       if (!_isDisposed) {
-        await _timeInitStep('startup scan', scan);
+        _startupScanStarted = true;
+        await _timeInitStep(
+          'startup scan',
+          () => scan(
+            rescanSystemMedia:
+                (Platform.isAndroid || Platform.isIOS) &&
+                _hasPermission &&
+                _systemMediaFolder == null,
+          ),
+        );
       }
       _startRootAvailabilityTimer();
     } finally {
@@ -1543,7 +1556,7 @@ class ScannerService extends ChangeNotifier with WidgetsBindingObserver {
     }
   }
 
-  Future<void> checkPermissionStatus() async {
+  Future<void> checkPermissionStatus({bool triggerSystemMediaScan = true}) async {
     debugPrint(
       '[ScannerService] checkPermissionStatus start '
       'hasPermission=$_hasPermission '
@@ -1555,7 +1568,10 @@ class ScannerService extends ChangeNotifier with WidgetsBindingObserver {
       'hasPermission=$_hasPermission',
     );
     notifyListeners();
-    if (_hasPermission) {
+    if (triggerSystemMediaScan &&
+        _hasPermission &&
+        _systemMediaFolder == null &&
+        _scanSystemMediaInFlight == null) {
       unawaited(scanSystemMedia());
     }
   }
@@ -2169,123 +2185,139 @@ class ScannerService extends ChangeNotifier with WidgetsBindingObserver {
     return true; // Assume granted on other platforms for now
   }
 
-  Future<void> scanSystemMedia() async {
-    await _loadScanSettings();
-    debugPrint(
-      '[ScannerService] scanSystemMedia start '
-      'platform=${Platform.operatingSystem} '
-      'hasPermission=$_hasPermission '
-      'playerController=${_playerController != null}',
-    );
-    if (!Platform.isAndroid && !Platform.isIOS) {
-      debugPrint('[ScannerService] scanSystemMedia skipped: mobile only');
-      return;
-    }
-    if (!_hasPermission) {
-      debugPrint('[ScannerService] scanSystemMedia aborted: no permission');
-      return;
+  Future<void> scanSystemMedia() {
+    final inFlight = _scanSystemMediaInFlight;
+    if (inFlight != null) {
+      return inFlight;
     }
 
-    try {
-      if (Platform.isIOS) {
-        await _scanIosSystemMedia();
+    Future<void> run() async {
+      await _loadScanSettings();
+      debugPrint(
+        '[ScannerService] scanSystemMedia start '
+        'platform=${Platform.operatingSystem} '
+        'hasPermission=$_hasPermission '
+        'playerController=${_playerController != null}',
+      );
+      if (!Platform.isAndroid && !Platform.isIOS) {
+        debugPrint('[ScannerService] scanSystemMedia skipped: mobile only');
         return;
       }
-      if (Platform.isAndroid) {
-        final controller = _playerController;
-        if (controller == null) {
-          debugPrint(
-            'scanSystemMedia skipped: AudioCoreController is not available yet.',
-          );
+      if (!_hasPermission) {
+        debugPrint('[ScannerService] scanSystemMedia aborted: no permission');
+        return;
+      }
+
+      try {
+        if (Platform.isIOS) {
+          await _scanIosSystemMedia();
           return;
         }
+        if (Platform.isAndroid) {
+          final controller = _playerController;
+          if (controller == null) {
+            debugPrint(
+              'scanSystemMedia skipped: AudioCoreController is not available yet.',
+            );
+            return;
+          }
 
-        final scanResult = await controller.scanAndroidMediaLibrary();
-        debugPrint(
-          '[ScannerService] Android media scan result '
-          'permissionGranted=${scanResult.permissionGranted} '
-          'entries=${scanResult.entries.length} '
-          'success=${scanResult.isSuccessful} '
-          'errorCode=${scanResult.errorCode ?? "-"} '
-          'errorMessage=${scanResult.errorMessage ?? "-"}',
-        );
-        _hasPermission = scanResult.permissionGranted;
-        if (!scanResult.permissionGranted) {
+          final scanResult = await controller.scanAndroidMediaLibrary();
           debugPrint(
-            '[ScannerService] Android media scan stopped because '
-            'permissionGranted=false',
+            '[ScannerService] Android media scan result '
+            'permissionGranted=${scanResult.permissionGranted} '
+            'entries=${scanResult.entries.length} '
+            'success=${scanResult.isSuccessful} '
+            'errorCode=${scanResult.errorCode ?? "-"} '
+            'errorMessage=${scanResult.errorMessage ?? "-"}',
           );
-          _setSystemMediaFolder(null);
-          notifyListeners();
-          return;
-        }
+          _hasPermission = scanResult.permissionGranted;
+          if (!scanResult.permissionGranted) {
+            debugPrint(
+              '[ScannerService] Android media scan stopped because '
+              'permissionGranted=false',
+            );
+            _setSystemMediaFolder(null);
+            notifyListeners();
+            return;
+          }
 
-        final keptEntries = scanResult.entries
-            .where(
-              (entry) =>
-                  !_shouldSkipShortAudioDuration(entry.duration.inMilliseconds),
-            )
-            .toList(growable: false);
-        final skippedEntryPaths = scanResult.entries
-            .where(
-              (entry) =>
-                  _shouldSkipShortAudioDuration(entry.duration.inMilliseconds),
-            )
-            .map(_androidEntryFilePath)
-            .whereType<String>()
-            .toList(growable: false);
-        if (skippedEntryPaths.isNotEmpty) {
-          _metadataStore.deleteMissingFromCache(skippedEntryPaths);
-        }
-        if (keptEntries.isEmpty) {
-          _setSystemMediaFolder(null);
+          final keptEntries = scanResult.entries
+              .where(
+                (entry) =>
+                    !_shouldSkipShortAudioDuration(entry.duration.inMilliseconds),
+              )
+              .toList(growable: false);
+          final skippedEntryPaths = scanResult.entries
+              .where(
+                (entry) =>
+                    _shouldSkipShortAudioDuration(entry.duration.inMilliseconds),
+              )
+              .map(_androidEntryFilePath)
+              .whereType<String>()
+              .toList(growable: false);
+          if (skippedEntryPaths.isNotEmpty) {
+            _metadataStore.deleteMissingFromCache(skippedEntryPaths);
+          }
+          if (keptEntries.isEmpty) {
+            _setSystemMediaFolder(null);
+            await MetadataDatabase().syncSongSourcePresence(
+              sourceMask: SongSourceFlags.systemMedia,
+              presentPaths: const [],
+            );
+            notifyListeners();
+            return;
+          }
+          final filePaths = keptEntries
+              .map(_androidEntryFilePath)
+              .whereType<String>()
+              .toList(growable: false);
+          final metadataByPath = filePaths.isEmpty
+              ? <String, SongMetadata>{}
+              : await MetadataDatabase().getSongMetadataByPaths(filePaths);
+
+          _setSystemMediaFolder(
+            _treeBuilder.buildAndroidMediaLibrary(
+              keptEntries,
+              metadataByPath,
+              _compareNaturally,
+            ),
+          );
+          debugPrint(
+            '[ScannerService] Android system media tree built '
+            'hasTree=${_systemMediaFolder != null} '
+            'rootFolders=${_systemMediaFolder?.subFolders.length ?? 0} '
+            'files=${_systemMediaFolder?.files.length ?? 0}',
+          );
+          if (_systemMediaFolder != null) {
+            _folderSorter.sortFolderRecursiveForTree(
+              _systemMediaFolder!,
+              resolveSettings: _resolveSortSettingsForFolder,
+            );
+          }
           await MetadataDatabase().syncSongSourcePresence(
             sourceMask: SongSourceFlags.systemMedia,
-            presentPaths: const [],
+            presentPaths: filePaths,
           );
           notifyListeners();
+
+          unawaited(_refreshFolderCoversForRoots(['system']));
+          unawaited(_processAndSaveAndroidSongsBackground(keptEntries));
           return;
         }
-        final filePaths = keptEntries
-            .map(_androidEntryFilePath)
-            .whereType<String>()
-            .toList(growable: false);
-        final metadataByPath = filePaths.isEmpty
-            ? <String, SongMetadata>{}
-            : await MetadataDatabase().getSongMetadataByPaths(filePaths);
-
-        _setSystemMediaFolder(
-          _treeBuilder.buildAndroidMediaLibrary(
-            keptEntries,
-            metadataByPath,
-            _compareNaturally,
-          ),
-        );
-        debugPrint(
-          '[ScannerService] Android system media tree built '
-          'hasTree=${_systemMediaFolder != null} '
-          'rootFolders=${_systemMediaFolder?.subFolders.length ?? 0} '
-          'files=${_systemMediaFolder?.files.length ?? 0}',
-        );
-        if (_systemMediaFolder != null) {
-          _folderSorter.sortFolderRecursiveForTree(
-            _systemMediaFolder!,
-            resolveSettings: _resolveSortSettingsForFolder,
-          );
-        }
-        await MetadataDatabase().syncSongSourcePresence(
-          sourceMask: SongSourceFlags.systemMedia,
-          presentPaths: filePaths,
-        );
-        notifyListeners();
-
-        unawaited(_refreshFolderCoversForRoots(['system']));
-        unawaited(_processAndSaveAndroidSongsBackground(keptEntries));
-        return;
+      } catch (e) {
+        debugPrint('[ScannerService] Error scanning system media: $e');
       }
-    } catch (e) {
-      debugPrint('[ScannerService] Error scanning system media: $e');
     }
+
+    late final Future<void> task;
+    task = run().whenComplete(() {
+      if (identical(_scanSystemMediaInFlight, task)) {
+        _scanSystemMediaInFlight = null;
+      }
+    });
+    _scanSystemMediaInFlight = task;
+    return task;
   }
 
   /// 冷启动把 `folder_entries` 里的目录统计灌进内存镜像。
