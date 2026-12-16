@@ -256,6 +256,16 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(AboutSection), findsOneWidget);
+    expect(find.text('Vynody'), findsOneWidget);
+    expect(
+      find.byWidgetPredicate(
+        (w) =>
+            w is Image &&
+            w.image is AssetImage &&
+            (w.image as AssetImage).assetName == 'assets/images/logo-apple.png',
+      ),
+      findsOneWidget,
+    );
     expect(find.textContaining('闽ICP备2026047128号-1A'), findsNothing);
   });
 
@@ -280,7 +290,13 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('ICP备案号：闽ICP备2026047128号-1A'), findsOneWidget);
+    final icpFinder = find.text('ICP备案号：闽ICP备2026047128号-1A');
+    await tester.scrollUntilVisible(
+      icpFinder,
+      200,
+      scrollable: find.byType(Scrollable),
+    );
+    expect(icpFinder, findsOneWidget);
   });
 
   test('AppShortcutAction.toggleWasapiExclusive metadata and defaults', () {
