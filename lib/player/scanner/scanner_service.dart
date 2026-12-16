@@ -50,6 +50,7 @@ enum _DirectoryRescanMode { nonRecursive, recursive }
 class ScannerService extends ChangeNotifier with WidgetsBindingObserver {
   final ScannerFolderSorter _folderSorter = const ScannerFolderSorter();
   final Duration _directoryRescanBatchWindow;
+  final Completer<void> _scopedAccessReadyCompleter = Completer<void>();
   final Completer<void> _readyCompleter = Completer<void>();
   AudioCoreController? _playerController;
   void Function(String path, bool isMissing)? _songMissingStateHandler;
@@ -862,6 +863,7 @@ class ScannerService extends ChangeNotifier with WidgetsBindingObserver {
     return _rootAvailability[_pathLookupKey(normalizedPath)] ?? true;
   }
 
+  Future<void> get scopedAccessReady => _scopedAccessReadyCompleter.future;
   Future<void> get ready => _readyCompleter.future;
   bool get isReady => _readyCompleter.isCompleted;
 
@@ -913,6 +915,9 @@ class ScannerService extends ChangeNotifier with WidgetsBindingObserver {
         unawaited(_runInit());
       });
     } else {
+      if (!_scopedAccessReadyCompleter.isCompleted) {
+        _scopedAccessReadyCompleter.complete();
+      }
       _readyCompleter.complete();
     }
     _setupMediaObserver();
@@ -923,6 +928,9 @@ class ScannerService extends ChangeNotifier with WidgetsBindingObserver {
     try {
       await _init();
     } finally {
+      if (!_scopedAccessReadyCompleter.isCompleted) {
+        _scopedAccessReadyCompleter.complete();
+      }
       if (!_readyCompleter.isCompleted) {
         _readyCompleter.complete();
       }
@@ -1438,6 +1446,9 @@ class ScannerService extends ChangeNotifier with WidgetsBindingObserver {
           'sync active scoped root access',
           _syncActiveScopedRootAccess,
         );
+      }
+      if (!_scopedAccessReadyCompleter.isCompleted) {
+        _scopedAccessReadyCompleter.complete();
       }
       await _timeInitStep('check and request permissions', () {
         return checkPermissionStatus(triggerSystemMediaScan: false);

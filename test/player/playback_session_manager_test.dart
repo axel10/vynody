@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
@@ -113,6 +114,80 @@ void main() {
 
       await manager.clearFromPrefs(prefs);
       expect(manager.loadHeadSync(prefs), isNull);
+    });
+
+    test('saveToPrefs falls back to PlaybackSessionData.durationMs when song.durationMillis is null', () async {
+      final manager = PlaybackSessionManager();
+      final songWithoutDuration = MusicFile(
+        path: '/test/music/no_duration.mp3',
+        name: 'No Duration',
+        title: 'No Duration',
+      );
+      final sessionWithEngineDuration = PlaybackSessionData(
+        queue: [songWithoutDuration],
+        currentIndex: 0,
+        positionMs: 30000,
+        durationMs: 210000,
+        playbackMode: AppPlaybackMode.queue,
+        randomPlayback: sampleSession.randomPlayback,
+      );
+
+      await manager.saveToPrefs(prefs, sessionWithEngineDuration);
+
+      final head = manager.loadHeadSync(prefs);
+      expect(head, isNotNull);
+      expect(head!.song.path, songWithoutDuration.path);
+      expect(head.positionMs, 30000);
+      expect(head.durationMs, 210000);
+    });
+
+    test('saveHeadToPrefs writes playback_head_v1 without creating playback_session.json', () async {
+      final manager = PlaybackSessionManager();
+      await manager.saveHeadToPrefs(
+        prefs,
+        song: sampleMusic,
+        positionMs: 65000,
+        durationMs: 0,
+        playbackMode: AppPlaybackMode.singleLoop,
+      );
+
+      final sessionFile = File(p.join(testTempDir.path, 'playback_session.json'));
+      expect(await sessionFile.exists(), isFalse);
+
+      final head = manager.loadHeadSync(prefs);
+      expect(head, isNotNull);
+      expect(head!.song.path, sampleMusic.path);
+      expect(head.positionMs, 65000);
+      expect(head.durationMs, 180000);
+      expect(head.playbackMode, AppPlaybackMode.singleLoop);
+    });
+
+    test('saveToPrefs persists waveformBlob in playback_head_v1 only and loadHeadSync restores waveform', () async {
+      final manager = PlaybackSessionManager();
+      final waveformBytes = Float32List.fromList([0.1, 0.5, 0.9, 0.3]).buffer.asUint8List();
+      final songWithWaveform = sampleMusic.copyWith(waveformBlob: waveformBytes);
+      final sessionWithWaveform = PlaybackSessionData(
+        queue: [songWithWaveform],
+        currentIndex: 0,
+        positionMs: 45000,
+        durationMs: 180000,
+        playbackMode: AppPlaybackMode.queue,
+        randomPlayback: sampleSession.randomPlayback,
+      );
+
+      await manager.saveToPrefs(prefs, sessionWithWaveform);
+
+      final head = manager.loadHeadSync(prefs);
+      expect(head, isNotNull);
+      expect(head!.song.waveformBlob, isNotNull);
+      expect(head.song.waveformBlob, equals(waveformBytes));
+      expect(head.song.waveform, hasLength(4));
+
+      final sessionFile = File(p.join(testTempDir.path, 'playback_session.json'));
+      final content = jsonDecode(await sessionFile.readAsString()) as Map<String, dynamic>;
+      final queueJson = content['queue'] as List<dynamic>;
+      final firstSongJson = queueJson.first as Map<String, dynamic>;
+      expect(firstSongJson.containsKey('waveformBlob'), isFalse);
     });
 
     test('loads session from playback_session.json', () async {

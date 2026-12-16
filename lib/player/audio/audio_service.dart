@@ -630,6 +630,7 @@ class AudioService extends Notifier<AudioSnapshot> {
         milliseconds: initialHead.positionMs.clamp(0, safeMaxMs).toInt(),
       );
       _pendingInitialMusic = initialHead.song;
+      _trackedPlaybackSongPath = initialHead.song.path;
       _position = initialPosition;
       _duration = headDurationMs > 0
           ? Duration(milliseconds: headDurationMs)
@@ -642,6 +643,20 @@ class AudioService extends Notifier<AudioSnapshot> {
           withTimeout: false,
         );
       }
+      final initialThemeBlob = initialHead.song.themeColorsBlob;
+      if (initialThemeBlob != null && initialThemeBlob.isNotEmpty) {
+        _applyThemeColors(ThemeColorHelper.blobToColors(initialThemeBlob));
+      }
+      AppLog.log(
+        '[StartupHead] loaded sync head: '
+        'song="${initialHead.song.title ?? initialHead.song.name}", '
+        'posMs=${initialPosition.inMilliseconds}, '
+        'durMs=$headDurationMs, '
+        'hasWaveform=${initialHead.song.waveformBlob != null && initialHead.song.waveformBlob!.isNotEmpty}',
+        mirrorToConsole: true,
+      );
+    } else {
+      AppLog.log('[StartupHead] no sync head in prefs', mirrorToConsole: true);
     }
     _queueBackgroundProcessor = QueueBackgroundProcessor(
       db: _db,
@@ -870,24 +885,24 @@ class AudioService extends Notifier<AudioSnapshot> {
     try {
       if (Platform.isIOS || Platform.isMacOS) {
         final scannerSw = Stopwatch()..start();
-        AppLog.log('[RestorePlaybackSession] waiting for scannerService.ready...', mirrorToConsole: true);
+        AppLog.log('[RestorePlaybackSession] waiting for scannerService.scopedAccessReady...', mirrorToConsole: true);
         try {
-          await ref.read(scannerServiceProvider).ready.timeout(
+          await ref.read(scannerServiceProvider).scopedAccessReady.timeout(
             const Duration(seconds: 5),
             onTimeout: () {
               AppLog.log(
-                '[RestorePlaybackSession] scanner ready TIMED OUT after ${scannerSw.elapsedMilliseconds}ms',
+                '[RestorePlaybackSession] scanner scopedAccessReady TIMED OUT after ${scannerSw.elapsedMilliseconds}ms',
                 mirrorToConsole: true,
               );
             },
           );
           AppLog.log(
-            '[RestorePlaybackSession] scanner ready finished in ${scannerSw.elapsedMilliseconds}ms',
+            '[RestorePlaybackSession] scanner scopedAccessReady finished in ${scannerSw.elapsedMilliseconds}ms',
             mirrorToConsole: true,
           );
         } catch (e) {
           AppLog.log(
-            '[RestorePlaybackSession] scanner ready error after ${scannerSw.elapsedMilliseconds}ms: $e',
+            '[RestorePlaybackSession] scanner scopedAccessReady error after ${scannerSw.elapsedMilliseconds}ms: $e',
             mirrorToConsole: true,
           );
         }
@@ -938,7 +953,15 @@ class AudioService extends Notifier<AudioSnapshot> {
       _player.playlist.setMode(_playbackMode.toCoreMode());
 
       if (restoredIndex >= 0 && restoredIndex < session.queue.length) {
-        final currentSong = session.queue[restoredIndex];
+        final pendingMusic = _pendingInitialMusic;
+        final sessionSong = session.queue[restoredIndex];
+        final currentSong =
+            (pendingMusic != null &&
+                pendingMusic.path == sessionSong.path &&
+                sessionSong.waveformBlob == null &&
+                pendingMusic.waveformBlob != null)
+            ? sessionSong.copyWith(waveformBlob: pendingMusic.waveformBlob)
+            : sessionSong;
         final songDurationMs = currentSong.durationMillis ?? 0;
         final safePreMaxMs = songDurationMs > 0
             ? songDurationMs
@@ -969,9 +992,13 @@ class AudioService extends Notifier<AudioSnapshot> {
         // 不能拆成 addTracksToPlaylist + setActivePlaylist 两步——前者在
         // 当前曲目为空时会先把 _currentIndex 置 0 并 notifyListeners，
         // 播放页背景会先闪队列第一首的封面，再被第二步纠正回来。
-        final tracks = session.queue
-            .map(_audioTrackForSong)
-            .toList(growable: false);
+        final tracks = List<AudioTrack>.generate(
+          session.queue.length,
+          (i) => _audioTrackForSong(
+            i == restoredIndex ? currentSong : session.queue[i],
+          ),
+          growable: false,
+        );
         try {
           await _player.playlist.replaceActiveTracksAndSelect(
             _player.playlist.queuePlaylistId,
@@ -1039,6 +1066,15 @@ class AudioService extends Notifier<AudioSnapshot> {
         final duration = _duration > Duration.zero
             ? _duration
             : Duration(milliseconds: currentSong.durationMillis ?? 0);
+        unawaited(
+          _sessionManager.saveHeadToPrefs(
+            settingsService.prefs,
+            song: currentMusic ?? currentSong,
+            positionMs: _position.inMilliseconds,
+            durationMs: duration.inMilliseconds,
+            playbackMode: _playbackMode,
+          ),
+        );
         _windowsIntegration?.updateMetadata(currentSong);
         _androidIntegration?.updateMetadata(currentSong);
         _darwinIntegration?.updateMetadata(currentSong);
@@ -1144,6 +1180,8 @@ class AudioService extends Notifier<AudioSnapshot> {
     _sessionManager.stopAutoSaveTimer();
   }
 
+  Future<void> persistPlaybackSessionNow() => _persistPlaybackSession();
+
   Future<void> _persistPlaybackSession({bool allowWhenDisposed = false}) async {
     if ((_disposed && !allowWhenDisposed) ||
         _restoringPlaybackSession ||
@@ -1161,6 +1199,7 @@ class AudioService extends Notifier<AudioSnapshot> {
       queue: _queue,
       currentIndex: _currentIndex,
       positionMs: _position.inMilliseconds,
+      durationMs: _duration.inMilliseconds,
       playbackMode: _playbackMode,
       randomPlayback: _captureRandomPlaybackSession(),
       source: _currentSource,
@@ -1633,7 +1672,13 @@ class AudioService extends Notifier<AudioSnapshot> {
     _hasLoggedCurrentPlayback = false;
     _lastPlaybackObservedPosition = Duration.zero;
     if (!_restoringPlaybackSession) {
-      _clearRestorePositionHold();
+      final isSameRestoreTrack =
+          song != null &&
+          _restoreTargetTrackId != null &&
+          song.path == _restoreTargetTrackId;
+      if (!isSameRestoreTrack) {
+        _clearRestorePositionHold();
+      }
     }
   }
 
@@ -2900,7 +2945,22 @@ class AudioService extends Notifier<AudioSnapshot> {
               if (song != null && song.path == path) {
                 final blob = _waveformService.waveformToBlob(waveformChunk);
                 MusicFile.invalidateWaveformCache(path);
-                _replaceQueueSongsByPath(path, song.copyWith(waveformBlob: blob));
+                final updatedSong = song.copyWith(waveformBlob: blob);
+                _replaceQueueSongsByPath(path, updatedSong);
+                if (_playbackSessionReady && !_disposed) {
+                  final effectiveDurMs = _duration.inMilliseconds > 0
+                      ? _duration.inMilliseconds
+                      : (updatedSong.durationMillis ?? 0);
+                  unawaited(
+                    _sessionManager.saveHeadToPrefs(
+                      settingsService.prefs,
+                      song: updatedSong,
+                      positionMs: _position.inMilliseconds,
+                      durationMs: effectiveDurMs,
+                      playbackMode: _playbackMode,
+                    ),
+                  );
+                }
                 _waveformReadingLogTimer?.cancel();
                 _waveformReadingLogTimer = null;
                 sw.stop();

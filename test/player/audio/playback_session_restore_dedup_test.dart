@@ -117,5 +117,36 @@ void main() {
       expect(body.contains('_clearRestorePositionHold();'), isTrue);
       expect(body.contains('_position = target;'), isTrue);
     });
+
+    test('AudioService.build applies initialHead theme colors and _restorePlaybackSession backfills head', () {
+      final buildStart = source.indexOf('AudioSnapshot build() {');
+      expect(buildStart, greaterThanOrEqualTo(0));
+      final buildEnd = source.indexOf('Future<void> _restorePlaybackSession() async {', buildStart);
+      expect(buildEnd, greaterThan(buildStart));
+      final buildBody = source.substring(buildStart, buildEnd);
+      expect(buildBody.contains('initialHead.song.themeColorsBlob'), isTrue);
+      expect(buildBody.contains('_applyThemeColors(ThemeColorHelper.blobToColors('), isTrue);
+      expect(buildBody.contains('_trackedPlaybackSongPath = initialHead.song.path;'), isTrue);
+
+      final resetStart = source.indexOf('void _resetPlaybackTrackingForSong(');
+      final resetEnd = source.indexOf('void _updatePlaybackTrackingForCurrentSong', resetStart);
+      final resetBody = source.substring(resetStart, resetEnd);
+      expect(resetBody.contains('song.path == _restoreTargetTrackId'), isTrue);
+
+      final restoreEnd = source.indexOf('Future<void> _restoreRandomPlaybackSession(', buildEnd);
+      expect(restoreEnd, greaterThan(buildEnd));
+      final restoreBody = source.substring(buildEnd, restoreEnd);
+      expect(restoreBody.contains('_sessionManager.saveHeadToPrefs('), isTrue);
+      expect(restoreBody.contains('scannerServiceProvider).scopedAccessReady'), isTrue);
+      expect(restoreBody.contains('scannerServiceProvider).ready'), isFalse);
+      expect(restoreBody.contains('pendingMusic.waveformBlob'), isTrue);
+
+      final waveformStart = source.indexOf('Future<void> _refreshCurrentWaveform(');
+      expect(waveformStart, greaterThanOrEqualTo(0));
+      final waveformEnd = source.indexOf('Future<void> clearWaveformCache()', waveformStart);
+      expect(waveformEnd, greaterThan(waveformStart));
+      final waveformBody = source.substring(waveformStart, waveformEnd);
+      expect(waveformBody.contains('_sessionManager.saveHeadToPrefs('), isTrue);
+    });
   });
 }

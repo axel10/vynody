@@ -71,12 +71,10 @@ class _CoverCarouselState extends ConsumerState<CoverCarousel>
   void initState() {
     super.initState();
     _currentPage = widget.currentIndex;
-    _animationController = AnimationController(
+    _animationController = AnimationController.unbounded(
       vsync: this,
       duration: const Duration(milliseconds: 400),
       value: widget.currentIndex.toDouble(),
-      lowerBound: -1000.5,
-      upperBound: widget.playlist.length.toDouble() + 1000.5,
     );
   }
 

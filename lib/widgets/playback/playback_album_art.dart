@@ -156,7 +156,15 @@ class PlaybackAlbumArt extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final playlist = ref.watch(audioPlaybackQueueProvider);
     final currentIndex = ref.watch(audioCurrentIndexProvider);
-    if (playlist.isEmpty || currentIndex < 0 || currentIndex >= playlist.length) {
+    final currentMusic = ref.watch(audioCurrentMusicProvider);
+    final bool hasQueueItem =
+        playlist.isNotEmpty && currentIndex >= 0 && currentIndex < playlist.length;
+    final List<MusicFile> effectivePlaylist = hasQueueItem
+        ? playlist
+        : (currentMusic != null ? <MusicFile>[currentMusic] : const <MusicFile>[]);
+    final int effectiveIndex = hasQueueItem ? currentIndex : 0;
+
+    if (effectivePlaylist.isEmpty) {
       return Center(
         child: Container(
           width: currentSize * 0.8,
@@ -194,8 +202,8 @@ class PlaybackAlbumArt extends ConsumerWidget {
       type: MaterialType.transparency,
       child: ExcludeSemantics(
         child: CoverCarousel(
-          playlist: playlist,
-          currentIndex: currentIndex,
+          playlist: effectivePlaylist,
+          currentIndex: effectiveIndex,
           audioService: ref.read(audioServiceProvider),
           isLandscape: isLandscape,
           isNext: isNext,
@@ -204,7 +212,10 @@ class PlaybackAlbumArt extends ConsumerWidget {
           endRect: endRect,
           onPageChanged: (page) {
             final audio = ref.read(audioServiceProvider);
-            if (page >= 0 && page < playlist.length && page != currentIndex) {
+            if (hasQueueItem &&
+                page >= 0 &&
+                page < playlist.length &&
+                page != currentIndex) {
               audio.playAtIndex(page);
             }
           },
@@ -212,8 +223,6 @@ class PlaybackAlbumArt extends ConsumerWidget {
         ),
       ),
     );
-
-    final currentMusic = ref.watch(audioCurrentMusicProvider);
 
     return GestureDetector(
       behavior: HitTestBehavior.opaque,

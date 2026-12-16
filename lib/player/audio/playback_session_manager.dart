@@ -57,6 +57,7 @@ class PlaybackSessionData {
     required this.queue,
     required this.currentIndex,
     required this.positionMs,
+    this.durationMs = 0,
     required this.playbackMode,
     required this.randomPlayback,
     this.source,
@@ -65,6 +66,7 @@ class PlaybackSessionData {
   final List<MusicFile> queue;
   final int currentIndex;
   final int positionMs;
+  final int durationMs;
   final AppPlaybackMode playbackMode;
   final PlaybackSource? source;
   final RandomPlaybackData randomPlayback;
@@ -184,31 +186,56 @@ class PlaybackSessionManager {
     return null;
   }
 
+  Future<void> saveHeadToPrefs(
+    SharedPreferences? prefs, {
+    required MusicFile song,
+    required int positionMs,
+    required int durationMs,
+    required AppPlaybackMode playbackMode,
+  }) async {
+    if (prefs == null) return;
+    try {
+      final effectiveDurationMs =
+          durationMs > 0 ? durationMs : (song.durationMillis ?? 0);
+      final headPayload = <String, Object?>{
+        'version': _version,
+        'song': _musicFileToSessionJson(song, includeWaveformBlob: true),
+        'positionMs': positionMs,
+        'durationMs': effectiveDurationMs,
+        'playbackMode': playbackMode.name,
+      };
+      await prefs.setString(_headStorageKey, jsonEncode(headPayload));
+    } catch (e) {
+      debugPrint('[PlaybackSessionManager] Failed to save playback head: $e');
+    }
+  }
+
   Future<void> saveToPrefs(
     SharedPreferences? prefs,
     PlaybackSessionData data,
   ) async {
     if (prefs != null) {
-      try {
-        final hasCurrent =
-            data.queue.isNotEmpty &&
-            data.currentIndex >= 0 &&
-            data.currentIndex < data.queue.length;
-        if (hasCurrent) {
-          final currentSong = data.queue[data.currentIndex];
-          final headPayload = <String, Object?>{
-            'version': _version,
-            'song': _musicFileToSessionJson(currentSong),
-            'positionMs': data.positionMs,
-            'durationMs': currentSong.durationMillis ?? 0,
-            'playbackMode': data.playbackMode.name,
-          };
-          await prefs.setString(_headStorageKey, jsonEncode(headPayload));
-        } else if (prefs.containsKey(_headStorageKey)) {
+      final hasCurrent =
+          data.queue.isNotEmpty &&
+          data.currentIndex >= 0 &&
+          data.currentIndex < data.queue.length;
+      if (hasCurrent) {
+        final currentSong = data.queue[data.currentIndex];
+        await saveHeadToPrefs(
+          prefs,
+          song: currentSong,
+          positionMs: data.positionMs,
+          durationMs: data.durationMs > 0
+              ? data.durationMs
+              : (currentSong.durationMillis ?? 0),
+          playbackMode: data.playbackMode,
+        );
+      } else if (prefs.containsKey(_headStorageKey)) {
+        try {
           await prefs.remove(_headStorageKey);
+        } catch (e) {
+          debugPrint('[PlaybackSessionManager] Failed to save playback head: $e');
         }
-      } catch (e) {
-        debugPrint('[PlaybackSessionManager] Failed to save playback head: $e');
       }
     }
     try {
@@ -444,7 +471,10 @@ class _SessionState {
   }
 }
 
-Map<String, Object?> _musicFileToSessionJson(MusicFile song) {
+Map<String, Object?> _musicFileToSessionJson(
+  MusicFile song, {
+  bool includeWaveformBlob = false,
+}) {
   return <String, Object?>{
     'path': song.path,
     'name': song.name,
@@ -462,6 +492,10 @@ Map<String, Object?> _musicFileToSessionJson(MusicFile song) {
     'themeColorsBlob': song.themeColorsBlob == null
         ? null
         : base64Encode(song.themeColorsBlob!),
+    if (includeWaveformBlob &&
+        song.waveformBlob != null &&
+        song.waveformBlob!.isNotEmpty)
+      'waveformBlob': base64Encode(song.waveformBlob!),
     'lastModifiedTime': song.lastModifiedTime,
     'isMissing': song.isMissing,
   };
@@ -472,6 +506,12 @@ MusicFile _musicFileFromSessionJson(Map<String, dynamic> json) {
   final rawThemeColorsBlob = json['themeColorsBlob'];
   if (rawThemeColorsBlob is String && rawThemeColorsBlob.isNotEmpty) {
     themeColorsBlob = base64Decode(rawThemeColorsBlob);
+  }
+
+  Uint8List? waveformBlob;
+  final rawWaveformBlob = json['waveformBlob'];
+  if (rawWaveformBlob is String && rawWaveformBlob.isNotEmpty) {
+    waveformBlob = base64Decode(rawWaveformBlob);
   }
 
   final rawPath = json['path'] as String? ?? '';
@@ -501,6 +541,7 @@ MusicFile _musicFileFromSessionJson(Map<String, dynamic> json) {
     artworkHeight: (json['artworkHeight'] as num?)?.toInt(),
     durationMillis: (json['durationMillis'] as num?)?.toInt(),
     themeColorsBlob: themeColorsBlob,
+    waveformBlob: waveformBlob,
     lastModifiedTime: (json['lastModifiedTime'] as num?)?.toInt(),
     isMissing: json['isMissing'] as bool? ?? false,
   );

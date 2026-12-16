@@ -430,6 +430,29 @@ Future<void> performCleanExit() async {
     } catch (_) {}
   }
   try {
+    final exitContext = navigatorKey.currentContext;
+    if (exitContext != null && exitContext.mounted) {
+      try {
+        final container = ProviderScope.containerOf(exitContext, listen: false);
+        await container
+            .read(audioServiceProvider)
+            .persistPlaybackSessionNow()
+            .timeout(
+              const Duration(milliseconds: 300),
+              onTimeout: () {
+                AppLog.log(
+                  'Playback session persist timed out during exit, continuing.',
+                  mirrorToConsole: true,
+                );
+              },
+            );
+      } catch (e) {
+        AppLog.log(
+          'Error persisting playback session during exit: $e',
+          mirrorToConsole: true,
+        );
+      }
+    }
     await MetadataDatabase().close().timeout(
       const Duration(milliseconds: 300),
       onTimeout: () {
