@@ -1,7 +1,9 @@
+import 'dart:math' as math;
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:vynody/l10n/app_localizations.dart';
+import 'package:vynody/models/music_file.dart';
 import 'package:vynody/utils/blur_constants.dart';
 import 'package:vynody/player/audio/audio_riverpod.dart';
 import 'package:vynody/player/audio/audio_service.dart';
@@ -17,6 +19,7 @@ import 'package:vynody/utils/layout_constants.dart';
 import 'package:vynody/widgets/mini_player_widgets.dart';
 import 'package:vynody/widgets/playback/playback_cover_flight.dart';
 import 'package:vynody/widgets/settled_view_insets_builder.dart';
+import 'package:vynody/widgets/song_thumbnail.dart';
 
 import 'package:vynody/utils/app_icons.dart';
 // ---------------------------------------------------------------------------
@@ -68,16 +71,9 @@ class FloatingDockBottomBar extends ConsumerStatefulWidget {
 }
 
 class _FloatingDockBottomBarState extends ConsumerState<FloatingDockBottomBar>
-    with TickerProviderStateMixin {
+    with SingleTickerProviderStateMixin {
   bool _isDragging = false;
   double _dragProgress = 0.0;
-
-  // 歌曲信息区横向滑动切歌状态
-  double _swipeOffset = 0.0;
-  bool _isSwipingTrack = false;
-  late final AnimationController _swipeAnimController;
-  double _swipeAnimStartOffset = 0.0;
-  double _swipeAnimStartOpacity = 1.0;
 
   late final AnimationController _resetAnimController;
   double _resetAnimStartOffset = 0.0;
@@ -94,89 +90,12 @@ class _FloatingDockBottomBarState extends ConsumerState<FloatingDockBottomBar>
         setState(() {});
       }
     });
-    _swipeAnimController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 240),
-    )..addListener(() {
-      if (mounted) {
-        setState(() {});
-      }
-    });
   }
 
   @override
   void dispose() {
     _resetAnimController.dispose();
-    _swipeAnimController.dispose();
     super.dispose();
-  }
-
-  void _handleTrackSwipeStart(DragStartDetails details) {
-    if (_swipeAnimController.isAnimating) {
-      _swipeAnimController.stop();
-    }
-    setState(() {
-      _isSwipingTrack = true;
-      _swipeOffset = 0.0;
-    });
-  }
-
-  void _handleTrackSwipeUpdate(DragUpdateDetails details) {
-    if (!_isSwipingTrack) return;
-    setState(() {
-      // 超过一定位移后施加阻尼，避免拖出过大距离
-      final next = _swipeOffset + details.delta.dx;
-      _swipeOffset = next.clamp(-110.0, 110.0);
-    });
-  }
-
-  void _handleTrackSwipeEnd(DragEndDetails details, AudioService audio) {
-    if (!_isSwipingTrack) return;
-    final velocity = details.primaryVelocity ?? 0.0;
-    const double distanceThreshold = 44.0;
-    const double velocityThreshold = 350.0;
-
-    final bool triggerNext =
-        _swipeOffset <= -distanceThreshold ||
-        (velocity <= -velocityThreshold && _swipeOffset <= 0);
-    final bool triggerPrevious =
-        _swipeOffset >= distanceThreshold ||
-        (velocity >= velocityThreshold && _swipeOffset >= 0);
-
-    if (triggerNext) {
-      audio.next();
-      // 左滑下一首：新曲目从右侧微幅滑入归位
-      _swipeAnimStartOffset = 52.0;
-      _swipeAnimStartOpacity = 0.35;
-    } else if (triggerPrevious) {
-      audio.previous();
-      // 右滑上一首：新曲目从左侧微幅滑入归位
-      _swipeAnimStartOffset = -52.0;
-      _swipeAnimStartOpacity = 0.35;
-    } else {
-      // 未达阈值：从当前偏移平滑回弹
-      _swipeAnimStartOffset = _swipeOffset;
-      _swipeAnimStartOpacity = (1.0 - (_swipeOffset.abs() / 110.0) * 0.65)
-          .clamp(0.35, 1.0);
-    }
-
-    setState(() {
-      _isSwipingTrack = false;
-      _swipeOffset = 0.0;
-    });
-    _swipeAnimController.forward(from: 0.0);
-  }
-
-  void _handleTrackSwipeCancel() {
-    if (!_isSwipingTrack) return;
-    _swipeAnimStartOffset = _swipeOffset;
-    _swipeAnimStartOpacity = (1.0 - (_swipeOffset.abs() / 110.0) * 0.65)
-        .clamp(0.35, 1.0);
-    setState(() {
-      _isSwipingTrack = false;
-      _swipeOffset = 0.0;
-    });
-    _swipeAnimController.forward(from: 0.0);
   }
 
   /// 诊断用：记录上一次 build 时的收起相关状态，变化时打点，
@@ -739,148 +658,33 @@ class _FloatingDockBottomBarState extends ConsumerState<FloatingDockBottomBar>
                         // ② 中间：封面 + 歌曲名/歌手（随左侧 Tab 展开平滑移动到收起目标位置，支持左右滑动切歌）
                         Expanded(
                           child: ClipRect(
-                            child: GestureDetector(
-                              behavior: HitTestBehavior.opaque,
-                              onHorizontalDragStart: _handleTrackSwipeStart,
-                              onHorizontalDragUpdate: _handleTrackSwipeUpdate,
-                              onHorizontalDragEnd: (details) =>
-                                  _handleTrackSwipeEnd(details, audio),
-                              onHorizontalDragCancel: _handleTrackSwipeCancel,
-                              child: Builder(
-                                builder: (context) {
-                                  final double animT = Curves.easeOutCubic
-                                      .transform(_swipeAnimController.value);
-                                  final double currentOffset = _isSwipingTrack
-                                      ? _swipeOffset
-                                      : (_swipeAnimController.isAnimating
-                                          ? (lerpDouble(
-                                                _swipeAnimStartOffset,
-                                                0.0,
-                                                animT,
-                                              ) ??
-                                              0.0)
-                                          : 0.0);
-                                  final double currentOpacity = _isSwipingTrack
-                                      ? (1.0 -
-                                              (_swipeOffset.abs() / 110.0) *
-                                                  0.65)
-                                          .clamp(0.35, 1.0)
-                                      : (_swipeAnimController.isAnimating
-                                          ? (lerpDouble(
-                                                _swipeAnimStartOpacity,
-                                                1.0,
-                                                animT,
-                                              ) ??
-                                              1.0)
-                                          : 1.0);
-                                  return Transform.translate(
-                                    offset: Offset(currentOffset, 0.0),
-                                    child: Opacity(
-                                      opacity: currentOpacity,
-                                      child: Builder(
-                                        builder: (miniContext) => Material(
-                                          color: Colors.transparent,
-                                          child: InkWell(
-                                            borderRadius: BorderRadius.circular(
-                                              16,
-                                            ),
-                                            onTap: () {
-                                              ref
-                                                  .read(
-                                                    playbackCoverFlightControllerProvider,
-                                                  )
-                                                  .captureOriginFromContext(
-                                                    miniContext,
-                                                  );
-                                              widget.onDestinationSelected(
-                                                kMainTabPlayback,
-                                              );
-                                            },
-                                            child: Padding(
-                                              padding:
-                                                  const EdgeInsets.symmetric(
-                                                    horizontal: 4.0,
-                                                    vertical: 2.0,
-                                                  ),
-                                              child: Row(
-                                                children: [
-                                                  MiniArtwork(
-                                                    size: isTablet
-                                                        ? (42.0 -
-                                                              2.0 *
-                                                                  collapseProgress)
-                                                        : 36.0,
-                                                    borderRadius: isTablet
-                                                        ? 8.0
-                                                        : 6.0,
-                                                  ),
-                                                  SizedBox(
-                                                    width: isTablet
-                                                        ? 10.0
-                                                        : 8.0,
-                                                  ),
-                                                  Expanded(
-                                                    child: Column(
-                                                      mainAxisAlignment:
-                                                          MainAxisAlignment
-                                                              .center,
-                                                      crossAxisAlignment:
-                                                          CrossAxisAlignment
-                                                              .start,
-                                                      children: [
-                                                        Text(
-                                                          currentMusic.title,
-                                                          maxLines: 1,
-                                                          overflow: TextOverflow
-                                                              .ellipsis,
-                                                          style: TextStyle(
-                                                            fontSize: isTablet
-                                                                ? (15.0 -
-                                                                      1.0 *
-                                                                          collapseProgress)
-                                                                : 13.0,
-                                                            fontWeight:
-                                                                FontWeight.w600,
-                                                            color: isDark
-                                                                ? Colors.white
-                                                                : Colors
-                                                                      .black87,
-                                                            height: 1.2,
-                                                          ),
-                                                        ),
-                                                        const SizedBox(
-                                                          height: 2,
-                                                        ),
-                                                        Text(
-                                                          currentMusic.artist ??
-                                                              l10n.unknownArtist,
-                                                          maxLines: 1,
-                                                          overflow: TextOverflow
-                                                              .ellipsis,
-                                                          style: TextStyle(
-                                                            fontSize: isTablet
-                                                                ? 12.0
-                                                                : 11.0,
-                                                            color: isDark
-                                                                ? Colors.white60
-                                                                : Colors
-                                                                      .black54,
-                                                            height: 1.1,
-                                                          ),
-                                                        ),
-                                                      ],
-                                                    ),
-                                                  ),
-                                                ],
-                                              ),
-                                            ),
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                  );
-                                },
-                              ),
+                            child: LayoutBuilder(
+                              builder: (context, constraints) {
+                                final trackAreaWidth = constraints.maxWidth > 0
+                                    ? constraints.maxWidth
+                                    : 200.0;
+                                return _DockTrackSwipeArea(
+                                  trackAreaWidth: trackAreaWidth,
+                                  currentMusic: currentMusic,
+                                  previousMusic: audio.previousMusic,
+                                  nextMusic: audio.nextMusic,
+                                  audio: audio,
+                                  isTablet: isTablet,
+                                  isDark: isDark,
+                                  collapseProgress: collapseProgress,
+                                  l10n: l10n,
+                                  onTapTrack: (miniContext) {
+                                    ref
+                                        .read(
+                                          playbackCoverFlightControllerProvider,
+                                        )
+                                        .captureOriginFromContext(miniContext);
+                                    widget.onDestinationSelected(
+                                      kMainTabPlayback,
+                                    );
+                                  },
+                                );
+                              },
                             ),
                           ),
                         ),
@@ -1348,6 +1152,384 @@ class _FloatingDockProgressBar extends ConsumerWidget {
             ),
           );
         },
+      ),
+    );
+  }
+}
+
+/// 悬浮 Dock 栏歌曲信息区横向滑动切歌容器。
+///
+/// 拖拽时实时展示上一首/下一首预览；无目标曲目方向施加橡皮筋阻尼。
+class _DockTrackSwipeArea extends StatefulWidget {
+  const _DockTrackSwipeArea({
+    required this.trackAreaWidth,
+    required this.currentMusic,
+    required this.previousMusic,
+    required this.nextMusic,
+    required this.audio,
+    required this.isTablet,
+    required this.isDark,
+    required this.collapseProgress,
+    required this.l10n,
+    required this.onTapTrack,
+  });
+
+  final double trackAreaWidth;
+  final MusicFile currentMusic;
+  final MusicFile? previousMusic;
+  final MusicFile? nextMusic;
+  final AudioService audio;
+  final bool isTablet;
+  final bool isDark;
+  final double collapseProgress;
+  final AppLocalizations l10n;
+  final void Function(BuildContext miniContext) onTapTrack;
+
+  @override
+  State<_DockTrackSwipeArea> createState() => _DockTrackSwipeAreaState();
+}
+
+class _DockTrackSwipeAreaState extends State<_DockTrackSwipeArea>
+    with SingleTickerProviderStateMixin {
+  double _rawSwipeOffset = 0.0;
+  double _swipeOffset = 0.0;
+  bool _isSwipingTrack = false;
+  late final AnimationController _swipeAnimController;
+  double _swipeAnimStartOffset = 0.0;
+  MusicFile? _outgoingSwipeMusic;
+  MusicFile? _incomingSwipeMusic;
+  double _outgoingSwipeStartOffset = 0.0;
+  double _outgoingSwipeEndOffset = 0.0;
+
+  @override
+  void initState() {
+    super.initState();
+    _swipeAnimController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 240),
+    )
+      ..addListener(() {
+        if (mounted) {
+          setState(() {});
+        }
+      })
+      ..addStatusListener((status) {
+        if (status == AnimationStatus.completed && mounted) {
+          setState(() {
+            _outgoingSwipeMusic = null;
+            _incomingSwipeMusic = null;
+          });
+        }
+      });
+  }
+
+  @override
+  void dispose() {
+    _swipeAnimController.dispose();
+    super.dispose();
+  }
+
+  double _applySwipeDamping(double rawOffset) {
+    final width = widget.trackAreaWidth;
+    final hasPrevious = widget.previousMusic != null;
+    final hasNext = widget.nextMusic != null;
+    if (rawOffset > 0) {
+      if (!hasPrevious) {
+        const double maxPull = 36.0;
+        return maxPull * (1.0 - math.exp(-rawOffset / 72.0));
+      }
+      if (rawOffset <= width) return rawOffset;
+      final excess = rawOffset - width;
+      return width + 24.0 * (1.0 - math.exp(-excess / 48.0));
+    }
+    if (rawOffset < 0) {
+      if (!hasNext) {
+        const double maxPull = 36.0;
+        return -maxPull * (1.0 - math.exp(rawOffset / 72.0));
+      }
+      if (rawOffset >= -width) return rawOffset;
+      final excess = -rawOffset - width;
+      return -(width + 24.0 * (1.0 - math.exp(-excess / 48.0)));
+    }
+    return 0.0;
+  }
+
+  void _handleTrackSwipeStart(DragStartDetails details) {
+    if (_swipeAnimController.isAnimating) {
+      _swipeAnimController.stop();
+    }
+    setState(() {
+      _isSwipingTrack = true;
+      _rawSwipeOffset = 0.0;
+      _swipeOffset = 0.0;
+      _outgoingSwipeMusic = null;
+      _incomingSwipeMusic = null;
+    });
+  }
+
+  void _handleTrackSwipeUpdate(DragUpdateDetails details) {
+    if (!_isSwipingTrack) return;
+    setState(() {
+      _rawSwipeOffset += details.delta.dx;
+      _swipeOffset = _applySwipeDamping(_rawSwipeOffset);
+    });
+  }
+
+  void _handleTrackSwipeEnd(DragEndDetails details) {
+    if (!_isSwipingTrack) return;
+    final width = widget.trackAreaWidth;
+    final velocity = details.primaryVelocity ?? 0.0;
+    final double distanceThreshold = (width * 0.20).clamp(36.0, 52.0);
+    const double velocityThreshold = 350.0;
+
+    final bool triggerNext = widget.nextMusic != null &&
+        (_swipeOffset <= -distanceThreshold ||
+            (velocity <= -velocityThreshold && _swipeOffset <= 0));
+    final bool triggerPrevious = widget.previousMusic != null &&
+        (_swipeOffset >= distanceThreshold ||
+            (velocity >= velocityThreshold && _swipeOffset >= 0));
+
+    if (triggerNext) {
+      _outgoingSwipeMusic = widget.currentMusic;
+      _incomingSwipeMusic = widget.nextMusic;
+      _outgoingSwipeStartOffset = _swipeOffset;
+      _outgoingSwipeEndOffset = -width;
+      // 新曲目在拖拽时位于 width + _swipeOffset，松手后继续平滑滑入至 0
+      _swipeAnimStartOffset = width + _swipeOffset;
+      widget.audio.next();
+    } else if (triggerPrevious) {
+      _outgoingSwipeMusic = widget.currentMusic;
+      _incomingSwipeMusic = widget.previousMusic;
+      _outgoingSwipeStartOffset = _swipeOffset;
+      _outgoingSwipeEndOffset = width;
+      // 新曲目在拖拽时位于 -width + _swipeOffset，松手后继续平滑滑入至 0
+      _swipeAnimStartOffset = -width + _swipeOffset;
+      widget.audio.previous();
+    } else {
+      // 未达阈值或无目标曲目：从当前偏移平滑回弹
+      _outgoingSwipeMusic = null;
+      _incomingSwipeMusic = null;
+      _swipeAnimStartOffset = _swipeOffset;
+    }
+
+    setState(() {
+      _isSwipingTrack = false;
+      _rawSwipeOffset = 0.0;
+      _swipeOffset = 0.0;
+    });
+    _swipeAnimController.forward(from: 0.0);
+  }
+
+  void _handleTrackSwipeCancel() {
+    if (!_isSwipingTrack) return;
+    _outgoingSwipeMusic = null;
+    _incomingSwipeMusic = null;
+    _swipeAnimStartOffset = _swipeOffset;
+    setState(() {
+      _isSwipingTrack = false;
+      _rawSwipeOffset = 0.0;
+      _swipeOffset = 0.0;
+    });
+    _swipeAnimController.forward(from: 0.0);
+  }
+
+  Widget _buildTrackInfoTile({
+    required BuildContext context,
+    required MusicFile music,
+    required bool isCurrentAnchor,
+  }) {
+    final artworkSize =
+        widget.isTablet ? (42.0 - 2.0 * widget.collapseProgress) : 36.0;
+    final artworkRadius = widget.isTablet ? 8.0 : 6.0;
+
+    final Widget artworkWidget;
+    if (isCurrentAnchor) {
+      artworkWidget = MiniArtwork(
+        size: artworkSize,
+        borderRadius: artworkRadius,
+      );
+    } else {
+      final memoryBytes =
+          music.artworkBytes ?? widget.audio.getCachedArtwork(music.path);
+      final songForThumbnail = memoryBytes != null && memoryBytes.isNotEmpty
+          ? music.copyWith(artworkBytes: memoryBytes)
+          : music;
+      final fallbackWidget = Container(
+        width: artworkSize,
+        height: artworkSize,
+        decoration: BoxDecoration(
+          color: Theme.of(context).colorScheme.surfaceContainerHigh,
+          borderRadius: BorderRadius.circular(artworkRadius),
+        ),
+        child: Icon(
+          AppIcons.pick(AppIcons.song, Icons.music_note),
+          color: widget.isDark ? Colors.white : Colors.black54,
+          size: (artworkSize * 0.55).clamp(16.0, 32.0),
+        ),
+      );
+      artworkWidget = SongThumbnail.fromSong(
+        songForThumbnail,
+        size: artworkSize,
+        width: artworkSize,
+        height: artworkSize,
+        borderRadius: BorderRadius.circular(artworkRadius),
+        fallbackWidget: fallbackWidget,
+        gaplessPlayback: true,
+      );
+    }
+
+    final content = Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 4.0, vertical: 2.0),
+      child: Row(
+        children: [
+          artworkWidget,
+          SizedBox(width: widget.isTablet ? 10.0 : 8.0),
+          Expanded(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  music.title ?? music.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: widget.isTablet
+                        ? (15.0 - 1.0 * widget.collapseProgress)
+                        : 13.0,
+                    fontWeight: FontWeight.w600,
+                    color: widget.isDark ? Colors.white : Colors.black87,
+                    height: 1.2,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  music.artist ?? widget.l10n.unknownArtist,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: widget.isTablet ? 12.0 : 11.0,
+                    color: widget.isDark ? Colors.white60 : Colors.black54,
+                    height: 1.1,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+
+    if (!isCurrentAnchor) {
+      return content;
+    }
+
+    return Builder(
+      builder: (miniContext) => Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(16),
+          onTap: () => widget.onTapTrack(miniContext),
+          child: content,
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final width = widget.trackAreaWidth;
+    final double animT = Curves.easeOutCubic.transform(
+      _swipeAnimController.value,
+    );
+    final double currentOffset = _isSwipingTrack
+        ? _swipeOffset
+        : (_swipeAnimController.isAnimating
+            ? (lerpDouble(_swipeAnimStartOffset, 0.0, animT) ?? 0.0)
+            : 0.0);
+
+    final List<Widget> layers = [];
+
+    // 拖拽或未触发切歌回弹时展示相邻曲目预览
+    if (_isSwipingTrack ||
+        (_swipeAnimController.isAnimating && _outgoingSwipeMusic == null)) {
+      if (currentOffset > 0 && widget.previousMusic != null) {
+        layers.add(
+          Transform.translate(
+            offset: Offset(currentOffset - width, 0.0),
+            child: _buildTrackInfoTile(
+              context: context,
+              music: widget.previousMusic!,
+              isCurrentAnchor: false,
+            ),
+          ),
+        );
+      } else if (currentOffset < 0 && widget.nextMusic != null) {
+        layers.add(
+          Transform.translate(
+            offset: Offset(currentOffset + width, 0.0),
+            child: _buildTrackInfoTile(
+              context: context,
+              music: widget.nextMusic!,
+              isCurrentAnchor: false,
+            ),
+          ),
+        );
+      }
+    }
+
+    // 切歌触发后旧曲目继续滑出
+    if (!_isSwipingTrack &&
+        _swipeAnimController.isAnimating &&
+        _outgoingSwipeMusic != null) {
+      final outgoingOffset = lerpDouble(
+            _outgoingSwipeStartOffset,
+            _outgoingSwipeEndOffset,
+            animT,
+          ) ??
+          _outgoingSwipeEndOffset;
+      layers.add(
+        Transform.translate(
+          offset: Offset(outgoingOffset, 0.0),
+          child: _buildTrackInfoTile(
+            context: context,
+            music: _outgoingSwipeMusic!,
+            isCurrentAnchor: false,
+          ),
+        ),
+      );
+    }
+
+    // 当前曲目主层：切歌异步生效前先用 _incomingSwipeMusic 顶替，避免旧曲目闪回原位
+    final bool waitingForAsyncTrackSwitch = !_isSwipingTrack &&
+        _swipeAnimController.isAnimating &&
+        _outgoingSwipeMusic != null &&
+        _incomingSwipeMusic != null &&
+        widget.currentMusic.path == _outgoingSwipeMusic!.path;
+
+    layers.add(
+      Transform.translate(
+        offset: Offset(currentOffset, 0.0),
+        child: _buildTrackInfoTile(
+          context: context,
+          music: waitingForAsyncTrackSwitch
+              ? _incomingSwipeMusic!
+              : widget.currentMusic,
+          isCurrentAnchor: !waitingForAsyncTrackSwitch,
+        ),
+      ),
+    );
+
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onHorizontalDragStart: _handleTrackSwipeStart,
+      onHorizontalDragUpdate: _handleTrackSwipeUpdate,
+      onHorizontalDragEnd: _handleTrackSwipeEnd,
+      onHorizontalDragCancel: _handleTrackSwipeCancel,
+      child: Stack(
+        clipBehavior: Clip.none,
+        alignment: Alignment.centerLeft,
+        children: layers,
       ),
     );
   }

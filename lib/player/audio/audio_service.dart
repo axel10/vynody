@@ -65,6 +65,7 @@ class AudioService extends Notifier<AudioSnapshot> {
   static const String _isMutedStorageKey = 'player_is_muted';
 
   late final AudioCoreController _player;
+  bool _playerInitialized = false;
   AppPlaybackMode _playbackMode = AppPlaybackMode.queue;
   PlaybackSource? _currentSource;
   bool _isHandlingQueueFinished = false;
@@ -202,6 +203,13 @@ class AudioService extends Notifier<AudioSnapshot> {
 
   MusicFile? get currentMusic =>
       _musicFileForTrack(_player.playlist.currentTrack) ?? _pendingInitialMusic;
+
+  MusicFile? get nextMusic =>
+      _playerInitialized ? _musicFileForTrack(_player.playlist.nextTrack) : null;
+
+  MusicFile? get previousMusic => _playerInitialized
+      ? _musicFileForTrack(_player.playlist.previousTrack)
+      : null;
 
   AudioDetails? getCachedAudioDetails(
     String path, {
@@ -472,6 +480,7 @@ class AudioService extends Notifier<AudioSnapshot> {
       ),
       streamCacheManager: streamCacheManager,
     );
+    _playerInitialized = true;
     _player.manageQueueInternally = true;
     _player.playlist.setMode(_playbackMode.toCoreMode());
 

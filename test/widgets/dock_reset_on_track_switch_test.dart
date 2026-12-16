@@ -21,6 +21,12 @@ class _FakeAudioService extends Fake implements AudioService {
 
   @override
   Uint8List? getCachedArtwork(String? path) => null;
+
+  @override
+  MusicFile? get nextMusic => null;
+
+  @override
+  MusicFile? get previousMusic => null;
 }
 
 class _TestSnapshotNotifier extends Notifier<AudioSnapshot> {

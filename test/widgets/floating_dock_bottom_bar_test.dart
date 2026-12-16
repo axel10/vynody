@@ -19,12 +19,20 @@ import 'package:vynody/utils/layout_constants.dart';
 class _MockAudioService extends Fake implements AudioService {
   int nextCount = 0;
   int previousCount = 0;
+  MusicFile? mockNextMusic;
+  MusicFile? mockPreviousMusic;
 
   @override
   Stream<FftFrame>? get miniPlayerFftStream => null;
 
   @override
   Uint8List? getCachedArtwork(String? path) => null;
+
+  @override
+  MusicFile? get nextMusic => mockNextMusic;
+
+  @override
+  MusicFile? get previousMusic => mockPreviousMusic;
 
   @override
   Future<void> next({PlaybackReason reason = PlaybackReason.user}) async {
@@ -735,7 +743,19 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
-    final mockAudio = _MockAudioService();
+    final mockAudio = _MockAudioService()
+      ..mockPreviousMusic = const MusicFile(
+        path: '/prev.mp3',
+        name: 'Prev Song',
+        title: 'Previous Track',
+        artist: 'Prev Artist',
+      )
+      ..mockNextMusic = const MusicFile(
+        path: '/next.mp3',
+        name: 'Next Song',
+        title: 'Next Track',
+        artist: 'Next Artist',
+      );
     const testSong = MusicFile(
       path: '/test.mp3',
       name: 'Test Song',
@@ -774,6 +794,77 @@ void main() {
     await tester.pumpAndSettle();
     expect(mockAudio.nextCount, 1);
     expect(mockAudio.previousCount, 1);
+  });
+
+  testWidgets(
+      'FloatingDockBottomBar shows adjacent track info while dragging and applies damping when no previous track',
+      (tester) async {
+    tester.view.physicalSize = const Size(393, 852);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final mockAudio = _MockAudioService()
+      ..mockPreviousMusic = null
+      ..mockNextMusic = const MusicFile(
+        path: '/next.mp3',
+        name: 'Next Song',
+        title: 'Incoming Next Track',
+        artist: 'Next Artist',
+      );
+    const testSong = MusicFile(
+      path: '/test.mp3',
+      name: 'Test Song',
+      title: 'Current Track',
+      artist: 'Current Artist',
+    );
+
+    await tester.pumpWidget(
+      buildTestWidget(
+        screenSize: const Size(393, 852),
+        padding: const EdgeInsets.only(bottom: 34.0),
+        platform: TargetPlatform.iOS,
+        currentMusic: testSong,
+        audioService: mockAudio,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final currentTitleFinder = find.text('Current Track');
+    final center = tester.getCenter(currentTitleFinder);
+    final initialX = tester.getTopLeft(currentTitleFinder).dx;
+
+    // 1. 左滑过程中未松手即可看到下一首信息
+    final leftGesture = await tester.startGesture(center);
+    await leftGesture.moveBy(const Offset(-24.0, 0.0));
+    await leftGesture.moveBy(const Offset(-60.0, 0.0));
+    await tester.pump();
+
+    expect(find.text('Incoming Next Track'), findsOneWidget);
+    expect(find.text('Next Artist'), findsOneWidget);
+
+    await leftGesture.up();
+    // 松手后动画进行中（即使 currentMusic 尚未异步更新），新曲目应继续滑入而非闪回旧曲目
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(find.text('Incoming Next Track'), findsOneWidget);
+    expect(find.text('Current Track'), findsOneWidget);
+
+    await tester.pumpAndSettle();
+    expect(mockAudio.nextCount, 1);
+
+    // 2. 没有上一首时向右滑动应有阻尼限制且松手不触发上一首
+    final rightGesture = await tester.startGesture(center);
+    await rightGesture.moveBy(const Offset(24.0, 0.0));
+    await rightGesture.moveBy(const Offset(120.0, 0.0));
+    await tester.pump();
+
+    final dampedX = tester.getTopLeft(currentTitleFinder).dx;
+    expect(dampedX - initialX, greaterThan(0.0));
+    expect(dampedX - initialX, lessThan(40.0));
+
+    await rightGesture.up();
+    await tester.pumpAndSettle();
+    expect(mockAudio.previousCount, 0);
   });
 }
 
