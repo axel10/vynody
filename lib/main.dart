@@ -438,7 +438,7 @@ Future<void> performCleanExit() async {
             .read(audioServiceProvider)
             .persistPlaybackSessionNow()
             .timeout(
-              const Duration(milliseconds: 300),
+              const Duration(milliseconds: 1000),
               onTimeout: () {
                 AppLog.log(
                   'Playback session persist timed out during exit, continuing.',

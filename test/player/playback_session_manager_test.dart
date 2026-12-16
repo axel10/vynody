@@ -259,6 +259,189 @@ void main() {
       expect(await sessionFile.exists(), isFalse);
       expect(prefs.containsKey('playback_session_v1'), isFalse);
     });
+
+    test('concurrent saveToPrefs calls coalesce cleanly without temp file leftovers', () async {
+      final manager = PlaybackSessionManager();
+      final songs = List.generate(
+        20,
+        (i) => MusicFile(
+          path: '/test/music/song_$i.mp3',
+          name: 'Song $i',
+          title: 'Title $i',
+          durationMillis: 180000,
+        ),
+      );
+
+      await Future.wait(
+        List.generate(20, (i) {
+          final data = PlaybackSessionData(
+            queue: songs,
+            currentIndex: i,
+            positionMs: (i + 1) * 1000,
+            durationMs: 180000,
+            playbackMode: AppPlaybackMode.queue,
+            randomPlayback: sampleSession.randomPlayback,
+            updatedAtMs: 1000 + i,
+          );
+          return manager.saveToPrefs(prefs, data);
+        }),
+      );
+
+      final leftovers = testTempDir
+          .listSync()
+          .where((e) => p.basename(e.path).contains('.tmp'))
+          .toList();
+      expect(leftovers, isEmpty);
+
+      final loaded = await manager.loadFromPrefs(prefs);
+      expect(loaded, isNotNull);
+      expect(loaded!.currentIndex, 19);
+      expect(loaded.positionMs, 20000);
+      expect(loaded.updatedAtMs, 1019);
+    });
+
+    test('loadFromPrefs merges newer playback_head_v1 over older playback_session.json', () async {
+      final manager = PlaybackSessionManager();
+      final song1 = sampleMusic;
+      final song2 = MusicFile(
+        path: '/test/music/song2.mp3',
+        name: 'Song 2',
+        title: 'Title 2',
+        artist: 'Artist 2',
+        album: 'Album 2',
+        durationMillis: 240000,
+      );
+      final song3 = MusicFile(
+        path: '/test/music/song3.mp3',
+        name: 'Song 3',
+        title: 'Title 3',
+        artist: 'Artist 3',
+        album: 'Album 3',
+        durationMillis: 200000,
+      );
+
+      await manager.saveToPrefs(
+        prefs,
+        PlaybackSessionData(
+          queue: [song1, song2, song3],
+          currentIndex: 0,
+          positionMs: 15000,
+          durationMs: 180000,
+          playbackMode: AppPlaybackMode.queue,
+          randomPlayback: sampleSession.randomPlayback,
+          updatedAtMs: 1000,
+        ),
+      );
+
+      await manager.saveHeadToPrefs(
+        prefs,
+        song: song3,
+        currentIndex: 2,
+        positionMs: 95000,
+        durationMs: 200000,
+        playbackMode: AppPlaybackMode.singleLoop,
+        updatedAtMs: 2000,
+      );
+
+      final loaded = await manager.loadFromPrefs(prefs);
+      expect(loaded, isNotNull);
+      expect(loaded!.currentIndex, 2);
+      expect(loaded.positionMs, 95000);
+      expect(loaded.durationMs, 200000);
+      expect(loaded.playbackMode, AppPlaybackMode.singleLoop);
+      expect(loaded.updatedAtMs, 2000);
+    });
+
+    test('loadFromPrefs uses head.currentIndex to disambiguate duplicate paths in queue', () async {
+      final manager = PlaybackSessionManager();
+      final song2 = MusicFile(
+        path: '/test/music/song2.mp3',
+        name: 'Song 2',
+        title: 'Title 2',
+        durationMillis: 210000,
+      );
+
+      await manager.saveToPrefs(
+        prefs,
+        PlaybackSessionData(
+          queue: [sampleMusic, song2, sampleMusic],
+          currentIndex: 0,
+          positionMs: 5000,
+          durationMs: 180000,
+          playbackMode: AppPlaybackMode.queue,
+          randomPlayback: sampleSession.randomPlayback,
+          updatedAtMs: 1000,
+        ),
+      );
+
+      await manager.saveHeadToPrefs(
+        prefs,
+        song: sampleMusic,
+        currentIndex: 2,
+        positionMs: 77000,
+        durationMs: 180000,
+        playbackMode: AppPlaybackMode.queueLoop,
+        updatedAtMs: 2000,
+      );
+
+      final loaded = await manager.loadFromPrefs(prefs);
+      expect(loaded, isNotNull);
+      expect(loaded!.currentIndex, 2);
+      expect(loaded.positionMs, 77000);
+      expect(loaded.playbackMode, AppPlaybackMode.queueLoop);
+    });
+
+    test('replacing queue with newer saveToPrefs prevents stale head from overriding new queue', () async {
+      final manager = PlaybackSessionManager();
+      final newSong = MusicFile(
+        path: '/test/music/new_song.mp3',
+        name: 'New Song',
+        title: 'New Title',
+        durationMillis: 190000,
+      );
+
+      await manager.saveHeadToPrefs(
+        prefs,
+        song: sampleMusic,
+        currentIndex: 0,
+        positionMs: 60000,
+        durationMs: 180000,
+        playbackMode: AppPlaybackMode.queue,
+        updatedAtMs: 1000,
+      );
+
+      await manager.saveToPrefs(
+        prefs,
+        PlaybackSessionData(
+          queue: [newSong],
+          currentIndex: 0,
+          positionMs: 0,
+          durationMs: 190000,
+          playbackMode: AppPlaybackMode.queue,
+          randomPlayback: sampleSession.randomPlayback,
+          updatedAtMs: 2000,
+        ),
+      );
+
+      final loaded = await manager.loadFromPrefs(prefs);
+      expect(loaded, isNotNull);
+      expect(loaded!.queue.single.path, newSong.path);
+      expect(loaded.currentIndex, 0);
+      expect(loaded.positionMs, 0);
+      expect(loaded.updatedAtMs, 2000);
+    });
+
+    test('clearFromPrefs racing with saveToPrefs clears both session file and head', () async {
+      final manager = PlaybackSessionManager();
+
+      final saveFuture = manager.saveToPrefs(prefs, sampleSession);
+      final clearFuture = manager.clearFromPrefs(prefs);
+      await Future.wait([saveFuture, clearFuture]);
+
+      final sessionFile = File(p.join(testTempDir.path, 'playback_session.json'));
+      expect(await sessionFile.exists(), isFalse);
+      expect(manager.loadHeadSync(prefs), isNull);
+    });
   });
 
   group('PlaylistService file storage and migration', () {

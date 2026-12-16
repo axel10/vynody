@@ -334,9 +334,12 @@ class AudioService extends Notifier<AudioSnapshot> {
   /// 队列后台处理器用：这条曲目的波形是否已由播放侧在读。
   bool isWaveformReadingFor(String path) => _waveformReadingPath == path;
   StreamSubscription<String?>? _trackEndedSubscription;
+  static const Duration _foregroundHeadSaveInterval = Duration(seconds: 2);
+  static const Duration _backgroundHeadSaveInterval = Duration(seconds: 5);
   bool _disposed = false;
   bool _restoringPlaybackSession = false;
   bool _playbackSessionReady = false;
+  bool _sessionFileDirty = false;
   late final PlaybackSessionManager _sessionManager;
   late final QueueBackgroundProcessor _queueBackgroundProcessor;
   /// 用户的可视化开关，只决定「播放页要不要画频谱」，不再决定是否采集 FFT。
@@ -527,7 +530,10 @@ class AudioService extends Notifier<AudioSnapshot> {
            _updatePlaybackSessionAutoSaveTimer();
            _syncBackgroundThrottle();
            if (_isAppBackgrounded) {
-            unawaited(_persistPlaybackSession());
+            unawaited(_persistPlaybackHead());
+            if (_sessionFileDirty) {
+              unawaited(_persistPlaybackSession());
+            }
           } else {
             if (_queue.isNotEmpty &&
                 _currentIndex >= 0 &&
@@ -971,7 +977,9 @@ class AudioService extends Notifier<AudioSnapshot> {
                 pendingMusic.waveformBlob != null)
             ? sessionSong.copyWith(waveformBlob: pendingMusic.waveformBlob)
             : sessionSong;
-        final songDurationMs = currentSong.durationMillis ?? 0;
+        final songDurationMs = (currentSong.durationMillis ?? 0) > 0
+            ? currentSong.durationMillis!
+            : session.durationMs;
         final safePreMaxMs = songDurationMs > 0
             ? songDurationMs
             : (session.positionMs < 0 ? 0 : session.positionMs);
@@ -1079,6 +1087,7 @@ class AudioService extends Notifier<AudioSnapshot> {
           _sessionManager.saveHeadToPrefs(
             settingsService.prefs,
             song: currentMusic ?? currentSong,
+            currentIndex: restoredIndex,
             positionMs: _position.inMilliseconds,
             durationMs: duration.inMilliseconds,
             playbackMode: _playbackMode,
@@ -1176,10 +1185,15 @@ class AudioService extends Notifier<AudioSnapshot> {
     // 队列 map 成新的 MusicFile 列表并分配一次，队列几千首时每次都是 O(n)。
     // 本方法由 [_handlePlayerChanges] 高频调用，profile 上这一行独占 11% 的
     // UI isolate 时间。`items` 本身就是 List，判空是 O(1)。
-    final shouldRun =
-        _player.playlist.items.isNotEmpty && _isPlaying && !_isAppBackgrounded;
+    final shouldRun = _player.playlist.items.isNotEmpty && _isPlaying;
     if (shouldRun) {
-      _sessionManager.ensureAutoSaveTimer(() => _persistPlaybackSession());
+      final interval = _isAppBackgrounded
+          ? _backgroundHeadSaveInterval
+          : _foregroundHeadSaveInterval;
+      _sessionManager.ensureAutoSaveTimer(
+        () => unawaited(_persistPlaybackHead()),
+        interval: interval,
+      );
     } else {
       _sessionManager.stopAutoSaveTimer();
     }
@@ -1189,7 +1203,42 @@ class AudioService extends Notifier<AudioSnapshot> {
     _sessionManager.stopAutoSaveTimer();
   }
 
-  Future<void> persistPlaybackSessionNow() => _persistPlaybackSession();
+  Future<void> persistPlaybackSessionNow() async {
+    await _persistPlaybackHead();
+    if (_sessionFileDirty) {
+      await _persistPlaybackSession();
+    }
+    await _sessionManager.flushPendingWrites();
+  }
+
+  Future<void> _persistPlaybackHead({bool allowWhenDisposed = false}) async {
+    if ((_disposed && !allowWhenDisposed) ||
+        _restoringPlaybackSession ||
+        !_playbackSessionReady) {
+      return;
+    }
+
+    final items = _player.playlist.items;
+    final idx = _currentIndex;
+    if (items.isEmpty || idx < 0 || idx >= items.length) {
+      return;
+    }
+
+    final song = currentMusic;
+    if (song == null) return;
+
+    final effectiveDurMs = _duration.inMilliseconds > 0
+        ? _duration.inMilliseconds
+        : (song.durationMillis ?? 0);
+    await _sessionManager.saveHeadToPrefs(
+      settingsService.prefs,
+      song: song,
+      currentIndex: idx,
+      positionMs: _position.inMilliseconds,
+      durationMs: effectiveDurMs,
+      playbackMode: _playbackMode,
+    );
+  }
 
   Future<void> _persistPlaybackSession({bool allowWhenDisposed = false}) async {
     if ((_disposed && !allowWhenDisposed) ||
@@ -1199,19 +1248,31 @@ class AudioService extends Notifier<AudioSnapshot> {
     }
 
     final prefs = settingsService.prefs;
-    if (_queue.isEmpty || _currentIndex < 0 || _currentIndex >= _queue.length) {
+    final items = _player.playlist.items;
+    final idx = _currentIndex;
+    if (items.isEmpty || idx < 0 || idx >= items.length) {
+      _sessionFileDirty = false;
       await _sessionManager.clearFromPrefs(prefs);
       return;
     }
 
+    final snapshotQueue = queue;
+    if (snapshotQueue.isEmpty || idx >= snapshotQueue.length) {
+      _sessionFileDirty = false;
+      await _sessionManager.clearFromPrefs(prefs);
+      return;
+    }
+
+    _sessionFileDirty = false;
     final data = PlaybackSessionData(
-      queue: _queue,
-      currentIndex: _currentIndex,
+      queue: snapshotQueue,
+      currentIndex: idx,
       positionMs: _position.inMilliseconds,
       durationMs: _duration.inMilliseconds,
       playbackMode: _playbackMode,
       randomPlayback: _captureRandomPlaybackSession(),
       source: _currentSource,
+      updatedAtMs: DateTime.now().millisecondsSinceEpoch,
     );
 
     await _sessionManager.saveToPrefs(prefs, data);
@@ -1636,6 +1697,13 @@ class AudioService extends Notifier<AudioSnapshot> {
       _resetPlaybackTrackingForSong(song);
       _position = Duration.zero;
       _lyricsController.clearState(preserveTaskState: true);
+    }
+    if (_playbackSessionReady && !_restoringPlaybackSession && !_disposed) {
+      unawaited(_persistPlaybackHead());
+      if (isRandomMode) {
+        _sessionFileDirty = true;
+        unawaited(_persistPlaybackSession());
+      }
     }
     await _updateCurrentMetadata(song);
     await _refreshCurrentWaveform();
@@ -2237,6 +2305,13 @@ class AudioService extends Notifier<AudioSnapshot> {
     }
 
     _notifyIfNeeded();
+    if (previousIsPlaying &&
+        !_isPlaying &&
+        _playbackSessionReady &&
+        !_restoringPlaybackSession &&
+        !_disposed) {
+      unawaited(_persistPlaybackHead());
+    }
     // 定时器的启停取决于 `_isPlaying`，播放态一变就必须重估，不能等闸。
     if (heavyDue || playbackStateChanged) {
       _updatePlaybackSessionAutoSaveTimer();
@@ -2395,6 +2470,7 @@ class AudioService extends Notifier<AudioSnapshot> {
     _playbackMode = mode;
     _player.playlist.setMode(mode.toCoreMode());
     notifyListeners();
+    _sessionFileDirty = true;
     unawaited(_persistPlaybackSession());
   }
 
@@ -2514,6 +2590,7 @@ class AudioService extends Notifier<AudioSnapshot> {
     _player.playlist.moveTrack(oldIndex, newIndex);
     _startQueueBackgroundProcessing();
     notifyListeners();
+    _sessionFileDirty = true;
     unawaited(_persistPlaybackSession());
   }
 
@@ -2524,6 +2601,7 @@ class AudioService extends Notifier<AudioSnapshot> {
     await _player.playlist.updatePlaylistTracks(activePlaylistId, tracks);
     _startQueueBackgroundProcessing();
     notifyListeners();
+    _sessionFileDirty = true;
     unawaited(_persistPlaybackSession());
   }
 
@@ -2964,6 +3042,7 @@ class AudioService extends Notifier<AudioSnapshot> {
                     _sessionManager.saveHeadToPrefs(
                       settingsService.prefs,
                       song: updatedSong,
+                      currentIndex: _currentIndex,
                       positionMs: _position.inMilliseconds,
                       durationMs: effectiveDurMs,
                       playbackMode: _playbackMode,
@@ -3746,6 +3825,7 @@ class AudioService extends Notifier<AudioSnapshot> {
     } finally {
       _isTransitioning = false;
       notifyListeners();
+      _sessionFileDirty = true;
       unawaited(_persistPlaybackSession());
     }
   }
@@ -3806,6 +3886,7 @@ class AudioService extends Notifier<AudioSnapshot> {
       }
 
       await _prepareCurrentPlaybackArtwork(current);
+      _sessionFileDirty = true;
       unawaited(_persistPlaybackSession());
     } catch (e) {
       debugPrint('AudioService: failed to start playlist playback: $e');
@@ -3831,6 +3912,7 @@ class AudioService extends Notifier<AudioSnapshot> {
       );
       _recordUserTrackSwitch();
       notifyListeners();
+      _sessionFileDirty = true;
       unawaited(_persistPlaybackSession());
       return;
     }
@@ -3838,6 +3920,7 @@ class AudioService extends Notifier<AudioSnapshot> {
     await _player.playlist.addTracks(tracks);
     _startQueueBackgroundProcessing();
     notifyListeners();
+    _sessionFileDirty = true;
     unawaited(_persistPlaybackSession());
   }
 
@@ -3851,6 +3934,7 @@ class AudioService extends Notifier<AudioSnapshot> {
 
     _startQueueBackgroundProcessing();
     notifyListeners();
+    _sessionFileDirty = true;
     unawaited(_persistPlaybackSession());
   }
 
@@ -3872,6 +3956,7 @@ class AudioService extends Notifier<AudioSnapshot> {
 
     _startQueueBackgroundProcessing(priorityPath: currentMusic?.path);
     notifyListeners();
+    _sessionFileDirty = true;
     unawaited(_persistPlaybackSession());
   }
 
@@ -3975,6 +4060,7 @@ class AudioService extends Notifier<AudioSnapshot> {
 
     _startQueueBackgroundProcessing(priorityPath: currentMusic?.path);
     notifyListeners();
+    _sessionFileDirty = true;
     unawaited(_persistPlaybackSession());
   }
 
@@ -3983,6 +4069,7 @@ class AudioService extends Notifier<AudioSnapshot> {
       await _player.playlist.removeTrackAt(index);
       _startQueueBackgroundProcessing();
       notifyListeners();
+      _sessionFileDirty = true;
       unawaited(_persistPlaybackSession());
     }
   }
@@ -4000,6 +4087,7 @@ class AudioService extends Notifier<AudioSnapshot> {
 
     _startQueueBackgroundProcessing();
     notifyListeners();
+    _sessionFileDirty = true;
     unawaited(_persistPlaybackSession());
   }
 
@@ -4039,6 +4127,7 @@ class AudioService extends Notifier<AudioSnapshot> {
     await _player.playlist.removeTracksWhere(shouldRemove);
     _startQueueBackgroundProcessing();
     notifyListeners();
+    _sessionFileDirty = true;
     unawaited(_persistPlaybackSession());
   }
 
@@ -4060,6 +4149,7 @@ class AudioService extends Notifier<AudioSnapshot> {
     _position = Duration.zero;
     _isPlaying = false;
     notifyListeners();
+    _sessionFileDirty = true;
     unawaited(_persistPlaybackSession());
   }
 
@@ -4242,7 +4332,12 @@ class AudioService extends Notifier<AudioSnapshot> {
         'transitioning=$_isTransitioning',
       );
       notifyListeners();
-      unawaited(_persistPlaybackSession());
+      if (isRandomMode) {
+        _sessionFileDirty = true;
+        unawaited(_persistPlaybackSession());
+      } else {
+        unawaited(_persistPlaybackHead());
+      }
     }
   }
 
@@ -4296,7 +4391,12 @@ class AudioService extends Notifier<AudioSnapshot> {
         'transitioning=$_isTransitioning',
       );
       notifyListeners();
-      unawaited(_persistPlaybackSession());
+      if (isRandomMode) {
+        _sessionFileDirty = true;
+        unawaited(_persistPlaybackSession());
+      } else {
+        unawaited(_persistPlaybackHead());
+      }
     }
   }
 
@@ -4493,7 +4593,12 @@ class AudioService extends Notifier<AudioSnapshot> {
         'transitioning=$_isTransitioning',
       );
       notifyListeners();
-      unawaited(_persistPlaybackSession());
+      if (isRandomMode) {
+        _sessionFileDirty = true;
+        unawaited(_persistPlaybackSession());
+      } else {
+        unawaited(_persistPlaybackHead());
+      }
     }
   }
 
@@ -4523,7 +4628,7 @@ class AudioService extends Notifier<AudioSnapshot> {
     notifyListeners();
 
     await _player.player.seek(position);
-    unawaited(_persistPlaybackSession());
+    unawaited(_persistPlaybackHead());
   }
 
   bool get shouldShowVolumeHudForLastVolumeChange =>
@@ -4668,6 +4773,7 @@ class AudioService extends Notifier<AudioSnapshot> {
       _applyRandomPolicy(globalSongs: globalSongs);
     }
     notifyListeners();
+    _sessionFileDirty = true;
     unawaited(_persistPlaybackSession());
   }
 
@@ -4835,7 +4941,10 @@ class AudioService extends Notifier<AudioSnapshot> {
 
   void _dispose() {
     _stopPlaybackSessionAutoSaveTimer();
-    unawaited(_persistPlaybackSession(allowWhenDisposed: true));
+    unawaited(_persistPlaybackHead(allowWhenDisposed: true));
+    if (_sessionFileDirty) {
+      unawaited(_persistPlaybackSession(allowWhenDisposed: true));
+    }
     _disposed = true;
     _sessionManager.dispose();
     _waveformReadingLogTimer?.cancel();

@@ -41,15 +41,19 @@ class RandomPlaybackData {
 class PlaybackHeadData {
   const PlaybackHeadData({
     required this.song,
+    this.currentIndex,
     required this.positionMs,
     required this.durationMs,
     required this.playbackMode,
+    this.updatedAtMs = 0,
   });
 
   final MusicFile song;
+  final int? currentIndex;
   final int positionMs;
   final int durationMs;
   final AppPlaybackMode playbackMode;
+  final int updatedAtMs;
 }
 
 class PlaybackSessionData {
@@ -61,6 +65,7 @@ class PlaybackSessionData {
     required this.playbackMode,
     required this.randomPlayback,
     this.source,
+    this.updatedAtMs = 0,
   });
 
   final List<MusicFile> queue;
@@ -70,6 +75,33 @@ class PlaybackSessionData {
   final AppPlaybackMode playbackMode;
   final PlaybackSource? source;
   final RandomPlaybackData randomPlayback;
+  final int updatedAtMs;
+}
+
+class _PendingHeadWrite {
+  _PendingHeadWrite({
+    required this.prefs,
+    this.payloadJson,
+    this.remove = false,
+  });
+
+  SharedPreferences prefs;
+  String? payloadJson;
+  bool remove;
+  final Completer<void> completer = Completer<void>();
+}
+
+class _PendingFileWrite {
+  _PendingFileWrite({
+    required this.prefs,
+    required this.data,
+    required this.updatedAtMs,
+  });
+
+  SharedPreferences? prefs;
+  PlaybackSessionData data;
+  int updatedAtMs;
+  final Completer<void> completer = Completer<void>();
 }
 
 class PlaybackSessionManager {
@@ -77,6 +109,7 @@ class PlaybackSessionManager {
   static const _headStorageKey = 'playback_head_v1';
   static const _sessionFileName = 'playback_session.json';
   static const _autoSaveInterval = Duration(seconds: 2);
+  static int _tmpFileCounter = 0;
 
   /// 同步读取轻量「当前播放摘要」，供启动首帧直接还原曲目、总时长与历史进度，
   /// 避免在 `runApp` 前解析可能很大的完整队列 `playback_session.json`。
@@ -95,17 +128,21 @@ class PlaybackSessionManager {
       final songMap = rawSong.map((key, value) => MapEntry(key.toString(), value));
       final song = _musicFileFromSessionJson(songMap);
       if (song.path.trim().isEmpty) return null;
+      final currentIndex = (map['currentIndex'] as num?)?.toInt();
       final positionMs = (map['positionMs'] as num?)?.toInt() ?? 0;
       final durationMs =
           (map['durationMs'] as num?)?.toInt() ?? song.durationMillis ?? 0;
       final playbackMode = _playbackModeFromStorage(
         map['playbackMode'] as String?,
       );
+      final updatedAtMs = (map['updatedAtMs'] as num?)?.toInt() ?? 0;
       return PlaybackHeadData(
         song: song,
+        currentIndex: currentIndex,
         positionMs: positionMs,
         durationMs: durationMs,
         playbackMode: playbackMode,
+        updatedAtMs: updatedAtMs,
       );
     } catch (e) {
       debugPrint('[PlaybackSessionManager] Failed to read playback head: $e');
@@ -113,8 +150,51 @@ class PlaybackSessionManager {
     }
   }
 
+  /// 将更新时间戳更大的轻量 head 合并到完整会话中，避免因后台停表或退出写盘超时
+  /// 导致旧的 `playback_session.json` 覆盖较新的曲目与播放进度。
+  static PlaybackSessionData mergeHeadIntoSession(
+    PlaybackSessionData session,
+    PlaybackHeadData? head,
+  ) {
+    if (head == null || head.updatedAtMs <= session.updatedAtMs) {
+      return session;
+    }
+
+    int matchedIndex = -1;
+    final headIndex = head.currentIndex;
+    if (headIndex != null &&
+        headIndex >= 0 &&
+        headIndex < session.queue.length &&
+        session.queue[headIndex].path == head.song.path) {
+      matchedIndex = headIndex;
+    } else {
+      matchedIndex = session.queue.indexWhere((s) => s.path == head.song.path);
+    }
+
+    if (matchedIndex < 0) {
+      return session;
+    }
+
+    return PlaybackSessionData(
+      queue: session.queue,
+      currentIndex: matchedIndex,
+      positionMs: head.positionMs,
+      durationMs: head.durationMs > 0 ? head.durationMs : session.durationMs,
+      playbackMode: head.playbackMode,
+      randomPlayback: session.randomPlayback,
+      source: session.source,
+      updatedAtMs: head.updatedAtMs,
+    );
+  }
+
   Timer? _autoSaveTimer;
+  Duration? _autoSaveIntervalCurrent;
   bool _disposed = false;
+  _PendingHeadWrite? _pendingHeadWrite;
+  Future<void>? _activeHeadWriteFuture;
+  _PendingFileWrite? _pendingFileWrite;
+  Future<void>? _activeFileWriteFuture;
+  Future<void>? _activeClearFuture;
 
   static Future<File> get sessionFile async {
     final dir = await getApplicationSupportDirectory();
@@ -126,12 +206,143 @@ class PlaybackSessionManager {
     if (!parent.existsSync()) {
       await parent.create(recursive: true);
     }
-    final tmpFile = File('${file.path}.tmp');
-    await tmpFile.writeAsString(content, flush: true);
-    if (await file.exists()) {
-      await file.delete();
+    final tmpFile = File(
+      '${file.path}.tmp.${DateTime.now().microsecondsSinceEpoch}.${_tmpFileCounter++}',
+    );
+    try {
+      await tmpFile.writeAsString(content, flush: true);
+      if (Platform.isWindows) {
+        try {
+          await tmpFile.rename(file.path);
+        } on FileSystemException {
+          if (await file.exists()) {
+            await file.delete();
+          }
+          await tmpFile.rename(file.path);
+        }
+      } else {
+        await tmpFile.rename(file.path);
+      }
+    } catch (_) {
+      try {
+        if (await tmpFile.exists()) {
+          await tmpFile.delete();
+        }
+      } catch (_) {}
+      rethrow;
     }
-    await tmpFile.rename(file.path);
+  }
+
+  Future<void> _enqueueHeadWrite({
+    required SharedPreferences prefs,
+    String? payloadJson,
+    bool remove = false,
+  }) {
+    final existing = _pendingHeadWrite;
+    if (existing != null) {
+      existing.prefs = prefs;
+      existing.payloadJson = payloadJson;
+      existing.remove = remove;
+      return existing.completer.future;
+    }
+    final pending = _PendingHeadWrite(
+      prefs: prefs,
+      payloadJson: payloadJson,
+      remove: remove,
+    );
+    _pendingHeadWrite = pending;
+    _activeHeadWriteFuture ??= _drainHeadWrites();
+    return pending.completer.future;
+  }
+
+  Future<void> _drainHeadWrites() async {
+    try {
+      while (_pendingHeadWrite != null) {
+        final batch = _pendingHeadWrite!;
+        _pendingHeadWrite = null;
+        try {
+          if (batch.remove) {
+            if (batch.prefs.containsKey(_headStorageKey)) {
+              await batch.prefs.remove(_headStorageKey);
+            }
+          } else if (batch.payloadJson != null) {
+            await batch.prefs.setString(_headStorageKey, batch.payloadJson!);
+          }
+        } catch (e) {
+          debugPrint('[PlaybackSessionManager] Failed to save playback head: $e');
+        } finally {
+          if (!batch.completer.isCompleted) {
+            batch.completer.complete();
+          }
+        }
+      }
+    } finally {
+      _activeHeadWriteFuture = null;
+    }
+  }
+
+  Future<void> _enqueueFileWrite({
+    required SharedPreferences? prefs,
+    required PlaybackSessionData data,
+    required int updatedAtMs,
+  }) {
+    final existing = _pendingFileWrite;
+    if (existing != null) {
+      existing.prefs = prefs;
+      existing.data = data;
+      existing.updatedAtMs = updatedAtMs;
+      return existing.completer.future;
+    }
+    final pending = _PendingFileWrite(
+      prefs: prefs,
+      data: data,
+      updatedAtMs: updatedAtMs,
+    );
+    _pendingFileWrite = pending;
+    _activeFileWriteFuture ??= _drainFileWrites();
+    return pending.completer.future;
+  }
+
+  Future<void> _drainFileWrites() async {
+    try {
+      while (_pendingFileWrite != null) {
+        final batch = _pendingFileWrite!;
+        _pendingFileWrite = null;
+        try {
+          final session = _SessionState.fromData(
+            batch.data,
+            updatedAtMsOverride: batch.updatedAtMs,
+          );
+          final jsonString = jsonEncode(session.toJson());
+          final file = await sessionFile;
+          await _writeAtomic(file, jsonString);
+          final prefs = batch.prefs;
+          if (prefs != null && prefs.containsKey(_legacyStorageKey)) {
+            await prefs.remove(_legacyStorageKey);
+          }
+        } catch (e) {
+          debugPrint('[PlaybackSessionManager] Failed to save session to file: $e');
+        } finally {
+          if (!batch.completer.isCompleted) {
+            batch.completer.complete();
+          }
+        }
+      }
+    } finally {
+      _activeFileWriteFuture = null;
+    }
+  }
+
+  Future<void> flushPendingWrites() async {
+    while (true) {
+      final headFuture = _activeHeadWriteFuture;
+      final fileFuture = _activeFileWriteFuture;
+      if (headFuture == null && fileFuture == null) break;
+      await Future.wait([
+        ?headFuture,
+        ?fileFuture,
+      ]);
+    }
   }
 
   Future<PlaybackSessionData?> loadFromPrefs([SharedPreferences? prefs]) async {
@@ -150,7 +361,10 @@ class PlaybackSessionManager {
               if (prefs != null && prefs.containsKey(_legacyStorageKey)) {
                 await prefs.remove(_legacyStorageKey);
               }
-              return session.toData();
+              return mergeHeadIntoSession(
+                session.toData(),
+                loadHeadSync(prefs),
+              );
             }
           }
         }
@@ -189,22 +403,31 @@ class PlaybackSessionManager {
   Future<void> saveHeadToPrefs(
     SharedPreferences? prefs, {
     required MusicFile song,
+    int? currentIndex,
     required int positionMs,
     required int durationMs,
     required AppPlaybackMode playbackMode,
+    int? updatedAtMs,
   }) async {
     if (prefs == null) return;
     try {
       final effectiveDurationMs =
           durationMs > 0 ? durationMs : (song.durationMillis ?? 0);
+      final effectiveUpdatedAtMs =
+          updatedAtMs ?? DateTime.now().millisecondsSinceEpoch;
       final headPayload = <String, Object?>{
         'version': _version,
         'song': _musicFileToSessionJson(song, includeWaveformBlob: true),
+        'currentIndex': ?currentIndex,
         'positionMs': positionMs,
         'durationMs': effectiveDurationMs,
         'playbackMode': playbackMode.name,
+        'updatedAtMs': effectiveUpdatedAtMs,
       };
-      await prefs.setString(_headStorageKey, jsonEncode(headPayload));
+      await _enqueueHeadWrite(
+        prefs: prefs,
+        payloadJson: jsonEncode(headPayload),
+      );
     } catch (e) {
       debugPrint('[PlaybackSessionManager] Failed to save playback head: $e');
     }
@@ -214,6 +437,11 @@ class PlaybackSessionManager {
     SharedPreferences? prefs,
     PlaybackSessionData data,
   ) async {
+    final effectiveUpdatedAtMs = data.updatedAtMs > 0
+        ? data.updatedAtMs
+        : DateTime.now().millisecondsSinceEpoch;
+
+    Future<void>? headFuture;
     if (prefs != null) {
       final hasCurrent =
           data.queue.isNotEmpty &&
@@ -221,37 +449,66 @@ class PlaybackSessionManager {
           data.currentIndex < data.queue.length;
       if (hasCurrent) {
         final currentSong = data.queue[data.currentIndex];
-        await saveHeadToPrefs(
+        headFuture = saveHeadToPrefs(
           prefs,
           song: currentSong,
+          currentIndex: data.currentIndex,
           positionMs: data.positionMs,
           durationMs: data.durationMs > 0
               ? data.durationMs
               : (currentSong.durationMillis ?? 0),
           playbackMode: data.playbackMode,
+          updatedAtMs: effectiveUpdatedAtMs,
         );
       } else if (prefs.containsKey(_headStorageKey)) {
-        try {
-          await prefs.remove(_headStorageKey);
-        } catch (e) {
-          debugPrint('[PlaybackSessionManager] Failed to save playback head: $e');
-        }
+        headFuture = _enqueueHeadWrite(prefs: prefs, remove: true);
       }
     }
-    try {
-      final session = _SessionState.fromData(data);
-      final jsonString = jsonEncode(session.toJson());
-      final file = await sessionFile;
-      await _writeAtomic(file, jsonString);
-      if (prefs != null && prefs.containsKey(_legacyStorageKey)) {
-        await prefs.remove(_legacyStorageKey);
-      }
-    } catch (e) {
-      debugPrint('[PlaybackSessionManager] Failed to save session to file: $e');
-    }
+
+    final fileFuture = _enqueueFileWrite(
+      prefs: prefs,
+      data: data,
+      updatedAtMs: effectiveUpdatedAtMs,
+    );
+
+    await Future.wait([
+      ?headFuture,
+      fileFuture,
+    ]);
   }
 
-  Future<void> clearFromPrefs([SharedPreferences? prefs]) async {
+  Future<void> clearFromPrefs([SharedPreferences? prefs]) {
+    final existing = _activeClearFuture;
+    if (existing != null) {
+      return existing.then((_) => _performClearFromPrefs(prefs));
+    }
+    final future = _performClearFromPrefs(prefs);
+    _activeClearFuture = future.whenComplete(() {
+      if (identical(_activeClearFuture, future)) {
+        _activeClearFuture = null;
+      }
+    });
+    return _activeClearFuture!;
+  }
+
+  Future<void> _performClearFromPrefs([SharedPreferences? prefs]) async {
+    final pendingHead = _pendingHeadWrite;
+    if (pendingHead != null) {
+      _pendingHeadWrite = null;
+      if (!pendingHead.completer.isCompleted) {
+        pendingHead.completer.complete();
+      }
+    }
+    final pendingFile = _pendingFileWrite;
+    if (pendingFile != null) {
+      _pendingFileWrite = null;
+      if (!pendingFile.completer.isCompleted) {
+        pendingFile.completer.complete();
+      }
+    }
+
+    await flushPendingWrites();
+
     try {
       final file = await sessionFile;
       if (await file.exists()) {
@@ -270,14 +527,23 @@ class PlaybackSessionManager {
     }
   }
 
-  void ensureAutoSaveTimer(VoidCallback onSave) {
+  void ensureAutoSaveTimer(
+    VoidCallback onSave, {
+    Duration interval = _autoSaveInterval,
+  }) {
     if (_disposed) return;
-    _autoSaveTimer ??= Timer.periodic(_autoSaveInterval, (_) => onSave());
+    if (_autoSaveTimer != null && _autoSaveIntervalCurrent == interval) {
+      return;
+    }
+    _autoSaveTimer?.cancel();
+    _autoSaveIntervalCurrent = interval;
+    _autoSaveTimer = Timer.periodic(interval, (_) => onSave());
   }
 
   void stopAutoSaveTimer() {
     _autoSaveTimer?.cancel();
     _autoSaveTimer = null;
+    _autoSaveIntervalCurrent = null;
   }
 
   void dispose() {
@@ -358,6 +624,7 @@ class _SessionState {
     required this.playbackMode,
     required this.randomPlayback,
     this.source,
+    this.updatedAtMs = 0,
   });
 
   final int version;
@@ -367,6 +634,7 @@ class _SessionState {
   final AppPlaybackMode playbackMode;
   final _RandomPlaybackState randomPlayback;
   final PlaybackSource? source;
+  final int updatedAtMs;
 
   Map<String, Object?> toJson() {
     return <String, Object?>{
@@ -377,6 +645,7 @@ class _SessionState {
       'playbackMode': playbackMode.name,
       'randomPlayback': randomPlayback.toJson(),
       'source': source?.toJson(),
+      'updatedAtMs': updatedAtMs,
     };
   }
 
@@ -414,10 +683,14 @@ class _SessionState {
         ),
       ),
       source: source,
+      updatedAtMs: (json['updatedAtMs'] as num?)?.toInt() ?? 0,
     );
   }
 
-  factory _SessionState.fromData(PlaybackSessionData data) {
+  factory _SessionState.fromData(
+    PlaybackSessionData data, {
+    int? updatedAtMsOverride,
+  }) {
     return _SessionState(
       version: _version,
       queue: List<MusicFile>.unmodifiable(data.queue),
@@ -445,6 +718,7 @@ class _SessionState {
         stashedForTrackId: data.randomPlayback.stashedForTrackId,
       ),
       source: data.source,
+      updatedAtMs: updatedAtMsOverride ?? data.updatedAtMs,
     );
   }
 
@@ -455,6 +729,7 @@ class _SessionState {
       positionMs: positionMs,
       playbackMode: playbackMode,
       source: source,
+      updatedAtMs: updatedAtMs,
       randomPlayback: RandomPlaybackData(
         enabled: randomPlayback.enabled,
         history: randomPlayback.history
