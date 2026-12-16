@@ -38,6 +38,20 @@ class RandomPlaybackData {
   final String? stashedForTrackId;
 }
 
+class PlaybackHeadData {
+  const PlaybackHeadData({
+    required this.song,
+    required this.positionMs,
+    required this.durationMs,
+    required this.playbackMode,
+  });
+
+  final MusicFile song;
+  final int positionMs;
+  final int durationMs;
+  final AppPlaybackMode playbackMode;
+}
+
 class PlaybackSessionData {
   const PlaybackSessionData({
     required this.queue,
@@ -58,8 +72,44 @@ class PlaybackSessionData {
 
 class PlaybackSessionManager {
   static const _legacyStorageKey = 'playback_session_v1';
+  static const _headStorageKey = 'playback_head_v1';
   static const _sessionFileName = 'playback_session.json';
   static const _autoSaveInterval = Duration(seconds: 2);
+
+  /// 同步读取轻量「当前播放摘要」，供启动首帧直接还原曲目、总时长与历史进度，
+  /// 避免在 `runApp` 前解析可能很大的完整队列 `playback_session.json`。
+  PlaybackHeadData? loadHeadSync(SharedPreferences? prefs) {
+    if (prefs == null) return null;
+    try {
+      final raw = prefs.getString(_headStorageKey);
+      if (raw == null || raw.trim().isEmpty) return null;
+      final decoded = jsonDecode(raw);
+      if (decoded is! Map) return null;
+      final map = decoded.map((key, value) => MapEntry(key.toString(), value));
+      final version = (map['version'] as num?)?.toInt() ?? 0;
+      if (version != _version) return null;
+      final rawSong = map['song'];
+      if (rawSong is! Map) return null;
+      final songMap = rawSong.map((key, value) => MapEntry(key.toString(), value));
+      final song = _musicFileFromSessionJson(songMap);
+      if (song.path.trim().isEmpty) return null;
+      final positionMs = (map['positionMs'] as num?)?.toInt() ?? 0;
+      final durationMs =
+          (map['durationMs'] as num?)?.toInt() ?? song.durationMillis ?? 0;
+      final playbackMode = _playbackModeFromStorage(
+        map['playbackMode'] as String?,
+      );
+      return PlaybackHeadData(
+        song: song,
+        positionMs: positionMs,
+        durationMs: durationMs,
+        playbackMode: playbackMode,
+      );
+    } catch (e) {
+      debugPrint('[PlaybackSessionManager] Failed to read playback head: $e');
+      return null;
+    }
+  }
 
   Timer? _autoSaveTimer;
   bool _disposed = false;
@@ -138,6 +188,29 @@ class PlaybackSessionManager {
     SharedPreferences? prefs,
     PlaybackSessionData data,
   ) async {
+    if (prefs != null) {
+      try {
+        final hasCurrent =
+            data.queue.isNotEmpty &&
+            data.currentIndex >= 0 &&
+            data.currentIndex < data.queue.length;
+        if (hasCurrent) {
+          final currentSong = data.queue[data.currentIndex];
+          final headPayload = <String, Object?>{
+            'version': _version,
+            'song': _musicFileToSessionJson(currentSong),
+            'positionMs': data.positionMs,
+            'durationMs': currentSong.durationMillis ?? 0,
+            'playbackMode': data.playbackMode.name,
+          };
+          await prefs.setString(_headStorageKey, jsonEncode(headPayload));
+        } else if (prefs.containsKey(_headStorageKey)) {
+          await prefs.remove(_headStorageKey);
+        }
+      } catch (e) {
+        debugPrint('[PlaybackSessionManager] Failed to save playback head: $e');
+      }
+    }
     try {
       final session = _SessionState.fromData(data);
       final jsonString = jsonEncode(session.toJson());
@@ -160,8 +233,13 @@ class PlaybackSessionManager {
     } catch (e) {
       debugPrint('[PlaybackSessionManager] Failed to delete session file: $e');
     }
-    if (prefs != null && prefs.containsKey(_legacyStorageKey)) {
-      await prefs.remove(_legacyStorageKey);
+    if (prefs != null) {
+      if (prefs.containsKey(_legacyStorageKey)) {
+        await prefs.remove(_legacyStorageKey);
+      }
+      if (prefs.containsKey(_headStorageKey)) {
+        await prefs.remove(_headStorageKey);
+      }
     }
   }
 

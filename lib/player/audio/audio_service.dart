@@ -200,7 +200,8 @@ class AudioService extends Notifier<AudioSnapshot> {
         _player.player.currentState == PlayerState.buffering;
   }
 
-  MusicFile? get currentMusic => _musicFileForTrack(_player.playlist.currentTrack);
+  MusicFile? get currentMusic =>
+      _musicFileForTrack(_player.playlist.currentTrack) ?? _pendingInitialMusic;
 
   AudioDetails? getCachedAudioDetails(
     String path, {
@@ -355,6 +356,41 @@ class AudioService extends Notifier<AudioSnapshot> {
   Duration? _seekTargetPosition;
   bool _isSeeking = false;
   DateTime? _lastSeekTime;
+  /// 启动恢复会话时的目标位置保护：从首帧预置历史进度起，一直保持到原生引擎
+  /// 真正追平恢复位置（或超时 / 出错 / 用户切歌、seek 等显式重置）。
+  ///
+  /// 只守到 `_playbackSessionReady` 不够：恢复里的 `seek` 返回后原生引擎仍在
+  /// BUFFERING，还会吐 `posMs=0` / `duration=0` 的旧快照；保护一撤，
+  /// `_handlePlayerChanges` 会把进度打回 0，等 READY 报回真实值又跳回来。
+  Duration? _restoreTargetPosition;
+  DateTime? _restoreHoldUntil;
+  String? _restoreTargetTrackId;
+  static const Duration _restoreHoldTimeout = Duration(seconds: 5);
+  static const Duration _restoreHoldTolerance = Duration(seconds: 1);
+
+  void _holdRestorePosition(
+    Duration target, {
+    String? trackId,
+    bool withTimeout = true,
+  }) {
+    _restoreTargetPosition = target;
+    if (trackId != null && trackId.isNotEmpty) {
+      _restoreTargetTrackId = trackId;
+    }
+    _restoreHoldUntil = withTimeout
+        ? DateTime.now().add(_restoreHoldTimeout)
+        : null;
+  }
+
+  void _clearRestorePositionHold() {
+    _restoreTargetPosition = null;
+    _restoreHoldUntil = null;
+    _restoreTargetTrackId = null;
+  }
+
+  /// 首帧同步回显用的轻量曲目摘要：在后台 `_restorePlaybackSession` 加载完整队列前，
+  /// 让第一帧即可直接显示上次曲目与历史进度位置。
+  MusicFile? _pendingInitialMusic;
 
   // 独立的 FFT 输出流（用于迷你播放器）
   VisualizerOutputStream? _miniPlayerFftStream;
@@ -582,6 +618,31 @@ class AudioService extends Notifier<AudioSnapshot> {
         settingsService.enableDesktopLyrics;
 
     _sessionManager = PlaybackSessionManager();
+    final initialHead = _sessionManager.loadHeadSync(settingsService.prefs);
+    if (initialHead != null) {
+      final headDurationMs = initialHead.durationMs > 0
+          ? initialHead.durationMs
+          : (initialHead.song.durationMillis ?? 0);
+      final safeMaxMs = headDurationMs > 0
+          ? headDurationMs
+          : (initialHead.positionMs < 0 ? 0 : initialHead.positionMs);
+      final initialPosition = Duration(
+        milliseconds: initialHead.positionMs.clamp(0, safeMaxMs).toInt(),
+      );
+      _pendingInitialMusic = initialHead.song;
+      _position = initialPosition;
+      _duration = headDurationMs > 0
+          ? Duration(milliseconds: headDurationMs)
+          : Duration.zero;
+      _playbackMode = initialHead.playbackMode;
+      if (initialPosition > Duration.zero) {
+        _holdRestorePosition(
+          initialPosition,
+          trackId: initialHead.song.path,
+          withTimeout: false,
+        );
+      }
+    }
     _queueBackgroundProcessor = QueueBackgroundProcessor(
       db: _db,
       queueProcessor: _queueProcessor,
@@ -836,6 +897,8 @@ class AudioService extends Notifier<AudioSnapshot> {
           '[RestorePlaybackSession] queue is already occupied, skipping restorePlaybackSession',
           mirrorToConsole: true,
         );
+        _pendingInitialMusic = null;
+        _clearRestorePositionHold();
         _playbackSessionReady = true;
         return;
       }
@@ -844,7 +907,13 @@ class AudioService extends Notifier<AudioSnapshot> {
       );
       if (session == null) {
         AppLog.log('[RestorePlaybackSession] no saved session found', mirrorToConsole: true);
+        _pendingInitialMusic = null;
+        _clearRestorePositionHold();
+        _position = Duration.zero;
+        _duration = Duration.zero;
+        await _sessionManager.clearFromPrefs(settingsService.prefs);
         _playbackSessionReady = true;
+        notifyListeners();
         return;
       }
 
@@ -864,20 +933,36 @@ class AudioService extends Notifier<AudioSnapshot> {
       _stopPlaybackSessionAutoSaveTimer();
       await _player.playlist.resetPlaybackState();
 
-      _position = Duration.zero;
-      _duration = Duration.zero;
-      _isPlaying = false;
-      _lastActionNext = null;
-      _isTransitioning = false;
-      _resetPlaybackTrackingForSong(null);
-      notifyListeners();
-
       _playbackMode = session.playbackMode;
       _currentSource = session.source;
       _player.playlist.setMode(_playbackMode.toCoreMode());
 
       if (restoredIndex >= 0 && restoredIndex < session.queue.length) {
         final currentSong = session.queue[restoredIndex];
+        final songDurationMs = currentSong.durationMillis ?? 0;
+        final safePreMaxMs = songDurationMs > 0
+            ? songDurationMs
+            : (session.positionMs < 0 ? 0 : session.positionMs);
+        final initialRestorePosition = Duration(
+          milliseconds: session.positionMs.clamp(0, safePreMaxMs).toInt(),
+        );
+
+        if (initialRestorePosition > Duration.zero) {
+          _holdRestorePosition(
+            initialRestorePosition,
+            trackId: currentSong.path,
+            withTimeout: false,
+          );
+        } else {
+          _clearRestorePositionHold();
+        }
+        _position = initialRestorePosition;
+        _duration = songDurationMs > 0
+            ? Duration(milliseconds: songDurationMs)
+            : Duration.zero;
+        _isPlaying = false;
+        _lastActionNext = null;
+        _isTransitioning = false;
         _resetPlaybackTrackingForSong(currentSong);
 
         // 原子写入：队列替换与选中 restoredIndex 必须一步完成。
@@ -911,17 +996,15 @@ class AudioService extends Notifier<AudioSnapshot> {
             autoPlay: false,
           );
         }
-
-        await _restoreCurrentThemeColors();
-        AppLog.log(
-          '[RestorePlaybackSession] triggering _refreshCurrentWaveform at ${restoreSw.elapsedMilliseconds}ms...',
-          mirrorToConsole: true,
-        );
-        await _refreshCurrentWaveform();
+        _restoreTargetTrackId =
+            _player.playlist.currentTrack?.id ??
+            _player.playlist.currentTrack?.uri ??
+            currentSong.path;
+        _pendingInitialMusic = null;
 
         final maxPositionMs = _duration.inMilliseconds > 0
             ? _duration.inMilliseconds
-            : (currentMusic?.durationMillis ?? 0);
+            : songDurationMs;
         final safeMaxMs = maxPositionMs > 0
             ? maxPositionMs
             : (session.positionMs < 0 ? 0 : session.positionMs);
@@ -930,15 +1013,28 @@ class AudioService extends Notifier<AudioSnapshot> {
         );
         if (restorePosition > Duration.zero &&
             _player.player.currentState != PlayerState.error) {
+          _holdRestorePosition(
+            restorePosition,
+            trackId: _restoreTargetTrackId,
+          );
+          _position = restorePosition;
           try {
             await seek(restorePosition);
           } catch (e) {
             debugPrint('AudioService: failed to seek during restore: $e');
           }
+        } else {
+          _clearRestorePositionHold();
         }
-
         _position = restorePosition;
         _isPlaying = false;
+
+        await _restoreCurrentThemeColors();
+        AppLog.log(
+          '[RestorePlaybackSession] triggering _refreshCurrentWaveform at ${restoreSw.elapsedMilliseconds}ms...',
+          mirrorToConsole: true,
+        );
+        await _refreshCurrentWaveform();
 
         final duration = _duration > Duration.zero
             ? _duration
@@ -959,6 +1055,8 @@ class AudioService extends Notifier<AudioSnapshot> {
         unawaited(_applyLoudnessNormalizationForPath(currentSong.path));
       } else {
         await _player.playlist.clear();
+        _pendingInitialMusic = null;
+        _clearRestorePositionHold();
         _position = Duration.zero;
         _duration = Duration.zero;
         _isPlaying = false;
@@ -976,8 +1074,10 @@ class AudioService extends Notifier<AudioSnapshot> {
       notifyListeners();
     } catch (e) {
       debugPrint('AudioService: failed to restore playback session: $e');
+      _clearRestorePositionHold();
       _playbackSessionReady = true;
     } finally {
+      _pendingInitialMusic = null;
       _restoringPlaybackSession = false;
     }
   }
@@ -1532,6 +1632,9 @@ class AudioService extends Notifier<AudioSnapshot> {
     _trackedPlaybackSongPath = song?.path;
     _hasLoggedCurrentPlayback = false;
     _lastPlaybackObservedPosition = Duration.zero;
+    if (!_restoringPlaybackSession) {
+      _clearRestorePositionHold();
+    }
   }
 
   void _updatePlaybackTrackingForCurrentSong() {
@@ -1844,6 +1947,16 @@ class AudioService extends Notifier<AudioSnapshot> {
 
   void _handlePlaylistChanges() {
     final currentTrack = _player.playlist.currentTrack;
+    if (currentTrack != null && !_restoringPlaybackSession) {
+      _pendingInitialMusic = null;
+      // 元数据/波形回填会 replaceTrack（id 不变），不能把恢复位置保护清掉；
+      // 只有队列真的换到另一首时才释放。
+      if (_restoreTargetPosition != null &&
+          (_restoreTargetTrackId == null ||
+              currentTrack.id != _restoreTargetTrackId)) {
+        _clearRestorePositionHold();
+      }
+    }
     final currentTrackPath = currentTrack?.id ?? currentTrack?.uri;
     if (!_isTransitioning &&
         currentTrackPath != null &&
@@ -1857,7 +1970,12 @@ class AudioService extends Notifier<AudioSnapshot> {
     final callbackStartedAt = DateTime.now();
     final previousIsPlaying = _isPlaying;
     _isPlaying = _player.player.isPlaying;
-    _duration = _player.player.duration;
+    final playerDuration = _player.player.duration;
+    final bool restoreHoldActive = _restoreTargetPosition != null;
+    if (playerDuration > Duration.zero ||
+        (_playbackSessionReady && !restoreHoldActive)) {
+      _duration = playerDuration;
+    }
 
     // 播放/暂停切换要把状态传给频谱输出流：暂停后它们会自行衰减到静止
     // 再停表，否则 60Hz 定时器会一直推送、UI 一直标脏出帧。
@@ -1965,7 +2083,25 @@ class AudioService extends Notifier<AudioSnapshot> {
       //   'isPlaying=$_isPlaying isAppBg=$_isAppBackgrounded isMin=$_isWindowMinimized',
       // );
     }
-    if (_isSeeking) {
+    if (_restoreTargetPosition != null) {
+      final target = _restoreTargetPosition!;
+      final reached =
+          (realPosition - target).abs() <= _restoreHoldTolerance &&
+          playerDuration > Duration.zero;
+      final expired =
+          _restoreHoldUntil != null && now.isAfter(_restoreHoldUntil!);
+      final errored = _player.player.currentState == PlayerState.error;
+      if (reached || expired || errored) {
+        _clearRestorePositionHold();
+        if (_isSeeking && _seekTargetPosition == target) {
+          _isSeeking = false;
+          _seekTargetPosition = null;
+        }
+        _position = realPosition;
+      } else {
+        _position = target;
+      }
+    } else if (_isSeeking) {
       final target = _seekTargetPosition ?? Duration.zero;
       final difference = (realPosition - target).abs();
       final timeSinceSeek = _lastSeekTime != null
@@ -2000,6 +2136,7 @@ class AudioService extends Notifier<AudioSnapshot> {
 
     // Sync current playback song if path changed
     if (currentSong != null &&
+        _playbackSessionReady &&
         !_isTransitioning &&
         !_restoringPlaybackSession &&
         currentSong.path != _trackedPlaybackSongPath) {
@@ -4306,6 +4443,10 @@ class AudioService extends Notifier<AudioSnapshot> {
       '(${position.inMilliseconds}ms), currentPosition=${_position.inSeconds}s, '
       'currentMusic=${_debugSongLabel(currentMusic)}',
     );
+    if (_restoreTargetPosition != null &&
+        _restoreTargetPosition != position) {
+      _clearRestorePositionHold();
+    }
     _seekTargetPosition = position;
     _isSeeking = true;
     _lastSeekTime = DateTime.now();

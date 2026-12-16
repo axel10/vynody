@@ -93,6 +93,28 @@ void main() {
       expect(prefs.containsKey('playback_session_v1'), isFalse);
     });
 
+    test('saves and synchronously loads lightweight playback head separately from queue file', () async {
+      final manager = PlaybackSessionManager();
+      await manager.saveToPrefs(prefs, sampleSession);
+
+      // Delete the large queue file to prove loadHeadSync does not depend on it
+      final sessionFile = File(p.join(testTempDir.path, 'playback_session.json'));
+      if (await sessionFile.exists()) {
+        await sessionFile.delete();
+      }
+
+      final head = manager.loadHeadSync(prefs);
+      expect(head, isNotNull);
+      expect(head!.song.path, sampleMusic.path);
+      expect(head.song.title, sampleMusic.title);
+      expect(head.positionMs, 45000);
+      expect(head.durationMs, 180000);
+      expect(head.playbackMode, AppPlaybackMode.queueLoop);
+
+      await manager.clearFromPrefs(prefs);
+      expect(manager.loadHeadSync(prefs), isNull);
+    });
+
     test('loads session from playback_session.json', () async {
       final manager = PlaybackSessionManager();
       await manager.saveToPrefs(prefs, sampleSession);
