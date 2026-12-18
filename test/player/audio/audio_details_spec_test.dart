@@ -1,6 +1,9 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:audio_core/audio_core.dart';
 import 'package:vynody/player/audio/audio_riverpod.dart';
+import 'package:vynody/player/audio/audio_service.dart';
 import 'package:vynody/models/music_file.dart';
 
 void main() {
@@ -112,6 +115,75 @@ void main() {
       expect(fast.formatName, equals('m4a'));
       expect(fast.codecName, equals('aac'));
       expect(formatAudioSpec(fast), equals('M4A'));
+    });
+  });
+
+  group('AudioService.resolveRemoteAudioDetails', () {
+    late Directory tempDir;
+    late AudioStreamCacheManager cacheManager;
+
+    setUp(() {
+      tempDir = Directory.systemTemp.createTempSync('audio_details_spec_test_');
+      cacheManager = AudioStreamCacheManager(customCacheDirectory: tempDir);
+    });
+
+    tearDown(() {
+      if (tempDir.existsSync()) {
+        tempDir.deleteSync(recursive: true);
+      }
+    });
+
+    test('throws StateError without invoking engine when remote track is not cached', () async {
+      var engineCalled = false;
+
+      await expectLater(
+        AudioService.resolveRemoteAudioDetails(
+          path: 'webdav://srv_1/dav/Music/test.wav',
+          streamCacheManager: cacheManager,
+          engineGetAudioDetails: ({required String path, String? fallbackMediaUri}) async {
+            engineCalled = true;
+            throw AssertionError('Should not invoke engine for uncached remote URI');
+          },
+        ),
+        throwsStateError,
+      );
+
+      expect(engineCalled, isFalse);
+    });
+
+    test('reads details from local cache file when remote track is cached', () async {
+      const remoteUri = 'webdav://srv_1/dav/Music/test.wav';
+      const cacheKey = 'srv_1:/dav/Music/test.wav';
+      final cacheFile = await cacheManager.getCacheFile(cacheKey);
+      await cacheFile.writeAsBytes(const <int>[1, 2, 3, 4]);
+
+      String? capturedPath;
+      String? capturedFallback;
+      const expectedDetails = AudioDetails(
+        formatName: 'wav',
+        codecName: 'pcm',
+        duration: Duration(seconds: 12),
+        bitrate: 1411200,
+        sampleRate: 44100,
+        channels: 2,
+        bitDepth: 16,
+        bitrateMode: 'cbr',
+        fileSize: 4,
+      );
+
+      final result = await AudioService.resolveRemoteAudioDetails(
+        path: remoteUri,
+        streamCacheManager: cacheManager,
+        engineGetAudioDetails: ({required String path, String? fallbackMediaUri}) async {
+          capturedPath = path;
+          capturedFallback = fallbackMediaUri;
+          return expectedDetails;
+        },
+      );
+
+      expect(capturedPath, equals(cacheFile.path));
+      expect(capturedFallback, equals(remoteUri));
+      expect(result, equals(expectedDetails));
     });
   });
 }

@@ -3960,6 +3960,33 @@ class AudioService extends Notifier<AudioSnapshot> {
     unawaited(_persistPlaybackSession());
   }
 
+  @visibleForTesting
+  static Future<AudioDetails> resolveRemoteAudioDetails({
+    required String path,
+    required AudioStreamCacheManager streamCacheManager,
+    required Future<AudioDetails> Function({
+      required String path,
+      String? fallbackMediaUri,
+    }) engineGetAudioDetails,
+    String? fallbackMediaUri,
+  }) async {
+    final info = RemoteMediaResolver.parseUri(path);
+    if (info != null) {
+      final cacheKey = '${info.serverId}:${info.trackIdOrPath}';
+      final isCached = await streamCacheManager.isTrackCached(cacheKey);
+      if (isCached) {
+        final cacheFile = await streamCacheManager.getCacheFile(cacheKey);
+        if (await cacheFile.exists()) {
+          return engineGetAudioDetails(
+            path: cacheFile.path,
+            fallbackMediaUri: fallbackMediaUri ?? path,
+          );
+        }
+      }
+    }
+    throw StateError('Remote audio track is not cached locally yet: $path');
+  }
+
   Future<AudioDetails> getAudioDetails({
     required String path,
     String? fallbackMediaUri,
@@ -3977,33 +4004,10 @@ class AudioService extends Notifier<AudioSnapshot> {
     }
 
     if (RemoteMediaResolver.isRemoteUri(path)) {
-      final info = RemoteMediaResolver.parseUri(path);
-      if (info != null) {
-        final cacheKey = '${info.serverId}:${info.trackIdOrPath}';
-        final isCached = await _player.streamCacheManager.isTrackCached(
-          cacheKey,
-        );
-        if (isCached) {
-          final cacheFile = await _player.streamCacheManager.getCacheFile(
-            cacheKey,
-          );
-          if (await cacheFile.exists()) {
-            final details = await _player.engine.getAudioDetails(
-              path: cacheFile.path,
-              fallbackMediaUri: fallbackMediaUri ?? path,
-            );
-            setCachedAudioDetails(
-              path,
-              details,
-              lastModifiedTime: lastModifiedTime,
-              fileSize: fileSize,
-            );
-            return details;
-          }
-        }
-      }
-      final details = await _player.engine.getAudioDetails(
+      final details = await resolveRemoteAudioDetails(
         path: path,
+        streamCacheManager: _player.streamCacheManager,
+        engineGetAudioDetails: _player.engine.getAudioDetails,
         fallbackMediaUri: fallbackMediaUri,
       );
       setCachedAudioDetails(
