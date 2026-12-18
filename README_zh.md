@@ -109,8 +109,9 @@ Vynody 在全平台统一使用 **Flutter** 作为前端 UI 和系统交互引�
 
 ### 基本依赖
 - Flutter SDK (3.x)
-- Rust toolchain (包含 cargo)
-- 对应平台的原生构建工具（Xcode / Visual Studio / Android SDK & NDK）
+- 通过 `rustup` 安装的 Rust 工具链（需包含 `stable` 工具链与 `cargo`，Cargokit 构建时依赖 `rustup`）
+- 对应平台的原生构建工具（Xcode / Visual Studio 桌面 C++ 开发工作负载 / Android SDK & NDK）
+- **Windows**：需要安装 LLVM（提供 `libclang.dll`，用于 `ffmpeg-sys-next` / `bindgen` 生成绑定），并将环境变量 `LIBCLANG_PATH` 指向 `libclang.dll` 所在目录（例如 `C:\Program Files\LLVM\bin`）
 
 ### 拉取项目
 ```bash

@@ -109,8 +109,9 @@ Vynody uses **Flutter** across all platforms for UI presentation and system inte
 
 ### Prerequisites
 - Flutter SDK (3.x)
-- Rust toolchain (with `cargo`)
-- Native build toolchain for your target OS (Xcode / Visual Studio / Android SDK & NDK)
+- Rust toolchain via `rustup` (with `stable` toolchain and `cargo`, required by Cargokit)
+- Native build toolchain for your target OS (Xcode / Visual Studio with C++ desktop workload / Android SDK & NDK)
+- **Windows**: LLVM (`libclang.dll`, required by `ffmpeg-sys-next` / `bindgen`) with `LIBCLANG_PATH` set to the directory containing `libclang.dll` (e.g. `C:\Program Files\LLVM\bin`)
 
 ### Cloning
 ```bash

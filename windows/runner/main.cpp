@@ -148,7 +148,7 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
 
   flutter::DartProject project(L"data");
   // Disable Impeller on Windows to fall back to Skia (avoids nvwgf2umx.dll D3D11 driver crashes).
-  project.set_impeller_switch(flutter::ImpellerSwitch::Disabled);
+  // project.set_impeller_switch(flutter::ImpellerSwitch::Disabled);
 
   std::vector<std::string> command_line_arguments =
       GetCommandLineArguments();
