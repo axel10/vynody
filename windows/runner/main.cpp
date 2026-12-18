@@ -97,38 +97,70 @@ BOOL CALLBACK FindVynodyWindowProc(HWND hwnd, LPARAM lParam) {
 
 int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
                       _In_ wchar_t *command_line, _In_ int show_command) {
-  
+  AppendRunnerLog("=== wWinMain start ===");
+  AppendRunnerLog(std::string("raw command line: ") + Utf8FromUtf16(command_line));
+
   // Single Instance Mutex Check (Local namespace prevents session collision)
   HANDLE mutex = ::CreateMutexW(nullptr, TRUE, L"Local\\Vynody_SingleInstance_Mutex");
   if (mutex == nullptr || ::GetLastError() == ERROR_ALREADY_EXISTS) {
-    // Another instance is already running
-    FindWindowData data;
-    ::EnumWindows(FindVynodyWindowProc, reinterpret_cast<LPARAM>(&data));
+    AppendRunnerLog("single-instance mutex already exists");
+    bool handed_off = false;
+    bool acquired_mutex = false;
 
-    if (data.hwnd != nullptr) {
-      std::vector<std::string> args = GetCommandLineArguments();
-      std::string payload;
-      for (size_t i = 0; i < args.size(); ++i) {
-        payload += args[i];
-        if (i < args.size() - 1) payload += "\n";
+    // If the previous instance is still shutting down (no responsive window) or
+    // still creating its window, retry briefly instead of silently exiting.
+    for (int attempt = 0; attempt < 25; ++attempt) {
+      FindWindowData data;
+      ::EnumWindows(FindVynodyWindowProc, reinterpret_cast<LPARAM>(&data));
+
+      if (data.hwnd != nullptr) {
+        std::vector<std::string> args = GetCommandLineArguments();
+        std::string payload;
+        for (size_t i = 0; i < args.size(); ++i) {
+          payload += args[i];
+          if (i < args.size() - 1) payload += "\n";
+        }
+
+        COPYDATASTRUCT cds;
+        cds.dwData = 1;
+        cds.cbData = static_cast<DWORD>(payload.size());
+        cds.lpData = const_cast<char*>(payload.c_str());
+
+        DWORD_PTR send_result = 0;
+        if (::SendMessageTimeoutW(
+                data.hwnd, WM_COPYDATA, reinterpret_cast<WPARAM>(data.hwnd),
+                reinterpret_cast<LPARAM>(&cds), SMTO_ABORTIFHUNG, 2000,
+                &send_result) != 0) {
+          AppendRunnerLog("forwarded WM_COPYDATA to existing window");
+          handed_off = true;
+          break;
+        }
+        AppendRunnerLog("SendMessageTimeoutW failed, waiting for mutex or window");
       }
 
-      COPYDATASTRUCT cds;
-      cds.dwData = 1;
-      cds.cbData = static_cast<DWORD>(payload.size());
-      cds.lpData = const_cast<char*>(payload.c_str());
+      if (mutex == nullptr) {
+        ::Sleep(200);
+        continue;
+      }
 
-      ::SendMessageW(data.hwnd, WM_COPYDATA, reinterpret_cast<WPARAM>(data.hwnd), reinterpret_cast<LPARAM>(&cds));
+      DWORD wait_result = ::WaitForSingleObject(mutex, 200);
+      if (wait_result == WAIT_OBJECT_0 || wait_result == WAIT_ABANDONED) {
+        AppendRunnerLog("acquired single-instance mutex after previous instance exited");
+        acquired_mutex = true;
+        break;
+      }
     }
 
-    if (mutex != nullptr) {
-      ::CloseHandle(mutex);
+    if (!acquired_mutex) {
+      if (!handed_off) {
+        AppendRunnerLog("single-instance mutex still held without responsive window, exiting");
+      }
+      if (mutex != nullptr) {
+        ::CloseHandle(mutex);
+      }
+      return EXIT_SUCCESS; // Quit the second instance
     }
-    return EXIT_SUCCESS; // Quit the second instance
   }
-
-  AppendRunnerLog("=== wWinMain start ===");
-  AppendRunnerLog(std::string("raw command line: ") + Utf8FromUtf16(command_line));
 
   // Attach to console when present (e.g., 'flutter run') or create a
   // new console when running with a debugger.
@@ -194,5 +226,8 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
   AppendRunnerLog("message loop exited");
   ::CoUninitialize();
   AppendRunnerLog("=== wWinMain end ===");
+  // Bypass unsafe DllMain(DLL_PROCESS_DETACH) teardown races across
+  // flutter_windows / multi-window / Rust native DLLs after clean shutdown.
+  ::TerminateProcess(::GetCurrentProcess(), EXIT_SUCCESS);
   return EXIT_SUCCESS;
 }

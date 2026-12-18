@@ -23,7 +23,6 @@ import 'package:vynody/player/audio/audio_riverpod.dart';
 import 'package:vynody/player/lyrics/lyrics_ai_temp_files.dart';
 import 'package:vynody/player/library/music_file_utils.dart';
 import 'package:vynody/player/settings/settings_service.dart';
-import 'package:smtc_windows/smtc_windows.dart';
 import 'utils/app_log.dart';
 import 'utils/app_orientation_manager.dart';
 import 'utils/app_surface_palette.dart';
@@ -348,18 +347,13 @@ void main(List<String> args) async {
     windowManager.waitUntilReadyToShow(windowOptions, () async {
       AppLog.log('window ready to show', mirrorToConsole: true);
       MemoryTrace.snapshot('main:window-ready');
+      await windowManager.show();
       if (settingsService.isRegularWindowMaximized &&
           !settingsService.isSmallWindowMode) {
         await windowManager.maximize();
       }
-      await windowManager.show();
       await windowManager.focus();
     });
-  }
-
-  if (Platform.isWindows) {
-    AppLog.log('initializing SMTCWindows', mirrorToConsole: true);
-    await SMTCWindows.initialize();
   }
 
   if (Platform.isWindows) {
@@ -380,7 +374,7 @@ void main(List<String> args) async {
     'cleaning lyrics AI temporary transcode files',
     mirrorToConsole: true,
   );
-  await cleanupLyricsAiTempArtifacts();
+  unawaited(cleanupLyricsAiTempArtifacts());
   // 优化内存占用：将默认 100MB / 1000 张的图片缓存限制调整为更合理的 40MB / 100 张
   PaintingBinding.instance.imageCache.maximumSizeBytes = 40 * 1024 * 1024;
   AppLog.log('calling runApp', mirrorToConsole: true);
@@ -407,7 +401,7 @@ bool isExplicitAppExit = false;
 
 Future<void> performCleanExit() async {
   if (isExplicitAppExit) {
-    exit(0);
+    return;
   }
   isExplicitAppExit = true;
   AppLog.log(
@@ -469,6 +463,22 @@ Future<void> performCleanExit() async {
       mirrorToConsole: true,
       stackTrace: s,
     );
+  }
+  if (Platform.isWindows) {
+    try {
+      await windowManager.setPreventClose(false);
+      await windowManager.close();
+      // Fallback only if the Win32 message loop fails to terminate cleanly.
+      Future<void>.delayed(const Duration(seconds: 2), () {
+        exit(0);
+      });
+      return;
+    } catch (e) {
+      AppLog.log(
+        'Clean window close failed during exit, falling back to exit(0): $e',
+        mirrorToConsole: true,
+      );
+    }
   }
   exit(0);
 }

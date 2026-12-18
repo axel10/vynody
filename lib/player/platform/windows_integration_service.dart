@@ -50,34 +50,44 @@ class WindowsIntegrationService with WindowListener, WidgetsBindingObserver {
   }
 
   void _init() {
-    _smtc = SMTCWindows();
-
-    _smtcSubscription = _smtc?.buttonPressStream.listen((event) {
-      switch (event) {
-        case PressedButton.play:
-          audioService.togglePlay();
-          break;
-        case PressedButton.pause:
-          audioService.togglePlay();
-          break;
-        case PressedButton.next:
-          audioService.next();
-          break;
-        case PressedButton.previous:
-          audioService.previous();
-          break;
-        case PressedButton.stop:
-          if (audioService.isPlaying) audioService.togglePlay();
-          break;
-        default:
-          break;
-      }
-    });
-
     windowManager.addListener(this);
     WidgetsBinding.instance.addObserver(this);
     _scheduleInitialTaskbarSetup();
     _startArtworkServer();
+    unawaited(_initSmtc());
+  }
+
+  Future<void> _initSmtc() async {
+    try {
+      AppLog.log('initializing SMTCWindows', mirrorToConsole: true);
+      await SMTCWindows.initialize();
+      if (_disposed) return;
+
+      _smtc = SMTCWindows();
+      _smtcSubscription = _smtc?.buttonPressStream.listen((event) {
+        switch (event) {
+          case PressedButton.play:
+            audioService.togglePlay();
+            break;
+          case PressedButton.pause:
+            audioService.togglePlay();
+            break;
+          case PressedButton.next:
+            audioService.next();
+            break;
+          case PressedButton.previous:
+            audioService.previous();
+            break;
+          case PressedButton.stop:
+            if (audioService.isPlaying) audioService.togglePlay();
+            break;
+          default:
+            break;
+        }
+      });
+    } catch (e) {
+      AppLog.log('SMTCWindows initialization failed: $e', mirrorToConsole: true);
+    }
   }
 
   @override

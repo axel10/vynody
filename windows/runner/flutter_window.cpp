@@ -451,6 +451,8 @@ void FlutterWindow::OnDestroy() {
   // Clean up the window property
   ::RemovePropW(GetHandle(), L"VynodyInstanceProp");
 
+  channel_.reset();
+
   if (flutter_controller_) {
     flutter_controller_ = nullptr;
   }
