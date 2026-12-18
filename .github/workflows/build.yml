@@ -416,7 +416,7 @@ jobs:
           cache: true
 
       - name: Install dependencies
-        run: flutter pub get --enforce-lockfile
+        run: flutter pub get
 
       - name: Build Linux
         run: flutter build linux --release --dart-define=LASTFM_SECRET=${{ secrets.LASTFM_SECRET }}
