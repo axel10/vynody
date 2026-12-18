@@ -552,14 +552,6 @@ jobs:
       - name: Checkout audio_core submodule
         run: git submodule update --init --force audio_core
 
-      - name: Checkout SFBAudioEngine
-        run: |
-          rm -rf audio_core/SFBAudioEngine
-          git clone https://github.com/axel10/SFBAudioEngine.git audio_core/SFBAudioEngine
-          SFB_COMMIT=$(git -C audio_core ls-tree HEAD SFBAudioEngine | awk '{print $3}')
-          git -C audio_core/SFBAudioEngine checkout $SFB_COMMIT
-
-
       - name: Select Xcode
         if: ${{ (inputs.apple_runner || 'self-hosted') != 'self-hosted' }}
         uses: maxim-lobanov/setup-xcode@v1
@@ -567,10 +559,26 @@ jobs:
           xcode-version: ${{ matrix.xcode }}
 
       - name: Set up Rust
+        if: ${{ (inputs.apple_runner || 'self-hosted') != 'self-hosted' }}
         uses: actions-rust-lang/setup-rust-toolchain@v1
         with:
           target: x86_64-apple-darwin, aarch64-apple-darwin
           rustflags: ""
+
+      - name: Use local Rust (self-hosted)
+        if: ${{ (inputs.apple_runner || 'self-hosted') == 'self-hosted' }}
+        run: |
+          if ! command -v rustc >/dev/null 2>&1 || ! command -v rustup >/dev/null 2>&1; then
+            if [ -x "$HOME/.cargo/bin/rustc" ]; then
+              echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+              export PATH="$HOME/.cargo/bin:$PATH"
+            else
+              echo "::error::rustc/rustup not found in PATH or $HOME/.cargo/bin on self-hosted runner."
+              exit 1
+            fi
+          fi
+          rustup target add x86_64-apple-darwin aarch64-apple-darwin
+          rustc --version
 
       - name: Print Apple toolchain diagnostics
         run: |
@@ -740,37 +748,13 @@ jobs:
       - name: Resolve macOS Swift packages
         run: xcodebuild -resolvePackageDependencies -workspace macos/Runner.xcworkspace -scheme Runner -configuration Release -derivedDataPath build/macos/resolve -clonedSourcePackagesDirPath build/macos/SourcePackages
 
-      - name: Print SFBAudioEngine resolution
-        run: |
-          echo "Package.resolved entry:"
-          grep -n '"location" : "https://github.com/sbooth/SFBAudioEngine"' -A 6 -B 2 macos/Runner.xcworkspace/xcshareddata/swiftpm/Package.resolved || true
-
-          CHECKOUT="build/macos/resolve/SourcePackages/checkouts/SFBAudioEngine"
-          if [ -d "$CHECKOUT" ]; then
-            echo "Checkout HEAD:"
-            git -C "$CHECKOUT" rev-parse HEAD
-            echo "Checkout Package.swift:"
-            sed -n '1,160p' "$CHECKOUT/Package.swift"
-          else
-            echo "SFBAudioEngine checkout not found at $CHECKOUT"
-          fi
-
-          echo "SwiftPM configuration:"
-          find macos/Runner.xcworkspace/xcshareddata/swiftpm -maxdepth 2 -type f | sort | while read -r file; do
-            echo "--- $file"
-            sed -n '1,120p' "$file"
-          done
-
-          echo "Runner build settings:"
-          xcodebuild -workspace macos/Runner.xcworkspace -scheme Runner -configuration Release -showBuildSettings | grep -E 'CLANG_CXX_LANGUAGE_STANDARD|OTHER_CPLUSPLUSFLAGS|SWIFT_PACKAGE|PACKAGE' || true
-
       - name: Xcode diagnostic build
         run: |
           set -o pipefail
           xcodebuild -workspace macos/Runner.xcworkspace -scheme Runner -configuration Release -destination 'platform=macOS' -derivedDataPath build/macos/diag -clonedSourcePackagesDirPath build/macos/SourcePackages -verbose build | tee build/macos/xcodebuild-diag.log || true
 
           echo "Relevant compile lines:"
-          grep -nE 'SFBAudioEngine|AudioPlayer\.mm|AudioPlayer\.h|stop_token|jthread|-std=' build/macos/xcodebuild-diag.log || true
+          grep -nE 'AudioPlayer\.mm|AudioPlayer\.h|stop_token|jthread|-std=' build/macos/xcodebuild-diag.log || true
 
       - name: Build and Package DMG (Signed and Notarized)
         env:
@@ -874,14 +858,6 @@ jobs:
       - name: Checkout audio_core submodule
         run: git submodule update --init --force audio_core
 
-      - name: Checkout SFBAudioEngine
-        run: |
-          rm -rf audio_core/SFBAudioEngine
-          git clone https://github.com/axel10/SFBAudioEngine.git audio_core/SFBAudioEngine
-          SFB_COMMIT=$(git -C audio_core ls-tree HEAD SFBAudioEngine | awk '{print $3}')
-          git -C audio_core/SFBAudioEngine checkout $SFB_COMMIT
-
-
       - name: Select Xcode
         if: ${{ (inputs.apple_runner || 'self-hosted') != 'self-hosted' }}
         uses: maxim-lobanov/setup-xcode@v1
@@ -889,10 +865,26 @@ jobs:
           xcode-version: ${{ matrix.xcode }}
 
       - name: Set up Rust
+        if: ${{ (inputs.apple_runner || 'self-hosted') != 'self-hosted' }}
         uses: actions-rust-lang/setup-rust-toolchain@v1
         with:
           target: aarch64-apple-darwin, x86_64-apple-darwin
           rustflags: ""
+
+      - name: Use local Rust (self-hosted)
+        if: ${{ (inputs.apple_runner || 'self-hosted') == 'self-hosted' }}
+        run: |
+          if ! command -v rustc >/dev/null 2>&1 || ! command -v rustup >/dev/null 2>&1; then
+            if [ -x "$HOME/.cargo/bin/rustc" ]; then
+              echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+              export PATH="$HOME/.cargo/bin:$PATH"
+            else
+              echo "::error::rustc/rustup not found in PATH or $HOME/.cargo/bin on self-hosted runner."
+              exit 1
+            fi
+          fi
+          rustup target add aarch64-apple-darwin x86_64-apple-darwin
+          rustc --version
 
       - name: Set up Flutter
         if: ${{ (inputs.apple_runner || 'self-hosted') != 'self-hosted' }}
