@@ -83,6 +83,36 @@ class LyricsResolver {
     return fallback();
   }
 
+  /// 仅按优先级遍历权威来源（服务端 / 旁挂 .lrc / 内嵌标签），跳过 SQLite 缓存与在线兜底。
+  ///
+  /// 供「先展示缓存，后台静默检查更新」使用：若已有更新或更高优先级来源补齐，
+  /// 由调用方比对后统一落库并刷新，不在这里直接覆盖缓存。
+  Future<LyricSelectionResult?> resolveProvidersOnly({
+    required LyricsQuery normalizedQuery,
+    CancelToken? cancelToken,
+    bool saveToDb = false,
+  }) async {
+    final cacheKey = normalizedQuery.cacheKey;
+    for (final provider in _providers) {
+      if (cancelToken?.isCancelled ?? false) {
+        debugPrint('[Lyrics] revalidate cancelled -> key="$cacheKey"');
+        return null;
+      }
+      if (!provider.handles(normalizedQuery)) continue;
+      final result = await provider.load(
+        normalizedQuery,
+        saveToDb: saveToDb,
+        cancelToken: cancelToken,
+      );
+      if (result == null) continue;
+      debugPrint(
+        '[Lyrics] revalidate provider hit -> key="$cacheKey" provider=${provider.id}',
+      );
+      return result;
+    }
+    return null;
+  }
+
   Future<LyricSelectionResult?> _loadFromDatabase(LyricsQuery query) async {
     try {
       final record = await _cacheRepository.getLyricsCacheTolerant(

@@ -29,6 +29,7 @@ class _RecordingProvider implements LyricsSourceProvider {
   final Future<LyricSelectionResult?> Function()? onLoad;
 
   int loadCount = 0;
+  bool? lastSaveToDb;
 
   @override
   bool handles(LyricsQuery query) => applicable;
@@ -40,6 +41,7 @@ class _RecordingProvider implements LyricsSourceProvider {
     CancelToken? cancelToken,
   }) async {
     loadCount++;
+    lastSaveToDb = saveToDb;
     final custom = onLoad;
     if (custom != null) return custom();
     return result;
@@ -210,6 +212,67 @@ void main() {
       expect(result?.source, LyricsCacheSource.external.musicLyricSource);
       expect(provider.loadCount, 0);
       expect(onlineCalled, isFalse);
+    });
+
+    test('resolveProvidersOnly 跳过缓存与在线兜底，且默认不直接落库', () async {
+      final q = query();
+      await repository.saveLyricsCache(
+        LyricsCacheRecord(
+          cacheKey: q.cacheKey,
+          source: LyricsCacheSource.lrclib,
+          isSynced: true,
+          syncedLyrics: '[00:01.00]old cached line',
+          syncedLines: const [
+            LyricLine(timestamp: Duration(seconds: 1), text: 'old cached line'),
+          ],
+          timelineOffsetMillis: 0,
+          updatedAtMillis: DateTime.now().millisecondsSinceEpoch,
+        ),
+      );
+
+      final skipped = _RecordingProvider(
+        'skipped',
+        applicable: false,
+        result: _resultFor('skipped'),
+      );
+      final sidecar = _RecordingProvider('sidecar', result: _resultFor('local_lrc'));
+      var onlineCalled = false;
+
+      final resolver = LyricsResolver(
+        cacheRepository: repository,
+        providers: [skipped, sidecar],
+        onlineFallback: () async {
+          onlineCalled = true;
+          return _resultFor('online');
+        },
+      );
+
+      final result = await resolver.resolveProvidersOnly(normalizedQuery: q);
+
+      expect(result?.source, 'local_lrc');
+      expect(skipped.loadCount, 0);
+      expect(sidecar.loadCount, 1);
+      expect(sidecar.lastSaveToDb, isFalse);
+      expect(onlineCalled, isFalse);
+    });
+
+    test('resolveProvidersOnly 遇到已取消的 CancelToken 立即返回 null', () async {
+      final q = query();
+      final provider = _RecordingProvider('sidecar', result: _resultFor('local_lrc'));
+      final cancelToken = CancelToken()..cancel('cancelled');
+
+      final resolver = LyricsResolver(
+        cacheRepository: repository,
+        providers: [provider],
+      );
+
+      final result = await resolver.resolveProvidersOnly(
+        normalizedQuery: q,
+        cancelToken: cancelToken,
+      );
+
+      expect(result, isNull);
+      expect(provider.loadCount, 0);
     });
   });
 }

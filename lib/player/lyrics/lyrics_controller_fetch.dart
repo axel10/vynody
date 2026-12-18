@@ -14,6 +14,7 @@ import 'package:vynody/player/lyrics/lyrics_controller_context.dart';
 import 'package:vynody/player/lyrics/lyrics_controller_utils.dart';
 import 'package:vynody/player/lyrics/lyrics_generation_phase.dart';
 import 'package:vynody/player/lyrics/lyrics_service.dart';
+import 'package:vynody/player/lyrics/timeline/lyrics_timeline_entry.dart';
 import 'package:vynody/player/lyrics/timeline/lyrics_timeline_service.dart';
 
 class LyricsFetchCoordinator {
@@ -22,6 +23,10 @@ class LyricsFetchCoordinator {
   final LyricsControllerContext _context;
   final LyricsControllerSupport _support;
   String? _ensuringPath;
+  Future<void>? _activeRevalidationFuture;
+
+  @visibleForTesting
+  Future<void>? get activeRevalidationFuture => _activeRevalidationFuture;
 
   /// duration 未就绪时的最长挂起时间。
   /// 超过这个窗口仍拿不到时长，说明这次播放的元数据链本身有问题，
@@ -72,12 +77,14 @@ class LyricsFetchCoordinator {
         'lines=${queuedLyrics.syncedLines.length}',
       );
       restoreFromQueuedLyrics(queuedSong);
+      _scheduleBackgroundRevalidation(queuedSong);
       return;
     }
 
     _ensuringPath = song.path;
     try {
       if (await tryFastRestoreFromCache(song)) {
+        _scheduleBackgroundRevalidation(song);
         return;
       }
 
@@ -212,6 +219,11 @@ class LyricsFetchCoordinator {
     _context.lyricsFetchCancelToken?.cancel(
       'replaced by a newer lyrics request',
     );
+    _context.lyricsRevalidateCancelToken?.cancel(
+      'replaced by a newer lyrics request',
+    );
+    _context.lyricsRevalidateCancelToken = null;
+    _context.lyricsRevalidateInFlightPath = null;
     final cancelToken = CancelToken();
     _context.lyricsFetchCancelToken = cancelToken;
     _context.lyricsFetchInFlightPath = song.path;
@@ -376,13 +388,7 @@ class LyricsFetchCoordinator {
       }
 
       if (song.path.isNotEmpty) {
-        final description = switch (result.source) {
-          'embedded' => 'Embedded',
-          'local_lrc' => 'Local LRC',
-          'remote_lrc' => 'Remote LRC',
-          'remote_server' => 'Remote Media Server',
-          _ => 'Online',
-        };
+        final description = _timelineSourceLabel(result.source);
         unawaited(
           LyricsTimelineService.instance.ensureInitialSnapshot(
             cacheKey: song.path,
@@ -607,5 +613,316 @@ class LyricsFetchCoordinator {
 
   Future<void> restoreCachedTranslations(MusicFile song) async {
     await _support.restoreCachedTranslations(song);
+  }
+
+  String _timelineSourceLabel(String source) {
+    return switch (source) {
+      'embedded' => 'Embedded',
+      'local_lrc' => 'Local LRC',
+      'remote_lrc' => 'Remote LRC',
+      'remote_server' => 'Remote Media Server',
+      _ => 'Online',
+    };
+  }
+
+  String _normalizeLyricsForComparison(String text) {
+    return text.replaceAll('\r\n', '\n').trim();
+  }
+
+  Future<bool> _isUserLockedLyrics({
+    required String cacheKey,
+    required LyricsCacheSource currentSource,
+  }) async {
+    if (currentSource == LyricsCacheSource.manualAdjust ||
+        currentSource.isAiSource) {
+      return true;
+    }
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final selected = prefs.getString('selected_lyric_source_$cacheKey');
+      if (selected != null && selected.trim().isNotEmpty) {
+        return true;
+      }
+    } catch (e) {
+      debugPrint('[LyricsController] Failed to check lyric source lock: $e');
+    }
+    return false;
+  }
+
+  void _scheduleBackgroundRevalidation(MusicFile song) {
+    if (_context.currentMusic()?.path != song.path) return;
+    if (_context.lyricsGeneration.isGenerating &&
+        _context.lyricsGeneration.songPath == song.path) {
+      return;
+    }
+    if (_context.lyricsRevalidateInFlightPath == song.path) {
+      return;
+    }
+    if (_context.lyricsRevalidateInFlightPath != null) {
+      _context.lyricsRevalidateCancelToken?.cancel(
+        'switched to another song during revalidation',
+      );
+      _context.lyricsRevalidateCancelToken = null;
+      _context.lyricsRevalidateInFlightPath = null;
+    }
+
+    late final Future<void> future;
+    future = _revalidateLyricsInBackground(song).whenComplete(() {
+      if (identical(_activeRevalidationFuture, future)) {
+        _activeRevalidationFuture = null;
+      }
+    });
+    _activeRevalidationFuture = future;
+    unawaited(future);
+  }
+
+  Future<void> _revalidateLyricsInBackground(MusicFile song) async {
+    if (_context.currentMusic()?.path != song.path) return;
+    if (_context.lyricsGeneration.isGenerating &&
+        _context.lyricsGeneration.songPath == song.path) {
+      return;
+    }
+
+    final cached = await _support.readCachedLyricsRecordByPath(song.path);
+    final cacheKey = (cached != null && cached.cacheKey.isNotEmpty)
+        ? cached.cacheKey
+        : _support.lyricsCacheKeyForPath(song.path);
+    if (cacheKey.isEmpty) return;
+
+    final currentSource =
+        cached?.source ??
+        LyricsCacheSource.fromMusicLyricSource(
+          _support.songForPath(song.path)?.lyrics?.source,
+        );
+
+    if (await _isUserLockedLyrics(
+      cacheKey: cacheKey,
+      currentSource: currentSource,
+    )) {
+      _support.logDebug(
+        'background revalidate skipped (user-locked) -> '
+        'title="${song.displayName}" source=${currentSource.dbValue}',
+      );
+      return;
+    }
+
+    if (_context.currentMusic()?.path != song.path) return;
+    if (_context.lyricsGeneration.isGenerating &&
+        _context.lyricsGeneration.songPath == song.path) {
+      return;
+    }
+    if (_context.lyricsRevalidateInFlightPath == song.path) return;
+
+    _context.lyricsRevalidateCancelToken?.cancel(
+      'replaced by newer background revalidation',
+    );
+    final cancelToken = CancelToken();
+    _context.lyricsRevalidateCancelToken = cancelToken;
+    _context.lyricsRevalidateInFlightPath = song.path;
+
+    final query = LyricsQuery(
+      filePath: song.path,
+      fileName: song.name,
+      title: _support.lyricsTitleForQuery(song),
+      artist: _support.lyricsArtistForQuery(song),
+      album: _support.lyricsAlbumForQuery(song),
+      duration: _support.lyricsDurationForQuery(song),
+    );
+
+    LyricSelectionResult? result;
+    try {
+      result = await _context.lyricsService.probeAuthoritativeLyrics(
+        query: query,
+        cancelToken: cancelToken,
+      );
+    } on DioException catch (e) {
+      if (CancelToken.isCancel(e)) {
+        _support.logDebug(
+          'background revalidate canceled -> title="${song.displayName}"',
+        );
+        return;
+      }
+      _support.logDebug(
+        'background revalidate DioException -> title="${song.displayName}": $e',
+      );
+      return;
+    } catch (e) {
+      _support.logDebug(
+        'background revalidate error -> title="${song.displayName}": $e',
+      );
+      return;
+    } finally {
+      if (_context.lyricsRevalidateCancelToken == cancelToken) {
+        _context.lyricsRevalidateCancelToken = null;
+        if (_context.lyricsRevalidateInFlightPath == song.path) {
+          _context.lyricsRevalidateInFlightPath = null;
+        }
+      }
+    }
+
+    if (cancelToken.isCancelled || _context.currentMusic()?.path != song.path) {
+      return;
+    }
+    if (_context.lyricsGeneration.isGenerating &&
+        _context.lyricsGeneration.songPath == song.path) {
+      return;
+    }
+    if (result == null || result.lyricsText.trim().isEmpty) {
+      return;
+    }
+
+    final latestCached = await _support.readCachedLyricsRecordByPath(song.path);
+    final latestSource = latestCached?.source ?? currentSource;
+    if (await _isUserLockedLyrics(
+      cacheKey: cacheKey,
+      currentSource: latestSource,
+    )) {
+      _support.logDebug(
+        'background revalidate commit aborted (locked in flight) -> '
+        'title="${song.displayName}"',
+      );
+      return;
+    }
+    if (cancelToken.isCancelled || _context.currentMusic()?.path != song.path) {
+      return;
+    }
+
+    final cachedText = latestCached?.syncedLyrics?.trim();
+    final currentRawText = (cachedText != null && cachedText.isNotEmpty)
+        ? cachedText
+        : (_support.songForPath(song.path)?.lyrics?.plainText ?? '');
+    final newRawText = result.lyricsText;
+
+    final textChanged =
+        _normalizeLyricsForComparison(newRawText) !=
+        _normalizeLyricsForComparison(currentRawText);
+    final newSource = LyricsCacheSource.fromExternalSourceTag(result.source);
+    final sourceChanged = latestSource != newSource;
+
+    if (!textChanged && !sourceChanged) {
+      _support.logDebug(
+        'background revalidate unchanged -> title="${song.displayName}" '
+        'source=${newSource.dbValue}',
+      );
+      return;
+    }
+
+    final parsedResult = LrcUtils.parseLyricsWithTranslation(newRawText);
+    final effectiveSyncedLines = _support.buildLyricsLines(
+      parsedResult.syncedLines.isNotEmpty
+          ? parsedResult.syncedLines
+          : result.syncedLines,
+      newRawText,
+    );
+
+    final existingTranslationRecords = await _context.lyricsCacheRepository
+        .getLyricsTranslationCaches(cacheKey);
+    final translationsMap = _support.translationsFromCacheRecords(
+      existingTranslationRecords,
+    );
+    var translationsUpdated = false;
+    if (parsedResult.hasTranslation) {
+      final langCode = LanguageCodeUtils.currentAppLanguageCode().isNotEmpty
+          ? LanguageCodeUtils.currentAppLanguageCode()
+          : 'zh';
+      LyricsTranslationCacheRecord? existingLangRecord;
+      for (final record in existingTranslationRecords) {
+        if (record.languageCode == langCode) {
+          existingLangRecord = record;
+          break;
+        }
+      }
+      if (existingLangRecord == null ||
+          existingLangRecord.provider == 'embedded_lrc') {
+        final translatedLines = parsedResult.translatedLines!;
+        final translatedText = translatedLines.join('\n');
+        translationsMap[langCode] = MusicLyricTranslation(
+          languageCode: langCode,
+          translatedLines: translatedLines,
+          translatedText: translatedText,
+          provider: 'embedded_lrc',
+          updatedAt: DateTime.now(),
+        );
+        try {
+          await _context.lyricsCacheRepository.saveLyricsTranslationCache(
+            LyricsTranslationCacheRecord(
+              cacheKey: cacheKey,
+              languageCode: langCode,
+              translatedText: translatedText,
+              translatedLines: translatedLines,
+              provider: 'embedded_lrc',
+              updatedAtMillis: DateTime.now().millisecondsSinceEpoch,
+            ),
+          );
+          translationsUpdated = true;
+        } catch (e) {
+          debugPrint(
+            '[LyricsController] Failed to update embedded translation: $e',
+          );
+        }
+      }
+    }
+
+    final previousOffsetMillis = latestCached?.timelineOffsetMillis ?? 0;
+    final effectiveOffsetMillis = textChanged ? 0 : previousOffsetMillis;
+
+    final unifiedRecord = LyricsCacheRecord(
+      cacheKey: cacheKey,
+      source: newSource,
+      isSynced: effectiveSyncedLines.any((line) => line.isTimed),
+      syncedLyrics: newRawText,
+      syncedLines: effectiveSyncedLines,
+      timelineOffsetMillis: effectiveOffsetMillis,
+      updatedAtMillis: DateTime.now().millisecondsSinceEpoch,
+    );
+
+    try {
+      await _context.lyricsCacheRepository.saveLyricsCache(unifiedRecord);
+    } catch (e) {
+      debugPrint(
+        '[LyricsController] Failed to persist revalidated lyrics cache: $e',
+      );
+    }
+
+    if (cancelToken.isCancelled || _context.currentMusic()?.path != song.path) {
+      return;
+    }
+
+    _support.applyLyricsRecordToCurrent(
+      songPath: song.path,
+      record: unifiedRecord,
+      translations: translationsMap,
+    );
+
+    final updated = _support.songForPath(song.path);
+    if (updated != null) {
+      unawaited(_context.watchLyricsCacheForSong(updated));
+    }
+
+    _context.bumpRevision();
+    if (translationsUpdated) {
+      _context.bumpLyricsLayoutRevision();
+    }
+
+    if (textChanged && song.path.isNotEmpty) {
+      unawaited(
+        LyricsTimelineService.instance.recordSnapshot(
+          cacheKey: song.path,
+          actionType: LyricsTimelineActionType.initial,
+          description: '${_timelineSourceLabel(result.source)} (Updated)',
+          lyrics: newRawText,
+          translation: parsedResult.translatedLines?.join('\n'),
+          timelineOffsetMillis: effectiveOffsetMillis,
+          previousLyrics: currentRawText,
+          previousOffsetMillis: previousOffsetMillis,
+        ),
+      );
+    }
+
+    _support.logDebug(
+      'background revalidate updated -> title="${song.displayName}" '
+      'oldSource=${latestSource.dbValue} newSource=${newSource.dbValue} '
+      'textChanged=$textChanged',
+    );
   }
 }

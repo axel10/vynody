@@ -36,6 +36,11 @@ class LyricsControllerSupport {
     );
     _context.lyricsFetchCancelToken = null;
     _context.lyricsFetchInFlightPath = null;
+    _context.lyricsRevalidateCancelToken?.cancel(
+      reason ?? 'lyrics generation started',
+    );
+    _context.lyricsRevalidateCancelToken = null;
+    _context.lyricsRevalidateInFlightPath = null;
     _context.lyricsDurationPendingTimer?.cancel();
     _context.lyricsDurationPendingTimer = null;
     _context.lyricsDurationPendingPath = null;

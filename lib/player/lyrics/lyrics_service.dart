@@ -355,16 +355,10 @@ class LyricsService {
     return resultRecords;
   }
 
-  /// 核心歌词获取入口。
-  /// 实现了一个分层的查找策略：SQLite 数据库缓存 -> 本地/内嵌/媒体库 -> 在线 API。
-  Future<LyricSelectionResult?> fetchBestLyrics({
-    required LyricsQuery query,
-    bool debugLog = false,
-    CancelToken? cancelToken,
-  }) async {
+  LyricsQuery _normalizeQuery(LyricsQuery query) {
     // 对原始查询进行统一清洗，确保“查询键”与“保存键”逻辑完全一致。
     // 解决如“Song [Live]”与“Song”因为括号过滤逻辑不一导致的缓存不命中问题。
-    final normalizedQuery = LyricsQuery(
+    return LyricsQuery(
       filePath: query.filePath,
       fileName: query.fileName,
       title:
@@ -374,7 +368,16 @@ class LyricsService {
       album: _cleanField(query.album),
       duration: query.duration,
     );
+  }
 
+  /// 核心歌词获取入口。
+  /// 实现了一个分层的查找策略：SQLite 数据库缓存 -> 本地/内嵌/媒体库 -> 在线 API。
+  Future<LyricSelectionResult?> fetchBestLyrics({
+    required LyricsQuery query,
+    bool debugLog = false,
+    CancelToken? cancelToken,
+  }) async {
+    final normalizedQuery = _normalizeQuery(query);
     final cacheKey = normalizedQuery.cacheKey;
 
     _logDebug(
@@ -398,6 +401,19 @@ class LyricsService {
     }
 
     return result;
+  }
+
+  /// 绕过缓存与在线兜底，探测权威来源（服务端 / 旁挂 .lrc / 内嵌标签）的当前歌词。
+  Future<LyricSelectionResult?> probeAuthoritativeLyrics({
+    required LyricsQuery query,
+    CancelToken? cancelToken,
+  }) {
+    final normalizedQuery = _normalizeQuery(query);
+    return _resolver.resolveProvidersOnly(
+      normalizedQuery: normalizedQuery,
+      cancelToken: cancelToken,
+      saveToDb: false,
+    );
   }
 
   /// 在线兜底：合并同一首歌的并发请求，再发起 lrclib 检索。
