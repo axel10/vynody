@@ -247,25 +247,38 @@ def seed_close_window_action_exit() -> None:
         log_step(f"Seeded flutter.close_window_action='exit' in {prefs_path}")
 
 
-def install_inno_setup(installer: Path, install_dir: Path) -> Path:
+def install_inno_setup(
+    installer: Path,
+    install_dir: Path,
+    log_path: Optional[Path] = None,
+) -> Path:
     """Silently install Vynody using the Inno Setup installer."""
     if not installer.is_file():
         raise E2EError(f"Installer not found: {installer}")
     if install_dir.exists():
         shutil.rmtree(install_dir, ignore_errors=True)
 
+    cmd = [
+        str(installer),
+        "/VERYSILENT",
+        "/SUPPRESSMSGBOXES",
+        "/NORESTART",
+        f"/DIR={install_dir}",
+    ]
+    if log_path is not None:
+        log_path.parent.mkdir(parents=True, exist_ok=True)
+        cmd.append(f"/LOG={log_path}")
+
     log_step(f"Installing {installer} to {install_dir}...")
-    proc = subprocess.run(
-        [
-            str(installer),
-            "/VERYSILENT",
-            "/SUPPRESSMSGBOXES",
-            "/NORESTART",
-            f'/DIR="{install_dir}"',
-        ],
-        check=False,
-    )
+    proc = subprocess.run(cmd, check=False)
     if proc.returncode != 0:
+        if log_path is not None and log_path.is_file():
+            try:
+                log_tail = "\n".join(log_path.read_text(encoding="utf-8", errors="replace").splitlines()[-40:])
+                if log_tail:
+                    log_step(f"Inno Setup log tail ({log_path}):\n{log_tail}")
+            except Exception:
+                pass
         raise E2EError(f"Installer exited with code {proc.returncode}")
 
     exe = install_dir / "Vynody.exe"
@@ -1186,7 +1199,8 @@ def main(argv: Optional[list[str]] = None) -> int:
         log_step(f"Created temporary E2E fixtures at {fixture_root}")
 
         if args.installer is not None:
-            exe_path = install_inno_setup(args.installer, args.install_dir)
+            install_log = args.artifacts_dir / "inno_setup_install.log"
+            exe_path = install_inno_setup(args.installer, args.install_dir, log_path=install_log)
             installed_by_test = True
         else:
             exe_path = args.exe if args.exe is not None else DEFAULT_EXE_PATH

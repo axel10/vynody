@@ -17,6 +17,14 @@ on:
         options:
           - 'self-hosted'
           - 'macos-15'
+      windows_runner:
+        description: 'Runner for Windows job'
+        required: false
+        type: choice
+        default: 'windows-2025-vs2026'
+        options:
+          - 'windows-2025-vs2026'
+          - 'self-hosted'
 
 env:
   CARGO_NET_GIT_FETCH_WITH_CLI: "true"
@@ -208,9 +216,9 @@ jobs:
           script: bash smoke_test.sh
 
   windows:
-    name: Build Windows Package
+    name: Build Windows Package (${{ inputs.windows_runner || 'windows-2025-vs2026' }})
     needs: [check-version]
-    runs-on: windows-2025-vs2026
+    runs-on: ${{ (inputs.windows_runner || 'windows-2025-vs2026') == 'self-hosted' && fromJSON('["self-hosted", "Windows"]') || (inputs.windows_runner || 'windows-2025-vs2026') }}
     env:
       PUB_CACHE: C:\p
 
@@ -222,16 +230,91 @@ jobs:
         run: git submodule update --init --force audio_core
 
       - name: Set up Rust
+        if: ${{ (inputs.windows_runner || 'windows-2025-vs2026') != 'self-hosted' }}
         uses: actions-rust-lang/setup-rust-toolchain@v1
         with:
           rustflags: ""
 
+      - name: Use local Rust (self-hosted)
+        if: ${{ (inputs.windows_runner || 'windows-2025-vs2026') == 'self-hosted' }}
+        shell: pwsh
+        run: |
+          if (-not (Get-Command rustc -ErrorAction SilentlyContinue)) {
+            $cargoBin = Join-Path $env:USERPROFILE ".cargo\bin"
+            if (Test-Path (Join-Path $cargoBin "rustc.exe")) {
+              $cargoBin | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+              $env:Path = "$cargoBin;$env:Path"
+            } else {
+              Write-Error "::error::rustc not found in PATH or $cargoBin on self-hosted runner."
+              exit 1
+            }
+          }
+          rustc --version
+          cargo --version
+
+      - name: Use local LLVM (self-hosted)
+        if: ${{ (inputs.windows_runner || 'windows-2025-vs2026') == 'self-hosted' }}
+        shell: pwsh
+        run: |
+          $clangCmd = Get-Command clang -ErrorAction SilentlyContinue
+          if (-not $clangCmd) {
+            $candidateBins = @(
+              "C:\Program Files\LLVM\bin",
+              "C:\LLVM\bin"
+            )
+            foreach ($bin in $candidateBins) {
+              if (Test-Path (Join-Path $bin "clang.exe")) {
+                $bin | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+                $env:Path = "$bin;$env:Path"
+                $clangCmd = Get-Command clang -ErrorAction SilentlyContinue
+                break
+              }
+            }
+          }
+          if (-not $clangCmd) {
+            Write-Error "::error::clang/LLVM not found in PATH or standard LLVM directories on self-hosted runner."
+            exit 1
+          }
+          if (-not $env:LIBCLANG_PATH) {
+            $clangDir = Split-Path $clangCmd.Source -Parent
+            if (Test-Path (Join-Path $clangDir "libclang.dll")) {
+              "LIBCLANG_PATH=$clangDir" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+              Write-Host "Set LIBCLANG_PATH=$clangDir"
+            }
+          }
+          clang --version
+
       - name: Set up Flutter
+        if: ${{ (inputs.windows_runner || 'windows-2025-vs2026') != 'self-hosted' }}
         uses: subosito/flutter-action@v2
         with:
           flutter-version: '3.47.9'
           channel: stable
           cache: true
+
+      - name: Use local Flutter (self-hosted)
+        if: ${{ (inputs.windows_runner || 'windows-2025-vs2026') == 'self-hosted' }}
+        shell: pwsh
+        run: |
+          if (-not (Get-Command flutter -ErrorAction SilentlyContinue)) {
+            $candidateBins = @(
+              "C:\flutter\bin",
+              (Join-Path $env:USERPROFILE "flutter\bin"),
+              (Join-Path $env:LOCALAPPDATA "flutter\bin")
+            )
+            foreach ($bin in $candidateBins) {
+              if (Test-Path (Join-Path $bin "flutter.bat")) {
+                $bin | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+                $env:Path = "$bin;$env:Path"
+                break
+              }
+            }
+          }
+          if (-not (Get-Command flutter -ErrorAction SilentlyContinue)) {
+            Write-Error "::error::flutter not found in PATH or standard Flutter directories on self-hosted runner."
+            exit 1
+          }
+          flutter --version
 
       - name: Prepare short cache paths
         shell: pwsh
@@ -281,7 +364,12 @@ jobs:
 
       - name: Install Inno Setup
         shell: pwsh
-        run: choco install innosetup -y
+        run: |
+          if (-not (Test-Path "C:\Program Files (x86)\Inno Setup 6\ISCC.exe")) {
+            choco install innosetup -y
+          } else {
+            Write-Host "Inno Setup 6 already installed."
+          }
 
       - name: Build Windows installer
         shell: pwsh
@@ -559,7 +647,7 @@ jobs:
   macos:
     name: Build macOS Package (${{ inputs.apple_runner || 'self-hosted' }})
     needs: [check-version]
-    runs-on: ${{ inputs.apple_runner || 'self-hosted' }}
+    runs-on: ${{ (inputs.apple_runner || 'self-hosted') == 'self-hosted' && fromJSON('["self-hosted", "macOS"]') || inputs.apple_runner }}
     strategy:
       fail-fast: false
       matrix:
@@ -865,7 +953,7 @@ jobs:
   ios:
     name: Build iOS App (${{ inputs.apple_runner || 'self-hosted' }})
     needs: [check-version]
-    runs-on: ${{ inputs.apple_runner || 'self-hosted' }}
+    runs-on: ${{ (inputs.apple_runner || 'self-hosted') == 'self-hosted' && fromJSON('["self-hosted", "macOS"]') || inputs.apple_runner }}
     strategy:
       fail-fast: false
       matrix:
