@@ -529,7 +529,7 @@ jobs:
   macos:
     name: Build macOS Package (Xcode ${{ matrix.xcode }})
     needs: [check-version]
-    runs-on: macos-26
+    runs-on: macos-15
     strategy:
       fail-fast: false
       matrix:
@@ -821,7 +821,7 @@ jobs:
   ios:
     name: Build iOS App
     needs: [check-version]
-    runs-on: macos-26
+    runs-on: macos-15
     strategy:
       fail-fast: false
       matrix:
