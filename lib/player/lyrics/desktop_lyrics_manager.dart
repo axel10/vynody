@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_desktop_lyrics/flutter_desktop_lyrics.dart';
 import 'package:vynody/models/music_file.dart';
@@ -262,6 +263,18 @@ class DesktopLyricsManager {
     _syncCurrentLine(currentPosition: position, force: isSeek);
   }
 
+  @visibleForTesting
+  static bool shouldEnsureLyricsForCurrentSong({
+    required MusicFile? currentMusic,
+    required LyricsControllerState lyricsState,
+  }) {
+    return currentMusic != null &&
+        !lyricsState.hasLyrics &&
+        !lyricsState.isLyricsLoading &&
+        !lyricsState.lyricsSearchAttempted &&
+        !lyricsState.isLyricsGenerating;
+  }
+
   void _syncCurrentLine({Duration? currentPosition, bool force = false}) {
     final currentMusic = ref.read(audioCurrentMusicProvider);
     final lyricsState = ref.read(lyricsControllerProvider);
@@ -285,7 +298,10 @@ class DesktopLyricsManager {
               : null,
         );
       }
-      if (currentMusic != null && !lyricsState.hasLyrics && !lyricsState.isLyricsLoading) {
+      if (shouldEnsureLyricsForCurrentSong(
+        currentMusic: currentMusic,
+        lyricsState: lyricsState,
+      )) {
         ref.read(audioServiceProvider).ensureLyricsLoadedForCurrentSong();
       }
       return;

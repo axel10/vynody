@@ -21,6 +21,7 @@ class LyricsFetchCoordinator {
 
   final LyricsControllerContext _context;
   final LyricsControllerSupport _support;
+  String? _ensuringPath;
 
   /// duration 未就绪时的最长挂起时间。
   /// 超过这个窗口仍拿不到时长，说明这次播放的元数据链本身有问题，
@@ -50,7 +51,8 @@ class LyricsFetchCoordinator {
       return;
     }
 
-    if (_context.lyricsFetchInFlightPath == song.path) {
+    if (_context.lyricsFetchInFlightPath == song.path ||
+        _ensuringPath == song.path) {
       _support.logDebug(
         'ensure skipped, fetch already in flight -> '
         'title="${song.displayName}"',
@@ -73,12 +75,20 @@ class LyricsFetchCoordinator {
       return;
     }
 
-    if (await tryFastRestoreFromCache(song)) {
-      return;
-    }
+    _ensuringPath = song.path;
+    try {
+      if (await tryFastRestoreFromCache(song)) {
+        return;
+      }
 
-    if (_context.currentMusic()?.path != song.path) return;
-    await fetchAndLog(song);
+      if (_context.currentMusic()?.path != song.path) return;
+      if (_context.lyricsFetchInFlightPath == song.path) return;
+      await fetchAndLog(song);
+    } finally {
+      if (_ensuringPath == song.path) {
+        _ensuringPath = null;
+      }
+    }
   }
 
   /// 队列里的曲目已经带歌词时直接恢复，不触碰数据库与网络。
@@ -222,9 +232,9 @@ class LyricsFetchCoordinator {
       );
       if (_context.lyricsFetchCancelToken == cancelToken) {
         _context.lyricsFetchCancelToken = null;
-      }
-      if (_context.lyricsFetchInFlightPath == song.path) {
-        _context.lyricsFetchInFlightPath = null;
+        if (_context.lyricsFetchInFlightPath == song.path) {
+          _context.lyricsFetchInFlightPath = null;
+        }
       }
       _context.setIsLyricsLoading(false);
       _deferUntilDurationReady(song);
@@ -426,9 +436,9 @@ class LyricsFetchCoordinator {
           'cancelToken=${identityHashCode(cancelToken)}',
         );
         _context.lyricsFetchCancelToken = null;
-      }
-      if (_context.lyricsFetchInFlightPath == song.path) {
-        _context.lyricsFetchInFlightPath = null;
+        if (_context.lyricsFetchInFlightPath == song.path) {
+          _context.lyricsFetchInFlightPath = null;
+        }
       }
     }
   }
