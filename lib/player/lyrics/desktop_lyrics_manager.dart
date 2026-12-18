@@ -3,22 +3,27 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_desktop_lyrics/flutter_desktop_lyrics.dart';
+import 'package:vynody/models/lyric_line.dart';
 import 'package:vynody/models/music_file.dart';
 import 'package:vynody/models/music_lyric.dart';
 import 'package:vynody/player/audio/audio_riverpod.dart';
 import 'package:vynody/player/lyrics/lyrics_riverpod.dart';
 import 'package:vynody/player/lyrics/lyrics_controller_state.dart';
 import 'package:vynody/player/settings/settings_service.dart';
+import 'package:vynody/widgets/lyrics_interlude_indicator.dart';
 
 class DesktopLyricsManager {
   final Ref ref;
 
   ProviderSubscription<SettingsService>? _settingsSub;
   ProviderSubscription<bool>? _isPlayingSub;
+  ProviderSubscription<double>? _speedSub;
   ProviderSubscription<MusicFile?>? _musicSub;
   ProviderSubscription<LyricsControllerState>? _lyricsSub;
 
-  int _lastActiveLineIndex = -1;
+  DesktopLyricLine? _lastSentLine;
+  List<LyricLine>? _cachedSourceLines;
+  List<LyricsDisplayEntry>? _cachedEntries;
   String? _lastSongPath;
   Duration _lastSentPosition = Duration.zero;
   DateTime _lastSentTime = DateTime.fromMillisecondsSinceEpoch(0);
@@ -46,9 +51,14 @@ class DesktopLyricsManager {
       },
     );
 
-    // 3. 监听播放与切歌状态
+    // 3. 监听播放与倍速状态
     _isPlayingSub = ref.listen<bool>(
       audioIsPlayingProvider,
+      (prev, next) => _syncPlaybackState(),
+    );
+
+    _speedSub = ref.listen<double>(
+      audioSnapshotProvider.select((s) => s.playbackSpeed),
       (prev, next) => _syncPlaybackState(),
     );
 
@@ -61,7 +71,7 @@ class DesktopLyricsManager {
       (prev, next) => _onMusicChanged(next),
     );
 
-    // 4. 监听歌词解析与加载完成状态，确保后台/异步拉取到歌词后立即刷新桌面歌词
+    // 4. 监听歌词解析与加载完成状态，确保后台/异步拉取到歌词或调整偏移后立即刷新桌面歌词
     _lyricsSub = ref.listen<LyricsControllerState>(
       lyricsControllerProvider,
       (prev, next) {
@@ -181,12 +191,44 @@ class DesktopLyricsManager {
     }
   }
 
+  MusicLyric? _currentBaseLyrics() {
+    final currentMusic = ref.read(audioCurrentMusicProvider);
+    final lyricsController = ref.read(lyricsControllerProvider.notifier);
+    return lyricsController.currentLyricsForCurrentSong() ?? currentMusic?.lyrics;
+  }
+
+  int _currentTimelineOffsetMs() {
+    return _currentBaseLyrics()?.timelineOffset.inMilliseconds ?? 0;
+  }
+
+  double _currentPlaybackSpeed() {
+    final speed = ref.read(audioSnapshotProvider).playbackSpeed;
+    return speed > 0 ? speed : 1.0;
+  }
+
+  static String _resolvedTitle(MusicFile? music) {
+    if (music == null) return '';
+    final title = music.title?.trim() ?? '';
+    return title.isNotEmpty ? title : music.name;
+  }
+
+  static DesktopLyricLine _buildSongInfoLine(MusicFile music) {
+    final artist = music.artist?.trim() ?? '';
+    return DesktopLyricLine(
+      timestampMs: 0,
+      text: _resolvedTitle(music),
+      translation: artist.isNotEmpty ? artist : null,
+    );
+  }
+
   Future<void> _openDesktopLyrics(SettingsService settings) async {
     final currentMusic = ref.read(audioCurrentMusicProvider);
     final isPlaying = ref.read(audioIsPlayingProvider);
     final position = _currentPosition != Duration.zero
         ? _currentPosition
         : ref.read(audioPositionProvider);
+    final timelineOffsetMs = _currentTimelineOffsetMs();
+    final playbackSpeed = _currentPlaybackSpeed();
 
     await DesktopLyrics.controller.show(
       initialStyle: _buildStyle(settings),
@@ -199,11 +241,15 @@ class DesktopLyricsManager {
       await DesktopLyrics.controller.setLocked(true);
     }
 
+    _lastSentPosition = position;
+    _lastSentTime = DateTime.now();
+
     await DesktopLyrics.controller.updatePlaybackState(
       isPlaying: isPlaying,
-      positionMs: position.inMilliseconds,
-      title: currentMusic?.title ?? '',
-      artist: currentMusic?.artist ?? '',
+      positionMs: position.inMilliseconds - timelineOffsetMs,
+      playbackSpeed: playbackSpeed,
+      title: _resolvedTitle(currentMusic),
+      artist: currentMusic?.artist?.trim() ?? '',
     );
 
     ref.read(audioServiceProvider).ensureLyricsLoadedForCurrentSong();
@@ -213,7 +259,9 @@ class DesktopLyricsManager {
   void _onMusicChanged(MusicFile? music) {
     if (music?.path != _lastSongPath) {
       _lastSongPath = music?.path;
-      _lastActiveLineIndex = -1;
+      _lastSentLine = null;
+      _cachedSourceLines = null;
+      _cachedEntries = null;
       _syncPlaybackState();
       _syncCurrentLine(force: true);
     }
@@ -224,18 +272,41 @@ class DesktopLyricsManager {
     final isPlaying = ref.read(audioIsPlayingProvider);
     final Duration position = currentPosition ?? _currentPosition;
     final currentMusic = ref.read(audioCurrentMusicProvider);
+    final timelineOffsetMs = _currentTimelineOffsetMs();
+    final playbackSpeed = _currentPlaybackSpeed();
 
     _lastSentPosition = position;
     _lastSentTime = DateTime.now();
 
-
-
     DesktopLyrics.controller.updatePlaybackState(
       isPlaying: isPlaying,
-      positionMs: position.inMilliseconds,
-      title: currentMusic?.title ?? '',
-      artist: currentMusic?.artist ?? '',
+      positionMs: position.inMilliseconds - timelineOffsetMs,
+      playbackSpeed: playbackSpeed,
+      title: _resolvedTitle(currentMusic),
+      artist: currentMusic?.artist?.trim() ?? '',
     );
+  }
+
+  @visibleForTesting
+  static bool isPositionSeek({
+    required Duration actualPosition,
+    required Duration lastSentPosition,
+    required Duration elapsedSinceLastSync,
+    required bool isPlaying,
+    required double playbackSpeed,
+  }) {
+    final Duration expectedElapsed;
+    if (!isPlaying) {
+      expectedElapsed = Duration.zero;
+    } else if ((playbackSpeed - 1.0).abs() > 0.001 && playbackSpeed > 0) {
+      expectedElapsed = Duration(
+        microseconds: (elapsedSinceLastSync.inMicroseconds * playbackSpeed).round(),
+      );
+    } else {
+      expectedElapsed = elapsedSinceLastSync;
+    }
+    final expectedPos = lastSentPosition + expectedElapsed;
+    return (actualPosition - expectedPos).abs() > const Duration(milliseconds: 500);
   }
 
   void _onPositionChanged(Duration position) {
@@ -250,10 +321,15 @@ class DesktopLyricsManager {
     if (!isShowing) return;
 
     final isPlaying = ref.read(audioIsPlayingProvider);
-    final elapsed = isPlaying ? now.difference(_lastSentTime) : Duration.zero;
-    final expectedPos = _lastSentPosition + elapsed;
-    // 检测是否发生跳转（Seek）：实际位置与按时间流逝推算的位置偏差大于 500ms
-    final isSeek = (position - expectedPos).abs() > const Duration(milliseconds: 500);
+    final playbackSpeed = _currentPlaybackSpeed();
+    // 检测是否发生跳转（Seek）：实际位置与按倍速流逝推算的位置偏差大于 500ms
+    final isSeek = isPositionSeek(
+      actualPosition: position,
+      lastSentPosition: _lastSentPosition,
+      elapsedSinceLastSync: now.difference(_lastSentTime),
+      isPlaying: isPlaying,
+      playbackSpeed: playbackSpeed,
+    );
     final needPeriodicSync = now.difference(_lastSentTime) > const Duration(seconds: 2);
 
     if (isSeek || needPeriodicSync) {
@@ -275,105 +351,172 @@ class DesktopLyricsManager {
         !lyricsState.isLyricsGenerating;
   }
 
+  List<LyricsDisplayEntry> _displayEntriesFor(List<LyricLine> lines) {
+    if (identical(_cachedSourceLines, lines) && _cachedEntries != null) {
+      return _cachedEntries!;
+    }
+    final entries = buildLyricsDisplayEntries(lines);
+    _cachedSourceLines = lines;
+    _cachedEntries = entries;
+    return entries;
+  }
+
+  static String? _translationAt({
+    required MusicLyric? baseLyrics,
+    required int index,
+    required bool showTranslation,
+    required String effectiveTranslationLang,
+  }) {
+    if (!showTranslation || baseLyrics == null || effectiveTranslationLang.isEmpty) {
+      return null;
+    }
+    final transText = baseLyrics.translatedLineAt(index, effectiveTranslationLang).trim();
+    return transText.isNotEmpty ? transText : null;
+  }
+
+  static DesktopLyricLine _toDesktopLyricLine(
+    LyricLine lyricLine, {
+    String? translation,
+  }) {
+    List<DesktopLyricWord>? desktopWords;
+    if (lyricLine.words != null && lyricLine.words!.isNotEmpty) {
+      desktopWords = lyricLine.words!.map((w) {
+        return DesktopLyricWord(
+          timestampMs: w.timestamp.inMilliseconds,
+          durationMs: w.durationMs,
+          text: w.text,
+        );
+      }).toList();
+    }
+
+    return DesktopLyricLine(
+      timestampMs: lyricLine.timestamp.inMilliseconds,
+      text: lyricLine.text,
+      translation: translation,
+      words: desktopWords,
+    );
+  }
+
+  /// 根据当前播放时刻解析桌面歌词应展示的内容：
+  /// - 无歌词或处于前奏期：显示歌名与歌手；
+  /// - 处于歌中伴奏空行 / 逐字句间长间奏（≥ 5s）：下发三点进度指示区间；
+  /// - 其余时刻：下发对应歌词行及其译文、逐字时间戳。
+  @visibleForTesting
+  static DesktopLyricLine? resolveDesktopLyricLine({
+    required MusicFile? currentMusic,
+    required List<LyricLine> lines,
+    List<LyricsDisplayEntry>? entries,
+    required int currentMs,
+    MusicLyric? baseLyrics,
+    bool showTranslation = false,
+    String effectiveTranslationLang = '',
+  }) {
+    if (lines.isEmpty) {
+      return currentMusic != null ? _buildSongInfoLine(currentMusic) : null;
+    }
+
+    if (!lines.any((l) => l.isTimed)) {
+      final translation = _translationAt(
+        baseLyrics: baseLyrics,
+        index: 0,
+        showTranslation: showTranslation,
+        effectiveTranslationLang: effectiveTranslationLang,
+      );
+      return _toDesktopLyricLine(lines.first, translation: translation);
+    }
+
+    final resolvedEntries = entries ?? buildLyricsDisplayEntries(lines);
+
+    LyricsDisplayEntry? firstLyricEntry;
+    for (final entry in resolvedEntries) {
+      if (!entry.isInterlude) {
+        firstLyricEntry = entry;
+        break;
+      }
+    }
+
+    // 前奏（或全空行歌词）：显示歌名与歌手，不展示前奏三点
+    if (firstLyricEntry == null || currentMs < firstLyricEntry.timestampMs) {
+      return currentMusic != null ? _buildSongInfoLine(currentMusic) : null;
+    }
+
+    LyricsDisplayEntry? activeEntry;
+    for (final entry in resolvedEntries) {
+      if (currentMs >= entry.timestampMs) {
+        activeEntry = entry;
+      } else {
+        break;
+      }
+    }
+
+    if (activeEntry == null) {
+      return currentMusic != null ? _buildSongInfoLine(currentMusic) : null;
+    }
+
+    if (activeEntry.isInterlude) {
+      final interlude = activeEntry.interlude!;
+      return DesktopLyricLine(
+        timestampMs: interlude.startMs,
+        endTimestampMs: interlude.endMs,
+        text: '',
+        isInterlude: true,
+      );
+    }
+
+    final lyricLine = activeEntry.line!;
+    final originalIndex = activeEntry.originalIndex!;
+    final translation = _translationAt(
+      baseLyrics: baseLyrics,
+      index: originalIndex,
+      showTranslation: showTranslation,
+      effectiveTranslationLang: effectiveTranslationLang,
+    );
+    return _toDesktopLyricLine(lyricLine, translation: translation);
+  }
+
   void _syncCurrentLine({Duration? currentPosition, bool force = false}) {
     final currentMusic = ref.read(audioCurrentMusicProvider);
     final lyricsState = ref.read(lyricsControllerProvider);
     final lyricsController = ref.read(lyricsControllerProvider.notifier);
     final settings = ref.read(settingsServiceProvider);
 
-    final MusicLyric? baseLyrics = lyricsController.currentLyricsForCurrentSong() ?? currentMusic?.lyrics;
+    final MusicLyric? baseLyrics =
+        lyricsController.currentLyricsForCurrentSong() ?? currentMusic?.lyrics;
     final lines = lyricsState.currentLyricsLines.isNotEmpty
         ? lyricsState.currentLyricsLines
         : (baseLyrics?.syncedLines ?? const []);
-
-    if (lines.isEmpty) {
-      final placeholderTitle = currentMusic?.title ?? '';
-      final isAlreadyPlaceholder = _lastActiveLineIndex == -1 &&
-          DesktopLyrics.controller.currentLine?.text == placeholderTitle;
-      if (!isAlreadyPlaceholder) {
-        _lastActiveLineIndex = -1;
-        DesktopLyrics.controller.updateLyricLine(
-          currentMusic != null
-              ? DesktopLyricLine(timestampMs: 0, text: placeholderTitle)
-              : null,
-        );
-      }
-      if (shouldEnsureLyricsForCurrentSong(
-        currentMusic: currentMusic,
-        lyricsState: lyricsState,
-      )) {
-        ref.read(audioServiceProvider).ensureLyricsLoadedForCurrentSong();
-      }
-      return;
-    }
 
     final position = currentPosition ?? _currentPosition;
     final timelineOffsetMs = baseLyrics?.timelineOffset.inMilliseconds ?? 0;
     final currentMs = position.inMilliseconds - timelineOffsetMs;
 
-    // 二分查找当前激活行
-    int activeIndex = -1;
-    for (int i = 0; i < lines.length; i++) {
-      if (currentMs >= lines[i].timestamp.inMilliseconds) {
-        activeIndex = i;
-      } else {
-        break;
-      }
+    final effectiveLang = (settings.desktopLyricsShowTranslation && baseLyrics != null)
+        ? lyricsController.effectiveTranslationLanguageFor(baseLyrics)
+        : '';
+
+    final entries = lines.isNotEmpty ? _displayEntriesFor(lines) : const <LyricsDisplayEntry>[];
+    final desktopLine = resolveDesktopLyricLine(
+      currentMusic: currentMusic,
+      lines: lines,
+      entries: entries,
+      currentMs: currentMs,
+      baseLyrics: baseLyrics,
+      showTranslation: settings.desktopLyricsShowTranslation,
+      effectiveTranslationLang: effectiveLang,
+    );
+
+    if (desktopLine != _lastSentLine || force) {
+      _lastSentLine = desktopLine;
+      DesktopLyrics.controller.updateLyricLine(desktopLine);
+      _syncPlaybackState(currentPosition: position);
     }
 
-    if (activeIndex == -1 && lines.isNotEmpty) {
-      activeIndex = 0;
-    }
-
-    if (activeIndex != _lastActiveLineIndex || force) {
-      // AppLog.log(
-      //   '[DesktopLyrics] _syncCurrentLine: activeIndex=$activeIndex (prev=$_lastActiveLineIndex) '
-      //   'force=$force text="${activeIndex >= 0 && activeIndex < lines.length ? lines[activeIndex].text : ''}"',
-      //   mirrorToConsole: true,
-      // );
-      _lastActiveLineIndex = activeIndex;
-      if (activeIndex >= 0 && activeIndex < lines.length) {
-        final lyricLine = lines[activeIndex];
-
-        // 获取翻译行（原文一行，翻译一行）
-        String? translation;
-        if (settings.desktopLyricsShowTranslation && baseLyrics != null) {
-          final effectiveLang =
-              lyricsController.effectiveTranslationLanguageFor(baseLyrics);
-          if (effectiveLang.isNotEmpty) {
-            final transText = baseLyrics.translatedLineAt(activeIndex, effectiveLang).trim();
-            if (transText.isNotEmpty) {
-              translation = transText;
-            }
-          }
-        }
-
-        // 转换逐字卡拉OK时间戳（若是逐字歌词）
-        List<DesktopLyricWord>? desktopWords;
-        if (lyricLine.words != null && lyricLine.words!.isNotEmpty) {
-          desktopWords = lyricLine.words!.map((w) {
-            return DesktopLyricWord(
-              timestampMs: w.timestamp.inMilliseconds,
-              durationMs: w.durationMs,
-              text: w.text,
-            );
-          }).toList();
-        }
-
-        final desktopLine = DesktopLyricLine(
-          timestampMs: lyricLine.timestamp.inMilliseconds,
-          text: lyricLine.text,
-          translation: translation,
-          words: desktopWords,
-        );
-
-        // AppLog.log(
-        //   '[DesktopLyrics] sending updateLyricLine -> "${desktopLine.text}"',
-        //   mirrorToConsole: true,
-        // );
-        DesktopLyrics.controller.updateLyricLine(desktopLine);
-        _syncPlaybackState(currentPosition: position);
-      }
+    if (lines.isEmpty &&
+        shouldEnsureLyricsForCurrentSong(
+          currentMusic: currentMusic,
+          lyricsState: lyricsState,
+        )) {
+      ref.read(audioServiceProvider).ensureLyricsLoadedForCurrentSong();
     }
   }
 
@@ -384,6 +527,7 @@ class DesktopLyricsManager {
     } catch (_) {}
     _settingsSub?.close();
     _isPlayingSub?.close();
+    _speedSub?.close();
     _musicSub?.close();
     _lyricsSub?.close();
     DesktopLyrics.controller.hide();
