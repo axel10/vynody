@@ -9,6 +9,14 @@ on:
         description: 'Tag name for the release (leave empty to skip release job)'
         required: false
         default: ''
+      apple_runner:
+        description: 'Runner for macOS & iOS jobs'
+        required: false
+        type: choice
+        default: 'self-hosted'
+        options:
+          - 'self-hosted'
+          - 'macos-15'
 
 env:
   CARGO_NET_GIT_FETCH_WITH_CLI: "true"
@@ -527,9 +535,9 @@ jobs:
             build/linux/packages/vynody-linux-*.AppImage
 
   macos:
-    name: Build macOS Package (Xcode ${{ matrix.xcode }})
+    name: Build macOS Package (${{ inputs.apple_runner || 'self-hosted' }})
     needs: [check-version]
-    runs-on: macos-15
+    runs-on: ${{ inputs.apple_runner || 'self-hosted' }}
     strategy:
       fail-fast: false
       matrix:
@@ -546,12 +554,14 @@ jobs:
 
       - name: Checkout SFBAudioEngine
         run: |
+          rm -rf audio_core/SFBAudioEngine
           git clone https://github.com/axel10/SFBAudioEngine.git audio_core/SFBAudioEngine
           SFB_COMMIT=$(git -C audio_core ls-tree HEAD SFBAudioEngine | awk '{print $3}')
           git -C audio_core/SFBAudioEngine checkout $SFB_COMMIT
 
 
       - name: Select Xcode
+        if: ${{ (inputs.apple_runner || 'self-hosted') != 'self-hosted' }}
         uses: maxim-lobanov/setup-xcode@v1
         with:
           xcode-version: ${{ matrix.xcode }}
@@ -615,6 +625,7 @@ jobs:
         env:
           MACOS_CERTIFICATE_P12_BASE64: ${{ secrets.MACOS_CERTIFICATE_P12_BASE64 }}
           MACOS_CERTIFICATE_P12_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_P12_PASSWORD }}
+          APPLE_RUNNER: ${{ inputs.apple_runner || 'self-hosted' }}
         run: |
           if [ -z "$MACOS_CERTIFICATE_P12_BASE64" ]; then
             echo "MACOS_CERTIFICATE_P12_BASE64 is not set. Skipping certificate import."
@@ -625,11 +636,22 @@ jobs:
           P12_PATH=$RUNNER_TEMP/certificate.p12
           echo "$MACOS_CERTIFICATE_P12_BASE64" | base64 --decode > "$P12_PATH"
           security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
-          security default-keychain -s "$KEYCHAIN_PATH"
+          if [ "$APPLE_RUNNER" = "self-hosted" ]; then
+            # Preserve the host's default keychain on self-hosted runners by prepending to the search list
+            EXISTING_KEYCHAINS=()
+            while IFS= read -r kc; do
+              kc_clean=$(echo "$kc" | sed -e 's/^[[:space:]]*//' -e 's/^"//' -e 's/"$//')
+              [ -n "$kc_clean" ] && EXISTING_KEYCHAINS+=("$kc_clean")
+            done < <(security list-keychains -d user)
+            security list-keychains -d user -s "$KEYCHAIN_PATH" "${EXISTING_KEYCHAINS[@]}"
+          else
+            security default-keychain -s "$KEYCHAIN_PATH"
+          fi
           security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
           security import "$P12_PATH" -k "$KEYCHAIN_PATH" -P "$MACOS_CERTIFICATE_P12_PASSWORD" -T /usr/bin/codesign -T /usr/bin/productsign -T /usr/bin/security
           security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
           security set-keychain-settings -lut 21600 "$KEYCHAIN_PATH"
+          rm -f "$P12_PATH"
 
       - name: Install dependencies
         run: flutter pub get --enforce-lockfile
@@ -698,6 +720,7 @@ jobs:
       - name: Clean macOS package caches
         run: |
           rm -rf build/macos
+          rm -f vynody-macos-*.dmg
 
       - name: Resolve macOS Swift packages
         run: xcodebuild -resolvePackageDependencies -workspace macos/Runner.xcworkspace -scheme Runner -configuration Release -derivedDataPath build/macos/resolve -clonedSourcePackagesDirPath build/macos/SourcePackages
@@ -819,9 +842,9 @@ jobs:
           path: vynody-macos-*.dmg
 
   ios:
-    name: Build iOS App
+    name: Build iOS App (${{ inputs.apple_runner || 'self-hosted' }})
     needs: [check-version]
-    runs-on: macos-15
+    runs-on: ${{ inputs.apple_runner || 'self-hosted' }}
     strategy:
       fail-fast: false
       matrix:
@@ -838,12 +861,14 @@ jobs:
 
       - name: Checkout SFBAudioEngine
         run: |
+          rm -rf audio_core/SFBAudioEngine
           git clone https://github.com/axel10/SFBAudioEngine.git audio_core/SFBAudioEngine
           SFB_COMMIT=$(git -C audio_core ls-tree HEAD SFBAudioEngine | awk '{print $3}')
           git -C audio_core/SFBAudioEngine checkout $SFB_COMMIT
 
 
       - name: Select Xcode
+        if: ${{ (inputs.apple_runner || 'self-hosted') != 'self-hosted' }}
         uses: maxim-lobanov/setup-xcode@v1
         with:
           xcode-version: ${{ matrix.xcode }}
@@ -866,6 +891,11 @@ jobs:
 
       - name: Install dependencies
         run: flutter pub get --enforce-lockfile
+
+      - name: Clean iOS package caches
+        run: |
+          rm -rf build/ios
+          rm -f vynody-ios-*.zip
 
       - name: Resolve iOS Swift packages
         run: xcodebuild -resolvePackageDependencies -workspace ios/Runner.xcworkspace -scheme Runner -configuration Release -derivedDataPath build/ios/resolve -clonedSourcePackagesDirPath build/ios/SourcePackages
