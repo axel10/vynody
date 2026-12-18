@@ -46,6 +46,7 @@ class PlayingEqualizerIcon extends ConsumerStatefulWidget {
     required this.color,
     this.size = 16.0,
     this.isPlaying,
+    this.animationEnabled,
   });
 
   final Color color;
@@ -54,6 +55,10 @@ class PlayingEqualizerIcon extends ConsumerStatefulWidget {
   /// 是否正在播放。传 `null` 表示跟随全局播放状态
   /// （[audioIsPlayingProvider]），供拿不到局部播放态的列表行直接复用。
   final bool? isPlaying;
+
+  /// 是否开启动效。传 `null` 时从 [settingsServiceProvider] 读取并监听；
+  /// 在独立子窗口等无 `SettingsService` 的环境中应显式传入。
+  final bool? animationEnabled;
 
   @override
   ConsumerState<PlayingEqualizerIcon> createState() =>
@@ -90,7 +95,7 @@ class _PlayingEqualizerIconState extends ConsumerState<PlayingEqualizerIcon>
       duration: const Duration(milliseconds: 1800),
     );
     _isPlaying = widget.isPlaying ?? ref.read(audioIsPlayingProvider);
-    _animationEnabled =
+    _animationEnabled = widget.animationEnabled ??
         ref.read(settingsServiceProvider).isPlayingIndicatorAnimationEnabled;
     _syncAnimation();
   }
@@ -101,6 +106,14 @@ class _PlayingEqualizerIconState extends ConsumerState<PlayingEqualizerIcon>
     if (widget.isPlaying != oldWidget.isPlaying) {
       _isPlaying = widget.isPlaying ?? _isPlaying;
       _syncFallback();
+    }
+    if (widget.animationEnabled != oldWidget.animationEnabled) {
+      final nextAnimationEnabled = widget.animationEnabled ??
+          ref.read(settingsServiceProvider).isPlayingIndicatorAnimationEnabled;
+      if (nextAnimationEnabled != _animationEnabled) {
+        _animationEnabled = nextAnimationEnabled;
+        _syncAnimation();
+      }
     }
   }
 
@@ -202,18 +215,20 @@ class _PlayingEqualizerIconState extends ConsumerState<PlayingEqualizerIcon>
 
   @override
   Widget build(BuildContext context) {
-    // 动效开关变化：只重连数据源 + 重建这一个图标，不触碰列表行。
-    ref.listen<bool>(
-      settingsServiceProvider.select(
-        (s) => s.isPlayingIndicatorAnimationEnabled,
-      ),
-      (previous, next) {
-        if (next == _animationEnabled) return;
-        _animationEnabled = next;
-        _syncAnimation();
-        if (mounted) setState(() {});
-      },
-    );
+    // 动效开关变化：未显式传入时监听全局设置，只重连数据源 + 重建这一个图标，不触碰列表行。
+    if (widget.animationEnabled == null) {
+      ref.listen<bool>(
+        settingsServiceProvider.select(
+          (s) => s.isPlayingIndicatorAnimationEnabled,
+        ),
+        (previous, next) {
+          if (next == _animationEnabled) return;
+          _animationEnabled = next;
+          _syncAnimation();
+          if (mounted) setState(() {});
+        },
+      );
+    }
 
     // 没有外部指定播放态时，跟随全局；只在真正变化时重建一次。
     if (widget.isPlaying == null) {

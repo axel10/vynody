@@ -457,6 +457,8 @@ class StandaloneQueueWindowManager {
       'themeMode': settings.themeMode.index,
       'accentColor': settings.themeColor.toARGB32(),
       'isAlwaysOnTop': settings.isStandaloneQueueAlwaysOnTop,
+      'isPlayingIndicatorAnimationEnabled':
+          settings.isPlayingIndicatorAnimationEnabled,
       'shortcutBindings': {
         for (final entry in settings.shortcutBindings.entries)
           entry.key.storageKey: entry.value.toJson(),

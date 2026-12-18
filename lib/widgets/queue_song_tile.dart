@@ -27,6 +27,7 @@ class QueueSongTile extends StatefulWidget {
   final String? removeTooltip;
   final bool showDragHandle;
   final bool isPlaylistSong;
+  final bool? playingIndicatorAnimationEnabled;
 
   const QueueSongTile({
     super.key,
@@ -47,6 +48,7 @@ class QueueSongTile extends StatefulWidget {
     this.removeTooltip,
     this.showDragHandle = true,
     this.isPlaylistSong = false,
+    this.playingIndicatorAnimationEnabled,
   });
 
   @override
@@ -191,6 +193,8 @@ class _QueueSongTileState extends State<QueueSongTile> {
                                         color: theme.colorScheme.primary,
                                         size: 14,
                                         isPlaying: widget.isPlaying,
+                                        animationEnabled: widget
+                                            .playingIndicatorAnimationEnabled,
                                       ),
                                       const SizedBox(width: 4),
                                     ],

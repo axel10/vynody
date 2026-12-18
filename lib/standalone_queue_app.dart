@@ -123,6 +123,7 @@ class _StandaloneQueueAppState extends State<StandaloneQueueApp>
   ThemeMode _themeMode = ThemeMode.system;
   Color _accentColor = const Color(0xFF6750A4);
   bool _isAlwaysOnTop = false;
+  bool _isPlayingIndicatorAnimationEnabled = true;
   Locale? _locale;
 
   final ScrollController _scrollController = ScrollController();
@@ -276,6 +277,12 @@ class _StandaloneQueueAppState extends State<StandaloneQueueApp>
     final isAlwaysOnTop = data['isAlwaysOnTop'] as bool?;
     if (isAlwaysOnTop != null) {
       _isAlwaysOnTop = isAlwaysOnTop;
+    }
+    final isPlayingIndicatorAnimationEnabled =
+        data['isPlayingIndicatorAnimationEnabled'] as bool?;
+    if (isPlayingIndicatorAnimationEnabled != null) {
+      _isPlayingIndicatorAnimationEnabled =
+          isPlayingIndicatorAnimationEnabled;
     }
 
     final rawLocale = data['appLocale'] as String?;
@@ -1635,6 +1642,8 @@ class _StandaloneQueueAppState extends State<StandaloneQueueApp>
           isCurrent: isCurrent,
           isPlaying: isCurrent && _isPlaying,
           isPlaylistSong: true,
+          playingIndicatorAnimationEnabled:
+              _isPlayingIndicatorAnimationEnabled,
           durationFormatted: song.durationMillis != null && song.durationMillis! > 0
               ? _formatDuration(song.durationMillis!)
               : '',
@@ -1877,6 +1886,8 @@ class _StandaloneQueueAppState extends State<StandaloneQueueApp>
           isPlaying: _isPlaying,
           isSelected: isSelected,
           isSelectionMode: isSelecting,
+          playingIndicatorAnimationEnabled:
+              _isPlayingIndicatorAnimationEnabled,
           durationFormatted:
               (song.durationMillis != null && song.durationMillis! > 0)
                   ? _formatDuration(song.durationMillis!)
