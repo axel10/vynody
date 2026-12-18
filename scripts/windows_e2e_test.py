@@ -204,6 +204,14 @@ def read_appended_logs(offsets: dict[Path, int]) -> dict[str, str]:
     return result
 
 
+def has_audio_output_device() -> bool:
+    """Return True if Windows reports at least one audio output device."""
+    try:
+        return int(ctypes.windll.winmm.waveOutGetNumDevs()) > 0
+    except Exception:
+        return True
+
+
 def clean_vynody_app_data() -> None:
     """Delete Vynody app data directories when --clean-app-data is enabled."""
     for env_var in ("APPDATA", "LOCALAPPDATA"):
@@ -214,6 +222,29 @@ def clean_vynody_app_data() -> None:
         if target.exists():
             log_step(f"Cleaning app data directory: {target}")
             shutil.rmtree(target, ignore_errors=True)
+
+
+def seed_close_window_action_exit() -> None:
+    """Ensure close_window_action is 'exit' so WM_CLOSE exits instead of prompting."""
+    import json
+
+    app_data = os.environ.get("APPDATA")
+    if not app_data:
+        return
+    prefs_path = Path(app_data) / "Vynody" / "Vynody" / "shared_preferences.json"
+    prefs_path.parent.mkdir(parents=True, exist_ok=True)
+    data: dict[str, Any] = {}
+    if prefs_path.is_file():
+        try:
+            loaded = json.loads(prefs_path.read_text(encoding="utf-8"))
+            if isinstance(loaded, dict):
+                data = loaded
+        except Exception:
+            data = {}
+    if data.get("flutter.close_window_action") != "exit":
+        data["flutter.close_window_action"] = "exit"
+        prefs_path.write_text(json.dumps(data), encoding="utf-8")
+        log_step(f"Seeded flutter.close_window_action='exit' in {prefs_path}")
 
 
 def install_inno_setup(installer: Path, install_dir: Path) -> Path:
@@ -743,6 +774,8 @@ def open_picker_select_folder_and_play(
     fixtures: dict[str, Path],
     stay_seconds: float,
     play_seconds: float,
+    *,
+    skip_playback_check: bool = False,
 ) -> None:
     """Step: Open root folder picker, browse directories, select music folder, scan & play."""
     log_step("Step 3: Opening Root Directory dialog and native folder picker...")
@@ -863,6 +896,19 @@ def open_picker_select_folder_and_play(
 
     activate_element(main_win, track_item, "test track 'e2e_track_01'")
 
+    if skip_playback_check:
+        wait_sec = min(play_seconds, 2.0)
+        log_step(
+            f"Skipping playback progress bar check (no audio output device / --skip-playback-check); "
+            f"monitoring process health for {wait_sec:.1f}s..."
+        )
+        end_time = time.monotonic() + wait_sec
+        while time.monotonic() < end_time:
+            check_process_alive(proc, tracked_pids)
+            check_no_crash_dialogs(desktop)
+            time.sleep(0.3)
+        return
+
     log_step(f"Verifying playback starts and progress bar advances for {play_seconds:.1f}s...")
     end_time = time.monotonic() + play_seconds
     observed_positions: list[int] = []
@@ -951,7 +997,12 @@ def collect_failure_artifacts(
             (artifacts_dir / f"appended_{key}.log").write_text(content, encoding="utf-8")
 
 
-def verify_logs(log_offsets: dict[Path, int], music_dir: Path) -> None:
+def verify_logs(
+    log_offsets: dict[Path, int],
+    music_dir: Path,
+    *,
+    skip_playback_check: bool = False,
+) -> None:
     """Assert logs contain no fatal errors and confirm root folder add was recorded."""
     appended = read_appended_logs(log_offsets)
     vynody_log = appended.get("vynody", "")
@@ -968,14 +1019,24 @@ def verify_logs(log_offsets: dict[Path, int], music_dir: Path) -> None:
             raise E2EError(
                 f"Expected '[ScannerService] addRootPath:' with '{normalized_name}' in vynody.log."
             )
-        if (
-            "[PlayerController] play() completed: set isPlaying=true" not in vynody_log
-            or "e2e_track_01.wav" not in vynody_log
-        ):
-            raise E2EError(
-                "Expected e2e_track_01.wav playback completion log in vynody.log."
+        if skip_playback_check:
+            if "e2e_track_01.wav" not in vynody_log:
+                raise E2EError(
+                    "Expected e2e_track_01.wav playback attempt log in vynody.log."
+                )
+            log_step(
+                "Verified ScannerService root folder addition and track playback attempt in vynody.log "
+                "(playback completion check skipped)."
             )
-        log_step("Verified ScannerService root folder addition and track playback in vynody.log.")
+        else:
+            if (
+                "[PlayerController] play() completed: set isPlaying=true" not in vynody_log
+                or "e2e_track_01.wav" not in vynody_log
+            ):
+                raise E2EError(
+                    "Expected e2e_track_01.wav playback completion log in vynody.log."
+                )
+            log_step("Verified ScannerService root folder addition and track playback in vynody.log.")
     else:
         raise E2EError("vynody.log appended output was empty; cannot verify playback.")
 
@@ -1059,6 +1120,11 @@ def parse_args(argv: Optional[list[str]] = None) -> argparse.Namespace:
         help="Seconds to wait between major E2E steps (default: 0.0).",
     )
     parser.add_argument(
+        "--skip-playback-check",
+        action="store_true",
+        help="Skip playback progress bar and completion log assertions (auto-enabled when no audio output device is present).",
+    )
+    parser.add_argument(
         "--keep-fixtures",
         action="store_true",
         help="Keep generated temporary test audio fixtures after completion.",
@@ -1098,6 +1164,14 @@ def main(argv: Optional[list[str]] = None) -> int:
 
     if args.clean_app_data:
         clean_vynody_app_data()
+        seed_close_window_action_exit()
+
+    audio_available = has_audio_output_device()
+    skip_playback_check = args.skip_playback_check or not audio_available
+    if not audio_available:
+        log_step("No Windows audio output device detected; playback progress check will be skipped.")
+    elif args.skip_playback_check:
+        log_step("--skip-playback-check enabled; playback progress check will be skipped.")
 
     fixture_root = Path(tempfile.mkdtemp(prefix=f"vynody_e2e_{os.getpid()}_"))
     installed_by_test = False
@@ -1146,11 +1220,12 @@ def main(argv: Optional[list[str]] = None) -> int:
             fixtures,
             stay_seconds=args.stay_seconds,
             play_seconds=args.play_seconds,
+            skip_playback_check=skip_playback_check,
         )
         if args.step_delay > 0:
             time.sleep(args.step_delay)
 
-        verify_logs(log_offsets, fixtures["music_dir"])
+        verify_logs(log_offsets, fixtures["music_dir"], skip_playback_check=skip_playback_check)
         graceful_shutdown(main_win, tracked_pids)
         log_step("Windows E2E integration test PASSED!")
         return 0

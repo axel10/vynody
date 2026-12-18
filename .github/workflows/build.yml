@@ -324,9 +324,7 @@ jobs:
           }
           $installerFiles | ForEach-Object { Write-Host "Found installer: $($_.FullName)" }
 
-      # Temporarily disabled: CI runner lacks an audio output device for E2E playback verification.
       - name: Smoke test Windows installer and launch
-        if: false
         shell: pwsh
         run: |
           $installer = Get-ChildItem "build/windows/installer" -Filter "*.exe" -Recurse | Select-Object -First 1
@@ -351,12 +349,36 @@ jobs:
           }
 
       - name: Upload Windows E2E diagnostics
-        if: false
+        if: failure()
         uses: actions/upload-artifact@v4
         with:
           name: windows-e2e-diagnostics
           path: build/windows/e2e_artifacts
           if-no-files-found: ignore
+
+      - name: Run Windows launch lifecycle test
+        shell: pwsh
+        run: |
+          $prefsDir = Join-Path $env:APPDATA "Vynody\Vynody"
+          New-Item -ItemType Directory -Force -Path $prefsDir | Out-Null
+          $prefsFile = Join-Path $prefsDir "shared_preferences.json"
+          $prefs = @{}
+          if (Test-Path $prefsFile) {
+            try {
+              $parsed = Get-Content $prefsFile -Raw | ConvertFrom-Json
+              if ($parsed) {
+                $parsed.PSObject.Properties | ForEach-Object { $prefs[$_.Name] = $_.Value }
+              }
+            } catch {}
+          }
+          $prefs["flutter.close_window_action"] = "exit"
+          $prefs | ConvertTo-Json -Compress | Set-Content -Path $prefsFile -Encoding UTF8
+
+          flutter test test/windows_launch_lifecycle_test.dart
+          if ($LASTEXITCODE -ne 0) {
+            Write-Error "Windows launch lifecycle test failed with exit code $LASTEXITCODE."
+            exit $LASTEXITCODE
+          }
 
       - name: Package and rename Windows artifacts
         shell: pwsh
