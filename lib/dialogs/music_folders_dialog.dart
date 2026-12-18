@@ -333,10 +333,13 @@ class _MusicFoldersDialogState extends ConsumerState<MusicFoldersDialog> {
                   if (Platform.isWindows ||
                       Platform.isLinux ||
                       Platform.isMacOS)
-                    IconButton(
-                      icon: Icon(AppIcons.pick(AppIcons.close, Icons.close_rounded)),
-                      tooltip: l10n?.cancel ?? '关闭',
-                      onPressed: () => Navigator.of(context).pop(false),
+                    Semantics(
+                      identifier: 'vynody.music_folders.close',
+                      child: IconButton(
+                        icon: Icon(AppIcons.pick(AppIcons.close, Icons.close_rounded)),
+                        tooltip: l10n?.cancel ?? '关闭',
+                        onPressed: () => Navigator.of(context).pop(false),
+                      ),
                     ),
                 ],
               ),
@@ -538,27 +541,30 @@ class _MusicFoldersDialogState extends ConsumerState<MusicFoldersDialog> {
 
   Widget _buildBottomButtons(ThemeData theme) {
     final l10n = AppLocalizations.of(context);
-    final addFolderBtn = SizedBox(
-      height: 46,
-      child: FilledButton.tonalIcon(
-        onPressed: _isPicking ? null : _pickFolder,
-        icon: _isPicking
-            ? const SizedBox(
-                width: 18,
-                height: 18,
-                child: CircularProgressIndicator(strokeWidth: 2),
-              )
-            : Icon(AppIcons.pick(AppIcons.folderPlus, Icons.create_new_folder_rounded), size: 19),
-        label: Text(
-          l10n?.addFolder ?? '本地文件夹',
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
-        ),
-        style: FilledButton.styleFrom(
-          padding: const EdgeInsets.symmetric(horizontal: 12),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14),
+    final addFolderBtn = Semantics(
+      identifier: 'vynody.music_folders.add_local_folder',
+      child: SizedBox(
+        height: 46,
+        child: FilledButton.tonalIcon(
+          onPressed: _isPicking ? null : _pickFolder,
+          icon: _isPicking
+              ? const SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : Icon(AppIcons.pick(AppIcons.folderPlus, Icons.create_new_folder_rounded), size: 19),
+          label: Text(
+            l10n?.addFolder ?? '本地文件夹',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+          ),
+          style: FilledButton.styleFrom(
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(14),
+            ),
           ),
         ),
       ),
@@ -584,22 +590,25 @@ class _MusicFoldersDialogState extends ConsumerState<MusicFoldersDialog> {
       ),
     );
 
-    final saveAndScanBtn = SizedBox(
-      height: 48,
-      child: FilledButton.icon(
-        onPressed: _saveAndScan,
-        icon: Icon(AppIcons.pick(AppIcons.broadcast, Icons.radar_rounded), size: 20),
-        label: Text(
-          l10n?.saveAndScan ?? '保存并扫描',
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
-        ),
-        style: FilledButton.styleFrom(
-          backgroundColor: const Color(0xFF39C5BB),
-          foregroundColor: Colors.white,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14),
+    final saveAndScanBtn = Semantics(
+      identifier: 'vynody.music_folders.save_and_scan',
+      child: SizedBox(
+        height: 48,
+        child: FilledButton.icon(
+          onPressed: _saveAndScan,
+          icon: Icon(AppIcons.pick(AppIcons.broadcast, Icons.radar_rounded), size: 20),
+          label: Text(
+            l10n?.saveAndScan ?? '保存并扫描',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+          ),
+          style: FilledButton.styleFrom(
+            backgroundColor: const Color(0xFF39C5BB),
+            foregroundColor: Colors.white,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(14),
+            ),
           ),
         ),
       ),

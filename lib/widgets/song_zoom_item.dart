@@ -368,6 +368,7 @@ class SongZoomItem extends ConsumerWidget {
     return Semantics(
       container: true,
       button: true,
+      onTap: isMissing ? null : effectiveOnTap,
       label: songA11yLabel,
       selected: effectiveSelectionMode ? effectiveSelected : null,
       enabled: !isMissing,

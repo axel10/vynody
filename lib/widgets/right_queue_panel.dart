@@ -756,21 +756,26 @@ class _RightQueuePanelState extends ConsumerState<RightQueuePanel> {
                     ),
                   ],
                 ],
-                AppTooltip(
-                  message: l10n.detachToStandaloneWindow,
-                  child: IconButton(
-                    icon: Icon(
-                      AppIcons.pick(AppIcons.export, Icons.open_in_new_rounded),
-                      size: 17,
+                Semantics(
+                  identifier: 'vynody.queue.detach_standalone',
+                  label: l10n.detachToStandaloneWindow,
+                  child: AppTooltip(
+                    message: l10n.detachToStandaloneWindow,
+                    excludeFromSemantics: true,
+                    child: IconButton(
+                      icon: Icon(
+                        AppIcons.pick(AppIcons.export, Icons.open_in_new_rounded),
+                        size: 17,
+                      ),
+                      onPressed: () {
+                        ref.read(rightQueueDrawerProvider.notifier).close();
+                        ref
+                            .read(standaloneQueueWindowManagerProvider)
+                            .openOrFocusQueueWindow();
+                      },
+                      visualDensity: VisualDensity.compact,
+                      color: theme.colorScheme.primary,
                     ),
-                    onPressed: () {
-                      ref.read(rightQueueDrawerProvider.notifier).close();
-                      ref
-                          .read(standaloneQueueWindowManagerProvider)
-                          .openOrFocusQueueWindow();
-                    },
-                    visualDensity: VisualDensity.compact,
-                    color: theme.colorScheme.primary,
                   ),
                 ),
                 AppTooltip(

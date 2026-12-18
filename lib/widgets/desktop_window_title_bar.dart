@@ -319,6 +319,7 @@ class _DesktopWindowTitleBarState extends ConsumerState<DesktopWindowTitleBar>
                         tooltip: settings.enableDesktopLyrics
                             ? (l10n?.closeDesktopLyrics ?? 'Close Desktop Lyrics')
                             : (l10n?.desktopLyrics ?? 'Desktop Lyrics'),
+                        semanticsIdentifier: 'vynody.titlebar.desktop_lyrics',
                         color: settings.enableDesktopLyrics
                             ? Theme.of(context).colorScheme.primary
                             : null,
@@ -339,6 +340,7 @@ class _DesktopWindowTitleBarState extends ConsumerState<DesktopWindowTitleBar>
                             : (ref.watch(rightQueueDrawerProvider)
                                 ? (l10n?.collapsePlayQueue ?? 'Collapse Play Queue')
                                 : (l10n?.expandPlayQueue ?? 'Expand Play Queue')),
+                        semanticsIdentifier: 'vynody.titlebar.play_queue',
                         color: (ref.watch(isStandaloneQueueWindowOpenProvider) ||
                                 ref.watch(rightQueueDrawerProvider))
                             ? Theme.of(context).colorScheme.primary
@@ -473,6 +475,7 @@ class _CapsuleButtonData {
   final Color? color;
   final bool isClose;
   final String? tooltip;
+  final String? semanticsIdentifier;
 
   _CapsuleButtonData({
     required this.icon,
@@ -481,6 +484,7 @@ class _CapsuleButtonData {
     this.color,
     this.isClose = false,
     this.tooltip,
+    this.semanticsIdentifier,
   });
 }
 
@@ -668,6 +672,17 @@ class _WindowsCapsuleButtonState extends State<_WindowsCapsuleButton> {
     if (widget.data.tooltip != null) {
       buttonWidget = AppTooltip(
         message: widget.data.tooltip!,
+        excludeFromSemantics: true,
+        child: buttonWidget,
+      );
+    }
+
+    if (widget.data.tooltip != null || widget.data.semanticsIdentifier != null) {
+      buttonWidget = Semantics(
+        container: true,
+        button: true,
+        label: widget.data.tooltip,
+        identifier: widget.data.semanticsIdentifier,
         child: buttonWidget,
       );
     }

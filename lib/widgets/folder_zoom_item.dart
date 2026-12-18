@@ -194,6 +194,7 @@ class FolderZoomItem extends StatelessWidget {
     return Semantics(
       container: true,
       button: true,
+      onTap: onTap,
       label: folderA11yLabel,
       selected: isSelectionMode ? isSelected : null,
       child: ExcludeSemantics(

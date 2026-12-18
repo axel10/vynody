@@ -1,0 +1,1 @@
+python scripts/windows_e2e_test.py --exe build/windows/x64/runner/Release/Vynody.exe --step-delay 1.5 --stay-seconds 0.5 --play-seconds 3.0
