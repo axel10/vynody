@@ -612,11 +612,26 @@ jobs:
           /tmp/jthread_test
 
       - name: Set up Flutter
+        if: ${{ (inputs.apple_runner || 'self-hosted') != 'self-hosted' }}
         uses: subosito/flutter-action@v2
         with:
           flutter-version: '3.50.3'
           channel: stable
           cache: true
+
+      - name: Use local Flutter (self-hosted)
+        if: ${{ (inputs.apple_runner || 'self-hosted') == 'self-hosted' }}
+        run: |
+          if ! command -v flutter >/dev/null 2>&1; then
+            if [ -x "$HOME/flutter/bin/flutter" ]; then
+              echo "$HOME/flutter/bin" >> "$GITHUB_PATH"
+              export PATH="$HOME/flutter/bin:$PATH"
+            else
+              echo "::error::flutter not found in PATH or $HOME/flutter/bin on self-hosted runner."
+              exit 1
+            fi
+          fi
+          flutter --version
 
       - name: Disable Swift Package Manager
         run: flutter config --no-enable-swift-package-manager
@@ -880,11 +895,26 @@ jobs:
           rustflags: ""
 
       - name: Set up Flutter
+        if: ${{ (inputs.apple_runner || 'self-hosted') != 'self-hosted' }}
         uses: subosito/flutter-action@v2
         with:
           flutter-version: '3.50.3'
           channel: stable
           cache: true
+
+      - name: Use local Flutter (self-hosted)
+        if: ${{ (inputs.apple_runner || 'self-hosted') == 'self-hosted' }}
+        run: |
+          if ! command -v flutter >/dev/null 2>&1; then
+            if [ -x "$HOME/flutter/bin/flutter" ]; then
+              echo "$HOME/flutter/bin" >> "$GITHUB_PATH"
+              export PATH="$HOME/flutter/bin:$PATH"
+            else
+              echo "::error::flutter not found in PATH or $HOME/flutter/bin on self-hosted runner."
+              exit 1
+            fi
+          fi
+          flutter --version
 
       - name: Disable Swift Package Manager
         run: flutter config --no-enable-swift-package-manager
