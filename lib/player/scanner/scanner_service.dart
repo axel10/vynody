@@ -118,6 +118,7 @@ class ScannerService extends ChangeNotifier with WidgetsBindingObserver {
   /// [ScannerService]，就不会因为一屏缩略图逐张生成而反复整页重建。
   /// 缩略图自身的刷新由 SongThumbnail 内部的 select 负责。
   int _structureRevision = 0;
+  int _folderCoverRevision = 0;
   int? _lastStructureFingerprint;
   bool _skipShortAudioScanEnabled = false;
   int _skipShortAudioScanThresholdSeconds = _defaultShortAudioThresholdSeconds;
@@ -474,6 +475,7 @@ class ScannerService extends ChangeNotifier with WidgetsBindingObserver {
       await _repository.clearFolderEntryCovers(removedFolderPaths);
     }
     if (hasChanged) {
+      _folderCoverRevision++;
       notifyListeners();
     }
   }
@@ -857,6 +859,9 @@ class ScannerService extends ChangeNotifier with WidgetsBindingObserver {
   int get albumLibraryRevision => _albumLibraryRevision;
   /// 见 [_structureRevision]。列表页应 select 这个值，而不是 watch 整个 ScannerService。
   int get structureRevision => _structureRevision;
+  /// 目录封面（代表曲目）版本号：后台封面计算或封面链刷新完成时递增，
+  /// 供目录列表页在结构未变时感知封面更新并重建。
+  int get folderCoverRevision => _folderCoverRevision;
   bool isRootPathAvailable(String path) {
     final normalizedPath = _normalizePath(path);
     if (normalizedPath.isEmpty) return true;
@@ -1359,6 +1364,7 @@ class ScannerService extends ChangeNotifier with WidgetsBindingObserver {
     }
 
     if (allCovers.isNotEmpty || staleCovers.isNotEmpty) {
+      _folderCoverRevision++;
       notifyListeners();
     }
   }

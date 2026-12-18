@@ -261,16 +261,17 @@ class _FolderRootViewState extends ConsumerState<FolderRootView> {
 
   @override
   Widget build(BuildContext context) {
-    // 组合订阅「结构版本 + 根目录视图」：
+    // 组合订阅「结构版本 + 目录封面版本 + 根目录视图」：
     // rootFolders 是缓存视图实例，结构未变时判等成立，所以列表内缩略图
     // 逐张生成不会触发整页重建；带上结构版本是为了覆盖「歌曲总数变化」
-    // 这类需要刷新曲目数/时长统计的场景。
+    // 这类需要刷新曲目数/时长统计的场景；带上封面版本是为了在后台封面
+    // 计算完成后及时刷新根目录封面。
     final rootFolderSnapshot = ref.watch(
       scannerServiceProvider.select(
-        (s) => (s.structureRevision, s.rootFolders),
+        (s) => (s.structureRevision, s.folderCoverRevision, s.rootFolders),
       ),
     );
-    final rootFolders = rootFolderSnapshot.$2;
+    final rootFolders = rootFolderSnapshot.$3;
     final scanner = ref.read(scannerServiceProvider);
     final settings = ref.watch(settingsServiceProvider);
     final l10n = AppLocalizations.of(context)!;

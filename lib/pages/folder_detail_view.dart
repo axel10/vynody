@@ -459,9 +459,13 @@ class _FolderDetailViewState extends ConsumerState<FolderDetailView> {
         widget.highlightedSongPath ?? ref.watch(songHighlightProvider);
     final isPortrait = MediaQuery.orientationOf(context) == Orientation.portrait;
     final theme = Theme.of(context);
-    // 订阅结构版本而不是整个 ScannerService：列表内缩略图逐张生成时
-    // 只会刷新各自 SongThumbnail，不再触发整页重建。
-    ref.watch(scannerServiceProvider.select((s) => s.structureRevision));
+    // 订阅结构版本与目录封面版本而不是整个 ScannerService：列表内缩略图
+    // 逐张生成时只会刷新各自 SongThumbnail，同时后台目录封面算完时能及时刷新。
+    ref.watch(
+      scannerServiceProvider.select(
+        (s) => (s.structureRevision, s.folderCoverRevision),
+      ),
+    );
     final folder = _effectiveFolder;
     if (_loadedCueFolderPath == null ||
         !ScannerPathUtils.pathsEqual(_loadedCueFolderPath!, folder.path)) {
