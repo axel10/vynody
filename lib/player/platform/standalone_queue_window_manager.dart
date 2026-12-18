@@ -45,6 +45,7 @@ class StandaloneQueueWindowManager {
   ProviderSubscription<PlaylistService>? _playlistSub;
   ProviderSubscription<SettingsService>? _settingsSub;
   StreamSubscription<void>? _windowsChangedSub;
+  StreamSubscription<String>? _windowHiddenSub;
   Timer? _debounceSyncTimer;
 
   StandaloneQueueWindowManager(this.ref) {
@@ -76,6 +77,16 @@ class StandaloneQueueWindowManager {
       } catch (e) {
         AppLog.log('[StandaloneQueue] Error checking window existence: $e');
       }
+    });
+
+    _windowHiddenSub?.cancel();
+    _windowHiddenSub = onWindowHidden.listen((hiddenWindowId) {
+      if (_subWindowId == null || hiddenWindowId != _subWindowId) return;
+      AppLog.log(
+        '[StandaloneQueue] Sub-window $_subWindowId hidden natively',
+        mirrorToConsole: true,
+      );
+      _onSubWindowHidden();
     });
   }
 
@@ -546,6 +557,11 @@ class StandaloneQueueWindowManager {
     _onSubWindowClosed();
   }
 
+  void _onSubWindowHidden() {
+    _stopStateListening();
+    ref.read(isStandaloneQueueWindowOpenProvider.notifier).state = false;
+  }
+
   void _onSubWindowClosed() {
     _stopStateListening();
     _subWindowController = null;
@@ -707,6 +723,8 @@ class StandaloneQueueWindowManager {
   void dispose() {
     _windowsChangedSub?.cancel();
     _windowsChangedSub = null;
+    _windowHiddenSub?.cancel();
+    _windowHiddenSub = null;
     _debounceSyncTimer?.cancel();
     _debounceSyncTimer = null;
     _stopStateListening();
