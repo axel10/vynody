@@ -23,6 +23,7 @@ import 'package:vynody/player/metadata/loudness_backfill_service.dart';
 import 'package:scoped_file_access/scoped_file_access.dart';
 import 'package:vynody/player/metadata/metadata_database.dart';
 import 'package:vynody/player/metadata/artwork_constants.dart';
+import 'package:vynody/player/metadata/artwork_resolver.dart';
 
 import 'package:vynody/player/settings/settings_service.dart';
 import 'package:vynody/player/settings/theme_color_helper.dart';
@@ -4854,6 +4855,17 @@ class AudioService extends Notifier<AudioSnapshot> {
 
     final pending = Map<String, MusicFile>.of(_pendingQueueMetadataWrites);
     _pendingQueueMetadataWrites.clear();
+
+    for (final updated in pending.values) {
+      final thumbPath = updated.thumbnailPath;
+      if (thumbPath == null || thumbPath.isEmpty) continue;
+      ArtworkResolver.recordCachedThumbnail(updated.path, thumbPath);
+      final scanner = _scannerService;
+      if (scanner != null &&
+          scanner.metadataMap[updated.path]?.thumbnailPath != thumbPath) {
+        unawaited(scanner.updateSongThumbnailPath(updated.path, thumbPath));
+      }
+    }
 
     var changed = false;
     for (final track in _player.playlist.items) {

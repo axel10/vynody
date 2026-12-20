@@ -1366,32 +1366,79 @@ class MetadataHelper {
     );
   }
 
+  @visibleForTesting
+  static Future<({Uint8List? bytes, bool hadError})> Function(String filePath)?
+      debugDecodeEmbeddedArtworkOverride;
+
+  static final Map<String, Future<({Uint8List? bytes, bool hadError})>>
+      _inFlightEmbeddedArtwork = {};
+
+  /// 解码文件内嵌封面，同时返回是否发生瞬时读取异常（用于避免把读取失败写进负缓存）。
+  ///
+  /// 同一路径的并发请求会合并为单飞任务，避免重复读取与解码。
+  static Future<({Uint8List? bytes, bool hadError})> decodeEmbeddedArtworkResult(
+    String filePath,
+  ) {
+    final override = debugDecodeEmbeddedArtworkOverride;
+    if (override != null) {
+      final key = ScopedFileAccess.resolvePathSync(filePath);
+      final existing = _inFlightEmbeddedArtwork[key];
+      if (existing != null) return existing;
+      final future = override(filePath).whenComplete(() {
+        _inFlightEmbeddedArtwork.remove(key);
+      });
+      _inFlightEmbeddedArtwork[key] = future;
+      return future;
+    }
+
+    final key = ScannerPathUtils.normalizePath(
+      ScopedFileAccess.resolvePathSync(filePath),
+    );
+    final existing = _inFlightEmbeddedArtwork[key];
+    if (existing != null) return existing;
+
+    final future = _decodeEmbeddedArtworkInternal(filePath).whenComplete(() {
+      _inFlightEmbeddedArtwork.remove(key);
+    });
+    _inFlightEmbeddedArtwork[key] = future;
+    return future;
+  }
+
   /// 解码文件内嵌封面，分辨率限制在 [maxWidth] * [maxHeight]
   static Future<Uint8List?> decodeEmbeddedArtwork(String filePath) async {
+    final result = await decodeEmbeddedArtworkResult(filePath);
+    return result.bytes;
+  }
+
+  static Future<({Uint8List? bytes, bool hadError})>
+      _decodeEmbeddedArtworkInternal(String filePath) async {
     if (filePath.startsWith('subsonic://') ||
         filePath.startsWith('webdav://') ||
         filePath.startsWith('jellyfin://') ||
         filePath.startsWith('emby://') ||
         filePath.startsWith('smb://')) {
-      return null;
+      return (bytes: null, hadError: false);
     }
     if (filePath.startsWith('ipod-library://')) {
-      if (!Platform.isIOS) return null;
+      if (!Platform.isIOS) return (bytes: null, hadError: false);
       final persistentId = Uri.tryParse(filePath)?.queryParameters['id']?.trim();
-      if (persistentId == null || persistentId.isEmpty) return null;
+      if (persistentId == null || persistentId.isEmpty) {
+        return (bytes: null, hadError: false);
+      }
       try {
-        return await AudioCoreController().extractIosMediaArtwork(
+        final bytes = await AudioCoreController().extractIosMediaArtwork(
           persistentId,
           assetUri: filePath,
           maxSize: 0,
         );
+        return (bytes: bytes, hadError: false);
       } catch (e) {
         debugPrint('Error decoding iOS media artwork for $filePath: $e');
-        return null;
+        return (bytes: null, hadError: true);
       }
     }
     if (!await canAccessAudioFile(filePath)) {
-      return null;
+      return (bytes: null, hadError: false);
     }
     try {
       final targetPath = await resolveReadTargetPath(filePath);
@@ -1399,12 +1446,14 @@ class MetadataHelper {
         'path': targetPath,
         'token': RootIsolateToken.instance,
       });
-      if (metadata.pictures.isEmpty) return null;
+      if (metadata.pictures.isEmpty) {
+        return (bytes: null, hadError: false);
+      }
 
-      return metadata.pictures.first.bytes;
+      return (bytes: metadata.pictures.first.bytes, hadError: false);
     } catch (e) {
       debugPrint('Error decoding embedded artwork for $filePath: $e');
-      return null;
+      return (bytes: null, hadError: true);
     }
   }
 
@@ -1479,7 +1528,7 @@ class MetadataHelper {
     if (!taglib.TagLibFile.isSupported) {
       _throwTagLibNotSupported();
     }
-    final tagFile = taglib.TagLibFile.open(path);
+    final tagFile = taglib.TagLibFile.open(path, readOnly: true);
     if (tagFile == null) {
       throw Exception('Failed to open file via TagLib.');
     }
@@ -1524,7 +1573,7 @@ class MetadataHelper {
     if (!taglib.TagLibFile.isSupported) {
       _throwTagLibNotSupported();
     }
-    final tagFile = taglib.TagLibFile.open(path);
+    final tagFile = taglib.TagLibFile.open(path, readOnly: true);
     if (tagFile == null) {
       throw Exception('Failed to open file via TagLib.');
     }

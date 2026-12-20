@@ -44,11 +44,11 @@ class FolderCoverResolver {
         }
       } catch (_) {}
 
-      var tagFile = taglib.TagLibFile.open(resolved);
+      var tagFile = taglib.TagLibFile.open(resolved, readOnly: true);
       if (tagFile == null) {
         // Retry once briefly in case file was locked during restore/move
         sleep(const Duration(milliseconds: 50));
-        tagFile = taglib.TagLibFile.open(resolved);
+        tagFile = taglib.TagLibFile.open(resolved, readOnly: true);
       }
       if (tagFile == null) {
         return false;

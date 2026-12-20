@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vynody/l10n/app_localizations.dart';
+import 'package:vynody/models/music_file.dart';
+import 'package:vynody/player/metadata/artwork_resolver.dart';
 import 'package:vynody/utils/app_icons.dart';
 import 'package:vynody/widgets/folder_header_banner.dart';
 
@@ -129,6 +131,98 @@ void main() {
 
       expect(find.text('播放全部'), findsOneWidget);
       expect(find.text('随机播放'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'landscape banner skips high-res carousel artwork decoding',
+    (tester) async {
+      addTearDown(() => ArtworkResolver.debugResolveForCarouselOverride = null);
+      var resolveCalls = 0;
+      ArtworkResolver.debugResolveForCarouselOverride = (_) async {
+        resolveCalls++;
+        return null;
+      };
+
+      await tester.binding.setSurfaceSize(const Size(900, 500));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      const repSong = MusicFile(
+        path: 'D:/lib/03 snooze.m4a',
+        name: '03 snooze.m4a',
+        title: 'Bitter Majesty',
+      );
+
+      await tester.pumpWidget(
+        buildHarness(
+          size: const Size(900, 500),
+          child: FolderHeaderBanner(
+            title: 'lib',
+            subtitle: '',
+            songsCount: 1132,
+            totalDuration: const Duration(hours: 2),
+            representativeSong: repSong,
+            coverWidget: const SizedBox(width: 100, height: 100),
+            actionButtons: [
+              FolderPlayActionButtons(
+                totalSongsCount: 1132,
+                onPlayAll: () {},
+                onShufflePlay: () {},
+              ),
+            ],
+            onSearch: () {},
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(resolveCalls, equals(0));
+    },
+  );
+
+  testWidgets(
+    'portrait banner triggers high-res carousel artwork decoding',
+    (tester) async {
+      addTearDown(() => ArtworkResolver.debugResolveForCarouselOverride = null);
+      var resolveCalls = 0;
+      ArtworkResolver.debugResolveForCarouselOverride = (_) async {
+        resolveCalls++;
+        return null;
+      };
+
+      await tester.binding.setSurfaceSize(const Size(400, 800));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      const repSong = MusicFile(
+        path: 'D:/lib/03 snooze.m4a',
+        name: '03 snooze.m4a',
+        title: 'Bitter Majesty',
+      );
+
+      await tester.pumpWidget(
+        buildHarness(
+          size: const Size(400, 800),
+          child: FolderHeaderBanner(
+            title: 'lib',
+            subtitle: '',
+            songsCount: 1132,
+            totalDuration: const Duration(hours: 2),
+            representativeSong: repSong,
+            coverWidget: const SizedBox(width: 100, height: 100),
+            actionButtons: [
+              FolderPlayActionButtons(
+                totalSongsCount: 1132,
+                onPlayAll: () {},
+                onShufflePlay: () {},
+              ),
+            ],
+            onSearch: () {},
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(resolveCalls, equals(1));
     },
   );
 }

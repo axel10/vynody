@@ -99,6 +99,16 @@ class ArtworkResolver {
     _negativeCache.remove(resolvedSongPath);
   }
 
+  /// 记录已生成的缩略图路径并清理负缓存，供后台队列或扫描器回填使用。
+  static void recordCachedThumbnail(String path, String thumbPath) {
+    final resolvedSongPath = ScannerPathUtils.resolveIosSandboxPath(path);
+    _negativeCache.remove(resolvedSongPath);
+    final resolvedThumb = ScannerPathUtils.resolveIosSandboxPath(thumbPath);
+    if (resolvedThumb.isNotEmpty) {
+      _cacheThumbnail(resolvedSongPath, resolvedThumb);
+    }
+  }
+
   static Future<RemoteMediaResolver?> _getDefaultRemoteResolver() async {
     try {
       final prefs = await SharedPreferences.getInstance();
@@ -123,7 +133,27 @@ class ArtworkResolver {
     RemoteMediaResolver? remoteResolver,
     bool readBytesForFile = false,
   }) async {
+    final lookup = await _findRawArtworkInternal(
+      path: path,
+      id: id,
+      artworkPath: artworkPath,
+      audioController: audioController,
+      remoteResolver: remoteResolver,
+      readBytesForFile: readBytesForFile,
+    );
+    return lookup.artwork;
+  }
+
+  static Future<_RawArtworkLookup> _findRawArtworkInternal({
+    required String path,
+    int? id,
+    String? artworkPath,
+    AudioCoreController? audioController,
+    RemoteMediaResolver? remoteResolver,
+    bool readBytesForFile = false,
+  }) async {
     final resolvedSongPath = ScannerPathUtils.resolveIosSandboxPath(path);
+    var hadTransientError = false;
 
     // 1. 已有本地大图路径 (artworkPath)
     if (artworkPath != null && artworkPath.isNotEmpty) {
@@ -136,7 +166,9 @@ class ArtworkResolver {
             fileBytes = await ScopedFileAccess.readBytes(resolvedArtPath);
           } catch (_) {}
         }
-        return RawArtwork(filePath: resolvedArtPath, bytes: fileBytes);
+        return _RawArtworkLookup(
+          artwork: RawArtwork(filePath: resolvedArtPath, bytes: fileBytes),
+        );
       }
     }
 
@@ -157,30 +189,38 @@ class ArtworkResolver {
                 maxSize: 0,
               );
               if (iosBytes != null && iosBytes.isNotEmpty) {
-                return RawArtwork(bytes: iosBytes);
+                return _RawArtworkLookup(
+                  artwork: RawArtwork(bytes: iosBytes),
+                );
               }
             } catch (e) {
               debugPrint('[ArtworkResolver] Error extracting iOS artwork: $e');
             }
           }
         }
-        return null;
+        return const _RawArtworkLookup();
       }
 
-      // 2. 音频内嵌封面 (decodeEmbeddedArtwork)
+      // 2. 音频内嵌封面 (decodeEmbeddedArtworkResult)
       try {
         final canAccess =
             await MetadataHelper.canAccessAudioFile(resolvedSongPath);
         if (canAccess) {
-          final embeddedBytes = await ScopedFileAccess.withNativeTarget(
+          final embeddedResult = await ScopedFileAccess.withNativeTarget(
             resolvedSongPath,
-            (nativeTarget) => MetadataHelper.decodeEmbeddedArtwork(nativeTarget.target),
+            (nativeTarget) =>
+                MetadataHelper.decodeEmbeddedArtworkResult(nativeTarget.target),
           );
-          if (embeddedBytes != null && embeddedBytes.isNotEmpty) {
-            return RawArtwork(bytes: embeddedBytes);
+          if (embeddedResult.bytes != null &&
+              embeddedResult.bytes!.isNotEmpty) {
+            return _RawArtworkLookup(
+              artwork: RawArtwork(bytes: embeddedResult.bytes),
+            );
           }
+          hadTransientError = hadTransientError || embeddedResult.hadError;
         }
       } catch (e) {
+        hadTransientError = true;
         debugPrint('[ArtworkResolver] Error decoding embedded artwork: $e');
       }
 
@@ -195,7 +235,9 @@ class ArtworkResolver {
               fileBytes = await ScopedFileAccess.readBytes(dirCoverPath);
             } catch (_) {}
           }
-          return RawArtwork(filePath: dirCoverPath, bytes: fileBytes);
+          return _RawArtworkLookup(
+            artwork: RawArtwork(filePath: dirCoverPath, bytes: fileBytes),
+          );
         }
       } catch (e) {
         debugPrint('[ArtworkResolver] Error finding directory cover: $e');
@@ -213,7 +255,9 @@ class ArtworkResolver {
               hasPermission: hasPermission,
             );
             if (queryBytes != null && queryBytes.isNotEmpty) {
-              return RawArtwork(bytes: queryBytes);
+              return _RawArtworkLookup(
+                artwork: RawArtwork(bytes: queryBytes),
+              );
             }
           }
         } catch (e) {
@@ -231,7 +275,9 @@ class ArtworkResolver {
             size: 800,
           );
           if (remoteBytes != null && remoteBytes.isNotEmpty) {
-            return RawArtwork(bytes: remoteBytes);
+            return _RawArtworkLookup(
+              artwork: RawArtwork(bytes: remoteBytes),
+            );
           }
 
           final remoteUrl = await remoteResolver.getArtworkUrlFromUri(
@@ -240,7 +286,9 @@ class ArtworkResolver {
             size: 800,
           );
           if (remoteUrl != null && remoteUrl.isNotEmpty) {
-            return RawArtwork(remoteUrl: remoteUrl);
+            return _RawArtworkLookup(
+              artwork: RawArtwork(remoteUrl: remoteUrl),
+            );
           }
         }
       } catch (e) {
@@ -263,7 +311,9 @@ class ArtworkResolver {
               final embeddedBytes =
                   await MetadataHelper.decodeEmbeddedArtwork(cacheFile.path);
               if (embeddedBytes != null && embeddedBytes.isNotEmpty) {
-                return RawArtwork(bytes: embeddedBytes);
+                return _RawArtworkLookup(
+                  artwork: RawArtwork(bytes: embeddedBytes),
+                );
               }
             }
           }
@@ -271,7 +321,7 @@ class ArtworkResolver {
       } catch (_) {}
     }
 
-    return null;
+    return _RawArtworkLookup(hadTransientError: hadTransientError);
   }
 
   /// 缩略图组件专用的封面解析流程（带并发闸门与负缓存）：
@@ -325,13 +375,15 @@ class ArtworkResolver {
           remoteResolver: remoteResolver,
           onThumbnailGenerated: onThumbnailGenerated,
         );
-        if (!useNegativeCache) return result;
-        if (result == null || result.isEmpty) {
-          _recordNegative(resolvedSongPath, signature);
+        if (!useNegativeCache) return result.path;
+        if (result.path == null || result.path!.isEmpty) {
+          if (!result.hadTransientError) {
+            _recordNegative(resolvedSongPath, signature);
+          }
         } else {
           _negativeCache.remove(resolvedSongPath);
         }
-        return result;
+        return result.path;
       },
     );
   }
@@ -411,8 +463,8 @@ class ArtworkResolver {
     }
   }
 
-  /// 重活部分：查库 → [findRawArtwork] → 生成并落盘缩略图。
-  static Future<String?> _resolveThumbnailSlow({
+  /// 重活部分：查库 → [_findRawArtworkInternal] → 生成并落盘缩略图。
+  static Future<({String? path, bool hadTransientError})> _resolveThumbnailSlow({
     required String path,
     int? id,
     String? thumbnailPath,
@@ -433,7 +485,7 @@ class ArtworkResolver {
         if (_verifiedPaths.contains(resolvedDbThumb) ||
             File(resolvedDbThumb).existsSync()) { // scoped_file_access: allow-private-io
           _cacheThumbnail(resolvedSongPath, resolvedDbThumb);
-          return resolvedDbThumb;
+          return (path: resolvedDbThumb, hadTransientError: false);
         }
       }
     } catch (_) {}
@@ -441,20 +493,21 @@ class ArtworkResolver {
     // 检查远程 URL 缓存
     final remoteCacheKey = '${path}_${artworkPath ?? ''}';
     if (_remoteUrlCache.containsKey(remoteCacheKey)) {
-      return _remoteUrlCache[remoteCacheKey];
+      return (path: _remoteUrlCache[remoteCacheKey], hadTransientError: false);
     }
 
     // 4. 没缓存：按照统一逻辑查找原图封面
-    final raw = await findRawArtwork(
+    final lookup = await _findRawArtworkInternal(
       path: path,
       id: id,
       artworkPath: artworkPath,
       remoteResolver: remoteResolver,
       readBytesForFile: true,
     );
+    final raw = lookup.artwork;
 
     if (raw == null || raw.isEmpty) {
-      return null;
+      return (path: null, hadTransientError: lookup.hadTransientError);
     }
 
     // 5. 如果原图是远程 URL，记录并返回
@@ -465,7 +518,7 @@ class ArtworkResolver {
       if (_remoteUrlCache.length > 500) {
         _remoteUrlCache.remove(_remoteUrlCache.keys.first);
       }
-      return raw.remoteUrl;
+      return (path: raw.remoteUrl, hadTransientError: false);
     }
 
     // 6. 从原图生成缩略图缓存并存储
@@ -489,7 +542,7 @@ class ArtworkResolver {
         if (newThumbPath != null && newThumbPath.isNotEmpty) {
           _cacheThumbnail(resolvedSongPath, newThumbPath);
           onThumbnailGenerated?.call(newThumbPath);
-          return newThumbPath;
+          return (path: newThumbPath, hadTransientError: false);
         }
       } catch (e) {
         debugPrint('[ArtworkResolver] Error generating thumbnail cache: $e');
@@ -498,11 +551,14 @@ class ArtworkResolver {
 
     // 兜底：若生成缩略图失败，有原图路径则退回使用原图路径
     if (raw.filePath != null && await ScopedFileAccess.fileExists(raw.filePath!)) {
-      return raw.filePath;
+      return (path: raw.filePath, hadTransientError: false);
     }
 
-    return null;
+    return (path: null, hadTransientError: lookup.hadTransientError);
   }
+
+  @visibleForTesting
+  static Future<RawArtwork?> Function(String path)? debugResolveForCarouselOverride;
 
   /// 播放页封面轮播图专用的解析流程：
   /// 1. 按照统一逻辑 (findRawArtwork) 查找封面并直接提供原图（包括 bytes、filePath 或 remoteUrl）；
@@ -515,6 +571,10 @@ class ArtworkResolver {
     AudioCoreController? audioController,
     RemoteMediaResolver? remoteResolver,
   }) async {
+    final override = debugResolveForCarouselOverride;
+    if (override != null) {
+      return override(path);
+    }
     // 1. 按照统一逻辑查找原图，并读出 bytes 以供轮播图与背景模糊取色使用
     final raw = await findRawArtwork(
       path: path,
@@ -565,6 +625,16 @@ class ArtworkResolver {
 
     return null;
   }
+}
+
+class _RawArtworkLookup {
+  const _RawArtworkLookup({
+    this.artwork,
+    this.hadTransientError = false,
+  });
+
+  final RawArtwork? artwork;
+  final bool hadTransientError;
 }
 
 /// 负缓存条目：记录当时用来解析的封面来源签名，签名不一致就视为过期。

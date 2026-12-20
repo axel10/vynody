@@ -1,0 +1,159 @@
+import 'dart:async';
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:path/path.dart' as p;
+import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
+import 'package:plugin_platform_interface/plugin_platform_interface.dart';
+import 'package:vynody/player/metadata/artwork_resolver.dart';
+import 'package:vynody/player/metadata/metadata_database.dart';
+import 'package:vynody/player/metadata/metadata_helper.dart';
+
+class _TestPathProviderPlatform extends Fake
+    with MockPlatformInterfaceMixin
+    implements PathProviderPlatform {
+  _TestPathProviderPlatform({required this.supportPath});
+
+  final String supportPath;
+
+  @override
+  Future<String?> getApplicationSupportPath() async => supportPath;
+}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  late Directory tempDir;
+  late Directory supportDir;
+  late PathProviderPlatform previousPathProvider;
+
+  setUp(() async {
+    tempDir = await Directory.systemTemp.createTemp('artwork_resolver_test_');
+    supportDir = Directory(p.join(tempDir.path, 'support'))..createSync();
+    previousPathProvider = PathProviderPlatform.instance;
+    PathProviderPlatform.instance = _TestPathProviderPlatform(
+      supportPath: supportDir.path,
+    );
+    await MetadataDatabase().init();
+  });
+
+  tearDown(() async {
+    MetadataHelper.debugDecodeEmbeddedArtworkOverride = null;
+    ArtworkResolver.debugResolveForThumbnailOverride = null;
+    ArtworkResolver.debugResolveForCarouselOverride = null;
+    await MetadataDatabase().close();
+    PathProviderPlatform.instance = previousPathProvider;
+    try {
+      await tempDir.delete(recursive: true);
+    } catch (_) {}
+  });
+
+  test(
+    'transient embedded artwork decode error does not poison negative cache and allows retry',
+    () async {
+      final songFile = File(p.join(tempDir.path, '03 snooze.m4a'))
+        ..writeAsBytesSync(const <int>[0, 1, 2, 3]);
+      final thumbFile = File(p.join(supportDir.path, 'snooze_thumb.jpg'))
+        ..writeAsBytesSync(const <int>[0xFF, 0xD8, 0xFF, 0xD9]);
+      addTearDown(() => ArtworkResolver.invalidateCacheForPath(songFile.path));
+
+      var attempt = 0;
+      MetadataHelper.debugDecodeEmbeddedArtworkOverride = (_) async {
+        attempt++;
+        return (bytes: null, hadError: true);
+      };
+
+      final firstResult = await ArtworkResolver.resolveForThumbnail(
+        path: songFile.path,
+      );
+      expect(firstResult, isNull);
+      expect(attempt, equals(1));
+      expect(ArtworkResolver.isNegativeCached(songFile.path), isFalse);
+
+      // Simulate DB thumbnail getting populated after transient failure;
+      // because negative cache was not poisoned, the next call retries and succeeds.
+      await MetadataDatabase().insertOrUpdateSong(
+        SongMetadata(
+          path: songFile.path,
+          title: 'Bitter Majesty',
+          artist: 'Artist',
+          album: 'Album',
+          thumbnailPath: thumbFile.path,
+        ),
+      );
+
+      final secondResult = await ArtworkResolver.resolveForThumbnail(
+        path: songFile.path,
+      );
+      expect(secondResult, equals(thumbFile.path));
+    },
+  );
+
+  test(
+    'genuine missing artwork is negative cached and cleared by recordCachedThumbnail',
+    () async {
+      final songFile = File(p.join(tempDir.path, 'no_cover.mp3'))
+        ..writeAsBytesSync(const <int>[0, 1, 2, 3]);
+      final thumbFile = File(p.join(supportDir.path, 'later_thumb.jpg'))
+        ..writeAsBytesSync(const <int>[0xFF, 0xD8, 0xFF, 0xD9]);
+      addTearDown(() => ArtworkResolver.invalidateCacheForPath(songFile.path));
+
+      var decodeCalls = 0;
+      MetadataHelper.debugDecodeEmbeddedArtworkOverride = (_) async {
+        decodeCalls++;
+        return (bytes: null, hadError: false);
+      };
+
+      final firstResult = await ArtworkResolver.resolveForThumbnail(
+        path: songFile.path,
+      );
+      expect(firstResult, isNull);
+      expect(decodeCalls, equals(1));
+      expect(ArtworkResolver.isNegativeCached(songFile.path), isTrue);
+
+      // Second call hits negative cache without invoking decoder again.
+      final cachedNull = await ArtworkResolver.resolveForThumbnail(
+        path: songFile.path,
+      );
+      expect(cachedNull, isNull);
+      expect(decodeCalls, equals(1));
+
+      ArtworkResolver.recordCachedThumbnail(songFile.path, thumbFile.path);
+      expect(ArtworkResolver.isNegativeCached(songFile.path), isFalse);
+
+      final recovered = await ArtworkResolver.resolveForThumbnail(
+        path: songFile.path,
+      );
+      expect(recovered, equals(thumbFile.path));
+    },
+  );
+
+  test(
+    'concurrent decodeEmbeddedArtwork calls for the same path share one in-flight task',
+    () async {
+      final songFile = File(p.join(tempDir.path, 'concurrent.m4a'))
+        ..writeAsBytesSync(const <int>[0, 1, 2, 3]);
+
+      var callCount = 0;
+      final gate = Completer<({Uint8List? bytes, bool hadError})>();
+      MetadataHelper.debugDecodeEmbeddedArtworkOverride = (_) {
+        callCount++;
+        return gate.future;
+      };
+
+      final f1 = MetadataHelper.decodeEmbeddedArtwork(songFile.path);
+      final f2 = MetadataHelper.decodeEmbeddedArtwork(songFile.path);
+      final f3 = MetadataHelper.decodeEmbeddedArtwork(songFile.path);
+
+      expect(callCount, equals(1));
+
+      final expected = Uint8List.fromList(<int>[10, 20, 30, 40]);
+      gate.complete((bytes: expected, hadError: false));
+
+      final results = await Future.wait([f1, f2, f3]);
+      expect(results, everyElement(equals(expected)));
+      expect(callCount, equals(1));
+    },
+  );
+}

@@ -90,11 +90,24 @@ class _FolderHeaderBannerState extends ConsumerState<FolderHeaderBanner> {
   String? _resolvedPath;
   RawArtwork? _rawArtwork;
   int _resolveGeneration = 0;
+  bool? _isPortrait;
+  bool _highResRequestedForSource = false;
 
   @override
   void initState() {
     super.initState();
-    _resolveInitialState();
+    _syncCoverMetadataState();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final isPortrait = MediaQuery.orientationOf(context) == Orientation.portrait;
+    if (_isPortrait == true && !isPortrait) {
+      _resolveGeneration++;
+    }
+    _isPortrait = isPortrait;
+    _triggerPortraitArtworkLoadIfNeeded();
   }
 
   @override
@@ -105,11 +118,12 @@ class _FolderHeaderBannerState extends ConsumerState<FolderHeaderBanner> {
         oldWidget.songPath != widget.songPath ||
         oldWidget.artworkPath != widget.artworkPath ||
         oldWidget.songId != widget.songId) {
-      _resolveInitialState();
+      _syncCoverMetadataState();
+      _triggerPortraitArtworkLoadIfNeeded();
     }
   }
 
-  void _resolveInitialState() {
+  void _syncCoverMetadataState() {
     final song = widget.representativeSong;
     final path = widget.coverImagePath ?? song?.thumbnailPath ?? song?.artworkPath;
     if (path != null && path.isNotEmpty) {
@@ -123,8 +137,18 @@ class _FolderHeaderBannerState extends ConsumerState<FolderHeaderBanner> {
     // 一旦异步解码回来发现封面是竖长的，banner 会当场切到「模糊背景 + 内联封面」
     // 分支，高度瞬增一整块内联封面（180 + 12），把下方列表整体顶下去。
     _aspectRatio = _aspectRatioFromMetadata();
+    _rawArtwork = null;
+    _highResRequestedForSource = false;
+    _resolveGeneration++;
+  }
+
+  void _triggerPortraitArtworkLoadIfNeeded() {
+    if (_isPortrait != true || _highResRequestedForSource) {
+      return;
+    }
+    _highResRequestedForSource = true;
     _checkImageAspectRatio();
-    _loadHighResArtwork();
+    unawaited(_loadHighResArtwork());
   }
 
   /// 用曲库里已经落库的 `artworkWidth/artworkHeight` 同步算出封面比例。

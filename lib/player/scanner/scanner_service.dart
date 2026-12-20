@@ -509,62 +509,75 @@ class ScannerService extends ChangeNotifier with WidgetsBindingObserver {
     String path,
     String thumbnailPath,
   ) async {
-    final existingMeta = _metadataStore.getMetadata(path);
-    if (existingMeta != null) {
-      if (existingMeta.thumbnailPath != null &&
-          existingMeta.thumbnailPath!.isNotEmpty &&
-          File(existingMeta.thumbnailPath!).existsSync()) { // scoped_file_access: allow-private-io
-        return;
-      }
-      final updated = existingMeta.copyWith(thumbnailPath: thumbnailPath);
-      _metadataStore.cacheMetadata(updated);
-      final normSongPath = _normalizePath(path);
-      for (final entry in _folderRepresentativeSongs.entries) {
-        if (entry.value != null && _normalizePath(entry.value!.path) == normSongPath) {
-          _folderRepresentativeSongs[entry.key] = updated;
-        }
-      }
-      for (final root in _scannedRootFolders) {
-        _updateFolderRepSongCache(root, path, updated);
-      }
-      if (_systemMediaFolder != null) {
-        _updateFolderRepSongCache(_systemMediaFolder!, path, updated);
-      }
-      await MetadataDatabase().insertOrUpdateSong(updated);
-      // 缩略图路径只是补全封面，不改变列表结构。走 150ms 节流而非立即全量通知，
-      // 否则一屏缩略图逐张生成时会连续触发整页重建。
-      // SongThumbnail 自身已通过 setState 立即展示新封面，无需同步广播。
-      _scheduleMetadataNotify();
-      enqueueFolderCoverChainRefresh(p.dirname(path));
-    } else {
-      final db = MetadataDatabase();
-      final dbMetadata = await db.getSongMetadata(path);
-      if (dbMetadata != null) {
-        if (dbMetadata.thumbnailPath != null &&
-            dbMetadata.thumbnailPath!.isNotEmpty &&
-            File(dbMetadata.thumbnailPath!).existsSync()) { // scoped_file_access: allow-private-io
-          return;
-        }
-        final updated = dbMetadata.copyWith(thumbnailPath: thumbnailPath);
-        _metadataStore.cacheMetadata(updated);
-        final normSongPath = _normalizePath(path);
-        for (final entry in _folderRepresentativeSongs.entries) {
-          if (entry.value != null && _normalizePath(entry.value!.path) == normSongPath) {
-            _folderRepresentativeSongs[entry.key] = updated;
-          }
-        }
-        for (final root in _scannedRootFolders) {
-          _updateFolderRepSongCache(root, path, updated);
-        }
-        if (_systemMediaFolder != null) {
-          _updateFolderRepSongCache(_systemMediaFolder!, path, updated);
-        }
-        await db.insertOrUpdateSong(updated);
-        // 同上：缩略图更新走节流通知，避免整页重建。
-        _scheduleMetadataNotify();
-        enqueueFolderCoverChainRefresh(p.dirname(path));
+    ArtworkResolver.recordCachedThumbnail(path, thumbnailPath);
+
+    final storeMeta = _metadataStore.getMetadata(path);
+    final baseMeta = storeMeta ?? await MetadataDatabase().getSongMetadata(path);
+    if (baseMeta == null) return;
+
+    final existingThumb = baseMeta.thumbnailPath;
+    final hasExistingThumb =
+        existingThumb != null &&
+        existingThumb.isNotEmpty &&
+        File(existingThumb).existsSync(); // scoped_file_access: allow-private-io
+    final effectiveThumb = hasExistingThumb ? existingThumb : thumbnailPath;
+    if (effectiveThumb.isEmpty) return;
+    if (storeMeta?.thumbnailPath == effectiveThumb) {
+      return;
+    }
+
+    if (effectiveThumb != thumbnailPath) {
+      ArtworkResolver.recordCachedThumbnail(path, effectiveThumb);
+    }
+
+    final updated = baseMeta.copyWith(thumbnailPath: effectiveThumb);
+    _metadataStore.cacheMetadata(updated);
+
+    final normSongPath = _normalizePath(path);
+    final updatedFolderCovers = <String, FolderCoverSnapshot>{};
+    for (final entry in _folderRepresentativeSongs.entries) {
+      if (entry.value != null && _normalizePath(entry.value!.path) == normSongPath) {
+        _folderRepresentativeSongs[entry.key] = updated;
+        updatedFolderCovers[entry.key] = FolderCoverSnapshot(
+          songPath: normSongPath,
+          thumbnailPath: updated.thumbnailPath,
+          artworkPath: updated.artworkPath,
+        );
       }
     }
+    for (final entry in _folderRepresentativeSongPaths.entries) {
+      if (entry.value == normSongPath) {
+        _folderRepresentativeSongs[entry.key] = updated;
+        updatedFolderCovers.putIfAbsent(
+          entry.key,
+          () => FolderCoverSnapshot(
+            songPath: normSongPath,
+            thumbnailPath: updated.thumbnailPath,
+            artworkPath: updated.artworkPath,
+          ),
+        );
+      }
+    }
+    for (final root in _scannedRootFolders) {
+      _updateFolderRepSongCache(root, path, updated);
+    }
+    if (_systemMediaFolder != null) {
+      _updateFolderRepSongCache(_systemMediaFolder!, path, updated);
+    }
+
+    if (!hasExistingThumb) {
+      await MetadataDatabase().insertOrUpdateSong(updated);
+    }
+    if (updatedFolderCovers.isNotEmpty) {
+      await _repository.batchWriteFolderCovers(updatedFolderCovers);
+      _folderCoverRevision++;
+      notifyListeners();
+    }
+    // 缩略图路径只是补全封面，不改变列表结构。走 150ms 节流而非立即全量通知，
+    // 否则一屏缩略图逐张生成时会连续触发整页重建。
+    // SongThumbnail 自身已通过 setState 立即展示新封面，无需同步广播。
+    _scheduleMetadataNotify();
+    enqueueFolderCoverChainRefresh(p.dirname(path));
   }
 
   Future<List<MusicFile>> getAllRootSongs() async {
