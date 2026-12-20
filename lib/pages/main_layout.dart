@@ -1081,7 +1081,11 @@ class _MainLayoutState extends ConsumerState<MainLayout>
       context,
       ref,
       SnackBar(
-        content: Text(l10n.updateAvailableToast(update.version)),
+        content: Text(
+          update.isPrerelease
+              ? l10n.betaUpdateAvailableToast(update.version)
+              : l10n.updateAvailableToast(update.version),
+        ),
         duration: const Duration(seconds: 5),
         action: SnackBarAction(
           label: l10n.viewUpdate,

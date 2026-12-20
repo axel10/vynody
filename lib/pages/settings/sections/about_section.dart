@@ -1,7 +1,6 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:package_info_plus/package_info_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:vynody/dialogs/upgrade_to_pro_dialog.dart';
 import 'package:vynody/l10n/app_localizations.dart';
@@ -54,13 +53,55 @@ class _AboutSectionState extends ConsumerState<AboutSection> {
 
   Future<void> _loadVersion() async {
     try {
-      final packageInfo = await PackageInfo.fromPlatform();
+      final version = await AppUpdateService.readCurrentAppVersion();
       if (mounted) {
         setState(() {
-          _appVersion = packageInfo.version;
+          _appVersion = version;
         });
       }
     } catch (_) {}
+  }
+
+  Future<void> _toggleIncludePrerelease(bool enabled) async {
+    final notifier = ref.read(appUpdateProvider.notifier);
+    if (!enabled) {
+      await notifier.setIncludePrerelease(false);
+      if (mounted && AppUpdateService.isPrereleaseVersion(_appVersion)) {
+        final l10n = AppLocalizations.of(context)!;
+        AppSnackBar.show(
+          context,
+          ref,
+          SnackBar(content: Text(l10n.disablePrereleaseReturnToStableHint)),
+        );
+      }
+      return;
+    }
+
+    if (!AppUpdateService.isPrereleaseVersion(_appVersion)) {
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) {
+          final dialogL10n = AppLocalizations.of(dialogContext)!;
+          return AlertDialog(
+            title: Text(dialogL10n.enablePrereleaseDialogTitle),
+            content: Text(dialogL10n.enablePrereleaseDialogContent),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(dialogContext).pop(false),
+                child: Text(dialogL10n.cancel),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.of(dialogContext).pop(true),
+                child: Text(dialogL10n.enablePrereleaseConfirm),
+              ),
+            ],
+          );
+        },
+      );
+      if (confirmed != true || !mounted) return;
+    }
+
+    await notifier.setIncludePrerelease(true);
   }
 
   Future<void> _launchReleaseUrl(String releaseUrl) async {
@@ -126,7 +167,15 @@ class _AboutSectionState extends ConsumerState<AboutSection> {
           builder: (dialogContext) {
             final dialogL10n = AppLocalizations.of(dialogContext)!;
             return AlertDialog(
-              title: Text(dialogL10n.updateAvailable),
+              title: Row(
+                children: [
+                  Flexible(child: Text(dialogL10n.updateAvailable)),
+                  if (update.isPrerelease) ...[
+                    const SizedBox(width: 8),
+                    _BetaTagPill(label: dialogL10n.betaReleaseBadge),
+                  ],
+                ],
+              ),
               content: Text(dialogL10n.newVersionAvailable(update.version)),
               actions: [
                 TextButton(
@@ -396,6 +445,27 @@ class _AboutSectionState extends ConsumerState<AboutSection> {
                       .setAutoCheckEnabled(value);
                 },
               ),
+              const Divider(height: 1, indent: 64),
+              SwitchListTile(
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 4,
+                ),
+                secondary: _AboutIconBadge(
+                  backgroundColor: colorScheme.tertiary.withValues(
+                    alpha: isDark ? 0.16 : 0.10,
+                  ),
+                  child: Icon(
+                    Icons.science_outlined,
+                    size: 18,
+                    color: colorScheme.tertiary,
+                  ),
+                ),
+                title: Text(l10n.includePrereleaseUpdatesTitle),
+                subtitle: Text(l10n.includePrereleaseUpdatesDescription),
+                value: updateState.includePrerelease,
+                onChanged: _toggleIncludePrerelease,
+              ),
             ],
             const Divider(height: 1, indent: 64),
             _AboutActionTile(
@@ -578,30 +648,43 @@ class _AboutHeroCard extends StatelessWidget {
               ),
               if (appVersion.isNotEmpty) ...[
                 const SizedBox(height: 8),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 4,
-                  ),
-                  decoration: BoxDecoration(
-                    color: colorScheme.primary.withValues(
-                      alpha: isDark ? 0.16 : 0.10,
-                    ),
-                    borderRadius: BorderRadius.circular(999),
-                    border: Border.all(
-                      color: colorScheme.primary.withValues(
-                        alpha: isDark ? 0.28 : 0.18,
+                Builder(
+                  builder: (context) {
+                    final isPrerelease = AppUpdateService.isPrereleaseVersion(
+                      appVersion,
+                    );
+                    final pillColor = isPrerelease
+                        ? colorScheme.tertiary
+                        : colorScheme.primary;
+                    final l10n = AppLocalizations.of(context)!;
+                    return Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 4,
                       ),
-                    ),
-                  ),
-                  child: Text(
-                    'v$appVersion',
-                    style: theme.textTheme.labelMedium?.copyWith(
-                      color: colorScheme.primary,
-                      fontWeight: FontWeight.w600,
-                      letterSpacing: 0.3,
-                    ),
-                  ),
+                      decoration: BoxDecoration(
+                        color: pillColor.withValues(
+                          alpha: isDark ? 0.16 : 0.10,
+                        ),
+                        borderRadius: BorderRadius.circular(999),
+                        border: Border.all(
+                          color: pillColor.withValues(
+                            alpha: isDark ? 0.28 : 0.18,
+                          ),
+                        ),
+                      ),
+                      child: Text(
+                        isPrerelease
+                            ? 'v$appVersion · ${l10n.betaReleaseBadge}'
+                            : 'v$appVersion',
+                        style: theme.textTheme.labelMedium?.copyWith(
+                          color: pillColor,
+                          fontWeight: FontWeight.w600,
+                          letterSpacing: 0.3,
+                        ),
+                      ),
+                    );
+                  },
                 ),
               ],
             ],
@@ -770,11 +853,21 @@ class _UpdateAvailableBanner extends StatelessWidget {
               ),
               const SizedBox(width: 8),
               Expanded(
-                child: Text(
-                  '${l10n.updateAvailable} · v${update.version}',
-                  style: theme.textTheme.titleSmall?.copyWith(
-                    fontWeight: FontWeight.w600,
-                  ),
+                child: Row(
+                  children: [
+                    Flexible(
+                      child: Text(
+                        '${l10n.updateAvailable} · v${update.version}',
+                        style: theme.textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                    if (update.isPrerelease) ...[
+                      const SizedBox(width: 8),
+                      _BetaTagPill(label: l10n.betaReleaseBadge),
+                    ],
+                  ],
                 ),
               ),
             ],
@@ -804,6 +897,37 @@ class _UpdateAvailableBanner extends StatelessWidget {
             ],
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _BetaTagPill extends StatelessWidget {
+  const _BetaTagPill({required this.label});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final isDark = theme.brightness == Brightness.dark;
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+      decoration: BoxDecoration(
+        color: colorScheme.tertiary.withValues(alpha: isDark ? 0.22 : 0.14),
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(
+          color: colorScheme.tertiary.withValues(alpha: isDark ? 0.36 : 0.24),
+        ),
+      ),
+      child: Text(
+        label,
+        style: theme.textTheme.labelSmall?.copyWith(
+          color: colorScheme.tertiary,
+          fontWeight: FontWeight.w600,
+        ),
       ),
     );
   }

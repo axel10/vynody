@@ -8,17 +8,20 @@ class AppUpdateState {
     this.isChecking = false,
     this.availableUpdate,
     this.autoCheckEnabled = true,
+    this.includePrerelease = false,
   });
 
   final bool isChecking;
   final AppUpdateInfo? availableUpdate;
   final bool autoCheckEnabled;
+  final bool includePrerelease;
 
   AppUpdateState copyWith({
     bool? isChecking,
     AppUpdateInfo? availableUpdate,
     bool clearAvailableUpdate = false,
     bool? autoCheckEnabled,
+    bool? includePrerelease,
   }) {
     return AppUpdateState(
       isChecking: isChecking ?? this.isChecking,
@@ -26,6 +29,7 @@ class AppUpdateState {
           ? null
           : (availableUpdate ?? this.availableUpdate),
       autoCheckEnabled: autoCheckEnabled ?? this.autoCheckEnabled,
+      includePrerelease: includePrerelease ?? this.includePrerelease,
     );
   }
 }
@@ -41,7 +45,10 @@ class AppUpdateNotifier extends Notifier<AppUpdateState> {
   @override
   AppUpdateState build() {
     final service = ref.watch(appUpdateServiceProvider);
-    return AppUpdateState(autoCheckEnabled: service.isAutoCheckEnabled);
+    return AppUpdateState(
+      autoCheckEnabled: service.isAutoCheckEnabled,
+      includePrerelease: service.isIncludePrereleaseEnabled,
+    );
   }
 
   /// Triggers the automatic startup check at most once per app session.
@@ -125,6 +132,22 @@ class AppUpdateNotifier extends Notifier<AppUpdateState> {
     await service.setAutoCheckEnabled(enabled);
     if (!ref.mounted) return;
     state = state.copyWith(autoCheckEnabled: enabled);
+  }
+
+  Future<void> setIncludePrerelease(bool enabled) async {
+    final service = ref.read(appUpdateServiceProvider);
+    await service.setIncludePrereleaseEnabled(enabled);
+    if (enabled) {
+      await service.clearAutoCheckCooldown();
+    }
+    if (!ref.mounted) return;
+
+    final shouldClearPrereleaseBanner =
+        !enabled && (state.availableUpdate?.isPrerelease ?? false);
+    state = state.copyWith(
+      includePrerelease: enabled,
+      clearAvailableUpdate: shouldClearPrereleaseBanner,
+    );
   }
 }
 

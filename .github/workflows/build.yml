@@ -9,6 +9,40 @@ on:
         description: 'Tag name for the release (leave empty to skip release job)'
         required: false
         default: ''
+      prerelease:
+        description: 'Mark release as pre-release (auto infers from tag containing "-")'
+        required: false
+        type: choice
+        default: 'auto'
+        options:
+          - 'auto'
+          - 'true'
+          - 'false'
+      build_android:
+        description: 'Build Android APK'
+        required: false
+        type: boolean
+        default: true
+      build_windows:
+        description: 'Build Windows package'
+        required: false
+        type: boolean
+        default: true
+      build_linux:
+        description: 'Build Linux packages'
+        required: false
+        type: boolean
+        default: true
+      build_macos:
+        description: 'Build macOS DMG'
+        required: false
+        type: boolean
+        default: true
+      build_ios:
+        description: 'Build iOS app'
+        required: false
+        type: boolean
+        default: true
       apple_runner:
         description: 'Runner for macOS & iOS jobs'
         required: false
@@ -33,23 +67,29 @@ jobs:
   check-version:
     name: Check Version Assertion
     runs-on: ubuntu-latest
+    outputs:
+      app_version: ${{ steps.version_meta.outputs.app_version }}
+      core_version: ${{ steps.version_meta.outputs.core_version }}
+      is_prerelease: ${{ steps.version_meta.outputs.is_prerelease }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
       - name: Verify pubspec version matches tag
+        id: version_meta
         run: |
           TAG_INPUT="${{ github.event.inputs.tag_name }}"
           if [ -z "$TAG_INPUT" ] && [[ "${{ github.ref }}" == refs/tags/* ]]; then
             TAG_INPUT="${{ github.ref_name }}"
           fi
 
+          PUBSPEC_VERSION=$(grep '^version: ' pubspec.yaml | awk '{print $2}' | tr -d '\r')
+          PUBSPEC_BASE="${PUBSPEC_VERSION%%+*}"
+          CORE_VERSION="${PUBSPEC_BASE%%-*}"
+
           if [ -n "$TAG_INPUT" ]; then
             CLEAN_TAG="${TAG_INPUT#v}"
             CLEAN_TAG="${CLEAN_TAG#V}"
-
-            PUBSPEC_VERSION=$(grep '^version: ' pubspec.yaml | awk '{print $2}' | tr -d '\r')
-            PUBSPEC_BASE="${PUBSPEC_VERSION%%+*}"
 
             echo "Input / Tag: $TAG_INPUT"
             echo "Clean Tag: $CLEAN_TAG"
@@ -65,9 +105,26 @@ jobs:
             echo "No tag_name input or tag trigger found. Skipping version assertion."
           fi
 
+          PRERELEASE_INPUT="${{ github.event.inputs.prerelease || 'auto' }}"
+          if [ "$PRERELEASE_INPUT" = "true" ]; then
+            IS_PRERELEASE="true"
+          elif [ "$PRERELEASE_INPUT" = "false" ]; then
+            IS_PRERELEASE="false"
+          elif [[ "$PUBSPEC_BASE" == *"-"* ]]; then
+            IS_PRERELEASE="true"
+          else
+            IS_PRERELEASE="false"
+          fi
+
+          echo "app_version=$PUBSPEC_BASE" >> "$GITHUB_OUTPUT"
+          echo "core_version=$CORE_VERSION" >> "$GITHUB_OUTPUT"
+          echo "is_prerelease=$IS_PRERELEASE" >> "$GITHUB_OUTPUT"
+          echo "Resolved outputs -> app_version=$PUBSPEC_BASE, core_version=$CORE_VERSION, is_prerelease=$IS_PRERELEASE"
+
   android:
     name: Build Android APK
     needs: [check-version]
+    if: ${{ github.event_name != 'workflow_dispatch' || inputs.build_android != false }}
     runs-on: ubuntu-22.04
 
     steps:
@@ -120,7 +177,7 @@ jobs:
       - name: Build APK
         env:
           RUST_BACKTRACE: "full"
-        run: flutter build apk --release --target-platform android-arm,android-arm64 --split-per-abi --split-debug-info=build/app/outputs/symbols --dart-define=LASTFM_SECRET=${{ secrets.LASTFM_SECRET }} -v
+        run: flutter build apk --release --target-platform android-arm,android-arm64 --split-per-abi --split-debug-info=build/app/outputs/symbols --dart-define=LASTFM_SECRET=${{ secrets.LASTFM_SECRET }} --dart-define=APP_DISPLAY_VERSION=${{ needs.check-version.outputs.app_version }} -v
 
       - name: Rename APKs with version
         run: |
@@ -218,6 +275,7 @@ jobs:
   windows:
     name: Build Windows Package (${{ inputs.windows_runner || 'windows-2025-vs2026' }})
     needs: [check-version]
+    if: ${{ github.event_name != 'workflow_dispatch' || inputs.build_windows != false }}
     runs-on: ${{ (inputs.windows_runner || 'windows-2025-vs2026') == 'self-hosted' && fromJSON('["self-hosted", "Windows"]') || (inputs.windows_runner || 'windows-2025-vs2026') }}
     env:
       PUB_CACHE: C:\p
@@ -342,7 +400,7 @@ jobs:
       - name: Build Windows
         env:
           FFMPEG_DIR: ${{ github.workspace }}\audio_core\windows\third_party\ffmpeg
-        run: flutter build windows --release --dart-define=LASTFM_SECRET=${{ secrets.LASTFM_SECRET }} -v
+        run: flutter build windows --release --dart-define=LASTFM_SECRET=${{ secrets.LASTFM_SECRET }} --dart-define=APP_DISPLAY_VERSION=${{ needs.check-version.outputs.app_version }} -v
 
       - name: Bundle VC Runtime DLLs
         shell: pwsh
@@ -374,8 +432,11 @@ jobs:
       - name: Build Windows installer
         shell: pwsh
         run: |
-          $appVersion = (Select-String -Path "pubspec.yaml" -Pattern '^version:\s*([0-9]+\.[0-9]+\.[0-9]+)').Matches[0].Groups[1].Value
-          if (-not $appVersion) {
+          $coreVersion = "${{ needs.check-version.outputs.core_version }}"
+          if (-not $coreVersion) {
+            $coreVersion = (Select-String -Path "pubspec.yaml" -Pattern '^version:\s*([0-9]+\.[0-9]+\.[0-9]+)').Matches[0].Groups[1].Value
+          }
+          if (-not $coreVersion) {
             Write-Error "Could not determine app version from pubspec.yaml"
             exit 1
           }
@@ -383,7 +444,7 @@ jobs:
           $outputDir = Join-Path $env:GITHUB_WORKSPACE "build\\windows\\installer"
           New-Item -ItemType Directory -Force -Path $outputDir | Out-Null
           & "C:\\Program Files (x86)\\Inno Setup 6\\ISCC.exe" `
-            "/DMyAppVersion=$appVersion" `
+            "/DMyAppVersion=$coreVersion" `
             "/DSourceDir=$sourceDir" `
             "/DOutputDir=$outputDir" `
             "windows\\installer\\Vynody.iss"
@@ -471,7 +532,11 @@ jobs:
       - name: Package and rename Windows artifacts
         shell: pwsh
         run: |
-          $appVersion = (Select-String -Path "pubspec.yaml" -Pattern '^version:\s*([0-9]+\.[0-9]+\.[0-9]+)').Matches[0].Groups[1].Value
+          $appVersion = "${{ needs.check-version.outputs.app_version }}"
+          if (-not $appVersion) {
+            $rawVersion = (Select-String -Path "pubspec.yaml" -Pattern '^version:\s*([^\s+]+)').Matches[0].Groups[1].Value
+            $appVersion = $rawVersion
+          }
           if (-not $appVersion) {
             Write-Error "Could not determine app version from pubspec.yaml"
             exit 1
@@ -507,6 +572,7 @@ jobs:
   linux:
     name: Build Linux Package
     needs: [check-version]
+    if: ${{ github.event_name != 'workflow_dispatch' || inputs.build_linux != false }}
     runs-on: ubuntu-22.04
 
     steps:
@@ -537,7 +603,7 @@ jobs:
         run: flutter pub get
 
       - name: Build Linux
-        run: flutter build linux --release --dart-define=LASTFM_SECRET=${{ secrets.LASTFM_SECRET }}
+        run: flutter build linux --release --dart-define=LASTFM_SECRET=${{ secrets.LASTFM_SECRET }} --dart-define=APP_DISPLAY_VERSION=${{ needs.check-version.outputs.app_version }}
 
       - name: Install fpm
         run: sudo gem install --no-document fpm
@@ -647,6 +713,7 @@ jobs:
   macos:
     name: Build macOS Package (${{ inputs.apple_runner || 'self-hosted' }})
     needs: [check-version]
+    if: ${{ github.event_name != 'workflow_dispatch' || inputs.build_macos != false }}
     runs-on: ${{ (inputs.apple_runner || 'self-hosted') == 'self-hosted' && fromJSON('["self-hosted", "macOS"]') || inputs.apple_runner }}
     strategy:
       fail-fast: false
@@ -872,6 +939,7 @@ jobs:
           LASTFM_SECRET: ${{ secrets.LASTFM_SECRET }}
           APP_SPECIFIC_PASSWORD: ${{ secrets.APP_SPECIFIC_PASSWORD }}
           TEAM_ID: ${{ secrets.TEAM_ID }}
+          APP_DISPLAY_VERSION: ${{ needs.check-version.outputs.app_version }}
         run: |
           chmod +x build_dmg.sh
           ./build_dmg.sh
@@ -953,6 +1021,7 @@ jobs:
   ios:
     name: Build iOS App (${{ inputs.apple_runner || 'self-hosted' }})
     needs: [check-version]
+    if: ${{ github.event_name != 'workflow_dispatch' || inputs.build_ios != false }}
     runs-on: ${{ (inputs.apple_runner || 'self-hosted') == 'self-hosted' && fromJSON('["self-hosted", "macOS"]') || inputs.apple_runner }}
     strategy:
       fail-fast: false
@@ -1033,7 +1102,7 @@ jobs:
         run: xcodebuild -resolvePackageDependencies -workspace ios/Runner.xcworkspace -scheme Runner -configuration Release -derivedDataPath build/ios/resolve -clonedSourcePackagesDirPath build/ios/SourcePackages
 
       - name: Build iOS (no codesign)
-        run: flutter build ios --release --no-codesign --dart-define=LASTFM_SECRET=${{ secrets.LASTFM_SECRET }}
+        run: flutter build ios --release --no-codesign --dart-define=LASTFM_SECRET=${{ secrets.LASTFM_SECRET }} --dart-define=APP_DISPLAY_VERSION=${{ needs.check-version.outputs.app_version }}
 
       - name: Package iOS app
         run: |
@@ -1049,9 +1118,14 @@ jobs:
 
   release:
     name: Create Release and Upload Assets
-    needs: [android, android-smoke-test, windows, linux, macos, ios]
+    needs: [check-version, android, android-smoke-test, windows, linux, macos, ios]
     runs-on: ubuntu-latest
-    if: startsWith(github.ref, 'refs/tags/') || (github.event_name == 'workflow_dispatch' && github.event.inputs.tag_name != '')
+    if: >-
+      always() &&
+      (startsWith(github.ref, 'refs/tags/') || (github.event_name == 'workflow_dispatch' && github.event.inputs.tag_name != '')) &&
+      needs.check-version.result == 'success' &&
+      !contains(needs.*.result, 'failure') &&
+      !contains(needs.*.result, 'cancelled')
     permissions:
       contents: write
     steps:
@@ -1059,30 +1133,35 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Download Android APK
+        if: needs.android.result == 'success'
         uses: actions/download-artifact@v4
         with:
           name: android-apk
           path: artifacts/android
 
       - name: Download Windows Package
+        if: needs.windows.result == 'success'
         uses: actions/download-artifact@v4
         with:
           name: windows-package
           path: artifacts/windows
 
       - name: Download Linux Package
+        if: needs.linux.result == 'success'
         uses: actions/download-artifact@v4
         with:
           name: linux-package
           path: artifacts/linux
 
       - name: Download macOS Package
+        if: needs.macos.result == 'success'
         uses: actions/download-artifact@v4
         with:
           name: macos-package
           path: artifacts/macos
 
       - name: Download iOS Package
+        if: needs.ios.result == 'success'
         uses: actions/download-artifact@v4
         with:
           name: ios-package
@@ -1090,10 +1169,14 @@ jobs:
 
       - name: Prepare Assets
         run: |
-          mkdir -p release_assets
-          # Copy all versioned artifacts starting with vynody- or vynody- to release_assets
-          find artifacts -type f \( -name "vynody-*" -o -name "vynody-*" \) -exec cp {} release_assets/ \;
+          mkdir -p artifacts release_assets
+          # Copy all versioned artifacts starting with vynody- to release_assets
+          find artifacts -type f -name "vynody-*" -exec cp {} release_assets/ \;
           ls -l release_assets
+          if [ -z "$(ls -A release_assets)" ]; then
+            echo "::error::No release assets found. Enable at least one platform build."
+            exit 1
+          fi
 
       - name: Generate Release Body
         env:
@@ -1159,13 +1242,55 @@ jobs:
           files: release_assets/*
           body_path: release_notes.md
           tag_name: ${{ github.event.inputs.tag_name || github.ref_name }}
+          prerelease: ${{ needs.check-version.outputs.is_prerelease == 'true' }}
           token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Update update-channel manifest
+        env:
+          TAG_NAME: ${{ github.event.inputs.tag_name || github.ref_name }}
+          IS_PRERELEASE: ${{ needs.check-version.outputs.is_prerelease }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          CHANNEL="stable"
+          if [ "$IS_PRERELEASE" = "true" ]; then
+            CHANNEL="beta"
+          fi
+
+          MANIFEST_REPO_DIR="/tmp/update-channel-repo"
+          rm -rf "$MANIFEST_REPO_DIR"
+          mkdir -p "$MANIFEST_REPO_DIR"
+
+          git clone --depth 1 --branch update-channel "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${REPO}.git" "$MANIFEST_REPO_DIR" 2>/dev/null || {
+            echo "update-channel branch not found on remote; initializing orphan branch..."
+            git -C "$MANIFEST_REPO_DIR" init
+            git -C "$MANIFEST_REPO_DIR" remote add origin "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${REPO}.git"
+            git -C "$MANIFEST_REPO_DIR" checkout --orphan update-channel
+          }
+
+          python3 scripts/update_manifest.py \
+            --manifest "$MANIFEST_REPO_DIR/updates.json" \
+            --assets-dir "$PWD/release_assets" \
+            --tag "$TAG_NAME" \
+            --repo "$REPO" \
+            --channel "$CHANNEL"
+
+          cd "$MANIFEST_REPO_DIR"
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add updates.json
+          if ! git diff --staged --quiet; then
+            git commit -m "chore(update-channel): update ${CHANNEL} manifest for ${TAG_NAME}"
+            git push origin HEAD:refs/heads/update-channel
+          else
+            echo "No changes to updates.json."
+          fi
 
       - name: Publish to AUR
         env:
           AUR_KEY: ${{ secrets.AUR_SSH_PRIVATE_KEY }}
           TAG_NAME: ${{ github.event.inputs.tag_name || github.ref_name }}
-        if: ${{ env.AUR_KEY != '' }}
+        if: ${{ needs.check-version.outputs.is_prerelease != 'true' && env.AUR_KEY != '' }}
         run: |
           DEB_FILE=$(ls release_assets/vynody-linux-*-amd64.deb 2>/dev/null | head -n 1)
           if [[ -f "$DEB_FILE" ]]; then

@@ -66,15 +66,19 @@ if [ -n "$LASTFM_SECRET" ]; then
 else
     echo -e "${RED}[DMG Build] Warning: LASTFM_SECRET is not set. Last.fm scrobbling will be disabled.${NC}"
 fi
+RAW_VERSION=$(grep '^version: ' pubspec.yaml | awk '{print $2}' | tr -d '\r')
+APP_DISPLAY_VERSION="${APP_DISPLAY_VERSION:-${RAW_VERSION%%+*}}"
+VERSION=$(echo "$RAW_VERSION" | tr '+' '-')
+
 CODE_SIGN_STYLE="Manual" \
 CODE_SIGN_IDENTITY="-" \
 DEVELOPMENT_TEAM="" \
 PROVISIONING_PROFILE_SPECIFIER="" \
 CXXFLAGS="-std=gnu++20" \
-flutter build macos --release --dart-define=LASTFM_SECRET="${LASTFM_SECRET:-}"
+flutter build macos --release \
+  --dart-define=LASTFM_SECRET="${LASTFM_SECRET:-}" \
+  --dart-define=APP_DISPLAY_VERSION="${APP_DISPLAY_VERSION}"
 
-# Extract version from pubspec.yaml
-VERSION=$(grep '^version: ' pubspec.yaml | cut -d ' ' -f 2 | tr '+' '-')
 DMG_NAME="vynody-macos-$VERSION.dmg"
 
 echo -e "${BLUE}==> 6. Preparing DMG staging directory...${NC}"

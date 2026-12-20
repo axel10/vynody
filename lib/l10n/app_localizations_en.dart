@@ -6538,4 +6538,33 @@ class AppLocalizationsEn extends AppLocalizations {
   String updateAvailableBannerSubtitle(String currentVersion) {
     return 'Current version v$currentVersion. Visit the release page to download.';
   }
+
+  @override
+  String get includePrereleaseUpdatesTitle => 'Receive beta updates';
+
+  @override
+  String get includePrereleaseUpdatesDescription =>
+      'Get early access to upcoming features; pre-release builds may be less stable';
+
+  @override
+  String get enablePrereleaseDialogTitle => 'Enable Beta Update Channel';
+
+  @override
+  String get enablePrereleaseDialogContent =>
+      'Beta builds contain features and changes still under verification and may introduce unexpected issues. If a beta build updates local database schemas, downgrading directly to an older stable release is not supported. Continue enabling beta updates?';
+
+  @override
+  String get enablePrereleaseConfirm => 'Enable';
+
+  @override
+  String get disablePrereleaseReturnToStableHint =>
+      'Beta updates disabled. You will return to the stable channel when a newer stable release is published.';
+
+  @override
+  String get betaReleaseBadge => 'Beta';
+
+  @override
+  String betaUpdateAvailableToast(String version) {
+    return 'New beta version v$version available';
+  }
 }

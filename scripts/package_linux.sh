@@ -15,8 +15,29 @@ BUNDLE_DIR="${BUNDLE_DIR:-$ROOT_DIR/build/linux/x64/release/bundle}"
 OUTPUT_DIR="${OUTPUT_DIR:-$ROOT_DIR/build/linux/packages}"
 STAGE_DIR="$OUTPUT_DIR/stage"
 ICON_SOURCE="${ICON_SOURCE:-$ROOT_DIR/assets/images/icon-windows-and-linux.png}"
-RAW_VERSION="${VERSION:-$(sed -n 's/^version:[[:space:]]*//p' "$ROOT_DIR/pubspec.yaml" | head -n 1)}"
+RAW_VERSION="${VERSION:-$(sed -n 's/^version:[[:space:]]*//p' "$ROOT_DIR/pubspec.yaml" | head -n 1 | tr -d '\r')}"
 VERSION="${RAW_VERSION//+/-}"
+BASE_VERSION="${RAW_VERSION%%+*}"
+BUILD_NUMBER=""
+if [[ "$RAW_VERSION" == *"+"* ]]; then
+  BUILD_NUMBER="${RAW_VERSION#*+}"
+fi
+CORE_VERSION="${BASE_VERSION%%-*}"
+PRE_RELEASE=""
+if [[ "$BASE_VERSION" == *"-"* ]]; then
+  PRE_RELEASE="${BASE_VERSION#*-}"
+fi
+
+# DEB uses `~` so pre-releases sort earlier than the matching final release.
+if [[ -n "$PRE_RELEASE" ]]; then
+  DEB_VERSION="${CORE_VERSION}~${PRE_RELEASE}"
+  RPM_VERSION="${CORE_VERSION}"
+  RPM_ITERATION="0.1.${PRE_RELEASE//-/.}"
+else
+  DEB_VERSION="$VERSION"
+  RPM_VERSION="${CORE_VERSION}"
+  RPM_ITERATION="${BUILD_NUMBER:-1}"
+fi
 
 if [[ -z "$VERSION" ]]; then
   echo "Failed to determine version from pubspec.yaml" >&2
@@ -96,7 +117,6 @@ FPM_ARGS=(
   --input-type dir
   --chdir "$STAGE_DIR"
   --name "$APP_SLUG"
-  --version "$VERSION"
   --description "$APP_DESCRIPTION"
   --maintainer "$APP_VENDOR"
   --vendor "$APP_VENDOR"
@@ -117,6 +137,7 @@ done
 fpm \
   --output-type deb \
   "${FPM_ARGS[@]}" \
+  --version "$DEB_VERSION" \
   "${FPM_DEB_DEP_ARGS[@]}" \
   --architecture "$DEB_ARCH" \
   --package "$OUTPUT_DIR/${APP_SLUG}-linux-${VERSION}-${DEB_ARCH}.deb" \
@@ -125,6 +146,8 @@ fpm \
 fpm \
   --output-type rpm \
   "${FPM_ARGS[@]}" \
+  --version "$RPM_VERSION" \
+  --iteration "$RPM_ITERATION" \
   "${FPM_RPM_DEP_ARGS[@]}" \
   --architecture "$RPM_ARCH" \
   --rpm-os linux \
@@ -180,7 +203,7 @@ else
 fi
 
 DEB_PACKAGE="$OUTPUT_DIR/${APP_SLUG}-linux-${VERSION}-${DEB_ARCH}.deb"
-if [[ -f "$DEB_PACKAGE" && -f "$ROOT_DIR/packaging/aur/PKGBUILD.in" ]]; then
+if [[ -z "$PRE_RELEASE" && -f "$DEB_PACKAGE" && -f "$ROOT_DIR/packaging/aur/PKGBUILD.in" ]]; then
   echo "Generating AUR package files (PKGBUILD and .SRCINFO)..."
   AUR_DIR="$OUTPUT_DIR/aur"
   DEB_SHA256="$(sha256sum "$DEB_PACKAGE" | awk '{print $1}')"
