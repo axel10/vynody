@@ -448,7 +448,7 @@ class _DesktopWindowTitleBarState extends ConsumerState<DesktopWindowTitleBar>
                   ],
                   brightness: widget.brightness,
                   height: widget.height,
-                  showBackground: widget.showButtonGroupBackground && isSmallWindowMode,
+                  showBackground: widget.showButtonGroupBackground,
                   isSmallWindowMode: isSmallWindowMode,
                 ),
               ),
@@ -511,13 +511,15 @@ class _WindowsCapsuleButtons extends StatelessWidget {
 
     final Color capsuleBg = isSmallWindowMode
         ? Colors.black.withValues(alpha: 0.45)
-        : Colors.black.withValues(alpha: 0.12);
+        : (isDark
+            ? Colors.black.withValues(alpha: 0.62)
+            : Colors.white.withValues(alpha: 0.86));
 
     final Color capsuleBorderColor = isSmallWindowMode
         ? Colors.white.withValues(alpha: 0.18)
         : (isDark
-            ? Colors.white.withValues(alpha: 0.15)
-            : Colors.black.withValues(alpha: 0.16));
+            ? Colors.white.withValues(alpha: 0.14)
+            : Colors.black.withValues(alpha: 0.10));
 
     if (!showBackground) {
       return Align(
@@ -570,7 +572,9 @@ class _WindowsCapsuleButtons extends StatelessWidget {
                 borderRadius: const BorderRadius.only(
                   bottomLeft: Radius.circular(6),
                 ),
-                border: Border.all(color: capsuleBorderColor, width: 0.5),
+                border: isSmallWindowMode
+                    ? Border.all(color: capsuleBorderColor, width: 0.5)
+                    : null,
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,

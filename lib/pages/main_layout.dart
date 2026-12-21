@@ -2118,8 +2118,7 @@ class _MainLayoutState extends ConsumerState<MainLayout>
                           ? Brightness.dark
                           : theme.brightness,
                       showSmallWindowButton: true,
-                      showButtonGroupBackground:
-                          isPlayback && !ref.watch(rightQueueDrawerProvider),
+                      showButtonGroupBackground: true,
                       hideButtonsWhenInactive:
                           isPlayback && !ref.watch(rightQueueDrawerProvider),
                       isPlayback: isPlayback,
