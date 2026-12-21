@@ -154,7 +154,9 @@ jobs:
           cache: true
 
       - name: Install dependencies
-        run: flutter pub get --enforce-lockfile
+        run: |
+          flutter pub get
+          python3 .github/scripts/verify_lockfile.py
 
       - name: Decode Android Keystore
         env:
@@ -854,7 +856,9 @@ jobs:
           rm -f "$P12_PATH"
 
       - name: Install dependencies
-        run: flutter pub get --enforce-lockfile
+        run: |
+          flutter pub get
+          python3 .github/scripts/verify_lockfile.py
 
       - name: "Pre-flight smoke test: Validate macOS project & signing settings"
         run: |
@@ -1091,7 +1095,9 @@ jobs:
         run: flutter config --no-enable-swift-package-manager
 
       - name: Install dependencies
-        run: flutter pub get --enforce-lockfile
+        run: |
+          flutter pub get
+          python3 .github/scripts/verify_lockfile.py
 
       - name: Clean iOS package caches
         run: |
