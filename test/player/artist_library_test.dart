@@ -5,6 +5,7 @@ import 'package:path/path.dart' as p;
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 import 'package:vynody/player/library/artist_library.dart';
+import 'package:vynody/player/library/artist_names.dart';
 import 'package:vynody/player/metadata/metadata_database.dart';
 
 void main() {
@@ -24,6 +25,14 @@ void main() {
         'aaa, bbb',
         'ccc',
       ]);
+    });
+
+    test('splits on feat. but keeps other separators', () {
+      expect(splitArtistNames('Ed Sheeran feat. Beyonce'), [
+        'Ed Sheeran',
+        'Beyonce',
+      ]);
+      expect(splitArtistNames('Artist A / Artist B'), ['Artist A / Artist B']);
     });
   });
 
@@ -198,6 +207,79 @@ void main() {
       expect(tester.songCount, 5);
       expect(tester.albumCount, 3);
       expect(tester.resolvedAlbumCount, 3);
+    });
+
+    test('includes albumArtist in artist groups and falls back for missing track artist', () async {
+      final database = MetadataDatabase();
+      await database.insertOrUpdateSong(
+        const SongMetadata(
+          path: '/music/collab.mp3',
+          title: 'Collab Song',
+          album: 'Collab Album',
+          artist: 'Singer A',
+          albumArtist: 'Singer A; Producer B',
+        ),
+      );
+      await database.insertOrUpdateSong(
+        const SongMetadata(
+          path: '/music/album_only.mp3',
+          title: 'Album Only',
+          album: 'Album Only',
+          artist: '',
+          albumArtist: 'Composer C',
+        ),
+      );
+
+      final summaries = await ArtistLibraryRepository()
+          .watchArtistSummaries()
+          .first;
+      final keys = summaries.map((artist) => artist.queryKey).toList();
+
+      expect(keys, containsAll(['singer a', 'producer b', 'composer c']));
+
+      final singerA = summaries.singleWhere((a) => a.queryKey == 'singer a');
+      expect(singerA.songs.map((s) => s.path), contains(p.normalize('/music/collab.mp3')));
+      expect(singerA.songCount, 1);
+
+      final producerB = summaries.singleWhere((a) => a.queryKey == 'producer b');
+      expect(producerB.songs.map((s) => s.path), contains(p.normalize('/music/collab.mp3')));
+
+      final composerC = summaries.singleWhere((a) => a.queryKey == 'composer c');
+      expect(
+        composerC.songs.map((s) => s.path).toList(),
+        [p.normalize('/music/album_only.mp3')],
+      );
+      expect(composerC.songCount, 1);
+    });
+
+    test('does not expose Various Artists as a standalone artist entry', () async {
+      final database = MetadataDatabase();
+      await database.insertOrUpdateSong(
+        const SongMetadata(
+          path: '/music/va/01.mp3',
+          title: 'Track 1',
+          album: 'Compilation',
+          artist: 'Singer A',
+          albumArtist: 'Various Artists',
+        ),
+      );
+      await database.insertOrUpdateSong(
+        const SongMetadata(
+          path: '/music/va/02.mp3',
+          title: 'Track 2',
+          album: 'Compilation',
+          artist: 'Singer B',
+          albumArtist: 'Various Artists',
+        ),
+      );
+
+      final summaries = await ArtistLibraryRepository()
+          .watchArtistSummaries()
+          .first;
+      final keys = summaries.map((artist) => artist.queryKey).toList();
+
+      expect(keys, containsAll(['singer a', 'singer b']));
+      expect(keys, isNot(contains('various artists')));
     });
   });
 }

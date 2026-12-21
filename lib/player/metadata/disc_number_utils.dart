@@ -51,19 +51,21 @@ int? parseDiscNumberFromPath(String path) {
   if (path.isEmpty) return null;
 
   final fileName = p.basenameWithoutExtension(path);
-  final fromFileName = _extractDiscNumber(fileName);
+  final fromFileName = parseDiscNumberFromName(fileName);
   if (fromFileName != null) return fromFileName;
 
   final parentDir = p.basename(p.dirname(path));
   if (parentDir.isNotEmpty && parentDir != '.' && parentDir != '/') {
-    final fromParent = _extractDiscNumber(parentDir);
+    final fromParent = parseDiscNumberFromName(parentDir);
     if (fromParent != null) return fromParent;
   }
 
   return null;
 }
 
-int? _extractDiscNumber(String input) {
+/// Parses a disc number from a single file or directory name segment
+/// (e.g. `CD1`, `Disc 2`, `CD1-01`).
+int? parseDiscNumberFromName(String input) {
   final match = _discFromPathPattern.firstMatch(input);
   if (match == null) return null;
   final value = int.tryParse(match.group(1) ?? '');

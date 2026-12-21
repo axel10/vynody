@@ -290,4 +290,40 @@ void main() {
     expect(y2, lessThan(y3));
     expect(y3, lessThan(y4));
   });
+
+  testWidgets('AlbumDetailPage - falls back to albumArtist when track artist is missing', (tester) async {
+    tester.view.physicalSize = const Size(1280 * 2, 1000 * 2);
+    tester.view.devicePixelRatio = 2.0;
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
+
+    final song = MusicFile(
+      path: '/music/album_only/01.flac',
+      name: '01.flac',
+      title: 'Album Only Track',
+      album: 'Album Only',
+      albumArtist: 'Album Artist',
+      trackNumber: 1,
+      durationMillis: 1000,
+    );
+    final album = AlbumSummary(
+      id: 'album only::various artists',
+      title: 'Album Only',
+      artist: 'Various Artists',
+      songs: [song],
+      representativeSong: song,
+      totalDurationMillis: 1000,
+    );
+
+    await tester.pumpWidget(
+      buildTestApp(child: AlbumDetailPage(album: album)),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Album Only Track'), findsOneWidget);
+    // 曲目行在缺少曲目艺术家时应显示专辑艺术家，而不是“未知艺术家”。
+    expect(find.text('Album Artist'), findsOneWidget);
+  });
 }

@@ -4,7 +4,9 @@ import 'package:path/path.dart' as p;
 import 'package:vynody/models/album_summary.dart';
 import 'package:vynody/models/music_file.dart';
 import 'package:vynody/player/library/album_track_order.dart';
+import 'package:vynody/player/library/artist_names.dart';
 import 'package:vynody/player/library/library_catalog.dart';
+import 'package:vynody/player/metadata/disc_number_utils.dart';
 import 'package:vynody/player/metadata/metadata_database.dart';
 import 'package:vynody/utils/pinyin_sort_utils.dart';
 
@@ -64,49 +66,27 @@ List<AlbumSummary> buildAlbumSummaries(Iterable<SongMetadata> songs) {
     validEntries.add((metadata, song));
   }
 
-  // Pre-group by directory and album to determine effective album artist if missing
-  final folderAlbumToArtist = <String, String>{};
-  final folderAlbumArtists = <String, Map<String, int>>{};
-
+  // 1) 先按「专辑所在目录 + 专辑名」识别同一张专辑。
+  // 多碟专辑按 CD1/、CD2/ 分目录存储时，去掉碟子目录层级后归并到同一候选集。
+  final albumCandidates = <String, List<MusicFile>>{};
   for (final (_, song) in validEntries) {
-    final dir = p.dirname(song.path).toLowerCase();
-    final albumKey = (song.album ?? 'Unknown Album').toLowerCase();
-    final folderAlbumKey = '$dir::$albumKey';
-
-    final declaredAlbumArtist = song.albumArtist?.trim();
-    if (declaredAlbumArtist != null && declaredAlbumArtist.isNotEmpty) {
-      folderAlbumToArtist[folderAlbumKey] = declaredAlbumArtist;
-    } else {
-      final counts = folderAlbumArtists.putIfAbsent(folderAlbumKey, () => <String, int>{});
-      final trackArtist = song.artist ?? 'Unknown Artist';
-      counts[trackArtist] = (counts[trackArtist] ?? 0) + 1;
-    }
+    final candidateKey = _albumCandidateKey(song);
+    (albumCandidates[candidateKey] ??= <MusicFile>[]).add(song);
   }
 
+  // 2) 在整张专辑范围（含全部碟）内统一计算专辑艺术家署名，
+  // 再以「专辑名::署名」作为聚合键，保证同一张专辑不因 albumArtist
+  // 缺失或写法差异被拆成多张卡片，且结果与输入顺序无关。
   final groups = <String, List<MusicFile>>{};
   final groupArtists = <String, String>{};
 
-  for (final (_, song) in validEntries) {
-    final dir = p.dirname(song.path).toLowerCase();
-    final title = song.album ?? 'Unknown Album';
-    final albumKey = title.toLowerCase();
-    final folderAlbumKey = '$dir::$albumKey';
-
-    String effectiveArtist;
-    if (song.albumArtist != null && song.albumArtist!.trim().isNotEmpty) {
-      effectiveArtist = song.albumArtist!.trim();
-    } else if (folderAlbumToArtist.containsKey(folderAlbumKey)) {
-      effectiveArtist = folderAlbumToArtist[folderAlbumKey]!;
-    } else if (folderAlbumArtists.containsKey(folderAlbumKey) && folderAlbumArtists[folderAlbumKey]!.isNotEmpty) {
-      final counts = folderAlbumArtists[folderAlbumKey]!;
-      effectiveArtist = counts.entries.reduce((a, b) => a.value >= b.value ? a : b).key;
-    } else {
-      effectiveArtist = song.artist ?? 'Unknown Artist';
-    }
-
-    final key = '${title.toLowerCase()}::${effectiveArtist.toLowerCase()}';
-    (groups[key] ??= []).add(song);
-    groupArtists[key] = effectiveArtist;
+  for (final candidateSongs in albumCandidates.values) {
+    final orderedSongs = sortAlbumTracks(candidateSongs);
+    final title = orderedSongs.first.album ?? 'Unknown Album';
+    final artist = resolveAlbumArtistName(orderedSongs) ?? unknownArtistLabel;
+    final key = '${title.toLowerCase()}::${artist.toLowerCase()}';
+    (groups[key] ??= <MusicFile>[]).addAll(orderedSongs);
+    groupArtists[key] = artist;
   }
 
   final albums = groups.entries.map((entry) {
@@ -152,9 +132,8 @@ List<AlbumSummary> buildAlbumSummaries(Iterable<SongMetadata> songs) {
         : null;
 
     final albumArtist = groupArtists[entry.key] ??
-        sortedSongs.first.albumArtist ??
-        sortedSongs.first.artist ??
-        'Unknown Artist';
+        resolveAlbumArtistName(sortedSongs) ??
+        unknownArtistLabel;
 
     return AlbumSummary(
       id: entry.key,
@@ -175,6 +154,25 @@ List<AlbumSummary> buildAlbumSummaries(Iterable<SongMetadata> songs) {
     });
 
   return albums;
+}
+
+/// 专辑候选集标识：去掉碟子目录层级后的目录 + 小写专辑名。
+///
+/// 例如 `Album/CD1/` 与 `Album/CD2/` 会归并到 `Album/` 下同一候选集，
+/// 从而在整张专辑范围内统一计算署名。
+String _albumCandidateKey(MusicFile song) {
+  final dir = p.dirname(song.path);
+  final parent = p.dirname(dir);
+  var albumDir = dir;
+  if (parent.isNotEmpty && parent != dir) {
+    final dirName = p.basename(dir);
+    if (parseDiscNumberFromName(dirName) != null) {
+      albumDir = parent;
+    }
+  }
+  final normalizedDir = albumDir.replaceAll('\\', '/').toLowerCase();
+  final title = (song.album ?? 'Unknown Album').trim().toLowerCase();
+  return '$normalizedDir::$title';
 }
 
 bool _hasMusicFileArtwork(MusicFile song) {

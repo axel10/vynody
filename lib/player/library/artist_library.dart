@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:vynody/models/artist_summary.dart';
 import 'package:vynody/models/music_file.dart';
+import 'package:vynody/player/library/artist_names.dart';
 import 'package:vynody/player/library/library_catalog.dart';
 import 'package:vynody/player/metadata/metadata_database.dart';
 import 'package:vynody/utils/pinyin_sort_utils.dart';
@@ -79,13 +80,23 @@ class ArtistLibraryRepository {
     final order = <String>[];
 
     for (final song in songs) {
-      final artistNames = splitArtistNames(song.artist);
+      // 曲目艺术家与专辑艺术家都纳入索引：多位歌手 / 合作专辑中的
+      // 专辑艺术家也能在艺术家页找到自己的作品；只有专辑艺术家、
+      // 缺少曲目艺术家的曲目同样会归到 albumArtist 名下。
+      final artistNames = <String>[
+        ...splitArtistNames(song.artist),
+        ...splitArtistNames(song.albumArtist),
+      ];
       if (artistNames.isEmpty) continue;
 
       final seenKeys = <String>{};
       for (final artistName in artistNames) {
         final queryKey = normalizeArtistKey(artistName);
         if (queryKey.isEmpty || !seenKeys.add(queryKey)) {
+          continue;
+        }
+        // Various Artists 仅作为合辑专辑署名，不作为艺术家页独立条目。
+        if (queryKey == normalizeArtistKey(variousArtistsAlbumLabel)) {
           continue;
         }
 
@@ -284,17 +295,6 @@ List<String> _extractAlternateNames(ArtistCacheRecord? cache) {
 bool _hasArtwork(MusicFile song) {
   return (song.thumbnailPath?.trim().isNotEmpty ?? false) ||
       (song.artworkPath?.trim().isNotEmpty ?? false);
-}
-
-List<String> splitArtistNames(String value) {
-  final raw = value.trim();
-  if (raw.isEmpty) return const <String>[];
-
-  return raw
-      .split(RegExp(r'\s*;\s*'))
-      .map((artist) => artist.trim())
-      .where((artist) => artist.isNotEmpty)
-      .toList(growable: false);
 }
 
 List<String> _decodeStringList(String? raw) {

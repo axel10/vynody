@@ -1108,6 +1108,15 @@ class _AlbumSongItem extends StatelessWidget {
     final durationLabel = _formatDuration(song.durationMillis);
     final trackLabel = '${displayTrackNumber ?? (index + 1)}'.padLeft(2, '0');
     final isTileSelected = isSelectionMode ? isSelected : isCurrent;
+    // 曲目艺术家缺失时回退专辑艺术家，与 AlbumSongTile 保持一致。
+    final rawArtist = song.artist?.trim();
+    final rawAlbumArtist = song.albumArtist?.trim();
+    final displayArtist =
+        (rawArtist != null && rawArtist.isNotEmpty)
+            ? rawArtist
+            : ((rawAlbumArtist != null && rawAlbumArtist.isNotEmpty)
+                ? rawAlbumArtist
+                : unknownArtist);
 
     final leadingWidget = isSelectionMode
         ? SizedBox(
@@ -1201,7 +1210,7 @@ class _AlbumSongItem extends StatelessWidget {
                           ),
                           const SizedBox(height: 2),
                           Text(
-                            song.artist ?? unknownArtist,
+                            displayArtist,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: theme.textTheme.bodyMedium?.copyWith(

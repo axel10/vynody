@@ -5,6 +5,7 @@ import '../l10n/app_localizations.dart';
 import 'package:vynody/models/music_file.dart';
 import 'package:vynody/player/audio/audio_riverpod.dart';
 import 'package:vynody/player/library/album_track_order.dart';
+import 'package:vynody/player/library/artist_names.dart';
 import 'package:vynody/player/audio/playback_source.dart';
 import 'package:vynody/utils/pinyin_sort_utils.dart';
 import 'package:vynody/utils/song_context_menu_utils.dart';
@@ -122,13 +123,16 @@ AlbumSectionCoverMetrics albumSectionCoverMetrics(double availableWidth) {
 }
 
 /// 专辑分组的播放来源（与专辑详情页使用同一套标识方式）。
+///
+/// 专辑艺术家与 [buildAlbumSummaries] 使用同一套署名口径，
+/// 保证播放来源 id 能和曲库快照里的 `AlbumSummary.id` 对上。
 PlaybackSource albumPlaybackSource(AlbumSection section) {
-  final firstSong = section.songs.firstOrNull;
-  final artistKey =
-      (firstSong?.albumArtist ?? firstSong?.artist ?? '').toLowerCase();
+  final resolved = (section.artist?.trim().isNotEmpty ?? false)
+      ? section.artist!.trim()
+      : (resolveAlbumArtistName(section.songs) ?? unknownArtistLabel);
   return PlaybackSource(
     type: PlaybackSourceType.album,
-    id: '${section.title.toLowerCase()}::$artistKey',
+    id: '${section.title.toLowerCase()}::${resolved.toLowerCase()}',
     name: section.title,
   );
 }
@@ -222,22 +226,12 @@ List<AlbumSection> buildAlbumSections(
   return sections;
 }
 
-/// 从专辑歌曲集合中解析出主艺术家（优先取 albumArtist，其次 artist）。
-String? resolveAlbumArtist(List<MusicFile> songs) {
-  for (final song in songs) {
-    final albumArtist = song.albumArtist?.trim();
-    if (albumArtist != null && albumArtist.isNotEmpty) {
-      return albumArtist;
-    }
-  }
-  for (final song in songs) {
-    final artist = song.artist?.trim();
-    if (artist != null && artist.isNotEmpty) {
-      return artist;
-    }
-  }
-  return null;
-}
+/// 从专辑歌曲集合中解析专辑艺术家署名。
+///
+/// 规则与曲库专辑聚合一致：优先 `albumArtist`；缺失时汇总去重后的
+/// 曲目艺术家，≤3 位用 `; ` 拼接，>3 位显示 `Various Artists`。
+String? resolveAlbumArtist(List<MusicFile> songs) =>
+    resolveAlbumArtistName(songs);
 
 /// 从专辑歌曲集合中解析出发行年份（取最小正整数年份）。
 int? resolveAlbumYear(List<MusicFile> songs) {
