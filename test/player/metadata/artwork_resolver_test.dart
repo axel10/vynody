@@ -28,22 +28,32 @@ void main() {
   late Directory supportDir;
   late PathProviderPlatform previousPathProvider;
 
-  setUp(() async {
-    tempDir = await Directory.systemTemp.createTemp('artwork_resolver_test_');
-    supportDir = Directory(p.join(tempDir.path, 'support'))..createSync();
+  setUpAll(() async {
+    supportDir = await Directory.systemTemp.createTemp(
+      'artwork_resolver_support_',
+    );
     previousPathProvider = PathProviderPlatform.instance;
     PathProviderPlatform.instance = _TestPathProviderPlatform(
       supportPath: supportDir.path,
     );
-    await MetadataDatabase().init();
+    await MetadataDatabase().ensureOpen();
+  });
+
+  tearDownAll(() async {
+    PathProviderPlatform.instance = previousPathProvider;
+    try {
+      await supportDir.delete(recursive: true);
+    } catch (_) {}
+  });
+
+  setUp(() async {
+    tempDir = await Directory.systemTemp.createTemp('artwork_resolver_test_');
   });
 
   tearDown(() async {
     MetadataHelper.debugDecodeEmbeddedArtworkOverride = null;
     ArtworkResolver.debugResolveForThumbnailOverride = null;
     ArtworkResolver.debugResolveForCarouselOverride = null;
-    await MetadataDatabase().close();
-    PathProviderPlatform.instance = previousPathProvider;
     try {
       await tempDir.delete(recursive: true);
     } catch (_) {}
