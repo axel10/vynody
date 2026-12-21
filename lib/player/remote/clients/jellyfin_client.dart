@@ -822,30 +822,43 @@ class JellyfinClient {
 
     // 0. If artistId is empty, try to resolve by artistName
     if (resolvedId.isEmpty && artistName != null && artistName.trim().isNotEmpty) {
+      final targetName = artistName.trim();
+      final lowerTarget = targetName.toLowerCase();
       try {
         final searchRes = await _get(
           '/Users/${session.userId}/Items',
           {
             'IncludeItemTypes': 'MusicArtist',
-            'SearchTerm': artistName.trim(),
+            'SearchTerm': targetName,
             'Recursive': true,
-            'Limit': 1,
+            'Limit': 10,
           },
         );
-        final items = searchRes['Items'] as List? ?? [];
-        if (items.isNotEmpty && items[0] is Map<String, dynamic>) {
-          resolvedId = (items[0] as Map<String, dynamic>)['Id'] as String? ?? '';
+        final items = (searchRes['Items'] as List? ?? [])
+            .whereType<Map<String, dynamic>>()
+            .toList();
+        if (items.isNotEmpty) {
+          final exactMatch = items.cast<Map<String, dynamic>?>().firstWhere(
+                (item) =>
+                    ((item?['Name'] as String?) ?? '').trim().toLowerCase() ==
+                    lowerTarget,
+                orElse: () => null,
+              );
+          resolvedId =
+              ((exactMatch ?? items.first)['Id'] as String? ?? '').trim();
         }
       } catch (_) {}
     }
 
+    if (resolvedId.isEmpty) {
+      return null;
+    }
+
     // Fetch artist item detail for UserData / IsFavorite
     Map<String, dynamic>? artistItem;
-    if (resolvedId.isNotEmpty) {
-      try {
-        artistItem = await _get('/Users/${session.userId}/Items/$resolvedId');
-      } catch (_) {}
-    }
+    try {
+      artistItem = await _get('/Users/${session.userId}/Items/$resolvedId');
+    } catch (_) {}
     final isStarred = artistItem?['UserData']?['IsFavorite'] == true;
     final resolvedName = artistItem?['Name'] as String? ?? artistName ?? '';
 
@@ -853,7 +866,7 @@ class JellyfinClient {
     final albumsRes = await _get(
       '/Users/${session.userId}/Items',
       {
-        if (resolvedId.isNotEmpty) 'ArtistIds': resolvedId,
+        'ArtistIds': resolvedId,
         'IncludeItemTypes': 'MusicAlbum',
         'Recursive': true,
         'SortBy': 'ProductionYear,SortName',
@@ -878,7 +891,7 @@ class JellyfinClient {
       final songsRes = await _get(
         '/Users/${session.userId}/Items',
         {
-          if (resolvedId.isNotEmpty) 'ArtistIds': resolvedId,
+          'ArtistIds': resolvedId,
           'IncludeItemTypes': 'Audio',
           'Recursive': true,
           'SortBy': 'SortName',

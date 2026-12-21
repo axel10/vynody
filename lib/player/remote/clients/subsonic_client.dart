@@ -377,8 +377,48 @@ class SubsonicClient {
   }
 
   /// Fetches an artist's details including their albums and songs.
-  Future<Map<String, dynamic>?> getArtist(String artistId) async {
-    final subsonic = await _getSubsonicData('getArtist.view', {'id': artistId});
+  ///
+  /// When [artistId] is empty and [artistName] is provided, falls back to
+  /// `search3.view` and prefers an exact case-insensitive name match.
+  Future<Map<String, dynamic>?> getArtist(
+    String artistId, {
+    String? artistName,
+  }) async {
+    var resolvedId = artistId.trim();
+    if (resolvedId.isEmpty && artistName != null && artistName.trim().isNotEmpty) {
+      final targetName = artistName.trim();
+      final lowerTarget = targetName.toLowerCase();
+      try {
+        final searchResult = await search(
+          targetName,
+          artistCount: 10,
+          albumCount: 0,
+          songCount: 0,
+        );
+        final rawArtists = searchResult['artist'];
+        final candidates = rawArtists is List
+            ? rawArtists.whereType<Map<String, dynamic>>().toList()
+            : rawArtists is Map<String, dynamic>
+                ? [rawArtists]
+                : const <Map<String, dynamic>>[];
+        if (candidates.isNotEmpty) {
+          final exactMatch = candidates.cast<Map<String, dynamic>?>().firstWhere(
+                (a) =>
+                    ((a?['name'] as String?) ?? '').trim().toLowerCase() ==
+                    lowerTarget,
+                orElse: () => null,
+              );
+          resolvedId =
+              ((exactMatch ?? candidates.first)['id'] as String? ?? '').trim();
+        }
+      } catch (_) {}
+    }
+
+    if (resolvedId.isEmpty) {
+      return null;
+    }
+
+    final subsonic = await _getSubsonicData('getArtist.view', {'id': resolvedId});
     final artist = subsonic['artist'];
     if (artist is Map<String, dynamic>) {
       return artist;

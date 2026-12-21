@@ -144,6 +144,7 @@ class RemoteLibrarySongsView extends ConsumerStatefulWidget {
   final RemoteServer server;
   final String password;
   final List<MusicFile> songs;
+  final Map<String, String> artistIdBySongPath;
   final int totalServerSongsCount;
   final Set<String> starredSongIds;
   final bool starredOnly;
@@ -172,6 +173,7 @@ class RemoteLibrarySongsView extends ConsumerStatefulWidget {
     required this.server,
     required this.password,
     required this.songs,
+    this.artistIdBySongPath = const {},
     required this.totalServerSongsCount,
     required this.starredSongIds,
     this.starredOnly = false,
@@ -609,7 +611,9 @@ class _RemoteLibrarySongsViewState
                                                     context,
                                                     server: widget.server,
                                                     password: widget.password,
-                                                    artistId: '',
+                                                    artistId: widget
+                                                            .artistIdBySongPath[
+                                                        song.path] ?? '',
                                                     artistName: song.artist!,
                                                   );
                                                 }
@@ -695,7 +699,9 @@ class _RemoteLibrarySongsViewState
                                                 context,
                                                 server: widget.server,
                                                 password: widget.password,
-                                                artistId: '',
+                                                artistId: widget
+                                                        .artistIdBySongPath[
+                                                    song.path] ?? '',
                                                 artistName: song.artist!,
                                               );
                                             }

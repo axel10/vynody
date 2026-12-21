@@ -256,6 +256,70 @@ void main() {
       expect(queries.last.query['GenreIds'], 'g-rnb');
     });
 
+    test('getArtist prefers exact match and returns null when unresolved',
+        () async {
+      final calls = <Map<String, String>>[];
+      final dio = Dio()
+        ..httpClientAdapter = _StubHttpClientAdapter((options) async {
+          final path = options.uri.path;
+          if (path.endsWith('/Users/AuthenticateByName')) {
+            return _jsonResponse({
+              'AccessToken': 'tok-1',
+              'User': {'Id': 'u-1'},
+            });
+          }
+          if (path == '/Users/u-1/Items') {
+            final q = options.uri.queryParameters;
+            calls.add(q);
+            if (q['IncludeItemTypes'] == 'MusicArtist') {
+              if (q['SearchTerm'] == 'USHER, Lil Jon, Ludacris') {
+                return _jsonResponse({'Items': []});
+              }
+              return _jsonResponse({
+                'Items': [
+                  {'Id': 'ar-partial', 'Name': 'Usher Tribute'},
+                  {'Id': 'ar-exact', 'Name': 'USHER'},
+                ],
+              });
+            }
+            if (q['IncludeItemTypes'] == 'MusicAlbum') {
+              expect(q['ArtistIds'], 'ar-exact');
+              return _jsonResponse({'Items': []});
+            }
+            if (q['IncludeItemTypes'] == 'Audio') {
+              expect(q['ArtistIds'], 'ar-exact');
+              return _jsonResponse({'Items': []});
+            }
+          }
+          if (path == '/Users/u-1/Items/ar-exact') {
+            return _jsonResponse({'Id': 'ar-exact', 'Name': 'USHER'});
+          }
+          return _jsonResponse({'Items': []});
+        });
+
+      final client = JellyfinClient(
+        server: makeServer(RemoteServerType.jellyfin, 'jf-artist-resolve'),
+        password: '123',
+        customDio: dio,
+      );
+
+      final resolved = await client.getArtist('', artistName: 'Usher');
+      expect(resolved?['id'], 'ar-exact');
+      expect(resolved?['name'], 'USHER');
+
+      calls.clear();
+      final missing =
+          await client.getArtist('', artistName: 'USHER, Lil Jon, Ludacris');
+      expect(missing, isNull);
+      // Must not issue unfiltered MusicAlbum / Audio requests.
+      expect(
+        calls.where((q) =>
+            q['IncludeItemTypes'] == 'MusicAlbum' ||
+            q['IncludeItemTypes'] == 'Audio'),
+        isEmpty,
+      );
+    });
+
     test('getAlbumList supports alphabeticalByName, newest, byYear, and random',
         () async {
       final queries = <Map<String, String>>[];

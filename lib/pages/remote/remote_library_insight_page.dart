@@ -73,6 +73,7 @@ class _RemoteLibraryInsightPageState
   bool _hasMoreSongs = true;
   int _songOffset = 0;
   List<LibraryInsightSongEntry> _songs = [];
+  final Map<String, Map<String, dynamic>> _songRawByKey = {};
   String? _songsError;
 
   bool get _supportsSongInsights => _client.supportsSongInsights;
@@ -204,6 +205,7 @@ class _RemoteLibraryInsightPageState
         offset: 0,
       );
       if (!mounted) return;
+      _songRawByKey.clear();
       final mapped = rawList.map(_mapSongEntry).toList();
       setState(() {
         _songs = mapped;
@@ -276,8 +278,10 @@ class _RemoteLibraryInsightPageState
   }
 
   LibraryInsightSongEntry _mapSongEntry(Map<String, dynamic> raw) {
+    final song = _client.buildMusicFile(raw);
+    _songRawByKey[song.path] = raw;
     return LibraryInsightSongEntry(
-      song: _client.buildMusicFile(raw),
+      song: song,
       playCount: (raw['playCount'] as num?)?.toInt() ?? 0,
       lastPlayedAt: _parseIsoMillis(raw['lastPlayed'] as String?),
       createdAt: _parseIsoMillis(raw['created'] as String?),
@@ -515,11 +519,12 @@ class _RemoteLibraryInsightPageState
             onViewArtist: () {
               final artist = entry.song.artist;
               if (artist != null && artist.isNotEmpty) {
+                final raw = _songRawByKey[entry.song.path];
                 RemoteLibraryNavUtils.openArtist(
                   ctx,
                   server: widget.server,
                   password: widget.password,
-                  artistId: '',
+                  artistId: raw?['artistId'] as String? ?? '',
                   artistName: artist,
                 );
               }

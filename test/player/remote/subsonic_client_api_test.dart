@@ -191,6 +191,58 @@ void main() {
       );
     });
 
+    test('getArtist resolves empty id via search3 preferring exact match',
+        () async {
+      final called = <String>[];
+      final dio = Dio()
+        ..httpClientAdapter = _StubHttpClientAdapter((options) async {
+          final path = options.uri.path;
+          called.add(path);
+          if (path.endsWith('/search3.view')) {
+            final q = options.uri.queryParameters['query'];
+            if (q == 'Missing Artist') {
+              return _subsonicOk({'searchResult3': {}});
+            }
+            return _subsonicOk({
+              'searchResult3': {
+                'artist': [
+                  {'id': 'ar-partial', 'name': 'Usher Tribute'},
+                  {'id': 'ar-exact', 'name': 'usher'},
+                ],
+              },
+            });
+          }
+          if (path.endsWith('/getArtist.view')) {
+            expect(options.uri.queryParameters['id'], 'ar-exact');
+            return _subsonicOk({
+              'artist': {
+                'id': 'ar-exact',
+                'name': 'Usher',
+                'album': [],
+              },
+            });
+          }
+          return _subsonicOk({});
+        });
+
+      final client =
+          SubsonicClient(server: server, password: 'demo', customDio: dio);
+      final adapter = SubsonicMediaLibraryClient(
+        client: client,
+        server: server,
+        password: 'demo',
+      );
+
+      final artist = await adapter.getArtist('', artistName: 'Usher');
+      expect(artist?['id'], 'ar-exact');
+      expect(called, ['/rest/search3.view', '/rest/getArtist.view']);
+
+      called.clear();
+      final missing = await adapter.getArtist('', artistName: 'Missing Artist');
+      expect(missing, isNull);
+      expect(called, ['/rest/search3.view']);
+    });
+
     test('getAlbumList handles list, single-map, and byYear params', () async {
       final queries = <Map<String, String>>[];
       final dio = Dio()

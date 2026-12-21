@@ -64,6 +64,7 @@ class _RemoteAlbumDetailPageState
   String? _error;
   Map<String, dynamic>? _albumData;
   List<MusicFile> _tracks = [];
+  final Map<String, String> _artistIdBySongPath = {};
   bool _isStarred = false;
   late final ScrollController _scrollController;
   final ValueNotifier<bool> _isCoverVisible = ValueNotifier<bool>(true);
@@ -168,13 +169,25 @@ class _RemoteAlbumDetailPageState
             server: widget.server,
             password: widget.password,
           );
-          final parsedTracks = songList.map(client.buildMusicFile).toList();
+          final parsedTracks = <MusicFile>[];
+          final artistIds = <String, String>{};
+          for (final item in songList) {
+            final track = client.buildMusicFile(item);
+            parsedTracks.add(track);
+            final artistId = (item['artistId'] as String? ?? '').trim();
+            if (artistId.isNotEmpty) {
+              artistIds[track.path] = artistId;
+            }
+          }
           final isStarred = data['isStarred'] == true;
 
           if (parsedTracks.isNotEmpty || album != null) {
             setState(() {
               _albumData = album;
               _tracks = parsedTracks;
+              _artistIdBySongPath
+                ..clear()
+                ..addAll(artistIds);
               _isStarred = isStarred;
               _isLoading = false;
               _error = null;
@@ -237,13 +250,17 @@ class _RemoteAlbumDetailPageState
       final songList = album['song'] as List?;
       final List<MusicFile> parsedTracks = [];
       final List<Map<String, dynamic>> rawSongs = [];
+      final artistIds = <String, String>{};
       if (songList != null) {
         for (final item in songList) {
           if (item is Map<String, dynamic>) {
             rawSongs.add(item);
-            parsedTracks.add(
-              client.buildMusicFile(item),
-            );
+            final track = client.buildMusicFile(item);
+            parsedTracks.add(track);
+            final artistId = (item['artistId'] as String? ?? '').trim();
+            if (artistId.isNotEmpty) {
+              artistIds[track.path] = artistId;
+            }
           }
         }
       }
@@ -269,6 +286,9 @@ class _RemoteAlbumDetailPageState
         setState(() {
           _albumData = album;
           _tracks = parsedTracks;
+          _artistIdBySongPath
+            ..clear()
+            ..addAll(artistIds);
           _isStarred = isStarred;
           _isLoading = false;
           _error = null;
@@ -564,7 +584,8 @@ class _RemoteAlbumDetailPageState
                                             context,
                                             server: widget.server,
                                             password: widget.password,
-                                            artistId: '',
+                                            artistId: _artistIdBySongPath[song.path] ??
+                                                (_albumData?['artistId'] as String? ?? ''),
                                             artistName: song.artist!,
                                           );
                                         }
@@ -755,7 +776,8 @@ class _RemoteAlbumDetailPageState
                                                                 context,
                                                                 server: widget.server,
                                                                 password: widget.password,
-                                                                artistId: '',
+                                                                artistId: _artistIdBySongPath[song.path] ??
+                                                                    (_albumData?['artistId'] as String? ?? ''),
                                                                 artistName: song.artist!,
                                                               );
                                                             }

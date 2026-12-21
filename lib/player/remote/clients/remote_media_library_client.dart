@@ -151,7 +151,7 @@ class SubsonicMediaLibraryClient implements RemoteMediaLibraryClient {
 
   @override
   Future<Map<String, dynamic>?> getArtist(String artistId, {String? artistName}) =>
-      client.getArtist(artistId);
+      client.getArtist(artistId, artistName: artistName);
 
   @override
   Future<Map<String, dynamic>?> getArtistInfo(String artistId) =>

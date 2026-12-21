@@ -131,6 +131,7 @@ class RemoteLibraryPageState extends ConsumerState<RemoteLibraryPage> {
   bool _isBackgroundLoadingSongs = false;
   final List<Map<String, dynamic>> _pendingRawSongsCache = [];
   List<MusicFile> _songs = [];
+  final Map<String, String> _artistIdBySongPath = {};
   final Set<String> _starredSongIds = {};
   String? _songsError;
   final TextEditingController _songSearchController = TextEditingController();
@@ -1524,9 +1525,14 @@ class RemoteLibraryPageState extends ConsumerState<RemoteLibraryPage> {
       if (!mounted) return;
       final newParsedSongs = <MusicFile>[];
       final newStarred = <String>{};
+      final newArtistIds = <String, String>{};
       for (final raw in rawSongs) {
         final song = _client.buildMusicFile(raw);
         newParsedSongs.add(song);
+        final artistId = (raw['artistId'] as String? ?? '').trim();
+        if (artistId.isNotEmpty) {
+          newArtistIds[song.path] = artistId;
+        }
         if (raw['starred'] != null) {
           final id = raw['id']?.toString() ?? song.id.toString();
           newStarred.add(id);
@@ -1536,6 +1542,7 @@ class RemoteLibraryPageState extends ConsumerState<RemoteLibraryPage> {
       final currentFirstPage = _songs.take(newParsedSongs.length).toList();
       final songsChanged = !_isSongListEqual(currentFirstPage, newParsedSongs);
       final starredChanged = !_setEquals(_starredSongIds, newStarred);
+      _artistIdBySongPath.addAll(newArtistIds);
 
       if (songsChanged || starredChanged) {
         setState(() {
@@ -1616,9 +1623,14 @@ class RemoteLibraryPageState extends ConsumerState<RemoteLibraryPage> {
 
           if (rawSongs.isNotEmpty) {
             final parsedSongs = <MusicFile>[];
+            final parsedArtistIds = <String, String>{};
             for (final raw in rawSongs) {
               final song = _client.buildMusicFile(raw);
               parsedSongs.add(song);
+              final artistId = (raw['artistId'] as String? ?? '').trim();
+              if (artistId.isNotEmpty) {
+                parsedArtistIds[song.path] = artistId;
+              }
               if (raw['starred'] != null) {
                 final id = raw['id']?.toString() ?? song.id.toString();
                 starredSet.add(id);
@@ -1628,6 +1640,9 @@ class RemoteLibraryPageState extends ConsumerState<RemoteLibraryPage> {
             final mayHaveMore = rawSongs.length % pageSize == 0;
             setState(() {
               _songs = parsedSongs;
+              _artistIdBySongPath
+                ..clear()
+                ..addAll(parsedArtistIds);
               _starredSongIds
                 ..clear()
                 ..addAll(starredSet);
@@ -1683,9 +1698,14 @@ class RemoteLibraryPageState extends ConsumerState<RemoteLibraryPage> {
 
       final newParsedSongs = <MusicFile>[];
       final newStarred = <String>{};
+      final newArtistIds = <String, String>{};
       for (final raw in rawSongs) {
         final song = _client.buildMusicFile(raw);
         newParsedSongs.add(song);
+        final artistId = (raw['artistId'] as String? ?? '').trim();
+        if (artistId.isNotEmpty) {
+          newArtistIds[song.path] = artistId;
+        }
         if (raw['starred'] != null) {
           final id = raw['id']?.toString() ?? song.id.toString();
           newStarred.add(id);
@@ -1701,10 +1721,14 @@ class RemoteLibraryPageState extends ConsumerState<RemoteLibraryPage> {
       setState(() {
         if (loadMore) {
           _songs = [..._songs, ...newParsedSongs];
+          _artistIdBySongPath.addAll(newArtistIds);
           _songOffset += newParsedSongs.length;
           _isLoadingMoreSongs = false;
         } else {
           _songs = newParsedSongs;
+          _artistIdBySongPath
+            ..clear()
+            ..addAll(newArtistIds);
           _songOffset = newParsedSongs.length;
           _isLoadingSongs = false;
         }
@@ -2456,6 +2480,7 @@ class RemoteLibraryPageState extends ConsumerState<RemoteLibraryPage> {
       server: widget.server,
       password: widget.password,
       songs: _getFilteredSongs(),
+      artistIdBySongPath: _artistIdBySongPath,
       totalServerSongsCount: _effectiveSongCount,
       starredSongIds: _starredSongIds,
       starredOnly: _songStarredOnly,

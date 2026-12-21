@@ -139,6 +139,7 @@ class _RemotePlaylistDetailContentState
   String? _error;
   Map<String, dynamic>? _playlistData;
   List<MusicFile> _tracks = [];
+  final Map<String, String> _artistIdBySongPath = {};
   late String _currentName;
   final ScrollController _scrollController = ScrollController();
   final Set<String> _starredSongIds = {};
@@ -342,7 +343,16 @@ class _RemotePlaylistDetailContentState
                   ?.whereType<Map<String, dynamic>>()
                   .toList() ??
               [];
-          final parsedTracks = rawSongs.map(client.buildMusicFile).toList();
+          final parsedTracks = <MusicFile>[];
+          final artistIds = <String, String>{};
+          for (final item in rawSongs) {
+            final track = client.buildMusicFile(item);
+            parsedTracks.add(track);
+            final artistId = (item['artistId'] as String? ?? '').trim();
+            if (artistId.isNotEmpty) {
+              artistIds[track.path] = artistId;
+            }
+          }
           final starred =
               (data['starredIds'] as List?)?.map((e) => e.toString()).toSet() ??
               {};
@@ -353,6 +363,9 @@ class _RemotePlaylistDetailContentState
               _playlistData = plData;
               _currentName = plData?['name'] as String? ?? widget.playlistName;
               _tracks = parsedTracks;
+              _artistIdBySongPath
+                ..clear()
+                ..addAll(artistIds);
               _starredSongIds
                 ..clear()
                 ..addAll(starred);
@@ -389,12 +402,17 @@ class _RemotePlaylistDetailContentState
         final List<MusicFile> parsedTracks = [];
         final List<Map<String, dynamic>> rawSongs = [];
         final Set<String> starred = {};
+        final artistIds = <String, String>{};
         int totalDur = 0;
 
         for (final item in songList) {
           final song = client.buildMusicFile(item);
           parsedTracks.add(song);
           rawSongs.add(item);
+          final artistId = (item['artistId'] as String? ?? '').trim();
+          if (artistId.isNotEmpty) {
+            artistIds[song.path] = artistId;
+          }
           final trackId = item['id']?.toString() ?? song.id.toString();
           starred.add(trackId);
           if (item['duration'] is int) {
@@ -412,6 +430,9 @@ class _RemotePlaylistDetailContentState
           _playlistData = data;
           _currentName = widget.playlistName;
           _tracks = parsedTracks;
+          _artistIdBySongPath
+            ..clear()
+            ..addAll(artistIds);
           _starredSongIds
             ..clear()
             ..addAll(starred);
@@ -472,6 +493,7 @@ class _RemotePlaylistDetailContentState
       final List<MusicFile> parsedTracks = [];
       final List<Map<String, dynamic>> rawSongs = [];
       final Set<String> starred = {};
+      final artistIds = <String, String>{};
 
       if (songList != null) {
         for (final item in songList) {
@@ -479,6 +501,10 @@ class _RemotePlaylistDetailContentState
             final song = client.buildMusicFile(item);
             parsedTracks.add(song);
             rawSongs.add(item);
+            final artistId = (item['artistId'] as String? ?? '').trim();
+            if (artistId.isNotEmpty) {
+              artistIds[song.path] = artistId;
+            }
             if (item['starred'] != null) {
               final trackId = item['id']?.toString() ?? song.id.toString();
               starred.add(trackId);
@@ -492,6 +518,9 @@ class _RemotePlaylistDetailContentState
         _playlistData = pl;
         _currentName = pl['name'] as String? ?? widget.playlistName;
         _tracks = parsedTracks;
+        _artistIdBySongPath
+          ..clear()
+          ..addAll(artistIds);
         _starredSongIds
           ..clear()
           ..addAll(starred);
@@ -564,11 +593,16 @@ class _RemotePlaylistDetailContentState
         final songList = await client.getStarredSongs();
         final List<MusicFile> parsedTracks = [];
         final Set<String> starred = {};
+        final artistIds = <String, String>{};
         int totalDur = 0;
 
         for (final item in songList) {
           final song = client.buildMusicFile(item);
           parsedTracks.add(song);
+          final artistId = (item['artistId'] as String? ?? '').trim();
+          if (artistId.isNotEmpty) {
+            artistIds[song.path] = artistId;
+          }
           final trackId = item['id']?.toString() ?? song.id.toString();
           starred.add(trackId);
           if (item['duration'] is int) {
@@ -593,6 +627,9 @@ class _RemotePlaylistDetailContentState
             setState(() {
               _playlistData = data;
               _tracks = parsedTracks;
+              _artistIdBySongPath
+                ..clear()
+                ..addAll(artistIds);
               _starredSongIds
                 ..clear()
                 ..addAll(starred);
@@ -643,6 +680,7 @@ class _RemotePlaylistDetailContentState
       final List<MusicFile> parsedTracks = [];
       final List<Map<String, dynamic>> rawSongs = [];
       final Set<String> starred = {};
+      final artistIds = <String, String>{};
 
       if (songList != null) {
         for (final item in songList) {
@@ -650,6 +688,10 @@ class _RemotePlaylistDetailContentState
             final song = client.buildMusicFile(item);
             parsedTracks.add(song);
             rawSongs.add(item);
+            final artistId = (item['artistId'] as String? ?? '').trim();
+            if (artistId.isNotEmpty) {
+              artistIds[song.path] = artistId;
+            }
             if (item['starred'] != null) {
               final trackId = item['id']?.toString() ?? song.id.toString();
               starred.add(trackId);
@@ -672,6 +714,9 @@ class _RemotePlaylistDetailContentState
             _playlistData = pl;
             _currentName = newName;
             _tracks = parsedTracks;
+            _artistIdBySongPath
+              ..clear()
+              ..addAll(artistIds);
             _starredSongIds
               ..clear()
               ..addAll(starred);
@@ -1598,7 +1643,7 @@ class _RemotePlaylistDetailContentState
                                               context,
                                               server: widget.server,
                                               password: widget.password,
-                                              artistId: '',
+                                              artistId: _artistIdBySongPath[song.path] ?? '',
                                               artistName: song.artist!,
                                             );
                                           }
