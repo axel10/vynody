@@ -10,6 +10,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:vynody/l10n/app_localizations.dart';
 import 'package:vynody/models/album_summary.dart';
+import 'package:vynody/models/music_file.dart';
 import 'package:vynody/pages/album_detail_page.dart';
 import 'package:vynody/player/audio/audio_riverpod.dart';
 import 'package:vynody/player/scanner/scanner_service.dart';
@@ -199,5 +200,94 @@ void main() {
 
     // Verify Divider in landscape banner
     expect(find.byType(Divider), findsWidgets);
+  });
+
+  testWidgets('AlbumDetailPage - orders multi-disc songs and renders localized disc headers', (tester) async {
+    tester.view.physicalSize = const Size(1280 * 2, 1000 * 2);
+    tester.view.devicePixelRatio = 2.0;
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
+
+    MusicFile song({
+      required String path,
+      required String title,
+      required int discNumber,
+      required int trackNumber,
+      required int discTotal,
+    }) {
+      return MusicFile(
+        path: path,
+        name: path.split('/').last,
+        title: title,
+        album: 'Multi Disc Album',
+        artist: 'Artist A',
+        albumArtist: 'Artist A',
+        trackNumber: trackNumber,
+        discNumber: discNumber,
+        discTotal: discTotal,
+        durationMillis: 1000,
+      );
+    }
+
+    // Deliberately shuffled input: display and playback order must both follow
+    // disc number before track number.
+    final shuffled = [
+      song(
+        path: '/music/CD2/01.flac',
+        title: 'Disc 2 Opener',
+        discNumber: 2,
+        trackNumber: 1,
+        discTotal: 2,
+      ),
+      song(
+        path: '/music/CD1/02.flac',
+        title: 'Disc 1 Closer',
+        discNumber: 1,
+        trackNumber: 2,
+        discTotal: 2,
+      ),
+      song(
+        path: '/music/CD2/02.flac',
+        title: 'Disc 2 Closer',
+        discNumber: 2,
+        trackNumber: 2,
+        discTotal: 2,
+      ),
+      song(
+        path: '/music/CD1/01.flac',
+        title: 'Disc 1 Opener',
+        discNumber: 1,
+        trackNumber: 1,
+        discTotal: 2,
+      ),
+    ];
+    final multiDiscAlbum = AlbumSummary(
+      id: 'multi-disc-album::artist a',
+      title: 'Multi Disc Album',
+      artist: 'Artist A',
+      songs: shuffled,
+      representativeSong: shuffled.first,
+      totalDurationMillis: 4000,
+    );
+
+    await tester.pumpWidget(
+      buildTestApp(child: AlbumDetailPage(album: multiDiscAlbum)),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('第 1 碟 / 共 2 碟'), findsOneWidget);
+    expect(find.text('第 2 碟 / 共 2 碟'), findsOneWidget);
+    expect(find.text('01'), findsNWidgets(2));
+    expect(find.text('02'), findsNWidgets(2));
+
+    final y1 = tester.getTopLeft(find.text('Disc 1 Opener')).dy;
+    final y2 = tester.getTopLeft(find.text('Disc 1 Closer')).dy;
+    final y3 = tester.getTopLeft(find.text('Disc 2 Opener')).dy;
+    final y4 = tester.getTopLeft(find.text('Disc 2 Closer')).dy;
+    expect(y1, lessThan(y2));
+    expect(y2, lessThan(y3));
+    expect(y3, lessThan(y4));
   });
 }

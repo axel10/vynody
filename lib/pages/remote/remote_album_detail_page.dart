@@ -7,11 +7,13 @@ import 'package:oktoast/oktoast.dart';
 import '../../models/music_file.dart';
 import '../../player/audio/audio_riverpod.dart';
 import '../../player/audio/playback_source.dart';
+import '../../player/library/album_track_order.dart';
 import '../../player/remote/remote_server_models.dart';
 import '../../player/remote/remote_server_riverpod.dart';
 import '../../player/remote/clients/remote_media_library_client.dart';
 import '../../widgets/remote_artwork_widget.dart';
 import '../../widgets/album_detail_widgets.dart';
+import '../../widgets/disc_section_header.dart';
 import '../../widgets/app_top_nav_bar.dart';
 import '../../widgets/playing_equalizer_icon.dart';
 import '../../dialogs/remote_playlist_dialog.dart';
@@ -137,7 +139,18 @@ class _RemoteAlbumDetailPageState
     if (_scrollController.hasClients) {
       final double headerEstimatedHeight = 280.0;
       final double trackHeight = 52.0;
-      final double itemOffset = headerEstimatedHeight + index * trackHeight;
+      var discHeaderCountBefore = 0;
+      final discSections = buildAlbumDiscSections(_tracks);
+      if (discSections.length > 1) {
+        for (final section in discSections) {
+          if (section.indices.isNotEmpty && section.indices.first < index) {
+            discHeaderCountBefore++;
+          }
+        }
+      }
+      final double itemOffset = headerEstimatedHeight +
+          discHeaderCountBefore * 56.0 +
+          index * trackHeight;
       final double viewportHeight = _scrollController.position.viewportDimension;
       double targetOffset = itemOffset - (viewportHeight / 2) + (trackHeight / 2);
       final maxScroll = _scrollController.position.maxScrollExtent;
@@ -184,7 +197,7 @@ class _RemoteAlbumDetailPageState
           if (parsedTracks.isNotEmpty || album != null) {
             setState(() {
               _albumData = album;
-              _tracks = parsedTracks;
+              _tracks = sortAlbumTracks(parsedTracks);
               _artistIdBySongPath
                 ..clear()
                 ..addAll(artistIds);
@@ -268,13 +281,14 @@ class _RemoteAlbumDetailPageState
       final isStarred = album['starred'] != null;
       if (!mounted) return;
 
+      final orderedTracks = sortAlbumTracks(parsedTracks);
       bool hasChanged = true;
       if (isBackground && _tracks.isNotEmpty) {
-        if (_tracks.length == parsedTracks.length && _isStarred == isStarred) {
+        if (_tracks.length == orderedTracks.length && _isStarred == isStarred) {
           hasChanged = false;
           for (int i = 0; i < _tracks.length; i++) {
-            if (_tracks[i].path != parsedTracks[i].path ||
-                _tracks[i].title != parsedTracks[i].title) {
+            if (_tracks[i].path != orderedTracks[i].path ||
+                _tracks[i].title != orderedTracks[i].title) {
               hasChanged = true;
               break;
             }
@@ -285,7 +299,7 @@ class _RemoteAlbumDetailPageState
       if (!isBackground || hasChanged) {
         setState(() {
           _albumData = album;
-          _tracks = parsedTracks;
+          _tracks = orderedTracks;
           _artistIdBySongPath
             ..clear()
             ..addAll(artistIds);
@@ -497,62 +511,21 @@ class _RemoteAlbumDetailPageState
       ),
     ];
 
-    final Widget scrollBody = RefreshIndicator(
-      onRefresh: () => _loadAlbumDetails(forceRefresh: true),
-      child: CustomScrollView(
-        controller: _scrollController,
-        physics: const AlwaysScrollableScrollPhysics(
-          parent: BouncingScrollPhysics(),
-        ),
-        slivers: [
-          if (!isPortrait)
-            SliverToBoxAdapter(
-              child: SizedBox(height: barHeight),
-            ),
-          SliverToBoxAdapter(
-            child: isPortrait
-                ? AlbumPortraitHeaderBanner(
-                    title: albumTitle,
-                    subtitle: artist,
-                    tagLabel: l10n.albumLabel.toUpperCase(),
-                    metadata: metadataWidget,
-                    actionButtons: actionButtons,
-                    coverWidget: RemoteArtworkWidget(
-                      server: widget.server,
-                      password: widget.password,
-                      coverArtId: coverId,
-                      size: 220,
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                    barHeight: barHeight,
-                  )
-                : AlbumLandscapeHeaderBanner(
-                    title: albumTitle,
-                    subtitle: artist,
-                    tagLabel: l10n.albumLabel.toUpperCase(),
-                    metadata: metadataWidget,
-                    actionButtons: actionButtons,
-                    alignActionsToBottom: true,
-                    coverWidget: RemoteArtworkWidget(
-                      server: widget.server,
-                      password: widget.password,
-                      coverArtId: coverId,
-                      size: 220,
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                  ),
-          ),
-          if (isPortrait) const SliverToBoxAdapter(child: SizedBox(height: 8)),
-          // Track List
-                          SliverFixedExtentList.builder(
-                            itemExtent: 52.0,
-                            itemCount: _tracks.length,
-                            itemBuilder: (context, index) {
+    final discSections = buildAlbumDiscSections(_tracks);
+    final hasMultipleDiscs = discSections.length > 1;
+    final discLocalTrackNumbers = hasMultipleDiscs
+        ? buildDiscLocalTrackNumbers(discSections)
+        : const <int, int>{};
+
+    Widget buildTrackItem(BuildContext context, int index) {
                               final song = _tracks[index];
                               final isPlaying = currentPath == song.path;
                               final isHighlighted = _highlightedSongPath == song.path;
                               final isSelected = isSongSelected(song.path);
-                              final trackNum = song.trackNumber ?? (index + 1);
+                              final trackNum = song.trackNumber ??
+                                  (hasMultipleDiscs
+                                      ? (discLocalTrackNumbers[index] ?? 1)
+                                      : index + 1);
                               final trackLabel = '$trackNum'.padLeft(2, '0');
                               final durationLabel = song.durationMillis != null &&
                                       song.durationMillis! > 0
@@ -799,8 +772,83 @@ class _RemoteAlbumDetailPageState
                             ),
                           ),
                         );
-                      },
-                          ),
+    }
+
+    final Widget scrollBody = RefreshIndicator(
+      onRefresh: () => _loadAlbumDetails(forceRefresh: true),
+      child: CustomScrollView(
+        controller: _scrollController,
+        physics: const AlwaysScrollableScrollPhysics(
+          parent: BouncingScrollPhysics(),
+        ),
+        slivers: [
+          if (!isPortrait)
+            SliverToBoxAdapter(
+              child: SizedBox(height: barHeight),
+            ),
+          SliverToBoxAdapter(
+            child: isPortrait
+                ? AlbumPortraitHeaderBanner(
+                    title: albumTitle,
+                    subtitle: artist,
+                    tagLabel: l10n.albumLabel.toUpperCase(),
+                    metadata: metadataWidget,
+                    actionButtons: actionButtons,
+                    coverWidget: RemoteArtworkWidget(
+                      server: widget.server,
+                      password: widget.password,
+                      coverArtId: coverId,
+                      size: 220,
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    barHeight: barHeight,
+                  )
+                : AlbumLandscapeHeaderBanner(
+                    title: albumTitle,
+                    subtitle: artist,
+                    tagLabel: l10n.albumLabel.toUpperCase(),
+                    metadata: metadataWidget,
+                    actionButtons: actionButtons,
+                    alignActionsToBottom: true,
+                    coverWidget: RemoteArtworkWidget(
+                      server: widget.server,
+                      password: widget.password,
+                      coverArtId: coverId,
+                      size: 220,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+          ),
+          if (isPortrait) const SliverToBoxAdapter(child: SizedBox(height: 8)),
+          // Track List
+          if (!hasMultipleDiscs)
+            SliverFixedExtentList.builder(
+              itemExtent: 52.0,
+              itemCount: _tracks.length,
+              itemBuilder: buildTrackItem,
+            )
+          else
+            SliverMainAxisGroup(
+              slivers: [
+                for (var s = 0; s < discSections.length; s++) ...[
+                  SliverToBoxAdapter(
+                    child: DiscSectionHeader(
+                      discNumber: discSections[s].discNumber,
+                      discTotal: discSections[s].discTotal,
+                      isFirst: s == 0,
+                    ),
+                  ),
+                  SliverFixedExtentList.builder(
+                    itemExtent: 52.0,
+                    itemCount: discSections[s].indices.length,
+                    itemBuilder: (context, localIndex) => buildTrackItem(
+                      context,
+                      discSections[s].indices[localIndex],
+                    ),
+                  ),
+                ],
+              ],
+            ),
                           SliverToBoxAdapter(child: SizedBox(height: bottomOffset)),
                         ],
                       ),

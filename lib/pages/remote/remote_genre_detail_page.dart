@@ -7,6 +7,7 @@ import '../../l10n/app_localizations.dart';
 import '../../models/music_file.dart';
 import '../../player/audio/audio_riverpod.dart';
 import '../../player/audio/playback_source.dart';
+import '../../player/library/album_track_order.dart';
 import '../../player/remote/clients/remote_media_library_client.dart';
 import '../../player/remote/remote_library_navigation.dart';
 import '../../player/remote/remote_server_models.dart';
@@ -292,13 +293,8 @@ class RemoteGenreDetailContentState
     }
 
     for (final key in order) {
-      songsByKey[key]!.sort((a, b) {
-        final trackA = a.trackNumber ?? 1 << 20;
-        final trackB = b.trackNumber ?? 1 << 20;
-        final cmp = trackA.compareTo(trackB);
-        if (cmp != 0) return cmp;
-        return compareAlphabetically(a.title ?? a.name, b.title ?? b.name);
-      });
+      // 与本地专辑详情 / 艺术家详情共用同一排序口径（碟号 → 轨号 → 标题 → 路径）。
+      songsByKey[key]!.sort(compareAlbumTracks);
     }
 
     final albums = [for (final key in order) metaByKey[key]!];

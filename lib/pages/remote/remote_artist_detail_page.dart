@@ -8,6 +8,7 @@ import '../../player/metadata/metadata_database.dart';
 import '../../models/music_file.dart';
 import '../../player/audio/audio_riverpod.dart';
 import '../../player/audio/playback_source.dart';
+import '../../player/library/album_track_order.dart';
 import '../../player/remote/remote_server_models.dart';
 import '../../player/remote/remote_server_riverpod.dart';
 import '../../player/remote/clients/remote_media_library_client.dart';
@@ -233,7 +234,7 @@ class _RemoteAlbumSectionData {
             ?.whereType<Map<String, dynamic>>()
             .toList() ??
         [];
-    final songs = rawList.map(client.buildMusicFile).toList();
+    final songs = sortAlbumTracks(rawList.map(client.buildMusicFile));
     return _RemoteAlbumSectionData(
       id: json['id'] as String? ?? '',
       name: json['name'] as String? ?? '',
@@ -480,7 +481,7 @@ class RemoteArtistDetailContentState
             year: year,
             songCount: songCount ?? albumTracks.length,
             duration: duration,
-            songs: albumTracks,
+            songs: sortAlbumTracks(albumTracks),
             rawSongs: rawSongData,
           );
         }).toList();
@@ -503,18 +504,19 @@ class RemoteArtistDetailContentState
         }
         byAlbum.forEach((albumName, sList) {
           final rawList = byAlbumRaw[albumName] ?? [];
+          final orderedSongs = sortAlbumTracks(sList);
           sections.add(
             _RemoteAlbumSectionData(
               id: widget.artistId,
               name: albumName,
               artist: widget.artistName,
               coverArt: widget.coverArtId,
-              songCount: sList.length,
-              songs: sList,
+              songCount: orderedSongs.length,
+              songs: orderedSongs,
               rawSongs: rawList,
             ),
           );
-          accumulatedSongs.addAll(sList);
+          accumulatedSongs.addAll(orderedSongs);
         });
       }
 

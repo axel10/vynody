@@ -2072,5 +2072,7 @@
   "ignoreThisVersion": "忽略此版本",
   "viewUpdate": "檢視",
   "updateAvailableToast": "發現新版本 v{version}",
-  "updateAvailableBannerSubtitle": "目前版本 v{currentVersion}，可前往發佈頁取得最新版本"
+  "updateAvailableBannerSubtitle": "目前版本 v{currentVersion}，可前往發佈頁取得最新版本",
+  "discNumberLabel": "第 {number} 碟",
+  "discNumberLabelWithTotal": "第 {number} 碟 / 共 {total} 碟"
 }

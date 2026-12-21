@@ -2489,5 +2489,7 @@
   "ignoreThisVersion": "Bu sürümü yoksay",
   "viewUpdate": "Görüntüle",
   "updateAvailableToast": "Yeni sürüm v{version} mevcut",
-  "updateAvailableBannerSubtitle": "Geçerli sürüm v{currentVersion}. İndirmek için sürüm sayfasını ziyaret edin."
+  "updateAvailableBannerSubtitle": "Geçerli sürüm v{currentVersion}. İndirmek için sürüm sayfasını ziyaret edin.",
+  "discNumberLabel": "Disk {number}",
+  "discNumberLabelWithTotal": "Disk {number}/{total}"
 }

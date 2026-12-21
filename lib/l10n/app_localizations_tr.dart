@@ -6596,4 +6596,14 @@ class AppLocalizationsTr extends AppLocalizations {
   String betaUpdateAvailableToast(String version) {
     return '发现测试版更新 v$version';
   }
+
+  @override
+  String discNumberLabel(int number) {
+    return 'Disk $number';
+  }
+
+  @override
+  String discNumberLabelWithTotal(int number, int total) {
+    return 'Disk $number/$total';
+  }
 }

@@ -2456,5 +2456,7 @@
   "ignoreThisVersion": "このバージョンを無視",
   "viewUpdate": "表示",
   "updateAvailableToast": "新しいバージョン v{version} が利用可能です",
-  "updateAvailableBannerSubtitle": "現在のバージョン v{currentVersion}。リリースページから最新版を入手できます。"
+  "updateAvailableBannerSubtitle": "現在のバージョン v{currentVersion}。リリースページから最新版を入手できます。",
+  "discNumberLabel": "ディスク {number}",
+  "discNumberLabelWithTotal": "ディスク {number}/{total}"
 }

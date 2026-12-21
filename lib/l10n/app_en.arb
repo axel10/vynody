@@ -2879,5 +2879,7 @@
   "enablePrereleaseConfirm": "Enable",
   "disablePrereleaseReturnToStableHint": "Beta updates disabled. You will return to the stable channel when a newer stable release is published.",
   "betaReleaseBadge": "Beta",
-  "betaUpdateAvailableToast": "New beta version v{version} available"
+  "betaUpdateAvailableToast": "New beta version v{version} available",
+  "discNumberLabel": "Disc {number}",
+  "discNumberLabelWithTotal": "Disc {number}/{total}"
 }

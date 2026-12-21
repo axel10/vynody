@@ -3,8 +3,8 @@ import 'package:path/path.dart' as p;
 
 import 'package:vynody/models/album_summary.dart';
 import 'package:vynody/models/music_file.dart';
+import 'package:vynody/player/library/album_track_order.dart';
 import 'package:vynody/player/library/library_catalog.dart';
-import 'package:vynody/player/metadata/disc_number_utils.dart';
 import 'package:vynody/player/metadata/metadata_database.dart';
 import 'package:vynody/utils/pinyin_sort_utils.dart';
 
@@ -110,7 +110,7 @@ List<AlbumSummary> buildAlbumSummaries(Iterable<SongMetadata> songs) {
   }
 
   final albums = groups.entries.map((entry) {
-    final sortedSongs = List<MusicFile>.from(entry.value)..sort(_compareAlbumMusicFiles);
+    final sortedSongs = sortAlbumTracks(entry.value);
     final representativeSong = sortedSongs.firstWhere(
       (song) => _hasMusicFileArtwork(song),
       orElse: () => sortedSongs.first,
@@ -181,35 +181,6 @@ bool _hasMusicFileArtwork(MusicFile song) {
   final hasThumbnail = song.thumbnailPath?.isNotEmpty ?? false;
   final hasArtwork = song.artworkPath?.isNotEmpty ?? false;
   return hasThumbnail || hasArtwork;
-}
-
-int _compareAlbumMusicFiles(MusicFile a, MusicFile b) {
-  final leftDisc = a.discNumber ?? parseDiscNumberFromPath(a.path);
-  final rightDisc = b.discNumber ?? parseDiscNumberFromPath(b.path);
-  if (leftDisc != null && rightDisc != null && leftDisc != rightDisc) {
-    return leftDisc.compareTo(rightDisc);
-  }
-  if (leftDisc != null && rightDisc == null) {
-    return leftDisc.compareTo(1);
-  }
-  if (leftDisc == null && rightDisc != null) {
-    return 1.compareTo(rightDisc);
-  }
-
-  final leftTrack = a.trackNumber;
-  final rightTrack = b.trackNumber;
-  if (leftTrack != null && rightTrack != null && leftTrack != rightTrack) {
-    return leftTrack.compareTo(rightTrack);
-  }
-  if (leftTrack != null && rightTrack == null) return -1;
-  if (leftTrack == null && rightTrack != null) return 1;
-
-  final titleCompare = compareAlphabetically(
-    a.title ?? p.basenameWithoutExtension(a.path),
-    b.title ?? p.basenameWithoutExtension(b.path),
-  );
-  if (titleCompare != 0) return titleCompare;
-  return compareAlphabetically(a.path, b.path);
 }
 
 String _cleanMetadataText(String? value, {required String fallback}) {

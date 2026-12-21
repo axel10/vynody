@@ -6261,6 +6261,16 @@ class AppLocalizationsZh extends AppLocalizations {
   String betaUpdateAvailableToast(String version) {
     return '发现测试版更新 v$version';
   }
+
+  @override
+  String discNumberLabel(int number) {
+    return '第 $number 碟';
+  }
+
+  @override
+  String discNumberLabelWithTotal(int number, int total) {
+    return '第 $number 碟 / 共 $total 碟';
+  }
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -12491,5 +12501,15 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   @override
   String updateAvailableBannerSubtitle(String currentVersion) {
     return '目前版本 v$currentVersion，可前往發佈頁取得最新版本';
+  }
+
+  @override
+  String discNumberLabel(int number) {
+    return '第 $number 碟';
+  }
+
+  @override
+  String discNumberLabelWithTotal(int number, int total) {
+    return '第 $number 碟 / 共 $total 碟';
   }
 }

@@ -4491,5 +4491,26 @@
         "type": "String"
       }
     }
+  },
+  "discNumberLabel": "第 {number} 碟",
+  "@discNumberLabel": {
+    "description": "Disc heading shown before the tracks of a disc in a multi-disc album",
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "discNumberLabelWithTotal": "第 {number} 碟 / 共 {total} 碟",
+  "@discNumberLabelWithTotal": {
+    "description": "Disc heading including total disc count in a multi-disc album",
+    "placeholders": {
+      "number": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
   }
 }

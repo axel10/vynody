@@ -6,7 +6,7 @@ import 'package:vynody/models/album_summary.dart';
 import 'package:vynody/models/music_file.dart';
 import 'package:vynody/player/audio/audio_riverpod.dart';
 import 'package:vynody/player/audio/playback_source.dart';
-import 'package:vynody/player/metadata/disc_number_utils.dart';
+import 'package:vynody/player/library/album_track_order.dart';
 import 'package:vynody/utils/song_context_menu_utils.dart';
 import '../widgets/album_cover.dart';
 import '../widgets/album_detail_widgets.dart';
@@ -17,6 +17,7 @@ import '../widgets/playing_equalizer_icon.dart';
 import '../widgets/mini_player_wrapper.dart';
 import '../widgets/library_selection_panel.dart';
 import '../widgets/library_selection_scope.dart';
+import '../widgets/disc_section_header.dart';
 import '../widgets/draggable_song_item.dart';
 import 'package:vynody/utils/layout_constants.dart';
 import '../player/platform/right_queue_drawer_controller.dart';
@@ -95,6 +96,7 @@ class _AlbumDetailPageState extends ConsumerState<AlbumDetailPage>
   LibrarySelectionScope get selectionScope => LibrarySelectionScope.library;
 
   late final ScrollController _scrollController;
+  late List<MusicFile> _orderedSongs;
   late final IsAlbumDetailActiveNotifier _isAlbumDetailActiveNotifier;
   late final LandscapeMiniPlayerExtraLeftNotifier _landscapeMiniPlayerExtraLeftNotifier;
   final GlobalKey _flightLayerKey =
@@ -117,6 +119,7 @@ class _AlbumDetailPageState extends ConsumerState<AlbumDetailPage>
   void initState() {
     super.initState();
     _scrollController = ScrollController();
+    _orderedSongs = sortAlbumTracks(widget.album.songs);
     _isAlbumDetailActiveNotifier =
         ref.read(isAlbumDetailActiveProvider.notifier);
     _landscapeMiniPlayerExtraLeftNotifier =
@@ -133,6 +136,15 @@ class _AlbumDetailPageState extends ConsumerState<AlbumDetailPage>
       if (!mounted || _isPopping) return;
       _isAlbumDetailActiveNotifier.set(true);
     });
+  }
+
+  @override
+  void didUpdateWidget(covariant AlbumDetailPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.album.id != widget.album.id ||
+        !identical(oldWidget.album.songs, widget.album.songs)) {
+      _orderedSongs = sortAlbumTracks(widget.album.songs);
+    }
   }
 
   void _scheduleInitialTargetMeasure() {
@@ -320,18 +332,26 @@ class _AlbumDetailPageState extends ConsumerState<AlbumDetailPage>
     required String unknownArtist,
     required double itemExtent,
   }) {
-    final songs = widget.album.songs;
+    final songs = _orderedSongs;
+    final discSections = buildAlbumDiscSections(songs);
+    final hasMultipleDiscs = discSections.length > 1;
+    final discLocalTrackNumbers = hasMultipleDiscs
+        ? buildDiscLocalTrackNumbers(discSections)
+        : const <int, int>{};
 
     Widget buildSongItem(BuildContext context, int index) {
       final song = songs[index];
       final isCurrent = currentMusic?.path == song.path;
       final isSelected = isSongSelected(song.path);
-      final showRemote =
-          isMixedAlbum && RemoteMediaHelper.isRemote(song);
+      final showRemote = isMixedAlbum && RemoteMediaHelper.isRemote(song);
+      final displayTrackNumber = hasMultipleDiscs
+          ? (song.trackNumber ?? discLocalTrackNumbers[index] ?? 1)
+          : null;
 
       return _AlbumSongItem(
         song: song,
         index: index,
+        displayTrackNumber: displayTrackNumber,
         isCurrent: isCurrent,
         isSelected: isSelected,
         isSelectionMode: isSelectionMode,
@@ -396,8 +416,7 @@ class _AlbumDetailPageState extends ConsumerState<AlbumDetailPage>
       );
     }
 
-    final discSections = _buildDiscSections(songs);
-    if (discSections.length <= 1) {
+    if (!hasMultipleDiscs) {
       return SliverFixedExtentList.builder(
         itemExtent: itemExtent,
         itemCount: songs.length,
@@ -409,8 +428,9 @@ class _AlbumDetailPageState extends ConsumerState<AlbumDetailPage>
       slivers: [
         for (var s = 0; s < discSections.length; s++) ...[
           SliverToBoxAdapter(
-            child: _DiscSectionHeader(
+            child: DiscSectionHeader(
               discNumber: discSections[s].discNumber,
+              discTotal: discSections[s].discTotal,
               isFirst: s == 0,
             ),
           ),
@@ -423,23 +443,6 @@ class _AlbumDetailPageState extends ConsumerState<AlbumDetailPage>
         ],
       ],
     );
-  }
-
-  List<_DiscSection> _buildDiscSections(List<MusicFile> songs) {
-    final sections = <_DiscSection>[];
-    final distinctDiscs = <int>{};
-    for (var i = 0; i < songs.length; i++) {
-      final song = songs[i];
-      final disc = song.discNumber ?? parseDiscNumberFromPath(song.path) ?? 1;
-      distinctDiscs.add(disc);
-      if (sections.isEmpty || sections.last.discNumber != disc) {
-        sections.add(_DiscSection(discNumber: disc, indices: [i]));
-      } else {
-        sections.last.indices.add(i);
-      }
-    }
-    if (distinctDiscs.length <= 1) return const [];
-    return sections;
   }
 
   @override
@@ -473,10 +476,10 @@ class _AlbumDetailPageState extends ConsumerState<AlbumDetailPage>
     }
 
     final selectedSongs = isSelectionMode
-        ? getSelectedSongs(widget.album.songs)
+        ? getSelectedSongs(_orderedSongs)
         : const <MusicFile>[];
-    final isLargeAlbum = widget.album.songs.length >= 100;
-    final isMixedAlbum = RemoteMediaHelper.isMixed(widget.album.songs);
+    final isLargeAlbum = _orderedSongs.length >= 100;
+    final isMixedAlbum = RemoteMediaHelper.isMixed(_orderedSongs);
     final unknownArtist = l10n.unknownArtist;
     final double barHeight = getBarHeight(context);
     final durationText =
@@ -503,9 +506,9 @@ class _AlbumDetailPageState extends ConsumerState<AlbumDetailPage>
             fontSize: isShortLandscape ? 12 : 14,
           ),
         ),
-        if (RemoteMediaHelper.isAllRemote(widget.album.songs))
+        if (RemoteMediaHelper.isAllRemote(_orderedSongs))
           RemoteMediaBadge.chip(
-            songs: widget.album.songs,
+            songs: _orderedSongs,
             title: widget.album.title,
           ),
       ],
@@ -514,7 +517,7 @@ class _AlbumDetailPageState extends ConsumerState<AlbumDetailPage>
     final actionButtons = [
       FilledButton.icon(
         onPressed: () => audio.playPlaylist(
-          widget.album.songs,
+          _orderedSongs,
           source: PlaybackSource(
             type: PlaybackSourceType.album,
             id: widget.album.id,
@@ -543,7 +546,7 @@ class _AlbumDetailPageState extends ConsumerState<AlbumDetailPage>
       isPortrait
           ? OutlinedButton.icon(
               onPressed: () => audio.playPlaylist(
-                List.of(widget.album.songs)..shuffle(),
+                List.of(_orderedSongs)..shuffle(),
                 source: PlaybackSource(
                   type: PlaybackSourceType.album,
                   id: widget.album.id,
@@ -555,7 +558,7 @@ class _AlbumDetailPageState extends ConsumerState<AlbumDetailPage>
             )
           : FilledButton.tonalIcon(
               onPressed: () => audio.playPlaylist(
-                List.of(widget.album.songs)..shuffle(),
+                List.of(_orderedSongs)..shuffle(),
                 source: PlaybackSource(
                   type: PlaybackSourceType.album,
                   id: widget.album.id,
@@ -881,9 +884,9 @@ class _AlbumDetailPageState extends ConsumerState<AlbumDetailPage>
                     child: LibrarySelectionPanel(
                       key: const ValueKey('library-selection-panel'),
                       selectedSongs: selectedSongs,
-                      allSongs: widget.album.songs,
+                      allSongs: _orderedSongs,
                       onToggleSelectAll: () =>
-                          toggleSelectAllSongs(widget.album.songs),
+                          toggleSelectAllSongs(_orderedSongs),
                       onCancel: cancelSongSelection,
                     ),
                   ),
@@ -1064,6 +1067,7 @@ class _AlbumSongItem extends StatelessWidget {
   const _AlbumSongItem({
     required this.song,
     required this.index,
+    this.displayTrackNumber,
     required this.isCurrent,
     required this.isSelected,
     required this.isSelectionMode,
@@ -1079,6 +1083,10 @@ class _AlbumSongItem extends StatelessWidget {
 
   final MusicFile song;
   final int index;
+
+  /// 多碟场景下显示的曲目序号（标签轨号优先，缺失时为碟内序号）；
+  /// 为空时沿用单碟场景的整张专辑下标 `index + 1`。
+  final int? displayTrackNumber;
   final bool isCurrent;
   final bool isSelected;
   final bool isSelectionMode;
@@ -1098,7 +1106,7 @@ class _AlbumSongItem extends StatelessWidget {
     final isPortrait =
         MediaQuery.orientationOf(context) == Orientation.portrait;
     final durationLabel = _formatDuration(song.durationMillis);
-    final trackLabel = '${index + 1}'.padLeft(2, '0');
+    final trackLabel = '${displayTrackNumber ?? (index + 1)}'.padLeft(2, '0');
     final isTileSelected = isSelectionMode ? isSelected : isCurrent;
 
     final leadingWidget = isSelectionMode
@@ -1228,63 +1236,6 @@ class _AlbumSongItem extends StatelessWidget {
       isSelectionMode: isSelectionMode,
       selectedPaths: selectedPaths,
       child: tileWidget,
-    );
-  }
-}
-
-class _DiscSection {
-  final int discNumber;
-  final List<int> indices;
-
-  const _DiscSection({
-    required this.discNumber,
-    required this.indices,
-  });
-}
-
-class _DiscSectionHeader extends StatelessWidget {
-  final int discNumber;
-  final bool isFirst;
-
-  const _DiscSectionHeader({
-    required this.discNumber,
-    required this.isFirst,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Align(
-      alignment: Alignment.center,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: kSingleColumnContentMaxWidth),
-        child: Padding(
-          padding: EdgeInsets.only(
-            left: 16,
-            right: 16,
-            top: isFirst ? 8 : 20,
-            bottom: 8,
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Disc $discNumber',
-                style: theme.textTheme.titleSmall?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant
-                      .withValues(alpha: 0.7),
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Divider(
-                height: 1,
-                color: theme.dividerColor.withValues(alpha: 0.05),
-              ),
-            ],
-          ),
-        ),
-      ),
     );
   }
 }

@@ -4,9 +4,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../l10n/app_localizations.dart';
 import 'package:vynody/models/music_file.dart';
 import 'package:vynody/player/audio/audio_riverpod.dart';
+import 'package:vynody/player/library/album_track_order.dart';
 import 'package:vynody/player/audio/playback_source.dart';
 import 'package:vynody/utils/pinyin_sort_utils.dart';
 import 'package:vynody/utils/song_context_menu_utils.dart';
+import 'disc_section_header.dart';
 import 'draggable_song_item.dart';
 import 'playing_equalizer_icon.dart';
 import 'remote_media_badge.dart';
@@ -190,8 +192,7 @@ List<AlbumSection> buildAlbumSections(
   var startIndex = 0;
 
   for (final key in orderedKeys) {
-    final albumSongs = List<MusicFile>.from(grouped[key]!)
-      ..sort(_compareAlbumSongs);
+    final albumSongs = sortAlbumTracks(grouped[key]!);
     final representativeSong = albumSongs.firstWhere(
       (song) => _hasArtwork(song),
       orElse: () => albumSongs.first,
@@ -257,20 +258,6 @@ bool _hasArtwork(MusicFile song) =>
     (song.artworkPath != null && song.artworkPath!.isNotEmpty) ||
     (song.thumbnailPath != null && song.thumbnailPath!.isNotEmpty);
 
-int _compareAlbumSongs(MusicFile a, MusicFile b) {
-  final leftTrack = a.trackNumber;
-  final rightTrack = b.trackNumber;
-  if (leftTrack != null && rightTrack != null && leftTrack != rightTrack) {
-    return leftTrack.compareTo(rightTrack);
-  }
-  if (leftTrack != null && rightTrack == null) return -1;
-  if (leftTrack == null && rightTrack != null) return 1;
-
-  final titleCompare = compareAlphabetically(a.displayName, b.displayName);
-  if (titleCompare != 0) return titleCompare;
-  return a.path.toLowerCase().compareTo(b.path.toLowerCase());
-}
-
 /// 集合内搜索：按关键词过滤专辑分组。
 ///
 /// 命中口径是「专辑名 / 专辑艺术家 / 曲目名 / 曲目艺术家」的并集：
@@ -301,7 +288,7 @@ List<AlbumSection> filterAlbumSections(
         (section.artist ?? '').toLowerCase().contains(normalized);
     final songs = albumHit
         ? section.songs
-        : section.songs.where(matchesSong).toList(growable: false);
+        : sortAlbumTracks(section.songs.where(matchesSong));
     if (songs.isEmpty) continue;
     result.add(section.copyWithSongs(songs: songs, startIndex: startIndex));
     startIndex += songs.length;
@@ -567,26 +554,58 @@ class AlbumSectionSliver extends ConsumerWidget {
     bool isMixedSection,
   ) {
     final currentPath = currentMusicPath;
+    final songs = section.songs;
+    final discSections = buildAlbumDiscSections(songs);
+
+    Widget buildTile(int index, {required int displayTrackIndex, required bool showTopDivider}) {
+      final song = songs[index];
+      return AlbumSongTile(
+        key: ValueKey(song.path),
+        song: song,
+        trackIndex: displayTrackIndex,
+        isCurrent: currentPath != null && currentPath == song.path,
+        showRemoteIndicator:
+            isMixedSection && RemoteMediaHelper.isRemote(song),
+        onTap: () => onSongTap(section, index),
+        onSecondaryTapDown: (details) => onSongSecondaryTapDown != null
+            ? onSongSecondaryTapDown!(section, details, song)
+            : _showSongMenu(context, ref, details, song),
+        onLongPress: () => onSongLongPress(section, song),
+        isSelectionMode: isSelectionMode,
+        isSelected: selectedSongPaths.contains(song.path),
+        selectedPaths: selectedSongPaths,
+        showTopDivider: showTopDivider,
+      );
+    }
+
+    // 单碟专辑保持原有平铺列表；存在多个有效碟号时按碟分组，
+    // 插入本地化的 Disc 小标题，并让缺标签的曲目回退到碟内序号。
+    if (discSections.length <= 1) {
+      return Column(
+        children: [
+          for (int i = 0; i < songs.length; i++)
+            buildTile(i, displayTrackIndex: i + 1, showTopDivider: i > 0),
+        ],
+      );
+    }
+
     return Column(
       children: [
-        for (int i = 0; i < section.songs.length; i++)
-          AlbumSongTile(
-            key: ValueKey(section.songs[i].path),
-            song: section.songs[i],
-            trackIndex: i + 1,
-            isCurrent: currentPath != null && currentPath == section.songs[i].path,
-            showRemoteIndicator:
-                isMixedSection && RemoteMediaHelper.isRemote(section.songs[i]),
-            onTap: () => onSongTap(section, i),
-            onSecondaryTapDown: (details) => onSongSecondaryTapDown != null
-                ? onSongSecondaryTapDown!(section, details, section.songs[i])
-                : _showSongMenu(context, ref, details, section.songs[i]),
-            onLongPress: () => onSongLongPress(section, section.songs[i]),
-            isSelectionMode: isSelectionMode,
-            isSelected: selectedSongPaths.contains(section.songs[i].path),
-            selectedPaths: selectedSongPaths,
-            showTopDivider: i > 0,
+        for (var s = 0; s < discSections.length; s++) ...[
+          DiscSectionHeader(
+            discNumber: discSections[s].discNumber,
+            discTotal: discSections[s].discTotal,
+            isFirst: s == 0,
           ),
+          for (var local = 0; local < discSections[s].indices.length; local++)
+            buildTile(
+              discSections[s].indices[local],
+              displayTrackIndex:
+                  songs[discSections[s].indices[local]].trackNumber ??
+                      (local + 1),
+              showTopDivider: local > 0,
+            ),
+        ],
       ],
     );
   }

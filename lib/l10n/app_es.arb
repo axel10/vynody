@@ -2357,5 +2357,7 @@
   "ignoreThisVersion": "Ignorar esta versión",
   "viewUpdate": "Ver",
   "updateAvailableToast": "Nueva versión v{version} disponible",
-  "updateAvailableBannerSubtitle": "Versión actual v{currentVersion}. Visita la página de lanzamientos para descargar."
+  "updateAvailableBannerSubtitle": "Versión actual v{currentVersion}. Visita la página de lanzamientos para descargar.",
+  "discNumberLabel": "Disco {number}",
+  "discNumberLabelWithTotal": "Disco {number}/{total}"
 }
