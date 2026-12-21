@@ -5,9 +5,8 @@
 import FlutterMacOS
 import Foundation
 
-import audio_core
-import audio_service
 import audio_session
+import audio_service
 import bonsoir_darwin
 import desktop_multi_window
 import device_info_plus
@@ -23,6 +22,7 @@ import package_info_plus
 import pasteboard
 import proxy_getter
 import scoped_file_access
+import audio_core
 import screen_retriever_macos
 import shared_preferences_foundation
 import sqflite_darwin
@@ -31,9 +31,8 @@ import url_launcher_macos
 import window_manager
 
 func RegisterGeneratedPlugins(registry: FlutterPluginRegistry) {
-  AudioCorePlugin.register(with: registry.registrar(forPlugin: "AudioCorePlugin"))
-  AudioServicePlugin.register(with: registry.registrar(forPlugin: "AudioServicePlugin"))
   AudioSessionPlugin.register(with: registry.registrar(forPlugin: "AudioSessionPlugin"))
+  AudioServicePlugin.register(with: registry.registrar(forPlugin: "AudioServicePlugin"))
   SwiftBonsoirPlugin.register(with: registry.registrar(forPlugin: "SwiftBonsoirPlugin"))
   FlutterMultiWindowPlugin.register(with: registry.registrar(forPlugin: "FlutterMultiWindowPlugin"))
   DeviceInfoPlusMacosPlugin.register(with: registry.registrar(forPlugin: "DeviceInfoPlusMacosPlugin"))
@@ -49,6 +48,7 @@ func RegisterGeneratedPlugins(registry: FlutterPluginRegistry) {
   PasteboardPlugin.register(with: registry.registrar(forPlugin: "PasteboardPlugin"))
   ProxyGetterPlugin.register(with: registry.registrar(forPlugin: "ProxyGetterPlugin"))
   ScopedFileAccessPlugin.register(with: registry.registrar(forPlugin: "ScopedFileAccessPlugin"))
+  AudioCorePlugin.register(with: registry.registrar(forPlugin: "AudioCorePlugin"))
   ScreenRetrieverMacosPlugin.register(with: registry.registrar(forPlugin: "ScreenRetrieverMacosPlugin"))
   SharedPreferencesPlugin.register(with: registry.registrar(forPlugin: "SharedPreferencesPlugin"))
   SqflitePlugin.register(with: registry.registrar(forPlugin: "SqflitePlugin"))
