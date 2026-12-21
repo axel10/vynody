@@ -99,6 +99,7 @@ RPM_ARCH="$(uname -m)"
 DEB_DEPENDENCIES=(
   "libasound2"
   "libc6"
+  "libcurl4"
   "libgcc-s1"
   "libglib2.0-0"
   "libgtk-3-0"
@@ -109,6 +110,7 @@ RPM_DEPENDENCIES=(
   "alsa-lib"
   "glib2"
   "gtk3"
+  "libcurl"
   "libstdc++"
 )
 

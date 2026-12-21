@@ -691,7 +691,7 @@ packages:
     description:
       path: "."
       ref: master
-      resolved-ref: "1220cea3a3ace827b96f07ad6b9d27db76ab0c6c"
+      resolved-ref: e6790297042650e1bbc15a5196236fe55b0e90d3
       url: "https://github.com/axel10/flutter_taglib"
     source: git
     version: "1.7.0"
@@ -1737,10 +1737,10 @@ packages:
     dependency: transitive
     description:
       name: test_api
-      sha256: "0a10344e901e5b2e63819567951cb6a06673ed6b84f40462188ff5a0c41f371f"
+      sha256: "2a122cbe059f8b610d3a5415f42e255b6c17b1f21eee1d960f31080237fb4f11"
       url: "https://pub.dev"
     source: hosted
-    version: "0.7.14"
+    version: "0.7.12"
   toml:
     dependency: transitive
     description:
@@ -1985,5 +1985,5 @@ packages:
     source: git
     version: "0.0.4"
 sdks:
-  dart: ">=3.13.0-0 <4.0.0"
+  dart: ">=3.12.2 <4.0.0"
   flutter: ">=3.44.0"
