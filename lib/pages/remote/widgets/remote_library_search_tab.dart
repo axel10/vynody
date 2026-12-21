@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../models/music_file.dart';
 import '../../../player/audio/audio_riverpod.dart';
+import '../../../player/remote/proxy/remote_media_resolver.dart';
 import '../../../player/remote/remote_library_navigation.dart';
 import '../../../player/remote/remote_server_models.dart';
 import '../../../player/remote/remote_server_riverpod.dart';
@@ -393,7 +394,9 @@ class RemoteLibrarySearchView extends ConsumerWidget {
     final title = album['name'] as String? ??
         album['title'] as String? ??
         l10n.unknownAlbum;
-    final artist = album['artist'] as String? ?? l10n.unknownArtist;
+    final artist =
+        RemoteMediaResolver.extractAlbumDisplayArtist(album) ??
+            l10n.unknownArtist;
     final coverId = album['coverArt'] as String?;
     final key = entryKeys[index];
     final isSelected = isSelectionMode && selectedKeys.contains(key);

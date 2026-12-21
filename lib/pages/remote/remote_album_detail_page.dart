@@ -11,6 +11,7 @@ import '../../player/library/album_track_order.dart';
 import '../../player/remote/remote_server_models.dart';
 import '../../player/remote/remote_server_riverpod.dart';
 import '../../player/remote/clients/remote_media_library_client.dart';
+import '../../player/remote/proxy/remote_media_resolver.dart';
 import '../../widgets/remote_artwork_widget.dart';
 import '../../widgets/album_detail_widgets.dart';
 import '../../widgets/disc_section_header.dart';
@@ -369,8 +370,8 @@ class _RemoteAlbumDetailPageState
     );
     final isAudioPlaying = ref.watch(audioIsPlayingProvider);
     final coverId = widget.coverArtId ?? _albumData?['coverArt'] as String?;
-    final artist = widget.artistName ??
-        _albumData?['artist'] as String? ??
+    final artist = RemoteMediaResolver.extractAlbumDisplayArtist(_albumData) ??
+        widget.artistName ??
         l10n.unknownArtist;
     final year = _albumData?['year'] as int?;
     final genre = _albumData?['genre'] as String?;

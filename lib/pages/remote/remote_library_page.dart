@@ -639,7 +639,9 @@ class RemoteLibraryPageState extends ConsumerState<RemoteLibraryPage> {
       final q = _albumSearchQuery.toLowerCase();
       final title = (album['title'] as String? ?? album['name'] as String? ?? '')
           .toLowerCase();
-      final artist = (album['artist'] as String? ?? '').toLowerCase();
+      final artist =
+          (RemoteMediaResolver.extractAlbumDisplayArtist(album) ?? '')
+              .toLowerCase();
       return title.contains(q) || artist.contains(q);
     }).toList();
 
@@ -659,8 +661,10 @@ class RemoteLibraryPageState extends ConsumerState<RemoteLibraryPage> {
         final titleB = b['title'] as String? ?? b['name'] as String? ?? '';
         final cmp = compareAlphabetically(titleA, titleB);
         if (cmp != 0) return cmp;
-        final artistA = a['artist'] as String? ?? '';
-        final artistB = b['artist'] as String? ?? '';
+        final artistA =
+            RemoteMediaResolver.extractAlbumDisplayArtist(a) ?? '';
+        final artistB =
+            RemoteMediaResolver.extractAlbumDisplayArtist(b) ?? '';
         return compareAlphabetically(artistA, artistB);
       });
     }

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../l10n/app_localizations.dart';
 import '../../utils/app_icons.dart';
 import '../../player/remote/clients/remote_media_library_client.dart';
+import '../../player/remote/proxy/remote_media_resolver.dart';
 import '../../player/remote/remote_server_models.dart';
 import '../../widgets/carousel_scroll_wrapper.dart';
 import '../../widgets/library_toolbar_buttons.dart';
@@ -966,7 +967,7 @@ class _AlbumRowSection extends StatelessWidget {
                     final coverArtId = album['coverArt'] as String?;
                     return _DashboardAlbumCard(
                       title: name,
-                      subtitle: album['artist'] as String?,
+                      subtitle: RemoteMediaResolver.extractAlbumDisplayArtist(album),
                       coverArtId: coverArtId,
                       server: server,
                       password: password,

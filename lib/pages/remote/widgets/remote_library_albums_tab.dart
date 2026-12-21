@@ -7,6 +7,7 @@ import '../../../l10n/app_localizations.dart';
 import '../../../widgets/library_action_bar.dart';
 import '../../../player/audio/audio_riverpod.dart';
 import '../../../player/platform/right_queue_drawer_controller.dart';
+import '../../../player/remote/proxy/remote_media_resolver.dart';
 import '../../../player/remote/remote_library_navigation.dart';
 import '../../../player/remote/remote_server_models.dart';
 import '../../../utils/remote_context_menu_utils.dart';
@@ -344,7 +345,10 @@ class _RemoteLibraryAlbumsViewState
                                                 album['name'] as String? ??
                                                 l10n.unknownAlbum;
                                         final artist =
-                                            album['artist'] as String? ??
+                                            RemoteMediaResolver
+                                                    .extractAlbumDisplayArtist(
+                                                  album,
+                                                ) ??
                                                 l10n.unknownArtist;
                                         final coverId =
                                             album['coverArt'] as String?;

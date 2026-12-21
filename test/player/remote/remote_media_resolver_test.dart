@@ -347,4 +347,76 @@ void main() {
     expect(smbSong.genres, ['Rock']);
     expect(smbSong.durationMillis, 123000);
   });
+
+  test('Subsonic track prefers displayArtist over legacy artist', () {
+    final withDisplay = RemoteMediaResolver.buildMusicFileFromSubsonic({
+      'id': 'tr_display',
+      'title': 'Collab Song',
+      'artist': 'Artist A',
+      'displayArtist': 'Artist A feat. Artist B',
+    }, subsonicServer);
+    expect(withDisplay.artist, 'Artist A feat. Artist B');
+
+    final blankDisplay = RemoteMediaResolver.buildMusicFileFromSubsonic({
+      'id': 'tr_blank',
+      'title': 'Solo Song',
+      'artist': 'Artist A',
+      'displayArtist': '   ',
+    }, subsonicServer);
+    expect(blankDisplay.artist, 'Artist A');
+
+    final legacyOnly = RemoteMediaResolver.buildMusicFileFromSubsonic({
+      'id': 'tr_legacy',
+      'title': 'Legacy Song',
+      'artist': 'Artist C',
+    }, subsonicServer);
+    expect(legacyOnly.artist, 'Artist C');
+  });
+
+  test('extractAlbumDisplayArtist prefers OpenSubsonic fields', () {
+    expect(RemoteMediaResolver.extractAlbumDisplayArtist(null), isNull);
+
+    expect(
+      RemoteMediaResolver.extractAlbumDisplayArtist({
+        'artist': 'Legacy Artist',
+        'displayArtist': 'Artist A feat. Artist B',
+        'albumArtists': [
+          {'id': '1', 'name': 'Artist A'},
+          {'id': '2', 'name': 'Artist B'},
+        ],
+      }),
+      'Artist A feat. Artist B',
+    );
+
+    expect(
+      RemoteMediaResolver.extractAlbumDisplayArtist({
+        'artist': 'Legacy Artist',
+        'displayArtist': '  ',
+        'displayAlbumArtist': 'Album Display Artist',
+        'albumArtists': [
+          {'id': '1', 'name': 'Artist A'},
+        ],
+      }),
+      'Album Display Artist',
+    );
+
+    expect(
+      RemoteMediaResolver.extractAlbumDisplayArtist({
+        'artist': 'Legacy Artist',
+        'albumArtists': [
+          {'id': '1', 'name': 'Artist A'},
+          {'id': '2', 'name': 'Artist B'},
+          {'id': '3', 'name': 'artist a'},
+        ],
+      }),
+      'Artist A; Artist B',
+    );
+
+    expect(
+      RemoteMediaResolver.extractAlbumDisplayArtist({
+        'artist': 'Legacy Artist',
+      }),
+      'Legacy Artist',
+    );
+  });
 }

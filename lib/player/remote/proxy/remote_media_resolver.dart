@@ -407,7 +407,7 @@ class RemoteMediaResolver {
   ) {
     final trackId = trackJson['id'] as String? ?? '';
     final title = trackJson['title'] as String? ?? '';
-    final artist = trackJson['artist'] as String?;
+    final artist = extractDisplayArtist(trackJson);
     final albumArtist = extractAlbumArtist(trackJson);
     final album = trackJson['album'] as String?;
     final trackNumber = trackJson['track'] as int?;
@@ -455,6 +455,66 @@ class RemoteMediaResolver {
     );
   }
 
+  /// Resolves the display artist of a Subsonic / OpenSubsonic track JSON.
+  ///
+  /// 优先级：`displayArtist`（OpenSubsonic）→ `artist`（旧字段）。
+  static String? extractDisplayArtist(Map<String, dynamic> trackJson) {
+    final display = trackJson['displayArtist'];
+    if (display is String && display.trim().isNotEmpty) {
+      return display.trim();
+    }
+
+    final legacy = trackJson['artist'];
+    if (legacy is String && legacy.trim().isNotEmpty) {
+      return legacy.trim();
+    }
+
+    return null;
+  }
+
+  /// Resolves the display artist of a remote album JSON.
+  ///
+  /// 优先级：`displayArtist`（OpenSubsonic）→ `displayAlbumArtist`（OpenSubsonic）→
+  /// `albumArtists`（去重后 `; ` 拼接）→ `artist`（旧字段）。
+  static String? extractAlbumDisplayArtist(Map<String, dynamic>? albumJson) {
+    if (albumJson == null) return null;
+
+    final display = albumJson['displayArtist'];
+    if (display is String && display.trim().isNotEmpty) {
+      return display.trim();
+    }
+
+    final displayAlbumArtist = albumJson['displayAlbumArtist'];
+    if (displayAlbumArtist is String && displayAlbumArtist.trim().isNotEmpty) {
+      return displayAlbumArtist.trim();
+    }
+
+    final albumArtists = albumJson['albumArtists'];
+    if (albumArtists is List && albumArtists.isNotEmpty) {
+      final names = <String>[];
+      final seen = <String>{};
+      for (final item in albumArtists) {
+        if (item is Map) {
+          final name = item['name'];
+          if (name is String) {
+            final trimmed = name.trim();
+            if (trimmed.isNotEmpty && seen.add(trimmed.toLowerCase())) {
+              names.add(trimmed);
+            }
+          }
+        }
+      }
+      if (names.isNotEmpty) return names.join('; ');
+    }
+
+    final legacy = albumJson['artist'];
+    if (legacy is String && legacy.trim().isNotEmpty) {
+      return legacy.trim();
+    }
+
+    return null;
+  }
+
   /// Resolves the album-level artist of a Subsonic / OpenSubsonic song json.
   ///
   /// 合辑（Various Artists）里每首歌的 `artist` 都不同，只有专辑艺术家是统一的，
@@ -488,7 +548,7 @@ class RemoteMediaResolver {
   ) {
     final trackId = trackJson['id'] as String? ?? '';
     final title = trackJson['title'] as String? ?? trackJson['name'] as String? ?? '';
-    final artist = trackJson['artist'] as String?;
+    final artist = extractDisplayArtist(trackJson);
     final albumArtist = extractAlbumArtist(trackJson);
     final album = trackJson['album'] as String?;
     final trackNumber = trackJson['track'] as int?;
