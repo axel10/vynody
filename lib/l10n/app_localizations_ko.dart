@@ -6349,31 +6349,32 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
-  String get includePrereleaseUpdatesTitle => '接收测试版更新';
+  String get includePrereleaseUpdatesTitle => '베타 업데이트 받기';
 
   @override
-  String get includePrereleaseUpdatesDescription => '提前体验尚未正式发布的新特性，可能存在不稳定情形';
+  String get includePrereleaseUpdatesDescription =>
+      '정식 출시 전의 새 기능을 미리 체험할 수 있으며, 다소 불안정할 수 있습니다.';
 
   @override
-  String get enablePrereleaseDialogTitle => '启用测试版更新通道';
+  String get enablePrereleaseDialogTitle => '베타 업데이트 채널 활성화';
 
   @override
   String get enablePrereleaseDialogContent =>
-      '测试版包含仍在验证中的新功能与改动，可能出现未知异常。此外，若测试版涉及本地数据架构升级，暂不支持直接降级回旧的正式版本。是否确认接收测试版更新？';
+      '베타 버전에는 아직 검증 중인 새 기능과 변경 사항이 포함되어 있어 예기치 않은 문제가 발생할 수 있습니다. 또한 로컬 데이터베이스 구조가 업그레이드된 경우 이전 안정 버전으로 직접 다운그레이드할 수 없습니다. 베타 업데이트를 받으시겠습니까?';
 
   @override
-  String get enablePrereleaseConfirm => '确认启用';
+  String get enablePrereleaseConfirm => '활성화';
 
   @override
   String get disablePrereleaseReturnToStableHint =>
-      '已关闭测试版更新，将在更高版本的正式版发布后自动切回稳定通道';
+      '베타 업데이트가 비활성화되었습니다. 더 높은 버전의 안정 버전이 출시되면 자동으로 안정 채널로 복귀합니다.';
 
   @override
-  String get betaReleaseBadge => '测试版';
+  String get betaReleaseBadge => '베타';
 
   @override
   String betaUpdateAvailableToast(String version) {
-    return '发现测试版更新 v$version';
+    return '새 베타 버전 v$version 사용 가능';
   }
 
   @override

@@ -2457,6 +2457,14 @@
   "viewUpdate": "表示",
   "updateAvailableToast": "新しいバージョン v{version} が利用可能です",
   "updateAvailableBannerSubtitle": "現在のバージョン v{currentVersion}。リリースページから最新版を入手できます。",
+  "includePrereleaseUpdatesTitle": "ベータ版アップデートを受信",
+  "includePrereleaseUpdatesDescription": "正式リリース前の新機能をいち早く試せます。動作が不安定な場合があります。",
+  "enablePrereleaseDialogTitle": "ベータ版アップデートチャンネルを有効化",
+  "enablePrereleaseDialogContent": "ベータ版には検証中の新機能や変更が含まれており、予期せぬ不具合が発生する可能性があります。また、ローカルのデータ構造が更新された場合、古い安定版へ直接ダウングレードすることはできません。ベータ版アップデートを受信しますか？",
+  "enablePrereleaseConfirm": "有効にする",
+  "disablePrereleaseReturnToStableHint": "ベータ版アップデートを無効にしました。より新しい安定版がリリースされると、自動的に安定チャンネルに戻ります。",
+  "betaReleaseBadge": "ベータ版",
+  "betaUpdateAvailableToast": "新しいベータ版 v{version} が利用可能です",
   "discNumberLabel": "ディスク {number}",
   "discNumberLabelWithTotal": "ディスク {number}/{total}"
 }

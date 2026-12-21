@@ -12504,6 +12504,34 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   }
 
   @override
+  String get includePrereleaseUpdatesTitle => '接收測試版更新';
+
+  @override
+  String get includePrereleaseUpdatesDescription => '提前體驗尚未正式發佈的新特性，可能存在不穩定情形';
+
+  @override
+  String get enablePrereleaseDialogTitle => '啟用測試版更新通道';
+
+  @override
+  String get enablePrereleaseDialogContent =>
+      '測試版包含仍在驗證中的新功能與改動，可能出現未知異常。此外，若測試版涉及本機資料架構升級，暫不支援直接降級回舊的正式版本。是否確認接收測試版更新？';
+
+  @override
+  String get enablePrereleaseConfirm => '確認啟用';
+
+  @override
+  String get disablePrereleaseReturnToStableHint =>
+      '已關閉測試版更新，將在更高版本的正式版發佈後自動切回穩定通道';
+
+  @override
+  String get betaReleaseBadge => '測試版';
+
+  @override
+  String betaUpdateAvailableToast(String version) {
+    return '發現測試版更新 v$version';
+  }
+
+  @override
   String discNumberLabel(int number) {
     return '第 $number 碟';
   }

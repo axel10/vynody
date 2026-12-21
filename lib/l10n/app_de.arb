@@ -2358,6 +2358,14 @@
   "viewUpdate": "Ansehen",
   "updateAvailableToast": "Neue Version v{version} verfügbar",
   "updateAvailableBannerSubtitle": "Aktuelle Version v{currentVersion}. Besuchen Sie die Release-Seite zum Herunterladen.",
+  "includePrereleaseUpdatesTitle": "Beta-Updates erhalten",
+  "includePrereleaseUpdatesDescription": "Erhalten Sie frühzeitigen Zugriff auf kommende Funktionen; Vorabversionen können instabiler sein.",
+  "enablePrereleaseDialogTitle": "Beta-Update-Kanal aktivieren",
+  "enablePrereleaseDialogContent": "Beta-Versionen enthalten noch in Prüfung befindliche Funktionen und Änderungen und können unerwartete Probleme verursachen. Wenn eine Beta-Version das lokale Datenbankschema aktualisiert, wird ein direktes Downgrade auf eine ältere stabile Version nicht unterstützt. Möchten Sie Beta-Updates wirklich aktivieren?",
+  "enablePrereleaseConfirm": "Aktivieren",
+  "disablePrereleaseReturnToStableHint": "Beta-Updates deaktiviert. Sie kehren automatisch zum stabilen Kanal zurück, sobald eine neuere stabile Version veröffentlicht wird.",
+  "betaReleaseBadge": "Beta",
+  "betaUpdateAvailableToast": "Neue Beta-Version v{version} verfügbar",
   "discNumberLabel": "CD {number}",
   "discNumberLabelWithTotal": "CD {number}/{total}"
 }

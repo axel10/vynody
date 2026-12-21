@@ -2490,6 +2490,14 @@
   "viewUpdate": "Görüntüle",
   "updateAvailableToast": "Yeni sürüm v{version} mevcut",
   "updateAvailableBannerSubtitle": "Geçerli sürüm v{currentVersion}. İndirmek için sürüm sayfasını ziyaret edin.",
+  "includePrereleaseUpdatesTitle": "Beta güncellemelerini al",
+  "includePrereleaseUpdatesDescription": "Yaklaşan özelliklere erken erişin; ön sürüm yapıları daha az kararlı olabilir.",
+  "enablePrereleaseDialogTitle": "Beta Güncelleme Kanalını Etkinleştir",
+  "enablePrereleaseDialogContent": "Beta sürümler henüz doğrulama aşamasındaki özellikler ve değişiklikler içerir ve beklenmedik sorunlara yol açabilir. Ayrıca bir beta sürüm yerel veritabanı şemasını güncellerse daha eski bir kararlı sürüme doğrudan düşürme desteklenmez. Beta güncellemelerini etkinleştirmek istiyor musunuz?",
+  "enablePrereleaseConfirm": "Etkinleştir",
+  "disablePrereleaseReturnToStableHint": "Beta güncellemeleri devre dışı bırakıldı. Daha yeni bir kararlı sürüm yayınlandığında otomatik olarak kararlı kanala döneceksiniz.",
+  "betaReleaseBadge": "Beta",
+  "betaUpdateAvailableToast": "Yeni beta sürümü v{version} mevcut",
   "discNumberLabel": "Disk {number}",
   "discNumberLabelWithTotal": "Disk {number}/{total}"
 }

@@ -2358,6 +2358,14 @@
   "viewUpdate": "보기",
   "updateAvailableToast": "새 버전 v{version} 사용 가능",
   "updateAvailableBannerSubtitle": "현재 버전 v{currentVersion}. 릴리스 페이지에서 최신 버전을 다운로드할 수 있습니다.",
+  "includePrereleaseUpdatesTitle": "베타 업데이트 받기",
+  "includePrereleaseUpdatesDescription": "정식 출시 전의 새 기능을 미리 체험할 수 있으며, 다소 불안정할 수 있습니다.",
+  "enablePrereleaseDialogTitle": "베타 업데이트 채널 활성화",
+  "enablePrereleaseDialogContent": "베타 버전에는 아직 검증 중인 새 기능과 변경 사항이 포함되어 있어 예기치 않은 문제가 발생할 수 있습니다. 또한 로컬 데이터베이스 구조가 업그레이드된 경우 이전 안정 버전으로 직접 다운그레이드할 수 없습니다. 베타 업데이트를 받으시겠습니까?",
+  "enablePrereleaseConfirm": "활성화",
+  "disablePrereleaseReturnToStableHint": "베타 업데이트가 비활성화되었습니다. 더 높은 버전의 안정 버전이 출시되면 자동으로 안정 채널로 복귀합니다.",
+  "betaReleaseBadge": "베타",
+  "betaUpdateAvailableToast": "새 베타 버전 v{version} 사용 가능",
   "discNumberLabel": "디스크 {number}",
   "discNumberLabelWithTotal": "디스크 {number}/{total}"
 }
