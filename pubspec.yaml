@@ -333,6 +333,8 @@ dependency_overrides:
     #   ref: master
   audio_core:
     path: ./audio_core
+  flutter_taglib:
+    path: ./audio_core/flutter_taglib
   desktop_multi_window:
     git: 
       url: https://github.com/axel10/desktop_multi_window

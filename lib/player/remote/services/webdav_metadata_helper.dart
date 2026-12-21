@@ -54,6 +54,15 @@ class RemoteMetadataHelper {
       headers = client.authHeaders;
     }
 
+    final effectiveSourceFlags = sourceFlags ?? SongSourceFlags.remote;
+    final db = MetadataDatabase();
+    final isIndexedRemote =
+        (effectiveSourceFlags & SongSourceFlags.remote) != 0;
+    final existing = isIndexedRemote
+        ? await db.getSongMetadata(virtualUri)
+        : (await db.getRemoteSongMetadata(virtualUri) ??
+            await db.getSongMetadata(virtualUri));
+
     try {
       final tagData = await taglib.TagLibFile.readMetadataAsync(
         fullUrl,
@@ -67,22 +76,16 @@ class RemoteMetadataHelper {
         debugPrint(
           '[Remote Metadata] Skip TagLib metadata for "${file.name}": '
           'TagLib returned null (${taglib.TagLibFile.lastError ?? "read failed"}). '
-          'Falling back to filename.',
+          '${existing != null ? "Keeping existing metadata." : "Falling back to filename."}',
         );
-        final fallbackTitle = p.basenameWithoutExtension(file.name);
-        final fallbackMetadata = SongMetadata(
-          path: virtualUri,
-          title: fallbackTitle.isNotEmpty ? fallbackTitle : file.name,
-          album: 'Unknown',
-          artist: 'Unknown',
-          duration: null,
-          trackNumber: null,
-          thumbnailPath: null,
+        final fallbackMetadata = buildFailureMetadata(
+          existing: existing,
+          virtualUri: virtualUri,
+          fileName: file.name,
           lastModifiedTime: file.lastModified?.millisecondsSinceEpoch ?? 0,
-          metadataTextScanned: remoteMetadataFailureMarker(),
-          sourceFlags: sourceFlags ?? SongSourceFlags.remote,
+          failureMarker: remoteMetadataFailureMarker(),
+          sourceFlags: effectiveSourceFlags,
         );
-        final db = MetadataDatabase();
         await db.insertOrUpdateSong(fallbackMetadata);
         return fallbackMetadata;
       }
@@ -97,13 +100,6 @@ class RemoteMetadataHelper {
           '(bytes were not fully read); marking for retry.',
         );
       }
-
-      final title = tagData.title.trim();
-      final artist = tagData.artist.trim();
-      final album = tagData.album.trim();
-      final genre = tagData.genre.trim();
-      final duration = tagData.duration.inMilliseconds;
-      final trackNumber = tagData.track;
 
       String? savedThumbnailPath;
       String? savedArtworkPath;
@@ -131,53 +127,211 @@ class RemoteMetadataHelper {
         debugPrint('[Remote Metadata] Failed to save cover thumbnail for "${file.name}": $e');
       }
 
-      final songMetadata = SongMetadata(
-        path: virtualUri,
-        title: title.isNotEmpty ? title : p.basenameWithoutExtension(file.name),
-        album: album.isNotEmpty ? album : 'Unknown',
-        artist: artist.isNotEmpty ? artist : 'Unknown',
-        duration: duration > 0 ? duration : null,
-        trackNumber: trackNumber > 0 ? trackNumber : null,
-        thumbnailPath: savedThumbnailPath,
-        artworkPath: savedArtworkPath,
-        artworkWidth: artworkWidth,
-        artworkHeight: artworkHeight,
-        themeColorsBlob: themeColorsBlob,
+      final songMetadata = mergeTagData(
+        existing: existing,
+        virtualUri: virtualUri,
+        fileName: file.name,
+        tagData: tagData,
         lastModifiedTime: file.lastModified?.millisecondsSinceEpoch ?? 0,
-        metadataTextScanned: readError ? kRemoteMetadataNotFullyRead : scannedAt,
-        metadataImgScanned: readError
+        scannedAt: scannedAt,
+        imgScannedAt: readError
             ? null
             : (file.lastModified?.millisecondsSinceEpoch ??
                 DateTime.now().millisecondsSinceEpoch),
-        sourceFlags: sourceFlags ?? SongSourceFlags.remote,
-        genres: genre.isNotEmpty ? [genre] : null,
+        sourceFlags: effectiveSourceFlags,
+        savedThumbnailPath: savedThumbnailPath,
+        savedArtworkPath: savedArtworkPath,
+        artworkWidth: artworkWidth,
+        artworkHeight: artworkHeight,
+        themeColorsBlob: themeColorsBlob,
       );
 
-      final db = MetadataDatabase();
       await db.insertOrUpdateSong(songMetadata);
 
       return songMetadata;
     } catch (e) {
-      debugPrint('[Remote Metadata] Error reading metadata for "${file.name}": $e. Falling back to filename.');
-      final fallbackTitle = p.basenameWithoutExtension(file.name);
-      final fallbackMetadata = SongMetadata(
-        path: virtualUri,
-        title: fallbackTitle.isNotEmpty ? fallbackTitle : file.name,
-        album: 'Unknown',
-        artist: 'Unknown',
-        duration: null,
-        trackNumber: null,
-        thumbnailPath: null,
+      debugPrint(
+        '[Remote Metadata] Error reading metadata for "${file.name}": $e. '
+        '${existing != null ? "Keeping existing metadata." : "Falling back to filename."}',
+      );
+      final fallbackMetadata = buildFailureMetadata(
+        existing: existing,
+        virtualUri: virtualUri,
+        fileName: file.name,
         lastModifiedTime: file.lastModified?.millisecondsSinceEpoch ?? 0,
-        metadataTextScanned: remoteMetadataFailureMarker(),
-        sourceFlags: sourceFlags ?? SongSourceFlags.remote,
+        failureMarker: remoteMetadataFailureMarker(),
+        sourceFlags: effectiveSourceFlags,
       );
       try {
-        final db = MetadataDatabase();
         await db.insertOrUpdateSong(fallbackMetadata);
       } catch (_) {}
       return fallbackMetadata;
     }
+  }
+
+  /// Merges freshly parsed remote [tagData] on top of an [existing] DB row so
+  /// columns not returned by `readMetadataAsync` (e.g. `createdAt`, `codec`,
+  /// `fileRating`, loudness) and previously scanned values on partial reads are
+  /// preserved instead of being overwritten with `NULL` / `Unknown`.
+  @visibleForTesting
+  static SongMetadata mergeTagData({
+    required SongMetadata? existing,
+    required String virtualUri,
+    required String fileName,
+    required taglib.BatchTagMetadata tagData,
+    required int lastModifiedTime,
+    required int scannedAt,
+    required int? imgScannedAt,
+    required int sourceFlags,
+    String? savedThumbnailPath,
+    String? savedArtworkPath,
+    int? artworkWidth,
+    int? artworkHeight,
+    Uint8List? themeColorsBlob,
+  }) {
+    final fallbackTitle = p.basenameWithoutExtension(fileName);
+    final rawTitle = tagData.title.trim();
+    final rawArtist = tagData.artist.trim();
+    final rawAlbumArtist = tagData.albumArtist.trim();
+    final rawAlbum = tagData.album.trim();
+    final rawFormat = tagData.format.trim();
+    final parsedGenres = MetadataHelper.parseGenreTag(tagData.genre);
+    final durationMs = tagData.duration.inMilliseconds;
+    final hasNewArtwork = savedThumbnailPath != null || savedArtworkPath != null;
+
+    String pickText(String incoming, String? prev, String fallback) {
+      if (incoming.isNotEmpty) return incoming;
+      final existingTrimmed = prev?.trim();
+      if (existingTrimmed != null && existingTrimmed.isNotEmpty) {
+        return existingTrimmed;
+      }
+      return fallback;
+    }
+
+    final resolvedTitle = pickText(
+      rawTitle,
+      existing?.title,
+      fallbackTitle.isNotEmpty ? fallbackTitle : fileName,
+    );
+    final resolvedArtist = pickText(rawArtist, existing?.artist, 'Unknown');
+    final resolvedAlbum = pickText(rawAlbum, existing?.album, 'Unknown');
+    final resolvedAlbumArtist = rawAlbumArtist.isNotEmpty
+        ? rawAlbumArtist
+        : existing?.albumArtist;
+    final resolvedDuration = durationMs > 0 ? durationMs : existing?.duration;
+    final resolvedTrackNumber =
+        tagData.track > 0 ? tagData.track : existing?.trackNumber;
+    final resolvedYear = tagData.year > 0 ? tagData.year : existing?.year;
+    final resolvedBitrate =
+        tagData.bitrate > 0 ? tagData.bitrate : existing?.bitrate;
+    final resolvedSampleRate =
+        tagData.sampleRate > 0 ? tagData.sampleRate : existing?.sampleRate;
+    final resolvedChannels =
+        tagData.channels > 0 ? tagData.channels : existing?.channels;
+    final resolvedBitDepth =
+        (tagData.bitDepth != null && tagData.bitDepth! > 0)
+            ? tagData.bitDepth
+            : existing?.bitDepth;
+    final resolvedFormat = rawFormat.isNotEmpty ? rawFormat : existing?.format;
+    final resolvedGenres = parsedGenres ?? existing?.genres;
+    final resolvedLastModified = lastModifiedTime > 0
+        ? lastModifiedTime
+        : (existing?.lastModifiedTime ?? 0);
+    final resolvedTextScanned =
+        tagData.readError ? kRemoteMetadataNotFullyRead : scannedAt;
+    final resolvedImgScanned =
+        tagData.readError ? existing?.metadataImgScanned : imgScannedAt;
+
+    if (existing != null) {
+      return existing.copyWith(
+        path: virtualUri,
+        title: resolvedTitle,
+        album: resolvedAlbum,
+        artist: resolvedArtist,
+        albumArtist: resolvedAlbumArtist,
+        duration: resolvedDuration,
+        trackNumber: resolvedTrackNumber,
+        year: resolvedYear,
+        bitrate: resolvedBitrate,
+        sampleRate: resolvedSampleRate,
+        channels: resolvedChannels,
+        bitDepth: resolvedBitDepth,
+        format: resolvedFormat,
+        genres: resolvedGenres,
+        thumbnailPath:
+            hasNewArtwork ? savedThumbnailPath : existing.thumbnailPath,
+        artworkPath: hasNewArtwork ? savedArtworkPath : existing.artworkPath,
+        artworkWidth: hasNewArtwork ? artworkWidth : existing.artworkWidth,
+        artworkHeight: hasNewArtwork ? artworkHeight : existing.artworkHeight,
+        themeColorsBlob:
+            hasNewArtwork ? themeColorsBlob : existing.themeColorsBlob,
+        lastModifiedTime: resolvedLastModified,
+        metadataTextScanned: resolvedTextScanned,
+        metadataImgScanned: resolvedImgScanned,
+        sourceFlags: existing.sourceFlags ?? sourceFlags,
+      );
+    }
+
+    return SongMetadata(
+      path: virtualUri,
+      title: resolvedTitle,
+      album: resolvedAlbum,
+      artist: resolvedArtist,
+      albumArtist: resolvedAlbumArtist,
+      duration: resolvedDuration,
+      trackNumber: resolvedTrackNumber,
+      year: resolvedYear,
+      bitrate: resolvedBitrate,
+      sampleRate: resolvedSampleRate,
+      channels: resolvedChannels,
+      bitDepth: resolvedBitDepth,
+      format: resolvedFormat,
+      genres: resolvedGenres,
+      thumbnailPath: savedThumbnailPath,
+      artworkPath: savedArtworkPath,
+      artworkWidth: artworkWidth,
+      artworkHeight: artworkHeight,
+      themeColorsBlob: themeColorsBlob,
+      lastModifiedTime: resolvedLastModified,
+      metadataTextScanned: resolvedTextScanned,
+      metadataImgScanned: resolvedImgScanned,
+      sourceFlags: sourceFlags,
+    );
+  }
+
+  /// Builds metadata when remote tag reading fails or returns `null`.
+  /// Preserves all existing metadata fields if the song is already in the DB,
+  /// updating only [metadataTextScanned] to [failureMarker].
+  @visibleForTesting
+  static SongMetadata buildFailureMetadata({
+    required SongMetadata? existing,
+    required String virtualUri,
+    required String fileName,
+    required int lastModifiedTime,
+    required int failureMarker,
+    required int sourceFlags,
+  }) {
+    if (existing != null) {
+      return existing.copyWith(
+        path: virtualUri,
+        metadataTextScanned: failureMarker,
+        sourceFlags: existing.sourceFlags ?? sourceFlags,
+      );
+    }
+
+    final fallbackTitle = p.basenameWithoutExtension(fileName);
+    return SongMetadata(
+      path: virtualUri,
+      title: fallbackTitle.isNotEmpty ? fallbackTitle : fileName,
+      album: 'Unknown',
+      artist: 'Unknown',
+      duration: null,
+      trackNumber: null,
+      thumbnailPath: null,
+      lastModifiedTime: lastModifiedTime,
+      metadataTextScanned: failureMarker,
+      sourceFlags: sourceFlags,
+    );
   }
 
   /// Concurrently processes a list of remote audio files (WebDAV or SMB) with a pool of workers.
