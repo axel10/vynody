@@ -6,6 +6,7 @@ import 'package:vynody/models/album_summary.dart';
 import 'package:vynody/models/music_file.dart';
 import 'package:vynody/player/audio/audio_riverpod.dart';
 import 'package:vynody/player/audio/playback_source.dart';
+import 'package:vynody/player/metadata/disc_number_utils.dart';
 import 'package:vynody/utils/song_context_menu_utils.dart';
 import '../widgets/album_cover.dart';
 import '../widgets/album_detail_widgets.dart';
@@ -319,83 +320,126 @@ class _AlbumDetailPageState extends ConsumerState<AlbumDetailPage>
     required String unknownArtist,
     required double itemExtent,
   }) {
-    return SliverFixedExtentList.builder(
-      itemExtent: itemExtent,
-      itemCount: widget.album.songs.length,
-      itemBuilder: (context, index) {
-        final song = widget.album.songs[index];
-        final isCurrent = currentMusic?.path == song.path;
-        final isSelected = isSongSelected(song.path);
-        final showRemote =
-            isMixedAlbum && RemoteMediaHelper.isRemote(song);
+    final songs = widget.album.songs;
 
-        return _AlbumSongItem(
-          song: song,
-          index: index,
-          isCurrent: isCurrent,
-          isSelected: isSelected,
-          isSelectionMode: isSelectionMode,
-          selectedPaths: selectedSongPaths,
-          isLargeAlbum: isLargeAlbum,
-          showRemoteIndicator: showRemote,
-          unknownArtist: unknownArtist,
-          onTap: () {
-            handleSongTap(
-              index: index,
-              songPath: song.path,
-              allSongs: widget.album.songs,
-              onNormalTap: () {
-                ref.read(audioServiceProvider).playPlaylist(
-                  widget.album.songs,
-                  initialIndex: index,
-                  source: PlaybackSource(
-                    type: PlaybackSourceType.album,
-                    id: widget.album.id,
-                    name: widget.album.title,
-                  ),
+    Widget buildSongItem(BuildContext context, int index) {
+      final song = songs[index];
+      final isCurrent = currentMusic?.path == song.path;
+      final isSelected = isSongSelected(song.path);
+      final showRemote =
+          isMixedAlbum && RemoteMediaHelper.isRemote(song);
+
+      return _AlbumSongItem(
+        song: song,
+        index: index,
+        isCurrent: isCurrent,
+        isSelected: isSelected,
+        isSelectionMode: isSelectionMode,
+        selectedPaths: selectedSongPaths,
+        isLargeAlbum: isLargeAlbum,
+        showRemoteIndicator: showRemote,
+        unknownArtist: unknownArtist,
+        onTap: () {
+          handleSongTap(
+            index: index,
+            songPath: song.path,
+            allSongs: songs,
+            onNormalTap: () {
+              ref.read(audioServiceProvider).playPlaylist(
+                songs,
+                initialIndex: index,
+                source: PlaybackSource(
+                  type: PlaybackSourceType.album,
+                  id: widget.album.id,
+                  name: widget.album.title,
+                ),
+              );
+            },
+          );
+        },
+        onLongPress: () {
+          lastAnchorIndex = index;
+          if (!isSelectionMode) {
+            enterSongSelectionMode(song.path);
+          }
+        },
+        onSecondaryTapDown: (details) {
+          if (!isSelectionMode) {
+            showSongContextMenu(
+              context,
+              details.globalPosition,
+              song: song,
+              songs: [song],
+              mode: SongContextMenuMode.full,
+              onMultiSelect: () {
+                lastAnchorIndex = index;
+                enterSongSelectionMode(song.path);
+              },
+              onPlayNext: () =>
+                  ref.read(audioServiceProvider).enqueueNext([song]),
+              onAddToQueue: () =>
+                  ref.read(audioServiceProvider).appendToQueue([song]),
+              onAddToPlaylist: () async {
+                await showAddSongsToPlaylistDialog(
+                  context,
+                  ref.read(playlistServiceProvider),
+                  [song],
                 );
               },
             );
-          },
-          onLongPress: () {
-            lastAnchorIndex = index;
-            if (!isSelectionMode) {
-              enterSongSelectionMode(song.path);
-            }
-          },
-          onSecondaryTapDown: (details) {
-            if (!isSelectionMode) {
-              showSongContextMenu(
-                context,
-                details.globalPosition,
-                song: song,
-                songs: [song],
-                mode: SongContextMenuMode.full,
-                onMultiSelect: () {
-                  lastAnchorIndex = index;
-                  enterSongSelectionMode(song.path);
-                },
-                onPlayNext: () =>
-                    ref.read(audioServiceProvider).enqueueNext([song]),
-                onAddToQueue: () =>
-                    ref.read(audioServiceProvider).appendToQueue([song]),
-                onAddToPlaylist: () async {
-                  await showAddSongsToPlaylistDialog(
-                    context,
-                    ref.read(playlistServiceProvider),
-                    [song],
-                  );
-                },
-              );
-            }
-          },
-          onToggleSelection: () {
-            lastAnchorIndex = index;
-            toggleSongSelection(song.path);
-          },
-        );
-      },
+          }
+        },
+        onToggleSelection: () {
+          lastAnchorIndex = index;
+          toggleSongSelection(song.path);
+        },
+      );
+    }
+
+    final discSections = _buildDiscSections(songs);
+    if (discSections.length <= 1) {
+      return SliverFixedExtentList.builder(
+        itemExtent: itemExtent,
+        itemCount: songs.length,
+        itemBuilder: buildSongItem,
+      );
+    }
+
+    return SliverMainAxisGroup(
+      slivers: [
+        for (var s = 0; s < discSections.length; s++) ...[
+          SliverToBoxAdapter(
+            child: _DiscSectionHeader(
+              discNumber: discSections[s].discNumber,
+              isFirst: s == 0,
+            ),
+          ),
+          SliverFixedExtentList.builder(
+            itemExtent: itemExtent,
+            itemCount: discSections[s].indices.length,
+            itemBuilder: (context, localIndex) =>
+                buildSongItem(context, discSections[s].indices[localIndex]),
+          ),
+        ],
+      ],
     );
+  }
+
+  List<_DiscSection> _buildDiscSections(List<MusicFile> songs) {
+    final sections = <_DiscSection>[];
+    final distinctDiscs = <int>{};
+    for (var i = 0; i < songs.length; i++) {
+      final song = songs[i];
+      final disc = song.discNumber ?? parseDiscNumberFromPath(song.path) ?? 1;
+      distinctDiscs.add(disc);
+      if (sections.isEmpty || sections.last.discNumber != disc) {
+        sections.add(_DiscSection(discNumber: disc, indices: [i]));
+      } else {
+        sections.last.indices.add(i);
+      }
+    }
+    if (distinctDiscs.length <= 1) return const [];
+    return sections;
   }
 
   @override
@@ -1184,6 +1228,63 @@ class _AlbumSongItem extends StatelessWidget {
       isSelectionMode: isSelectionMode,
       selectedPaths: selectedPaths,
       child: tileWidget,
+    );
+  }
+}
+
+class _DiscSection {
+  final int discNumber;
+  final List<int> indices;
+
+  const _DiscSection({
+    required this.discNumber,
+    required this.indices,
+  });
+}
+
+class _DiscSectionHeader extends StatelessWidget {
+  final int discNumber;
+  final bool isFirst;
+
+  const _DiscSectionHeader({
+    required this.discNumber,
+    required this.isFirst,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Align(
+      alignment: Alignment.center,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: kSingleColumnContentMaxWidth),
+        child: Padding(
+          padding: EdgeInsets.only(
+            left: 16,
+            right: 16,
+            top: isFirst ? 8 : 20,
+            bottom: 8,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Disc $discNumber',
+                style: theme.textTheme.titleSmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant
+                      .withValues(alpha: 0.7),
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Divider(
+                height: 1,
+                color: theme.dividerColor.withValues(alpha: 0.05),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
