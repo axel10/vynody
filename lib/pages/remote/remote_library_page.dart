@@ -74,6 +74,8 @@ class RemoteLibraryPageState extends ConsumerState<RemoteLibraryPage> {
       );
   final DockResetNavigatorObserver _dockResetObserver =
       DockResetNavigatorObserver();
+  final _RemoteLibraryDashboardRouteObserver _dashboardRouteObserver =
+      _RemoteLibraryDashboardRouteObserver();
 
   late RemoteMediaLibraryClient _client;
 
@@ -3029,7 +3031,7 @@ class RemoteLibraryPageState extends ConsumerState<RemoteLibraryPage> {
         },
         child: Navigator(
           key: _navigatorKey,
-          observers: [_dockResetObserver],
+          observers: [_dockResetObserver, _dashboardRouteObserver],
           onGenerateInitialRoutes: (navigator, initialRoute) => _initialRoutes(),
           onGenerateRoute: (settings) => settings.name == _kSubHostRoute
               ? _buildSubHostRoute(settings)
@@ -3465,3 +3467,35 @@ class RemoteLibraryPageState extends ConsumerState<RemoteLibraryPage> {
 }
 
 typedef NavidromeLibraryPage = RemoteLibraryPage;
+
+class _RemoteLibraryDashboardRouteObserver extends NavigatorObserver {
+  void _sync(bool onDashboard) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final ctx = navigator?.context;
+      if (ctx == null || !ctx.mounted) return;
+      ProviderScope.containerOf(ctx, listen: false)
+          .read(remoteLibraryOnDashboardProvider.notifier)
+          .set(onDashboard);
+    });
+  }
+
+  @override
+  void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    _sync(route.isFirst);
+  }
+
+  @override
+  void didPop(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    _sync(previousRoute?.isFirst ?? true);
+  }
+
+  @override
+  void didReplace({Route<dynamic>? newRoute, Route<dynamic>? oldRoute}) {
+    _sync(newRoute?.isFirst ?? true);
+  }
+
+  @override
+  void didRemove(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    _sync(previousRoute?.isFirst ?? true);
+  }
+}

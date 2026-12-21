@@ -207,6 +207,24 @@ final remoteLibraryActiveTabIndexProvider =
       RemoteLibraryActiveTabIndexNotifier.new,
     );
 
+/// 远程媒体库局部 Navigator 当前是否停留在根路由（概览页）。
+/// 从概览页直接打开专辑 / 歌单 / 洞察详情时置为 false，返回概览页时置回 true。
+class RemoteLibraryOnDashboardNotifier extends Notifier<bool> {
+  @override
+  bool build() => true;
+
+  void set(bool value) {
+    if (state != value) {
+      state = value;
+    }
+  }
+}
+
+final remoteLibraryOnDashboardProvider =
+    NotifierProvider<RemoteLibraryOnDashboardNotifier, bool>(
+      RemoteLibraryOnDashboardNotifier.new,
+    );
+
 class SelectedGenreKeyNotifier extends Notifier<String?> {
   @override
   String? build() => null;

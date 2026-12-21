@@ -448,7 +448,9 @@ class _DesktopWindowTitleBarState extends ConsumerState<DesktopWindowTitleBar>
                   ],
                   brightness: widget.brightness,
                   height: widget.height,
-                  showBackground: widget.showButtonGroupBackground,
+                  showBackground:
+                      widget.showButtonGroupBackground &&
+                      (!widget.isPlayback || isSmallWindowMode),
                   isSmallWindowMode: isSmallWindowMode,
                 ),
               ),

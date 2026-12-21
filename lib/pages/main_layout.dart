@@ -2118,7 +2118,27 @@ class _MainLayoutState extends ConsumerState<MainLayout>
                           ? Brightness.dark
                           : theme.brightness,
                       showSmallWindowButton: true,
-                      showButtonGroupBackground: true,
+                      showButtonGroupBackground:
+                          (!isPlayback &&
+                              ((_currentIndex == kMainTabLibrary &&
+                                      ref.watch(libraryActiveTabIndexProvider) ==
+                                          null) ||
+                                  (_currentIndex == kMainTabRemoteLibrary &&
+                                      (ref
+                                              .watch(activeRemoteSessionProvider)
+                                              ?.server
+                                              .type
+                                              .isMediaLibrary ??
+                                          false) &&
+                                      ref.watch(isProUnlockedProvider) &&
+                                      ref.watch(
+                                            remoteLibraryActiveTabIndexProvider,
+                                          ) ==
+                                          null &&
+                                      ref.watch(
+                                        remoteLibraryOnDashboardProvider,
+                                      )))) ||
+                          (isPlayback && !ref.watch(rightQueueDrawerProvider)),
                       hideButtonsWhenInactive:
                           isPlayback && !ref.watch(rightQueueDrawerProvider),
                       isPlayback: isPlayback,
