@@ -1,5 +1,7 @@
 #define MyAppName "Vynody"
-#define MyAppVersion "1.0.0"
+#ifndef MyAppVersion
+  #define MyAppVersion "1.0.0"
+#endif
 #define MyAppPublisher "Vynody"
 #define MyAppURL "https://github.com"
 #define MyAppExeName "Vynody.exe"
