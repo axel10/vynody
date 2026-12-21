@@ -19,6 +19,8 @@ abstract class MusicFile with _$MusicFile {
     String? albumArtist,
     String? album,
     int? trackNumber,
+    int? discNumber,
+    int? discTotal,
     int? id, // System Media Library ID
     String? mediaUri,
     String? thumbnailPath,
@@ -125,6 +127,8 @@ abstract class MusicFile with _$MusicFile {
         other.albumArtist == albumArtist &&
         other.album == album &&
         other.trackNumber == trackNumber &&
+        other.discNumber == discNumber &&
+        other.discTotal == discTotal &&
         other.id == id &&
         other.mediaUri == mediaUri &&
         other.thumbnailPath == thumbnailPath &&
@@ -153,6 +157,8 @@ abstract class MusicFile with _$MusicFile {
         albumArtist,
         album,
         trackNumber,
+        discNumber,
+        discTotal,
         id,
         mediaUri,
         thumbnailPath,

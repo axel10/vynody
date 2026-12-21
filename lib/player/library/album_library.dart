@@ -4,6 +4,7 @@ import 'package:path/path.dart' as p;
 import 'package:vynody/models/album_summary.dart';
 import 'package:vynody/models/music_file.dart';
 import 'package:vynody/player/library/library_catalog.dart';
+import 'package:vynody/player/metadata/disc_number_utils.dart';
 import 'package:vynody/player/metadata/metadata_database.dart';
 import 'package:vynody/utils/pinyin_sort_utils.dart';
 
@@ -47,6 +48,8 @@ List<AlbumSummary> buildAlbumSummaries(Iterable<SongMetadata> songs) {
       albumArtist: albumArtist,
       album: title,
       trackNumber: metadata.trackNumber,
+      discNumber: metadata.discNumber,
+      discTotal: metadata.discTotal,
       id: metadata.id,
       artworkPath: metadata.artworkPath,
       thumbnailPath: metadata.thumbnailPath,
@@ -181,6 +184,18 @@ bool _hasMusicFileArtwork(MusicFile song) {
 }
 
 int _compareAlbumMusicFiles(MusicFile a, MusicFile b) {
+  final leftDisc = a.discNumber ?? parseDiscNumberFromPath(a.path);
+  final rightDisc = b.discNumber ?? parseDiscNumberFromPath(b.path);
+  if (leftDisc != null && rightDisc != null && leftDisc != rightDisc) {
+    return leftDisc.compareTo(rightDisc);
+  }
+  if (leftDisc != null && rightDisc == null) {
+    return leftDisc.compareTo(1);
+  }
+  if (leftDisc == null && rightDisc != null) {
+    return 1.compareTo(rightDisc);
+  }
+
   final leftTrack = a.trackNumber;
   final rightTrack = b.trackNumber;
   if (leftTrack != null && rightTrack != null && leftTrack != rightTrack) {

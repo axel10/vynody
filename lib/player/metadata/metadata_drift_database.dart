@@ -26,7 +26,7 @@ class MetadataDriftDatabase extends _$MetadataDriftDatabase {
   static final MetadataDriftDatabase instance = MetadataDriftDatabase._();
 
   @override
-  int get schemaVersion => 52;
+  int get schemaVersion => 53;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -565,6 +565,12 @@ class MetadataDriftDatabase extends _$MetadataDriftDatabase {
       }
       if (from < 52) {
         await _repairCollapsedIpodLibraryUris();
+      }
+      if (from < 53) {
+        await _addColumnIfMissing(m, 'songs', 'discNumber', 'INTEGER');
+        await _addColumnIfMissing(m, 'songs', 'discTotal', 'INTEGER');
+        await _addColumnIfMissing(m, 'remote_songs', 'discNumber', 'INTEGER');
+        await _addColumnIfMissing(m, 'remote_songs', 'discTotal', 'INTEGER');
       }
     },
   );
@@ -1153,7 +1159,7 @@ class MetadataDriftDatabase extends _$MetadataDriftDatabase {
       FROM songs
       WHERE deletedAt IS NULL
         AND $condition
-      ORDER BY albumArtist ASC, album ASC, trackNumber ASC, path ASC
+      ORDER BY albumArtist ASC, album ASC, discNumber ASC, trackNumber ASC, path ASC
       ''',
       readsFrom: {songs},
     ).get();
@@ -3315,6 +3321,8 @@ class MetadataDriftDatabase extends _$MetadataDriftDatabase {
       artworkWidth: row.read<int?>('artworkWidth'),
       artworkHeight: row.read<int?>('artworkHeight'),
       trackNumber: row.read<int?>('trackNumber'),
+      discNumber: row.read<int?>('discNumber'),
+      discTotal: row.read<int?>('discTotal'),
       sourceFlags: row.read<int?>('sourceFlags'),
       themeColorsBlob: row.read<Uint8List?>('themeColorsBlob'),
       waveformBlob: row.read<Uint8List?>('waveformBlob'),
@@ -3366,6 +3374,8 @@ class MetadataDriftDatabase extends _$MetadataDriftDatabase {
       artworkWidth: row.artworkWidth,
       artworkHeight: row.artworkHeight,
       trackNumber: row.trackNumber,
+      discNumber: row.discNumber,
+      discTotal: row.discTotal,
       sourceFlags: row.sourceFlags,
       themeColorsBlob: row.themeColorsBlob,
       waveformBlob: row.waveformBlob,
@@ -3417,6 +3427,8 @@ class MetadataDriftDatabase extends _$MetadataDriftDatabase {
       artworkWidth: Value(song.artworkWidth),
       artworkHeight: Value(song.artworkHeight),
       trackNumber: Value(song.trackNumber),
+      discNumber: Value(song.discNumber),
+      discTotal: Value(song.discTotal),
       sourceFlags: Value(song.sourceFlags),
       themeColorsBlob: Value(song.themeColorsBlob),
       waveformBlob: Value(song.waveformBlob),
@@ -3488,6 +3500,8 @@ class MetadataDriftDatabase extends _$MetadataDriftDatabase {
       artworkWidth: Value(song.artworkWidth),
       artworkHeight: Value(song.artworkHeight),
       trackNumber: Value(song.trackNumber),
+      discNumber: Value(song.discNumber),
+      discTotal: Value(song.discTotal),
       themeColorsBlob: Value(song.themeColorsBlob),
       waveformBlob: Value(song.waveformBlob),
       coverArtId: Value(coverArtId),
@@ -3515,6 +3529,8 @@ class MetadataDriftDatabase extends _$MetadataDriftDatabase {
       artworkWidth: row.read<int?>('artworkWidth'),
       artworkHeight: row.read<int?>('artworkHeight'),
       trackNumber: row.read<int?>('trackNumber'),
+      discNumber: row.read<int?>('discNumber'),
+      discTotal: row.read<int?>('discTotal'),
       themeColorsBlob: row.read<Uint8List?>('themeColorsBlob'),
       waveformBlob: row.read<Uint8List?>('waveformBlob'),
       createdAt: row.read<int?>('createdAt'),
@@ -3537,6 +3553,8 @@ class MetadataDriftDatabase extends _$MetadataDriftDatabase {
       artworkWidth: row.artworkWidth,
       artworkHeight: row.artworkHeight,
       trackNumber: row.trackNumber,
+      discNumber: row.discNumber,
+      discTotal: row.discTotal,
       themeColorsBlob: row.themeColorsBlob,
       waveformBlob: row.waveformBlob,
       createdAt: row.createdAt,
@@ -3703,6 +3721,8 @@ class MetadataDriftDatabase extends _$MetadataDriftDatabase {
     check('albumArtist', before.albumArtist, after.albumArtist);
     check('duration', before.duration, after.duration);
     check('trackNumber', before.trackNumber, after.trackNumber);
+    check('discNumber', before.discNumber, after.discNumber);
+    check('discTotal', before.discTotal, after.discTotal);
     check('bitrate', before.bitrate, after.bitrate);
     check('sampleRate', before.sampleRate, after.sampleRate);
     check('channels', before.channels, after.channels);
@@ -4213,6 +4233,8 @@ class Songs extends Table {
   IntColumn get artworkWidth => integer().nullable().named('artworkWidth')();
   IntColumn get artworkHeight => integer().nullable().named('artworkHeight')();
   IntColumn get trackNumber => integer().nullable().named('trackNumber')();
+  IntColumn get discNumber => integer().nullable().named('discNumber')();
+  IntColumn get discTotal => integer().nullable().named('discTotal')();
   IntColumn get sourceFlags => integer().nullable().named('sourceFlags')();
   BlobColumn get themeColorsBlob =>
       blob().nullable().named('themeColorsBlob')();
@@ -4445,6 +4467,8 @@ class RemoteSongs extends Table {
   IntColumn get artworkWidth => integer().nullable().named('artworkWidth')();
   IntColumn get artworkHeight => integer().nullable().named('artworkHeight')();
   IntColumn get trackNumber => integer().nullable().named('trackNumber')();
+  IntColumn get discNumber => integer().nullable().named('discNumber')();
+  IntColumn get discTotal => integer().nullable().named('discTotal')();
   BlobColumn get themeColorsBlob =>
       blob().nullable().named('themeColorsBlob')();
   BlobColumn get waveformBlob => blob().nullable().named('waveformBlob')();

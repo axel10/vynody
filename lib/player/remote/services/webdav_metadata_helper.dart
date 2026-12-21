@@ -6,6 +6,7 @@ import '../clients/webdav_client.dart';
 import '../proxy/local_stream_proxy.dart';
 import '../proxy/remote_media_resolver.dart';
 import '../remote_server_models.dart';
+import '../../metadata/disc_number_utils.dart';
 import '../../metadata/metadata_database.dart';
 import '../../metadata/metadata_helper.dart';
 import '../../metadata/artwork_constants.dart';
@@ -221,6 +222,11 @@ class RemoteMetadataHelper {
     final resolvedDuration = durationMs > 0 ? durationMs : existing?.duration;
     final resolvedTrackNumber =
         tagData.track > 0 ? tagData.track : existing?.trackNumber;
+    final resolvedDiscNumber = tagData.discNumber > 0
+        ? tagData.discNumber
+        : (existing?.discNumber ?? parseDiscNumberFromPath(virtualUri));
+    final resolvedDiscTotal =
+        tagData.discTotal > 0 ? tagData.discTotal : existing?.discTotal;
     final resolvedYear = tagData.year > 0 ? tagData.year : existing?.year;
     final resolvedBitrate =
         tagData.bitrate > 0 ? tagData.bitrate : existing?.bitrate;
@@ -251,6 +257,8 @@ class RemoteMetadataHelper {
         albumArtist: resolvedAlbumArtist,
         duration: resolvedDuration,
         trackNumber: resolvedTrackNumber,
+        discNumber: resolvedDiscNumber,
+        discTotal: resolvedDiscTotal,
         year: resolvedYear,
         bitrate: resolvedBitrate,
         sampleRate: resolvedSampleRate,

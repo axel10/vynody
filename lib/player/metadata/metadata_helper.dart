@@ -10,6 +10,7 @@ import 'package:vynody/player/audio/loudness_normalization.dart';
 import 'package:vynody/player/metadata/metadata_database.dart';
 import 'package:vynody/player/scanner/scanner_path_utils.dart';
 import 'package:vynody/player/metadata/artwork_constants.dart';
+import 'package:vynody/player/metadata/disc_number_utils.dart';
 import 'package:flutter_taglib/flutter_taglib.dart' as taglib;
 import 'package:vynody/utils/app_log.dart' as app_log;
 import 'package:on_audio_query/on_audio_query.dart';
@@ -845,6 +846,8 @@ class MetadataHelper {
       String? albumArtist;
       int? duration;
       int? trackNumber;
+      int? discNumber;
+      int? discTotal;
       int? bitrate;
       int? sampleRate;
       int? channels;
@@ -878,6 +881,8 @@ class MetadataHelper {
         albumArtist = metadata.albumArtist;
         duration = metadata.duration?.inMilliseconds;
         trackNumber = metadata.trackNumber;
+        discNumber = metadata.discNumber;
+        discTotal = metadata.discTotal;
         bitrate = metadata.bitrate;
         sampleRate = metadata.sampleRate;
         channels = metadata.channels;
@@ -1034,6 +1039,8 @@ class MetadataHelper {
         // 只有本次真的产出新色才覆盖，避免无谓丢色。
         themeColorsBlob: themeColorsBlob ?? base.themeColorsBlob,
         trackNumber: trackNumber ?? base.trackNumber,
+        discNumber: discNumber ?? base.discNumber,
+        discTotal: discTotal ?? base.discTotal,
         lastModifiedTime: lastModified,
         metadataTextScanned: textScannedTime,
         metadataImgScanned: generateThumbnail
@@ -1175,6 +1182,8 @@ class MetadataHelper {
         albumArtist: metadata.albumArtist,
         duration: metadata.duration?.inMilliseconds,
         trackNumber: metadata.trackNumber,
+        discNumber: metadata.discNumber,
+        discTotal: metadata.discTotal,
         hasArtwork: metadata.hasArtwork,
         bitrate: metadata.bitrate,
         sampleRate: metadata.sampleRate,
@@ -1500,6 +1509,27 @@ class MetadataHelper {
     return null;
   }
 
+  static (int? discNumber, int? discTotal) _extractDiscInfo(
+    taglib.TagLibFile tagFile,
+    String path,
+  ) {
+    int? discNumber;
+    int? discTotal;
+    try {
+      final props = tagFile.properties;
+      final rawDiscNumber = props['DISCNUMBER']?.firstOrNull ??
+          props['TPOS']?.firstOrNull;
+      final rawDiscTotal = props['DISCTOTAL']?.firstOrNull ??
+          props['TOTALDISCS']?.firstOrNull;
+      (discNumber, discTotal) = parseDiscTag(
+        rawDiscNumber,
+        rawDiscTotal: rawDiscTotal,
+      );
+    } catch (_) {}
+    discNumber ??= parseDiscNumberFromPath(path);
+    return (discNumber, discTotal);
+  }
+
   /// 把标签里的流派原始文本切成列表。
   ///
   /// 允许的分隔符与批量扫描路径保持一致，避免单文件读取与批量读取
@@ -1537,6 +1567,7 @@ class MetadataHelper {
       final artist = tagFile.artist;
       final album = tagFile.album;
       final albumArtist = _extractAlbumArtist(tagFile);
+      final (discNumber, discTotal) = _extractDiscInfo(tagFile, path);
       final duration = tagFile.duration;
       final trackNumber = tagFile.track;
       final hasArtwork = tagFile.hasCover;
@@ -1554,6 +1585,8 @@ class MetadataHelper {
         albumArtist: albumArtist,
         duration: duration.inMilliseconds > 0 ? duration : null,
         trackNumber: trackNumber > 0 ? trackNumber : null,
+        discNumber: discNumber,
+        discTotal: discTotal,
         hasArtwork: hasArtwork,
         pictures: const [],
         bitrate: bitrate,
@@ -1582,6 +1615,7 @@ class MetadataHelper {
       final artist = tagFile.artist;
       final album = tagFile.album;
       final albumArtist = _extractAlbumArtist(tagFile);
+      final (discNumber, discTotal) = _extractDiscInfo(tagFile, path);
       final duration = tagFile.duration;
       final trackNumber = tagFile.track;
       final hasArtwork = tagFile.hasCover;
@@ -1600,6 +1634,8 @@ class MetadataHelper {
         albumArtist: albumArtist,
         duration: duration.inMilliseconds > 0 ? duration : null,
         trackNumber: trackNumber > 0 ? trackNumber : null,
+        discNumber: discNumber,
+        discTotal: discTotal,
         hasArtwork: hasArtwork,
         pictures: pictures,
         bitrate: bitrate,
@@ -1637,6 +1673,7 @@ class MetadataHelper {
       final artist = tagFile.artist;
       final album = tagFile.album;
       final albumArtist = _extractAlbumArtist(tagFile);
+      final (discNumber, discTotal) = _extractDiscInfo(tagFile, path);
       final duration = tagFile.duration;
       final trackNumber = tagFile.track;
       final hasArtwork = tagFile.hasCover;
@@ -1655,6 +1692,8 @@ class MetadataHelper {
         albumArtist: albumArtist,
         duration: duration.inMilliseconds > 0 ? duration : null,
         trackNumber: trackNumber > 0 ? trackNumber : null,
+        discNumber: discNumber,
+        discTotal: discTotal,
         hasArtwork: hasArtwork,
         pictures: const [],
         bitrate: bitrate,
@@ -1695,6 +1734,7 @@ class MetadataHelper {
       final artist = tagFile.artist;
       final album = tagFile.album;
       final albumArtist = _extractAlbumArtist(tagFile);
+      final (discNumber, discTotal) = _extractDiscInfo(tagFile, path);
       final duration = tagFile.duration;
       final trackNumber = tagFile.track;
       final hasArtwork = tagFile.hasCover;
@@ -1714,6 +1754,8 @@ class MetadataHelper {
         albumArtist: albumArtist,
         duration: duration.inMilliseconds > 0 ? duration : null,
         trackNumber: trackNumber > 0 ? trackNumber : null,
+        discNumber: discNumber,
+        discTotal: discTotal,
         hasArtwork: hasArtwork,
         pictures: pictures,
         bitrate: bitrate,
@@ -1855,6 +1897,10 @@ class MetadataHelper {
       artist: item.artist.trim().isNotEmpty ? item.artist.trim() : null,
       duration: item.duration.inMilliseconds > 0 ? item.duration.inMilliseconds : null,
       trackNumber: item.track > 0 ? item.track : null,
+      discNumber: item.discNumber > 0
+          ? item.discNumber
+          : parseDiscNumberFromPath(originalPath),
+      discTotal: item.discTotal > 0 ? item.discTotal : null,
       hasArtwork: item.hasCover,
       artworkBytes: item.coverData,
       lastModifiedTime: lastModified,
@@ -1892,6 +1938,8 @@ class MetadataHelper {
             .toList()
         : null;
 
+    final (discNumber, discTotal) = _extractDiscInfo(tagFile, path);
+
     return ScannedFileMetadata(
       path: path,
       title: tagFile.title.trim().isNotEmpty ? tagFile.title.trim() : null,
@@ -1900,6 +1948,8 @@ class MetadataHelper {
       albumArtist: _extractAlbumArtist(tagFile),
       duration: tagFile.duration.inMilliseconds > 0 ? tagFile.duration.inMilliseconds : null,
       trackNumber: tagFile.track > 0 ? tagFile.track : null,
+      discNumber: discNumber,
+      discTotal: discTotal,
       hasArtwork: hasArtwork,
       artworkBytes: getImage && hasArtwork ? tagFile.coverData : null,
       lastModifiedTime: lastModifiedTime,
@@ -2187,6 +2237,8 @@ class TagLibMetadata {
   final String? albumArtist;
   final Duration? duration;
   final int? trackNumber;
+  final int? discNumber;
+  final int? discTotal;
   final bool hasArtwork;
   final List<taglib.Picture> pictures;
   final int? bitrate;
@@ -2207,6 +2259,8 @@ class TagLibMetadata {
     this.albumArtist,
     this.duration,
     this.trackNumber,
+    this.discNumber,
+    this.discTotal,
     required this.hasArtwork,
     required this.pictures,
     this.bitrate,
@@ -2231,6 +2285,8 @@ class ScannedFileMetadata {
   final String? albumArtist;
   final int? duration;
   final int? trackNumber;
+  final int? discNumber;
+  final int? discTotal;
   final int? year;
   final List<String>? genres;
   final bool hasArtwork;
@@ -2253,6 +2309,8 @@ class ScannedFileMetadata {
     this.albumArtist,
     this.duration,
     this.trackNumber,
+    this.discNumber,
+    this.discTotal,
     this.year,
     this.genres,
     this.hasArtwork = false,
@@ -2279,6 +2337,8 @@ class ScannedFileMetadata {
     'albumArtist': albumArtist,
     'duration': duration,
     'trackNumber': trackNumber,
+    'discNumber': discNumber,
+    'discTotal': discTotal,
     'year': year,
     'genres': genres,
     'hasArtwork': hasArtwork,
@@ -2303,6 +2363,8 @@ class ScannedFileMetadata {
         albumArtist: map['albumArtist'] as String?,
         duration: map['duration'] as int?,
         trackNumber: map['trackNumber'] as int?,
+        discNumber: map['discNumber'] as int?,
+        discTotal: map['discTotal'] as int?,
         year: map['year'] as int?,
         genres: (map['genres'] as List?)?.map((e) => e.toString()).toList(),
         hasArtwork: (map['hasArtwork'] as bool?) ?? false,

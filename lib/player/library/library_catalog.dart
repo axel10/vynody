@@ -141,6 +141,8 @@ bool _sameSongStructure(SongMetadata a, SongMetadata b) {
       a.artist == b.artist &&
       a.albumArtist == b.albumArtist &&
       a.trackNumber == b.trackNumber &&
+      a.discNumber == b.discNumber &&
+      a.discTotal == b.discTotal &&
       a.duration == b.duration &&
       a.year == b.year &&
       a.lastModifiedTime == b.lastModifiedTime &&
@@ -228,6 +230,8 @@ List<GenreSummary> _buildGenreSummaries(List<SongMetadata> songs) {
         albumArtist: s.albumArtist,
         album: s.album,
         trackNumber: s.trackNumber,
+        discNumber: s.discNumber,
+        discTotal: s.discTotal,
         artworkPath: s.artworkPath,
         thumbnailPath: s.thumbnailPath,
         durationMillis: s.duration,
@@ -310,6 +314,8 @@ List<YearSummary> _buildYearSummaries(List<SongMetadata> songs) {
       albumArtist: s.albumArtist,
       album: s.album,
       trackNumber: s.trackNumber,
+      discNumber: s.discNumber,
+      discTotal: s.discTotal,
       artworkPath: s.artworkPath,
       thumbnailPath: s.thumbnailPath,
       durationMillis: s.duration,

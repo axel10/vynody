@@ -145,6 +145,28 @@ class $SongsTable extends Songs with TableInfo<$SongsTable, Song> {
     type: DriftSqlType.int,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _discNumberMeta = const VerificationMeta(
+    'discNumber',
+  );
+  @override
+  late final GeneratedColumn<int> discNumber = GeneratedColumn<int>(
+    'discNumber',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _discTotalMeta = const VerificationMeta(
+    'discTotal',
+  );
+  @override
+  late final GeneratedColumn<int> discTotal = GeneratedColumn<int>(
+    'discTotal',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _sourceFlagsMeta = const VerificationMeta(
     'sourceFlags',
   );
@@ -444,6 +466,8 @@ class $SongsTable extends Songs with TableInfo<$SongsTable, Song> {
     artworkWidth,
     artworkHeight,
     trackNumber,
+    discNumber,
+    discTotal,
     sourceFlags,
     themeColorsBlob,
     waveformBlob,
@@ -576,6 +600,18 @@ class $SongsTable extends Songs with TableInfo<$SongsTable, Song> {
           data['trackNumber']!,
           _trackNumberMeta,
         ),
+      );
+    }
+    if (data.containsKey('discNumber')) {
+      context.handle(
+        _discNumberMeta,
+        discNumber.isAcceptableOrUnknown(data['discNumber']!, _discNumberMeta),
+      );
+    }
+    if (data.containsKey('discTotal')) {
+      context.handle(
+        _discTotalMeta,
+        discTotal.isAcceptableOrUnknown(data['discTotal']!, _discTotalMeta),
       );
     }
     if (data.containsKey('sourceFlags')) {
@@ -825,6 +861,14 @@ class $SongsTable extends Songs with TableInfo<$SongsTable, Song> {
         DriftSqlType.int,
         data['${effectivePrefix}trackNumber'],
       ),
+      discNumber: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}discNumber'],
+      ),
+      discTotal: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}discTotal'],
+      ),
       sourceFlags: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}sourceFlags'],
@@ -952,6 +996,8 @@ class Song extends DataClass implements Insertable<Song> {
   final int? artworkWidth;
   final int? artworkHeight;
   final int? trackNumber;
+  final int? discNumber;
+  final int? discTotal;
   final int? sourceFlags;
   final Uint8List? themeColorsBlob;
   final Uint8List? waveformBlob;
@@ -992,6 +1038,8 @@ class Song extends DataClass implements Insertable<Song> {
     this.artworkWidth,
     this.artworkHeight,
     this.trackNumber,
+    this.discNumber,
+    this.discTotal,
     this.sourceFlags,
     this.themeColorsBlob,
     this.waveformBlob,
@@ -1056,6 +1104,12 @@ class Song extends DataClass implements Insertable<Song> {
     }
     if (!nullToAbsent || trackNumber != null) {
       map['trackNumber'] = Variable<int>(trackNumber);
+    }
+    if (!nullToAbsent || discNumber != null) {
+      map['discNumber'] = Variable<int>(discNumber);
+    }
+    if (!nullToAbsent || discTotal != null) {
+      map['discTotal'] = Variable<int>(discTotal);
     }
     if (!nullToAbsent || sourceFlags != null) {
       map['sourceFlags'] = Variable<int>(sourceFlags);
@@ -1175,6 +1229,12 @@ class Song extends DataClass implements Insertable<Song> {
       trackNumber: trackNumber == null && nullToAbsent
           ? const Value.absent()
           : Value(trackNumber),
+      discNumber: discNumber == null && nullToAbsent
+          ? const Value.absent()
+          : Value(discNumber),
+      discTotal: discTotal == null && nullToAbsent
+          ? const Value.absent()
+          : Value(discTotal),
       sourceFlags: sourceFlags == null && nullToAbsent
           ? const Value.absent()
           : Value(sourceFlags),
@@ -1272,6 +1332,8 @@ class Song extends DataClass implements Insertable<Song> {
       artworkWidth: serializer.fromJson<int?>(json['artworkWidth']),
       artworkHeight: serializer.fromJson<int?>(json['artworkHeight']),
       trackNumber: serializer.fromJson<int?>(json['trackNumber']),
+      discNumber: serializer.fromJson<int?>(json['discNumber']),
+      discTotal: serializer.fromJson<int?>(json['discTotal']),
       sourceFlags: serializer.fromJson<int?>(json['sourceFlags']),
       themeColorsBlob: serializer.fromJson<Uint8List?>(json['themeColorsBlob']),
       waveformBlob: serializer.fromJson<Uint8List?>(json['waveformBlob']),
@@ -1321,6 +1383,8 @@ class Song extends DataClass implements Insertable<Song> {
       'artworkWidth': serializer.toJson<int?>(artworkWidth),
       'artworkHeight': serializer.toJson<int?>(artworkHeight),
       'trackNumber': serializer.toJson<int?>(trackNumber),
+      'discNumber': serializer.toJson<int?>(discNumber),
+      'discTotal': serializer.toJson<int?>(discTotal),
       'sourceFlags': serializer.toJson<int?>(sourceFlags),
       'themeColorsBlob': serializer.toJson<Uint8List?>(themeColorsBlob),
       'waveformBlob': serializer.toJson<Uint8List?>(waveformBlob),
@@ -1366,6 +1430,8 @@ class Song extends DataClass implements Insertable<Song> {
     Value<int?> artworkWidth = const Value.absent(),
     Value<int?> artworkHeight = const Value.absent(),
     Value<int?> trackNumber = const Value.absent(),
+    Value<int?> discNumber = const Value.absent(),
+    Value<int?> discTotal = const Value.absent(),
     Value<int?> sourceFlags = const Value.absent(),
     Value<Uint8List?> themeColorsBlob = const Value.absent(),
     Value<Uint8List?> waveformBlob = const Value.absent(),
@@ -1410,6 +1476,8 @@ class Song extends DataClass implements Insertable<Song> {
         ? artworkHeight.value
         : this.artworkHeight,
     trackNumber: trackNumber.present ? trackNumber.value : this.trackNumber,
+    discNumber: discNumber.present ? discNumber.value : this.discNumber,
+    discTotal: discTotal.present ? discTotal.value : this.discTotal,
     sourceFlags: sourceFlags.present ? sourceFlags.value : this.sourceFlags,
     themeColorsBlob: themeColorsBlob.present
         ? themeColorsBlob.value
@@ -1478,6 +1546,10 @@ class Song extends DataClass implements Insertable<Song> {
       trackNumber: data.trackNumber.present
           ? data.trackNumber.value
           : this.trackNumber,
+      discNumber: data.discNumber.present
+          ? data.discNumber.value
+          : this.discNumber,
+      discTotal: data.discTotal.present ? data.discTotal.value : this.discTotal,
       sourceFlags: data.sourceFlags.present
           ? data.sourceFlags.value
           : this.sourceFlags,
@@ -1549,6 +1621,8 @@ class Song extends DataClass implements Insertable<Song> {
           ..write('artworkWidth: $artworkWidth, ')
           ..write('artworkHeight: $artworkHeight, ')
           ..write('trackNumber: $trackNumber, ')
+          ..write('discNumber: $discNumber, ')
+          ..write('discTotal: $discTotal, ')
           ..write('sourceFlags: $sourceFlags, ')
           ..write('themeColorsBlob: $themeColorsBlob, ')
           ..write('waveformBlob: $waveformBlob, ')
@@ -1594,6 +1668,8 @@ class Song extends DataClass implements Insertable<Song> {
     artworkWidth,
     artworkHeight,
     trackNumber,
+    discNumber,
+    discTotal,
     sourceFlags,
     $driftBlobEquality.hash(themeColorsBlob),
     $driftBlobEquality.hash(waveformBlob),
@@ -1638,6 +1714,8 @@ class Song extends DataClass implements Insertable<Song> {
           other.artworkWidth == this.artworkWidth &&
           other.artworkHeight == this.artworkHeight &&
           other.trackNumber == this.trackNumber &&
+          other.discNumber == this.discNumber &&
+          other.discTotal == this.discTotal &&
           other.sourceFlags == this.sourceFlags &&
           $driftBlobEquality.equals(
             other.themeColorsBlob,
@@ -1683,6 +1761,8 @@ class SongsCompanion extends UpdateCompanion<Song> {
   final Value<int?> artworkWidth;
   final Value<int?> artworkHeight;
   final Value<int?> trackNumber;
+  final Value<int?> discNumber;
+  final Value<int?> discTotal;
   final Value<int?> sourceFlags;
   final Value<Uint8List?> themeColorsBlob;
   final Value<Uint8List?> waveformBlob;
@@ -1723,6 +1803,8 @@ class SongsCompanion extends UpdateCompanion<Song> {
     this.artworkWidth = const Value.absent(),
     this.artworkHeight = const Value.absent(),
     this.trackNumber = const Value.absent(),
+    this.discNumber = const Value.absent(),
+    this.discTotal = const Value.absent(),
     this.sourceFlags = const Value.absent(),
     this.themeColorsBlob = const Value.absent(),
     this.waveformBlob = const Value.absent(),
@@ -1764,6 +1846,8 @@ class SongsCompanion extends UpdateCompanion<Song> {
     this.artworkWidth = const Value.absent(),
     this.artworkHeight = const Value.absent(),
     this.trackNumber = const Value.absent(),
+    this.discNumber = const Value.absent(),
+    this.discTotal = const Value.absent(),
     this.sourceFlags = const Value.absent(),
     this.themeColorsBlob = const Value.absent(),
     this.waveformBlob = const Value.absent(),
@@ -1805,6 +1889,8 @@ class SongsCompanion extends UpdateCompanion<Song> {
     Expression<int>? artworkWidth,
     Expression<int>? artworkHeight,
     Expression<int>? trackNumber,
+    Expression<int>? discNumber,
+    Expression<int>? discTotal,
     Expression<int>? sourceFlags,
     Expression<Uint8List>? themeColorsBlob,
     Expression<Uint8List>? waveformBlob,
@@ -1846,6 +1932,8 @@ class SongsCompanion extends UpdateCompanion<Song> {
       if (artworkWidth != null) 'artworkWidth': artworkWidth,
       if (artworkHeight != null) 'artworkHeight': artworkHeight,
       if (trackNumber != null) 'trackNumber': trackNumber,
+      if (discNumber != null) 'discNumber': discNumber,
+      if (discTotal != null) 'discTotal': discTotal,
       if (sourceFlags != null) 'sourceFlags': sourceFlags,
       if (themeColorsBlob != null) 'themeColorsBlob': themeColorsBlob,
       if (waveformBlob != null) 'waveformBlob': waveformBlob,
@@ -1891,6 +1979,8 @@ class SongsCompanion extends UpdateCompanion<Song> {
     Value<int?>? artworkWidth,
     Value<int?>? artworkHeight,
     Value<int?>? trackNumber,
+    Value<int?>? discNumber,
+    Value<int?>? discTotal,
     Value<int?>? sourceFlags,
     Value<Uint8List?>? themeColorsBlob,
     Value<Uint8List?>? waveformBlob,
@@ -1932,6 +2022,8 @@ class SongsCompanion extends UpdateCompanion<Song> {
       artworkWidth: artworkWidth ?? this.artworkWidth,
       artworkHeight: artworkHeight ?? this.artworkHeight,
       trackNumber: trackNumber ?? this.trackNumber,
+      discNumber: discNumber ?? this.discNumber,
+      discTotal: discTotal ?? this.discTotal,
       sourceFlags: sourceFlags ?? this.sourceFlags,
       themeColorsBlob: themeColorsBlob ?? this.themeColorsBlob,
       waveformBlob: waveformBlob ?? this.waveformBlob,
@@ -2003,6 +2095,12 @@ class SongsCompanion extends UpdateCompanion<Song> {
     }
     if (trackNumber.present) {
       map['trackNumber'] = Variable<int>(trackNumber.value);
+    }
+    if (discNumber.present) {
+      map['discNumber'] = Variable<int>(discNumber.value);
+    }
+    if (discTotal.present) {
+      map['discTotal'] = Variable<int>(discTotal.value);
     }
     if (sourceFlags.present) {
       map['sourceFlags'] = Variable<int>(sourceFlags.value);
@@ -2103,6 +2201,8 @@ class SongsCompanion extends UpdateCompanion<Song> {
           ..write('artworkWidth: $artworkWidth, ')
           ..write('artworkHeight: $artworkHeight, ')
           ..write('trackNumber: $trackNumber, ')
+          ..write('discNumber: $discNumber, ')
+          ..write('discTotal: $discTotal, ')
           ..write('sourceFlags: $sourceFlags, ')
           ..write('themeColorsBlob: $themeColorsBlob, ')
           ..write('waveformBlob: $waveformBlob, ')
@@ -6849,6 +6949,28 @@ class $RemoteSongsTable extends RemoteSongs
     type: DriftSqlType.int,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _discNumberMeta = const VerificationMeta(
+    'discNumber',
+  );
+  @override
+  late final GeneratedColumn<int> discNumber = GeneratedColumn<int>(
+    'discNumber',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _discTotalMeta = const VerificationMeta(
+    'discTotal',
+  );
+  @override
+  late final GeneratedColumn<int> discTotal = GeneratedColumn<int>(
+    'discTotal',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _themeColorsBlobMeta = const VerificationMeta(
     'themeColorsBlob',
   );
@@ -6973,6 +7095,8 @@ class $RemoteSongsTable extends RemoteSongs
     artworkWidth,
     artworkHeight,
     trackNumber,
+    discNumber,
+    discTotal,
     themeColorsBlob,
     waveformBlob,
     coverArtId,
@@ -7099,6 +7223,18 @@ class $RemoteSongsTable extends RemoteSongs
           data['trackNumber']!,
           _trackNumberMeta,
         ),
+      );
+    }
+    if (data.containsKey('discNumber')) {
+      context.handle(
+        _discNumberMeta,
+        discNumber.isAcceptableOrUnknown(data['discNumber']!, _discNumberMeta),
+      );
+    }
+    if (data.containsKey('discTotal')) {
+      context.handle(
+        _discTotalMeta,
+        discTotal.isAcceptableOrUnknown(data['discTotal']!, _discTotalMeta),
       );
     }
     if (data.containsKey('themeColorsBlob')) {
@@ -7235,6 +7371,14 @@ class $RemoteSongsTable extends RemoteSongs
         DriftSqlType.int,
         data['${effectivePrefix}trackNumber'],
       ),
+      discNumber: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}discNumber'],
+      ),
+      discTotal: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}discTotal'],
+      ),
       themeColorsBlob: attachedDatabase.typeMapping.read(
         DriftSqlType.blob,
         data['${effectivePrefix}themeColorsBlob'],
@@ -7299,6 +7443,8 @@ class RemoteSong extends DataClass implements Insertable<RemoteSong> {
   final int? artworkWidth;
   final int? artworkHeight;
   final int? trackNumber;
+  final int? discNumber;
+  final int? discTotal;
   final Uint8List? themeColorsBlob;
   final Uint8List? waveformBlob;
   final String? coverArtId;
@@ -7324,6 +7470,8 @@ class RemoteSong extends DataClass implements Insertable<RemoteSong> {
     this.artworkWidth,
     this.artworkHeight,
     this.trackNumber,
+    this.discNumber,
+    this.discTotal,
     this.themeColorsBlob,
     this.waveformBlob,
     this.coverArtId,
@@ -7371,6 +7519,12 @@ class RemoteSong extends DataClass implements Insertable<RemoteSong> {
     }
     if (!nullToAbsent || trackNumber != null) {
       map['trackNumber'] = Variable<int>(trackNumber);
+    }
+    if (!nullToAbsent || discNumber != null) {
+      map['discNumber'] = Variable<int>(discNumber);
+    }
+    if (!nullToAbsent || discTotal != null) {
+      map['discTotal'] = Variable<int>(discTotal);
     }
     if (!nullToAbsent || themeColorsBlob != null) {
       map['themeColorsBlob'] = Variable<Uint8List>(themeColorsBlob);
@@ -7441,6 +7595,12 @@ class RemoteSong extends DataClass implements Insertable<RemoteSong> {
       trackNumber: trackNumber == null && nullToAbsent
           ? const Value.absent()
           : Value(trackNumber),
+      discNumber: discNumber == null && nullToAbsent
+          ? const Value.absent()
+          : Value(discNumber),
+      discTotal: discTotal == null && nullToAbsent
+          ? const Value.absent()
+          : Value(discTotal),
       themeColorsBlob: themeColorsBlob == null && nullToAbsent
           ? const Value.absent()
           : Value(themeColorsBlob),
@@ -7492,6 +7652,8 @@ class RemoteSong extends DataClass implements Insertable<RemoteSong> {
       artworkWidth: serializer.fromJson<int?>(json['artworkWidth']),
       artworkHeight: serializer.fromJson<int?>(json['artworkHeight']),
       trackNumber: serializer.fromJson<int?>(json['trackNumber']),
+      discNumber: serializer.fromJson<int?>(json['discNumber']),
+      discTotal: serializer.fromJson<int?>(json['discTotal']),
       themeColorsBlob: serializer.fromJson<Uint8List?>(json['themeColorsBlob']),
       waveformBlob: serializer.fromJson<Uint8List?>(json['waveformBlob']),
       coverArtId: serializer.fromJson<String?>(json['coverArtId']),
@@ -7522,6 +7684,8 @@ class RemoteSong extends DataClass implements Insertable<RemoteSong> {
       'artworkWidth': serializer.toJson<int?>(artworkWidth),
       'artworkHeight': serializer.toJson<int?>(artworkHeight),
       'trackNumber': serializer.toJson<int?>(trackNumber),
+      'discNumber': serializer.toJson<int?>(discNumber),
+      'discTotal': serializer.toJson<int?>(discTotal),
       'themeColorsBlob': serializer.toJson<Uint8List?>(themeColorsBlob),
       'waveformBlob': serializer.toJson<Uint8List?>(waveformBlob),
       'coverArtId': serializer.toJson<String?>(coverArtId),
@@ -7550,6 +7714,8 @@ class RemoteSong extends DataClass implements Insertable<RemoteSong> {
     Value<int?> artworkWidth = const Value.absent(),
     Value<int?> artworkHeight = const Value.absent(),
     Value<int?> trackNumber = const Value.absent(),
+    Value<int?> discNumber = const Value.absent(),
+    Value<int?> discTotal = const Value.absent(),
     Value<Uint8List?> themeColorsBlob = const Value.absent(),
     Value<Uint8List?> waveformBlob = const Value.absent(),
     Value<String?> coverArtId = const Value.absent(),
@@ -7579,6 +7745,8 @@ class RemoteSong extends DataClass implements Insertable<RemoteSong> {
         ? artworkHeight.value
         : this.artworkHeight,
     trackNumber: trackNumber.present ? trackNumber.value : this.trackNumber,
+    discNumber: discNumber.present ? discNumber.value : this.discNumber,
+    discTotal: discTotal.present ? discTotal.value : this.discTotal,
     themeColorsBlob: themeColorsBlob.present
         ? themeColorsBlob.value
         : this.themeColorsBlob,
@@ -7624,6 +7792,10 @@ class RemoteSong extends DataClass implements Insertable<RemoteSong> {
       trackNumber: data.trackNumber.present
           ? data.trackNumber.value
           : this.trackNumber,
+      discNumber: data.discNumber.present
+          ? data.discNumber.value
+          : this.discNumber,
+      discTotal: data.discTotal.present ? data.discTotal.value : this.discTotal,
       themeColorsBlob: data.themeColorsBlob.present
           ? data.themeColorsBlob.value
           : this.themeColorsBlob,
@@ -7662,6 +7834,8 @@ class RemoteSong extends DataClass implements Insertable<RemoteSong> {
           ..write('artworkWidth: $artworkWidth, ')
           ..write('artworkHeight: $artworkHeight, ')
           ..write('trackNumber: $trackNumber, ')
+          ..write('discNumber: $discNumber, ')
+          ..write('discTotal: $discTotal, ')
           ..write('themeColorsBlob: $themeColorsBlob, ')
           ..write('waveformBlob: $waveformBlob, ')
           ..write('coverArtId: $coverArtId, ')
@@ -7692,6 +7866,8 @@ class RemoteSong extends DataClass implements Insertable<RemoteSong> {
     artworkWidth,
     artworkHeight,
     trackNumber,
+    discNumber,
+    discTotal,
     $driftBlobEquality.hash(themeColorsBlob),
     $driftBlobEquality.hash(waveformBlob),
     coverArtId,
@@ -7721,6 +7897,8 @@ class RemoteSong extends DataClass implements Insertable<RemoteSong> {
           other.artworkWidth == this.artworkWidth &&
           other.artworkHeight == this.artworkHeight &&
           other.trackNumber == this.trackNumber &&
+          other.discNumber == this.discNumber &&
+          other.discTotal == this.discTotal &&
           $driftBlobEquality.equals(
             other.themeColorsBlob,
             this.themeColorsBlob,
@@ -7751,6 +7929,8 @@ class RemoteSongsCompanion extends UpdateCompanion<RemoteSong> {
   final Value<int?> artworkWidth;
   final Value<int?> artworkHeight;
   final Value<int?> trackNumber;
+  final Value<int?> discNumber;
+  final Value<int?> discTotal;
   final Value<Uint8List?> themeColorsBlob;
   final Value<Uint8List?> waveformBlob;
   final Value<String?> coverArtId;
@@ -7776,6 +7956,8 @@ class RemoteSongsCompanion extends UpdateCompanion<RemoteSong> {
     this.artworkWidth = const Value.absent(),
     this.artworkHeight = const Value.absent(),
     this.trackNumber = const Value.absent(),
+    this.discNumber = const Value.absent(),
+    this.discTotal = const Value.absent(),
     this.themeColorsBlob = const Value.absent(),
     this.waveformBlob = const Value.absent(),
     this.coverArtId = const Value.absent(),
@@ -7802,6 +7984,8 @@ class RemoteSongsCompanion extends UpdateCompanion<RemoteSong> {
     this.artworkWidth = const Value.absent(),
     this.artworkHeight = const Value.absent(),
     this.trackNumber = const Value.absent(),
+    this.discNumber = const Value.absent(),
+    this.discTotal = const Value.absent(),
     this.themeColorsBlob = const Value.absent(),
     this.waveformBlob = const Value.absent(),
     this.coverArtId = const Value.absent(),
@@ -7830,6 +8014,8 @@ class RemoteSongsCompanion extends UpdateCompanion<RemoteSong> {
     Expression<int>? artworkWidth,
     Expression<int>? artworkHeight,
     Expression<int>? trackNumber,
+    Expression<int>? discNumber,
+    Expression<int>? discTotal,
     Expression<Uint8List>? themeColorsBlob,
     Expression<Uint8List>? waveformBlob,
     Expression<String>? coverArtId,
@@ -7856,6 +8042,8 @@ class RemoteSongsCompanion extends UpdateCompanion<RemoteSong> {
       if (artworkWidth != null) 'artworkWidth': artworkWidth,
       if (artworkHeight != null) 'artworkHeight': artworkHeight,
       if (trackNumber != null) 'trackNumber': trackNumber,
+      if (discNumber != null) 'discNumber': discNumber,
+      if (discTotal != null) 'discTotal': discTotal,
       if (themeColorsBlob != null) 'themeColorsBlob': themeColorsBlob,
       if (waveformBlob != null) 'waveformBlob': waveformBlob,
       if (coverArtId != null) 'coverArtId': coverArtId,
@@ -7884,6 +8072,8 @@ class RemoteSongsCompanion extends UpdateCompanion<RemoteSong> {
     Value<int?>? artworkWidth,
     Value<int?>? artworkHeight,
     Value<int?>? trackNumber,
+    Value<int?>? discNumber,
+    Value<int?>? discTotal,
     Value<Uint8List?>? themeColorsBlob,
     Value<Uint8List?>? waveformBlob,
     Value<String?>? coverArtId,
@@ -7910,6 +8100,8 @@ class RemoteSongsCompanion extends UpdateCompanion<RemoteSong> {
       artworkWidth: artworkWidth ?? this.artworkWidth,
       artworkHeight: artworkHeight ?? this.artworkHeight,
       trackNumber: trackNumber ?? this.trackNumber,
+      discNumber: discNumber ?? this.discNumber,
+      discTotal: discTotal ?? this.discTotal,
       themeColorsBlob: themeColorsBlob ?? this.themeColorsBlob,
       waveformBlob: waveformBlob ?? this.waveformBlob,
       coverArtId: coverArtId ?? this.coverArtId,
@@ -7968,6 +8160,12 @@ class RemoteSongsCompanion extends UpdateCompanion<RemoteSong> {
     if (trackNumber.present) {
       map['trackNumber'] = Variable<int>(trackNumber.value);
     }
+    if (discNumber.present) {
+      map['discNumber'] = Variable<int>(discNumber.value);
+    }
+    if (discTotal.present) {
+      map['discTotal'] = Variable<int>(discTotal.value);
+    }
     if (themeColorsBlob.present) {
       map['themeColorsBlob'] = Variable<Uint8List>(themeColorsBlob.value);
     }
@@ -8018,6 +8216,8 @@ class RemoteSongsCompanion extends UpdateCompanion<RemoteSong> {
           ..write('artworkWidth: $artworkWidth, ')
           ..write('artworkHeight: $artworkHeight, ')
           ..write('trackNumber: $trackNumber, ')
+          ..write('discNumber: $discNumber, ')
+          ..write('discTotal: $discTotal, ')
           ..write('themeColorsBlob: $themeColorsBlob, ')
           ..write('waveformBlob: $waveformBlob, ')
           ..write('coverArtId: $coverArtId, ')
@@ -10620,6 +10820,8 @@ typedef $$SongsTableCreateCompanionBuilder =
       Value<int?> artworkWidth,
       Value<int?> artworkHeight,
       Value<int?> trackNumber,
+      Value<int?> discNumber,
+      Value<int?> discTotal,
       Value<int?> sourceFlags,
       Value<Uint8List?> themeColorsBlob,
       Value<Uint8List?> waveformBlob,
@@ -10662,6 +10864,8 @@ typedef $$SongsTableUpdateCompanionBuilder =
       Value<int?> artworkWidth,
       Value<int?> artworkHeight,
       Value<int?> trackNumber,
+      Value<int?> discNumber,
+      Value<int?> discTotal,
       Value<int?> sourceFlags,
       Value<Uint8List?> themeColorsBlob,
       Value<Uint8List?> waveformBlob,
@@ -10761,6 +10965,16 @@ class $$SongsTableFilterComposer
 
   ColumnFilters<int> get trackNumber => $composableBuilder(
     column: $table.trackNumber,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get discNumber => $composableBuilder(
+    column: $table.discNumber,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get discTotal => $composableBuilder(
+    column: $table.discTotal,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -10969,6 +11183,16 @@ class $$SongsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get discNumber => $composableBuilder(
+    column: $table.discNumber,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get discTotal => $composableBuilder(
+    column: $table.discTotal,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get sourceFlags => $composableBuilder(
     column: $table.sourceFlags,
     builder: (column) => ColumnOrderings(column),
@@ -11160,6 +11384,14 @@ class $$SongsTableAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumn<int> get discNumber => $composableBuilder(
+    column: $table.discNumber,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get discTotal =>
+      $composableBuilder(column: $table.discTotal, builder: (column) => column);
+
   GeneratedColumn<int> get sourceFlags => $composableBuilder(
     column: $table.sourceFlags,
     builder: (column) => column,
@@ -11306,6 +11538,8 @@ class $$SongsTableTableManager
                 Value<int?> artworkWidth = const Value.absent(),
                 Value<int?> artworkHeight = const Value.absent(),
                 Value<int?> trackNumber = const Value.absent(),
+                Value<int?> discNumber = const Value.absent(),
+                Value<int?> discTotal = const Value.absent(),
                 Value<int?> sourceFlags = const Value.absent(),
                 Value<Uint8List?> themeColorsBlob = const Value.absent(),
                 Value<Uint8List?> waveformBlob = const Value.absent(),
@@ -11346,6 +11580,8 @@ class $$SongsTableTableManager
                 artworkWidth: artworkWidth,
                 artworkHeight: artworkHeight,
                 trackNumber: trackNumber,
+                discNumber: discNumber,
+                discTotal: discTotal,
                 sourceFlags: sourceFlags,
                 themeColorsBlob: themeColorsBlob,
                 waveformBlob: waveformBlob,
@@ -11388,6 +11624,8 @@ class $$SongsTableTableManager
                 Value<int?> artworkWidth = const Value.absent(),
                 Value<int?> artworkHeight = const Value.absent(),
                 Value<int?> trackNumber = const Value.absent(),
+                Value<int?> discNumber = const Value.absent(),
+                Value<int?> discTotal = const Value.absent(),
                 Value<int?> sourceFlags = const Value.absent(),
                 Value<Uint8List?> themeColorsBlob = const Value.absent(),
                 Value<Uint8List?> waveformBlob = const Value.absent(),
@@ -11428,6 +11666,8 @@ class $$SongsTableTableManager
                 artworkWidth: artworkWidth,
                 artworkHeight: artworkHeight,
                 trackNumber: trackNumber,
+                discNumber: discNumber,
+                discTotal: discTotal,
                 sourceFlags: sourceFlags,
                 themeColorsBlob: themeColorsBlob,
                 waveformBlob: waveformBlob,
@@ -13848,6 +14088,8 @@ typedef $$RemoteSongsTableCreateCompanionBuilder =
       Value<int?> artworkWidth,
       Value<int?> artworkHeight,
       Value<int?> trackNumber,
+      Value<int?> discNumber,
+      Value<int?> discTotal,
       Value<Uint8List?> themeColorsBlob,
       Value<Uint8List?> waveformBlob,
       Value<String?> coverArtId,
@@ -13875,6 +14117,8 @@ typedef $$RemoteSongsTableUpdateCompanionBuilder =
       Value<int?> artworkWidth,
       Value<int?> artworkHeight,
       Value<int?> trackNumber,
+      Value<int?> discNumber,
+      Value<int?> discTotal,
       Value<Uint8List?> themeColorsBlob,
       Value<Uint8List?> waveformBlob,
       Value<String?> coverArtId,
@@ -13963,6 +14207,16 @@ class $$RemoteSongsTableFilterComposer
 
   ColumnFilters<int> get trackNumber => $composableBuilder(
     column: $table.trackNumber,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get discNumber => $composableBuilder(
+    column: $table.discNumber,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get discTotal => $composableBuilder(
+    column: $table.discTotal,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -14096,6 +14350,16 @@ class $$RemoteSongsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get discNumber => $composableBuilder(
+    column: $table.discNumber,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get discTotal => $composableBuilder(
+    column: $table.discTotal,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<Uint8List> get themeColorsBlob => $composableBuilder(
     column: $table.themeColorsBlob,
     builder: (column) => ColumnOrderings(column),
@@ -14212,6 +14476,14 @@ class $$RemoteSongsTableAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumn<int> get discNumber => $composableBuilder(
+    column: $table.discNumber,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get discTotal =>
+      $composableBuilder(column: $table.discTotal, builder: (column) => column);
+
   GeneratedColumn<Uint8List> get themeColorsBlob => $composableBuilder(
     column: $table.themeColorsBlob,
     builder: (column) => column,
@@ -14302,6 +14574,8 @@ class $$RemoteSongsTableTableManager
                 Value<int?> artworkWidth = const Value.absent(),
                 Value<int?> artworkHeight = const Value.absent(),
                 Value<int?> trackNumber = const Value.absent(),
+                Value<int?> discNumber = const Value.absent(),
+                Value<int?> discTotal = const Value.absent(),
                 Value<Uint8List?> themeColorsBlob = const Value.absent(),
                 Value<Uint8List?> waveformBlob = const Value.absent(),
                 Value<String?> coverArtId = const Value.absent(),
@@ -14327,6 +14601,8 @@ class $$RemoteSongsTableTableManager
                 artworkWidth: artworkWidth,
                 artworkHeight: artworkHeight,
                 trackNumber: trackNumber,
+                discNumber: discNumber,
+                discTotal: discTotal,
                 themeColorsBlob: themeColorsBlob,
                 waveformBlob: waveformBlob,
                 coverArtId: coverArtId,
@@ -14354,6 +14630,8 @@ class $$RemoteSongsTableTableManager
                 Value<int?> artworkWidth = const Value.absent(),
                 Value<int?> artworkHeight = const Value.absent(),
                 Value<int?> trackNumber = const Value.absent(),
+                Value<int?> discNumber = const Value.absent(),
+                Value<int?> discTotal = const Value.absent(),
                 Value<Uint8List?> themeColorsBlob = const Value.absent(),
                 Value<Uint8List?> waveformBlob = const Value.absent(),
                 Value<String?> coverArtId = const Value.absent(),
@@ -14379,6 +14657,8 @@ class $$RemoteSongsTableTableManager
                 artworkWidth: artworkWidth,
                 artworkHeight: artworkHeight,
                 trackNumber: trackNumber,
+                discNumber: discNumber,
+                discTotal: discTotal,
                 themeColorsBlob: themeColorsBlob,
                 waveformBlob: waveformBlob,
                 coverArtId: coverArtId,
