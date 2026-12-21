@@ -16,6 +16,8 @@ void main() {
         genre: 'Pop; Mandopop',
         year: 2003,
         track: 1,
+        discNumber: 1,
+        discTotal: 2,
         duration: Duration(milliseconds: 245000),
         bitrate: 900,
         sampleRate: 44100,
@@ -44,6 +46,8 @@ void main() {
       expect(result.genres, ['Pop', 'Mandopop']);
       expect(result.year, 2003);
       expect(result.trackNumber, 1);
+      expect(result.discNumber, 1);
+      expect(result.discTotal, 2);
       expect(result.duration, 245000);
       expect(result.bitrate, 900);
       expect(result.sampleRate, 44100);
@@ -52,6 +56,39 @@ void main() {
       expect(result.format, 'FLAC');
       expect(result.metadataTextScanned, 1700000001000);
       expect(result.metadataImgScanned, 1700000001000);
+    });
+
+    test('falls back to path disc number for a new song when tag has no disc', () {
+      const tagData = taglib.BatchTagMetadata(
+        path: 'http://example.com/music/Album/CD2/01.flac',
+        title: 'CD2 Track',
+        artist: 'Artist A',
+        albumArtist: 'Artist A',
+        album: 'Album',
+        genre: '',
+        year: 0,
+        track: 1,
+        duration: Duration(milliseconds: 180000),
+        bitrate: 0,
+        sampleRate: 0,
+        channels: 0,
+        hasCover: false,
+        success: true,
+      );
+
+      final result = RemoteMetadataHelper.mergeTagData(
+        existing: null,
+        virtualUri: 'webdav://srv/music/Album/CD2/01.flac',
+        fileName: '01.flac',
+        tagData: tagData,
+        lastModifiedTime: 0,
+        scannedAt: 0,
+        imgScannedAt: null,
+        sourceFlags: SongSourceFlags.remote,
+      );
+
+      expect(result.discNumber, 2);
+      expect(result.discTotal, isNull);
     });
 
     test('preserves unreturned existing columns when merging', () {

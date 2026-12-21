@@ -83,6 +83,8 @@ void main() {
         album: 'Existing Album',
         artist: 'Existing Artist',
         trackNumber: 5,
+        discNumber: 2,
+        discTotal: 2,
       );
 
       final resultWithError = {
@@ -105,6 +107,48 @@ void main() {
       expect(metadata.album, equals('Existing Album'));
       expect(metadata.artist, equals('Existing Artist'));
       expect(metadata.trackNumber, equals(5));
+      expect(metadata.discNumber, equals(2));
+      expect(metadata.discTotal, equals(2));
+    });
+
+    test('buildScannedMetadataFromBatchResult writes disc numbers from batch tags', () async {
+      final pipeline = ScannerScanPipeline(
+        normalizePath: (p) => p,
+        pathLookupKey: (p) => p,
+        metadataStore: ScannerMetadataStore(
+          rootFolders: () => [],
+          systemMediaFolder: () => null,
+          notifyListeners: () {},
+          scheduleMetadataNotify: () {},
+          onMetadataMutated: () {},
+          onAlbumMetadataMutated: () {},
+          notifySongMissingState: (_, __) {},
+          normalizePath: (p) => p,
+          pathsEqual: (a, b) => a == b,
+        ),
+      );
+
+      final batchResult = {
+        'path': '/music/album/disc2_02.flac',
+        'title': 'Second Disc Track',
+        'album': 'Double Album',
+        'artist': 'Artist A',
+        'albumArtist': 'Artist A',
+        'duration': 200000,
+        'trackNumber': 2,
+        'discNumber': 2,
+        'discTotal': 2,
+      };
+
+      final metadata = await pipeline.buildScannedMetadataFromBatchResult(
+        '/music/album/disc2_02.flac',
+        batchResult,
+      );
+
+      expect(metadata.title, equals('Second Disc Track'));
+      expect(metadata.albumArtist, equals('Artist A'));
+      expect(metadata.discNumber, equals(2));
+      expect(metadata.discTotal, equals(2));
     });
 
     test('buildScannedMetadataFromBatchResult clears tags and does not fall back when no error', () async {

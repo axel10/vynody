@@ -285,6 +285,9 @@ class ScannerScanPipeline {
           scanned.trackNumber ??
           (hasError ? existing?.trackNumber : null) ??
           fallbackTrackNumber,
+      discNumber:
+          scanned.discNumber ?? (hasError ? existing?.discNumber : null),
+      discTotal: scanned.discTotal ?? (hasError ? existing?.discTotal : null),
       sourceFlags: sourceFlags ?? existing?.sourceFlags,
       lastModifiedTime: lastModified,
       metadataTextScanned: resolvedMetadataTextScanned,

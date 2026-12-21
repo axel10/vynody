@@ -222,6 +222,8 @@ class _ArtistGroup {
         albumArtist: metadata.albumArtist,
         album: metadata.album,
         trackNumber: metadata.trackNumber,
+        discNumber: metadata.discNumber,
+        discTotal: metadata.discTotal,
         id: metadata.id,
         artworkPath: metadata.artworkPath,
         thumbnailPath: metadata.thumbnailPath,
@@ -229,6 +231,8 @@ class _ArtistGroup {
         artworkHeight: metadata.artworkHeight,
         durationMillis: metadata.duration,
         lastModifiedTime: metadata.lastModifiedTime,
+        year: metadata.year,
+        genres: metadata.genres,
       ),
     );
   }

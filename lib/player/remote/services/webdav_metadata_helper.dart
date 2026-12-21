@@ -288,6 +288,8 @@ class RemoteMetadataHelper {
       albumArtist: resolvedAlbumArtist,
       duration: resolvedDuration,
       trackNumber: resolvedTrackNumber,
+      discNumber: resolvedDiscNumber,
+      discTotal: resolvedDiscTotal,
       year: resolvedYear,
       bitrate: resolvedBitrate,
       sampleRate: resolvedSampleRate,

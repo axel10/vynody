@@ -411,6 +411,10 @@ class RemoteMediaResolver {
     final albumArtist = extractAlbumArtist(trackJson);
     final album = trackJson['album'] as String?;
     final trackNumber = trackJson['track'] as int?;
+    final discNumber = _readPositiveInt(trackJson['discNumber']);
+    final discTotal = _readPositiveInt(
+      trackJson['discTotal'] ?? trackJson['totalDiscs'],
+    );
     final durationSeconds = trackJson['duration'] as int? ?? 0;
     final coverArt = trackJson['coverArt'] as String?;
     final suffix = trackJson['suffix'] as String? ?? 'mp3';
@@ -439,6 +443,8 @@ class RemoteMediaResolver {
       albumArtist: albumArtist,
       album: album,
       trackNumber: trackNumber,
+      discNumber: discNumber,
+      discTotal: discTotal,
       durationMillis: durationSeconds * 1000,
       artworkPath: effectiveCoverArt != null
           ? 'subsonic-cover://${server.id}/$effectiveCoverArt'
@@ -486,6 +492,10 @@ class RemoteMediaResolver {
     final albumArtist = extractAlbumArtist(trackJson);
     final album = trackJson['album'] as String?;
     final trackNumber = trackJson['track'] as int?;
+    final discNumber = _readPositiveInt(trackJson['discNumber']);
+    final discTotal = _readPositiveInt(
+      trackJson['discTotal'] ?? trackJson['totalDiscs'],
+    );
     final durationSeconds = trackJson['duration'] as int? ?? 0;
     final coverArt = trackJson['coverArt'] as String?;
     final suffix = trackJson['suffix'] as String? ?? 'mp3';
@@ -522,6 +532,8 @@ class RemoteMediaResolver {
       albumArtist: albumArtist,
       album: album,
       trackNumber: trackNumber,
+      discNumber: discNumber,
+      discTotal: discTotal,
       durationMillis: durationSeconds * 1000,
       artworkPath: effectiveCoverArt != null
           ? '${server.type.name}-cover://${server.id}/$effectiveCoverArt'
@@ -539,21 +551,10 @@ class RemoteMediaResolver {
     SongMetadata? metadata,
   }) {
     final uri = buildRemoteUri(server, file.path);
-    final fallbackTitle = p.basenameWithoutExtension(file.name);
-
-    return MusicFile(
-      path: uri,
-      name: file.name,
-      title: metadata != null && metadata.title.isNotEmpty ? metadata.title : fallbackTitle,
-      artist: metadata != null && metadata.artist.isNotEmpty && metadata.artist != 'Unknown' ? metadata.artist : null,
-      album: metadata != null && metadata.album.isNotEmpty && metadata.album != 'Unknown' ? metadata.album : null,
-      trackNumber: metadata?.trackNumber,
-      durationMillis: metadata?.duration,
-      thumbnailPath: metadata?.thumbnailPath,
-      artworkPath: metadata?.artworkPath,
-      isMissing: false,
-      year: metadata?.year,
-      genres: metadata?.genres,
+    return _buildMusicFileFromMetadata(
+      uri: uri,
+      fileName: file.name,
+      metadata: metadata,
     );
   }
 
@@ -571,20 +572,66 @@ class RemoteMediaResolver {
     SongMetadata? metadata,
   }) {
     final uri = buildSmbUri(server.id, file.share, file.path);
-    final fallbackTitle = p.basenameWithoutExtension(file.name);
+    return _buildMusicFileFromMetadata(
+      uri: uri,
+      fileName: file.name,
+      metadata: metadata,
+    );
+  }
+
+  /// Shared metadata -> [MusicFile] mapping for WebDAV / SMB file entries so
+  /// both paths always expose the same fields (album artist, disc numbers, etc.).
+  static MusicFile _buildMusicFileFromMetadata({
+    required String uri,
+    required String fileName,
+    required SongMetadata? metadata,
+  }) {
+    final fallbackTitle = p.basenameWithoutExtension(fileName);
+    final title = metadata != null && metadata.title.isNotEmpty
+        ? metadata.title
+        : fallbackTitle;
+    final artist = metadata != null &&
+            metadata.artist.isNotEmpty &&
+            metadata.artist != 'Unknown'
+        ? metadata.artist
+        : null;
+    final album = metadata != null &&
+            metadata.album.isNotEmpty &&
+            metadata.album != 'Unknown'
+        ? metadata.album
+        : null;
+    final albumArtist = _nonEmptyText(metadata?.albumArtist);
 
     return MusicFile(
       path: uri,
-      name: file.name,
-      title: metadata != null && metadata.title.isNotEmpty ? metadata.title : fallbackTitle,
-      artist: metadata != null && metadata.artist.isNotEmpty && metadata.artist != 'Unknown' ? metadata.artist : null,
-      album: metadata != null && metadata.album.isNotEmpty && metadata.album != 'Unknown' ? metadata.album : null,
+      name: fileName,
+      title: title,
+      artist: artist,
+      albumArtist: albumArtist,
+      album: album,
       trackNumber: metadata?.trackNumber,
+      discNumber: metadata?.discNumber,
+      discTotal: metadata?.discTotal,
       durationMillis: metadata?.duration,
       thumbnailPath: metadata?.thumbnailPath,
       artworkPath: metadata?.artworkPath,
       isMissing: false,
+      year: metadata?.year,
+      genres: metadata?.genres,
     );
+  }
+
+  static String? _nonEmptyText(String? value) {
+    final trimmed = value?.trim();
+    return (trimmed == null || trimmed.isEmpty) ? null : trimmed;
+  }
+
+  static int? _readPositiveInt(dynamic value) {
+    final parsed = value is int
+        ? value
+        : (value is num ? value.toInt() : int.tryParse(value?.toString().trim() ?? ''));
+    if (parsed == null || parsed <= 0) return null;
+    return parsed;
   }
 
   /// Returns the artwork image URL if available for the given remote song.

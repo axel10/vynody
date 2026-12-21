@@ -9,7 +9,9 @@ import '../clients/smb_client.dart';
 import '../proxy/local_stream_proxy.dart';
 import '../proxy/remote_media_resolver.dart';
 import '../remote_server_models.dart';
+import '../../metadata/disc_number_utils.dart';
 import '../../metadata/metadata_database.dart';
+import '../../metadata/metadata_helper.dart';
 
 /// Helper for asynchronously extracting and caching audio metadata from SMB servers
 /// using lightweight HTTP Range requests through [LocalStreamProxy] via [flutter_taglib].
@@ -33,6 +35,14 @@ class SmbMetadataHelper {
       return null;
     }
 
+    final db = MetadataDatabase();
+    SongMetadata? existing;
+    try {
+      existing = await db.getSongMetadata(virtualUri);
+    } catch (_) {}
+
+    final lastModifiedTime = file.lastModified?.millisecondsSinceEpoch ?? 0;
+
     try {
       final tagData = await taglib.TagLibFile.readMetadataAsync(
         fullUrl,
@@ -45,31 +55,17 @@ class SmbMetadataHelper {
         debugPrint(
           '[SMB Metadata] Skip TagLib metadata for "${file.name}": '
           'TagLib returned null (${taglib.TagLibFile.lastError ?? "read failed"}). '
-          'Falling back to filename.',
+          '${existing != null ? "Keeping existing metadata." : "Falling back to filename."}',
         );
-        final fallbackTitle = p.basenameWithoutExtension(file.name);
-        final fallbackMetadata = SongMetadata(
-          path: virtualUri,
-          title: fallbackTitle.isNotEmpty ? fallbackTitle : file.name,
-          album: 'Unknown',
-          artist: 'Unknown',
-          duration: null,
-          trackNumber: null,
-          thumbnailPath: null,
-          lastModifiedTime: file.lastModified?.millisecondsSinceEpoch ?? 0,
-          sourceFlags: SongSourceFlags.remote,
+        final fallbackMetadata = _buildFallbackMetadata(
+          existing: existing,
+          virtualUri: virtualUri,
+          fileName: file.name,
+          lastModifiedTime: lastModifiedTime,
         );
-        final db = MetadataDatabase();
         await db.insertOrUpdateSong(fallbackMetadata);
         return fallbackMetadata;
       }
-
-      final title = tagData.title.trim();
-      final artist = tagData.artist.trim();
-      final album = tagData.album.trim();
-      final genre = tagData.genre.trim();
-      final duration = tagData.duration.inMilliseconds;
-      final trackNumber = tagData.track;
 
       String? savedThumbnailPath;
       try {
@@ -87,7 +83,6 @@ class SmbMetadataHelper {
           }
           savedThumbnailPath = thumbFile.path;
 
-          final db = MetadataDatabase();
           await db.insertOrUpdateArtworkCache(
             ArtworkCacheRecord(
               md5: md5Hex,
@@ -100,43 +95,157 @@ class SmbMetadataHelper {
         debugPrint('[SMB Metadata] Failed to save cover thumbnail for "${file.name}": $e');
       }
 
-      final songMetadata = SongMetadata(
-        path: virtualUri,
-        title: title.isNotEmpty ? title : p.basenameWithoutExtension(file.name),
-        album: album.isNotEmpty ? album : 'Unknown',
-        artist: artist.isNotEmpty ? artist : 'Unknown',
-        duration: duration > 0 ? duration : null,
-        trackNumber: trackNumber > 0 ? trackNumber : null,
-        thumbnailPath: savedThumbnailPath,
-        lastModifiedTime: file.lastModified?.millisecondsSinceEpoch ?? 0,
-        sourceFlags: SongSourceFlags.remote,
-        genres: genre.isNotEmpty ? [genre] : null,
+      final songMetadata = mergeTagData(
+        existing: existing,
+        virtualUri: virtualUri,
+        fileName: file.name,
+        tagData: tagData,
+        savedThumbnailPath: savedThumbnailPath,
+        lastModifiedTime: lastModifiedTime,
       );
-
-      final db = MetadataDatabase();
       await db.insertOrUpdateSong(songMetadata);
 
       return songMetadata;
     } catch (e) {
       debugPrint('[SMB Metadata] Error reading metadata for "${file.name}": $e. Falling back to filename.');
-      final fallbackTitle = p.basenameWithoutExtension(file.name);
-      final fallbackMetadata = SongMetadata(
-        path: virtualUri,
-        title: fallbackTitle.isNotEmpty ? fallbackTitle : file.name,
-        album: 'Unknown',
-        artist: 'Unknown',
-        duration: null,
-        trackNumber: null,
-        thumbnailPath: null,
-        lastModifiedTime: file.lastModified?.millisecondsSinceEpoch ?? 0,
-        sourceFlags: SongSourceFlags.remote,
+      final fallbackMetadata = _buildFallbackMetadata(
+        existing: existing,
+        virtualUri: virtualUri,
+        fileName: file.name,
+        lastModifiedTime: lastModifiedTime,
       );
       try {
-        final db = MetadataDatabase();
         await db.insertOrUpdateSong(fallbackMetadata);
       } catch (_) {}
       return fallbackMetadata;
     }
+  }
+
+  /// Merges freshly parsed SMB tags onto [existing] so columns not present on
+  /// [tagData] (cover paths, codec, loudness, etc.) are preserved instead of
+  /// being cleared by a full-row overwrite.
+  @visibleForTesting
+  static SongMetadata mergeTagData({
+    required SongMetadata? existing,
+    required String virtualUri,
+    required String fileName,
+    required taglib.BatchTagMetadata tagData,
+    String? savedThumbnailPath,
+    int? lastModifiedTime,
+  }) {
+    final fallbackTitle = p.basenameWithoutExtension(fileName);
+
+    String pickText(String incoming, String? prev, String fallback) {
+      final incomingTrimmed = incoming.trim();
+      if (incomingTrimmed.isNotEmpty) return incomingTrimmed;
+      final prevTrimmed = prev?.trim();
+      if (prevTrimmed != null && prevTrimmed.isNotEmpty) return prevTrimmed;
+      return fallback;
+    }
+
+    final rawAlbumArtist = tagData.albumArtist.trim();
+    final resolvedAlbumArtist =
+        rawAlbumArtist.isNotEmpty ? rawAlbumArtist : existing?.albumArtist;
+    final durationMs = tagData.duration.inMilliseconds;
+    final resolvedDuration =
+        durationMs > 0 ? durationMs : existing?.duration;
+    final resolvedTrackNumber =
+        tagData.track > 0 ? tagData.track : existing?.trackNumber;
+    final resolvedDiscNumber = tagData.discNumber > 0
+        ? tagData.discNumber
+        : (existing?.discNumber ?? parseDiscNumberFromPath(virtualUri));
+    final resolvedDiscTotal = tagData.discTotal > 0
+        ? tagData.discTotal
+        : existing?.discTotal;
+    final resolvedYear = tagData.year > 0 ? tagData.year : existing?.year;
+    final resolvedGenres =
+        MetadataHelper.parseGenreTag(tagData.genre) ?? existing?.genres;
+    final resolvedRating = tagData.rating > 0
+        ? tagData.rating.clamp(1, 5)
+        : existing?.fileRating;
+    final resolvedLastModified = (lastModifiedTime != null &&
+            lastModifiedTime > 0)
+        ? lastModifiedTime
+        : (existing?.lastModifiedTime ?? 0);
+    final resolvedThumbnailPath =
+        savedThumbnailPath ?? existing?.thumbnailPath;
+
+    if (existing != null) {
+      return existing.copyWith(
+        path: virtualUri,
+        title: pickText(
+          tagData.title,
+          existing.title,
+          fallbackTitle.isNotEmpty ? fallbackTitle : fileName,
+        ),
+        album: pickText(tagData.album, existing.album, 'Unknown'),
+        artist: pickText(tagData.artist, existing.artist, 'Unknown'),
+        albumArtist: resolvedAlbumArtist,
+        duration: resolvedDuration,
+        trackNumber: resolvedTrackNumber,
+        discNumber: resolvedDiscNumber,
+        discTotal: resolvedDiscTotal,
+        year: resolvedYear,
+        genres: resolvedGenres,
+        thumbnailPath: resolvedThumbnailPath,
+        fileRating: resolvedRating,
+        lastModifiedTime: resolvedLastModified,
+        sourceFlags: existing.sourceFlags ?? SongSourceFlags.remote,
+      );
+    }
+
+    return SongMetadata(
+      path: virtualUri,
+      title: pickText(
+        tagData.title,
+        null,
+        fallbackTitle.isNotEmpty ? fallbackTitle : fileName,
+      ),
+      album: pickText(tagData.album, null, 'Unknown'),
+      artist: pickText(tagData.artist, null, 'Unknown'),
+      albumArtist: resolvedAlbumArtist,
+      duration: resolvedDuration,
+      trackNumber: resolvedTrackNumber,
+      discNumber: resolvedDiscNumber,
+      discTotal: resolvedDiscTotal,
+      year: resolvedYear,
+      genres: resolvedGenres,
+      thumbnailPath: resolvedThumbnailPath,
+      fileRating: resolvedRating,
+      lastModifiedTime: resolvedLastModified,
+      sourceFlags: SongSourceFlags.remote,
+    );
+  }
+
+  static SongMetadata _buildFallbackMetadata({
+    required SongMetadata? existing,
+    required String virtualUri,
+    required String fileName,
+    required int? lastModifiedTime,
+  }) {
+    final resolvedLastModified = (lastModifiedTime != null &&
+            lastModifiedTime > 0)
+        ? lastModifiedTime
+        : (existing?.lastModifiedTime ?? 0);
+    if (existing != null) {
+      return existing.copyWith(
+        path: virtualUri,
+        lastModifiedTime: resolvedLastModified,
+        sourceFlags: existing.sourceFlags ?? SongSourceFlags.remote,
+      );
+    }
+    final fallbackTitle = p.basenameWithoutExtension(fileName);
+    return SongMetadata(
+      path: virtualUri,
+      title: fallbackTitle.isNotEmpty ? fallbackTitle : fileName,
+      album: 'Unknown',
+      artist: 'Unknown',
+      duration: null,
+      trackNumber: null,
+      thumbnailPath: null,
+      lastModifiedTime: resolvedLastModified,
+      sourceFlags: SongSourceFlags.remote,
+    );
   }
 
   /// Concurrently processes a list of SMB audio files with a pool of workers.

@@ -4,9 +4,11 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:audio_core/audio_core.dart';
 import 'package:vynody/models/music_file.dart';
+import 'package:vynody/player/metadata/metadata_database.dart';
 import 'package:vynody/player/remote/remote_server_models.dart';
 import 'package:vynody/player/remote/remote_server_storage.dart';
 import 'package:vynody/player/remote/proxy/remote_media_resolver.dart';
+import 'package:vynody/player/remote/clients/smb_client.dart';
 import 'package:vynody/player/remote/clients/webdav_client.dart';
 import 'package:vynody/player/remote/clients/jellyfin_client.dart';
 
@@ -250,5 +252,99 @@ void main() {
       isMissing: false,
     );
     expect(RemoteMediaResolver.extractCoverArtId(fallbackSong), 'emby_tr_2');
+  });
+
+  test('remote builders map disc numbers and shared metadata fields', () {
+    final jellyfinServer = RemoteServer(
+      id: 'jellyfin_test',
+      name: 'My Jellyfin',
+      type: RemoteServerType.jellyfin,
+      url: 'http://example.com:8096',
+      username: 'charlie',
+      createdAt: DateTime.now(),
+    );
+    final smbServer = RemoteServer(
+      id: 'smb_test',
+      name: 'My Samba',
+      type: RemoteServerType.smb,
+      url: 'smb://example.com',
+      username: 'dave',
+      createdAt: DateTime.now(),
+    );
+
+    final subSong = RemoteMediaResolver.buildMusicFileFromSubsonic({
+      'id': 'tr_disc',
+      'title': 'Disc Track',
+      'artist': 'Artist A',
+      'albumArtist': 'Album Artist',
+      'album': 'Double Album',
+      'track': 3,
+      'discNumber': 2,
+      'discTotal': 2,
+    }, subsonicServer);
+    expect(subSong.discNumber, 2);
+    expect(subSong.discTotal, 2);
+
+    final jfSong = RemoteMediaResolver.buildMusicFileFromJellyfin({
+      'id': 'jf_disc',
+      'title': 'Jellyfin Disc Track',
+      'discNumber': 2,
+    }, jellyfinServer);
+    expect(jfSong.discNumber, 2);
+    expect(jfSong.discTotal, isNull);
+
+    const metadata = SongMetadata(
+      path: 'ignored',
+      title: 'Shared Track',
+      album: 'Shared Album',
+      artist: 'Shared Artist',
+      albumArtist: 'Shared Album Artist',
+      trackNumber: 4,
+      discNumber: 2,
+      discTotal: 3,
+      year: 2020,
+      genres: ['Rock'],
+      duration: 123000,
+    );
+
+    final davFile = WebDavFile(
+      path: '/Music/Shared.flac',
+      name: 'Shared.flac',
+      isDirectory: false,
+      contentLength: 1,
+    );
+    final davSong = RemoteMediaResolver.buildMusicFileFromWebDav(
+      davFile,
+      webdavServer,
+      metadata: metadata,
+    );
+    expect(davSong.title, 'Shared Track');
+    expect(davSong.albumArtist, 'Shared Album Artist');
+    expect(davSong.trackNumber, 4);
+    expect(davSong.discNumber, 2);
+    expect(davSong.discTotal, 3);
+    expect(davSong.year, 2020);
+    expect(davSong.genres, ['Rock']);
+
+    const smbFile = SmbFile(
+      share: 'music',
+      path: '/Shared.flac',
+      name: 'Shared.flac',
+      isDirectory: false,
+      contentLength: 1,
+    );
+    final smbSong = RemoteMediaResolver.buildMusicFileFromSmb(
+      smbFile,
+      smbServer,
+      metadata: metadata,
+    );
+    expect(smbSong.title, 'Shared Track');
+    expect(smbSong.albumArtist, 'Shared Album Artist');
+    expect(smbSong.trackNumber, 4);
+    expect(smbSong.discNumber, 2);
+    expect(smbSong.discTotal, 3);
+    expect(smbSong.year, 2020);
+    expect(smbSong.genres, ['Rock']);
+    expect(smbSong.durationMillis, 123000);
   });
 }
