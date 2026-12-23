@@ -6610,103 +6610,109 @@ class AppLocalizationsTr extends AppLocalizations {
   }
 
   @override
-  String get cloudBackupSectionTitle => '云端备份';
+  String get cloudBackupSectionTitle => 'Bulut Yedeği';
 
   @override
-  String get cloudBackupDescription => '将设置项、歌词与歌单备份到你的云端目录。';
+  String get cloudBackupDescription =>
+      'Ayarlarınızı, şarkı sözlerini ve çalma listelerinizi kendi bulut klasörünüze yedekleyin.';
 
   @override
-  String get cloudBackupStatusTitle => '备份状态';
+  String get cloudBackupStatusTitle => 'Yedekleme durumu';
 
   @override
-  String get cloudBackupNoTargetTitle => '尚未配置备份目标';
+  String get cloudBackupNoTargetTitle => 'Yedekleme hedefi yapılandırılmadı';
 
   @override
-  String get cloudBackupNoTargetSubtitle => '添加 WebDAV 或 SMB 目标后即可开始备份。';
+  String get cloudBackupNoTargetSubtitle =>
+      'Yedeklemeye başlamak için bir WebDAV veya SMB hedefi ekleyin.';
 
   @override
   String cloudBackupLastBackup(String time, String target) {
-    return '上次备份：$time · $target';
+    return 'Son yedekleme: $time · $target';
   }
 
   @override
   String cloudBackupLastSummary(int settings, int lyrics, int playlists) {
-    return '设置 $settings 项 · 歌词 $lyrics 条 · 歌单 $playlists 个';
+    return '$settings ayar · $lyrics şarkı sözü · $playlists çalma listesi';
   }
 
   @override
-  String get cloudBackupNeverBackedUp => '当前目标尚未备份';
+  String get cloudBackupNeverBackedUp =>
+      'Mevcut hedef için henüz yedekleme yapılmadı';
 
   @override
-  String get cloudBackupBackupNow => '立即备份';
+  String get cloudBackupBackupNow => 'Şimdi yedekle';
 
   @override
-  String get cloudBackupAddTarget => '添加备份目标';
+  String get cloudBackupAddTarget => 'Yedekleme hedefi ekle';
 
   @override
-  String get cloudBackupScopeTitle => '备份范围';
+  String get cloudBackupScopeTitle => 'Yedekleme kapsamı';
 
   @override
-  String get cloudBackupScopeSettings => '设置项';
+  String get cloudBackupScopeSettings => 'Ayarlar';
 
   @override
   String get cloudBackupScopeSettingsDesc =>
-      '界面、播放、音效与歌词 AI 偏好；不含 API Key 与账号口令';
+      'Arayüz, oynatma, ses ve şarkı sözü AI tercihleri; API anahtarları ve hesap parolaları hariç';
 
   @override
-  String get cloudBackupScopeLyrics => '歌词';
+  String get cloudBackupScopeLyrics => 'Şarkı Sözleri';
 
   @override
-  String get cloudBackupScopeLyricsDesc => '歌词缓存与译文缓存';
+  String get cloudBackupScopeLyricsDesc =>
+      'Şarkı sözü önbelleği ve çeviri önbelleği';
 
   @override
-  String get cloudBackupScopePlaylists => '歌单';
+  String get cloudBackupScopePlaylists => 'Çalma Listeleri';
 
   @override
-  String get cloudBackupScopePlaylistsDesc => '全部歌单与收藏夹，恢复时按元数据匹配本地曲目';
+  String get cloudBackupScopePlaylistsDesc =>
+      'Tüm çalma listeleri ve favoriler; geri yüklemede parçalar meta verilere göre eşleştirilir';
 
   @override
   String cloudBackupSettingsCount(int count) {
-    return '$count 项';
+    return '$count öğe';
   }
 
   @override
   String cloudBackupLyricsCount(int lyrics, int translations) {
-    return '$lyrics 条歌词 · $translations 条译文';
+    return '$lyrics şarkı sözü · $translations çeviri';
   }
 
   @override
   String cloudBackupPlaylistsCount(int count) {
-    return '$count 个歌单';
+    return '$count çalma listesi';
   }
 
   @override
-  String get cloudBackupTargetsTitle => '备份目标';
+  String get cloudBackupTargetsTitle => 'Yedekleme hedefleri';
 
   @override
-  String get cloudBackupNoTargets => '还没有备份目标';
+  String get cloudBackupNoTargets => 'Henüz yedekleme hedefi yok';
 
   @override
-  String get cloudBackupActiveTag => '当前';
+  String get cloudBackupActiveTag => 'Geçerli';
 
   @override
-  String get cloudBackupTestConnection => '测试连接';
+  String get cloudBackupTestConnection => 'Bağlantıyı Test Et';
 
   @override
-  String get cloudBackupEditTarget => '编辑';
+  String get cloudBackupEditTarget => 'Düzenle';
 
   @override
-  String get cloudBackupDeleteTarget => '删除';
+  String get cloudBackupDeleteTarget => 'Sil';
 
   @override
-  String get cloudBackupDeleteTargetConfirm => '删除该备份目标？云端已有备份文件不会被删除。';
+  String get cloudBackupDeleteTargetConfirm =>
+      'Bu yedekleme hedefi silinsin mi? Buluttaki mevcut yedek dosyaları silinmez.';
 
   @override
-  String get cloudBackupConnectionSuccess => '连接成功';
+  String get cloudBackupConnectionSuccess => 'Bağlantı başarılı';
 
   @override
   String cloudBackupConnectionFailed(String error) {
-    return '连接失败：$error';
+    return 'Bağlantı başarısız: $error';
   }
 
   @override
@@ -6719,34 +6725,37 @@ class AppLocalizationsTr extends AppLocalizations {
   String get cloudBackupTargetTypeGdrive => 'Google Drive';
 
   @override
-  String get cloudBackupTargetTypeBaidu => '百度网盘';
+  String get cloudBackupTargetTypeBaidu => 'Baidu Netdisk';
 
   @override
-  String get cloudBackupComingSoon => '即将支持';
+  String get cloudBackupComingSoon => 'Yakında desteklenecek';
 
   @override
-  String get cloudBackupChooseType => '选择备份目标类型';
+  String get cloudBackupChooseType => 'Yedekleme hedefi türünü seçin';
 
   @override
-  String get cloudBackupRestoreTitle => '从云端恢复';
+  String get cloudBackupRestoreTitle => 'Buluttan geri yükle';
 
   @override
-  String get cloudBackupRestoreDesc => '选择备份，预览变更并处理冲突';
+  String get cloudBackupRestoreDesc =>
+      'Bir yedek seçin, değişiklikleri önizleyin ve çakışmaları çözün';
 
   @override
-  String get cloudBackupHistoryTitle => '备份记录';
+  String get cloudBackupHistoryTitle => 'Yedekleme kayıtları';
 
   @override
-  String get cloudBackupHistoryDesc => '查看最近一次备份结果与大小';
+  String get cloudBackupHistoryDesc =>
+      'Son yedekleme sonucunu ve boyutunu görüntüleyin';
 
   @override
-  String get cloudBackupChooseBackup => '选择要恢复的备份';
+  String get cloudBackupChooseBackup => 'Geri yüklenecek yedeği seçin';
 
   @override
-  String get cloudBackupRestoreEmpty => '云端目录里还没有备份文件';
+  String get cloudBackupRestoreEmpty =>
+      'Bulut klasöründe henüz yedek dosyası yok';
 
   @override
-  String get cloudBackupPreviewTitle => '恢复预览';
+  String get cloudBackupPreviewTitle => 'Geri yükleme önizlemesi';
 
   @override
   String cloudBackupPreviewSource(
@@ -6754,17 +6763,17 @@ class AppLocalizationsTr extends AppLocalizations {
     String appVersion,
     String time,
   ) {
-    return '来源：$device · $appVersion · $time';
+    return 'Kaynak: $device · $appVersion · $time';
   }
 
   @override
   String cloudBackupPreviewSettings(int count) {
-    return '设置项：$count 项将被写入';
+    return 'Ayarlar: $count öğe yazılacak';
   }
 
   @override
   String cloudBackupPreviewLyrics(int added, int modified, int unchanged) {
-    return '歌词：新增 $added，修改 $modified，未变 $unchanged';
+    return 'Şarkı sözleri: $added yeni, $modified değiştirilmiş, $unchanged değişmemiş';
   }
 
   @override
@@ -6774,75 +6783,81 @@ class AppLocalizationsTr extends AppLocalizations {
     int missing,
     int ambiguous,
   ) {
-    return '歌单：$count 个；匹配歌曲 $matched 首，未命中 $missing 首，多候选 $ambiguous 首';
+    return 'Çalma listeleri: $count; $matched parça eşleşti, $missing bulunamadı, $ambiguous belirsiz';
   }
 
   @override
-  String get cloudBackupPreviewNoScope => '该备份不包含可恢复的数据';
+  String get cloudBackupPreviewNoScope =>
+      'Bu yedek geri yüklenebilir veri içermiyor';
 
   @override
-  String get cloudBackupRestoreLyricsPolicy => '歌词冲突处理';
+  String get cloudBackupRestoreLyricsPolicy =>
+      'Şarkı sözü çakışmalarını işleme';
 
   @override
-  String get cloudBackupLyricsKeepLocal => '保留本地已有歌词';
+  String get cloudBackupLyricsKeepLocal => 'Mevcut yerel şarkı sözlerini koru';
 
   @override
-  String get cloudBackupLyricsPreferCloud => '使用备份覆盖本地歌词';
+  String get cloudBackupLyricsPreferCloud =>
+      'Yerel şarkı sözlerini yedekle üzerine yaz';
 
   @override
-  String get cloudBackupRestorePlaylistPolicy => '同名歌单处理';
+  String get cloudBackupRestorePlaylistPolicy =>
+      'Aynı adlı çalma listelerini işleme';
 
   @override
-  String get cloudBackupPlaylistMerge => '合并歌曲';
+  String get cloudBackupPlaylistMerge => 'Parçaları birleştir';
 
   @override
-  String get cloudBackupPlaylistOverwrite => '覆盖本地同名歌单';
+  String get cloudBackupPlaylistOverwrite =>
+      'Yerel aynı adlı çalma listesini değiştir';
 
   @override
-  String get cloudBackupPlaylistCopy => '另存为副本';
+  String get cloudBackupPlaylistCopy => 'Kopya olarak kaydet';
 
   @override
-  String get cloudBackupRestoreConfirm => '开始恢复';
+  String get cloudBackupRestoreConfirm => 'Geri yüklemeyi başlat';
 
   @override
-  String get cloudBackupCancel => '取消';
+  String get cloudBackupCancel => 'İptal';
 
   @override
-  String get cloudBackupDone => '完成';
+  String get cloudBackupDone => 'Bitti';
 
   @override
-  String get cloudBackupProgressBackup => '正在备份…';
+  String get cloudBackupProgressBackup => 'Yedekleniyor…';
 
   @override
-  String get cloudBackupProgressRestore => '正在恢复…';
+  String get cloudBackupProgressRestore => 'Geri yükleniyor…';
 
   @override
-  String get cloudBackupProgressList => '正在读取云端备份…';
+  String get cloudBackupProgressList => 'Bulut yedekleri okunuyor…';
 
   @override
-  String get cloudBackupProgressDownload => '正在下载并解析备份…';
+  String get cloudBackupProgressDownload =>
+      'Yedek indiriliyor ve ayrıştırılıyor…';
 
   @override
   String cloudBackupBackupSuccess(int settings, int lyrics, int playlists) {
-    return '备份完成：$settings 项设置、$lyrics 条歌词、$playlists 个歌单';
+    return 'Yedekleme tamamlandı: $settings ayar, $lyrics şarkı sözü, $playlists çalma listesi';
   }
 
   @override
   String cloudBackupBackupFailed(String error) {
-    return '备份失败：$error';
+    return 'Yedekleme başarısız: $error';
   }
 
   @override
   String cloudBackupRestoreFailed(String error) {
-    return '恢复失败：$error';
+    return 'Geri yükleme başarısız: $error';
   }
 
   @override
-  String get cloudBackupRestoreDoneTitle => '恢复完成';
+  String get cloudBackupRestoreDoneTitle => 'Geri yükleme tamamlandı';
 
   @override
   String cloudBackupRestoreSettingsSummary(int count) {
-    return '设置项写入 $count 项';
+    return '$count ayar yazıldı';
   }
 
   @override
@@ -6852,7 +6867,7 @@ class AppLocalizationsTr extends AppLocalizations {
     int unchanged,
     int translations,
   ) {
-    return '歌词：新增 $added，更新 $updated，未变 $unchanged，写入译文 $translations';
+    return 'Şarkı sözleri: $added eklendi, $updated güncellendi, $unchanged değişmedi, $translations çeviri yazıldı';
   }
 
   @override
@@ -6863,63 +6878,65 @@ class AppLocalizationsTr extends AppLocalizations {
     int missing,
     int ambiguous,
   ) {
-    return '歌单：新建 $created，更新 $updated，新增歌曲 $songsAdded，未命中 $missing，多候选 $ambiguous';
+    return 'Çalma listeleri: $created oluşturuldu, $updated güncellendi, $songsAdded parça eklendi, $missing bulunamadı, $ambiguous belirsiz';
   }
 
   @override
-  String get cloudBackupRestartNeeded => '部分设置项需重启应用后生效。';
+  String get cloudBackupRestartNeeded =>
+      'Bazı ayarlar uygulama yeniden başlatıldığında etkinleşir.';
 
   @override
-  String get cloudBackupMissingSamples => '未匹配歌曲（示例）';
+  String get cloudBackupMissingSamples => 'Eşleşmeyen parçalar (örnek)';
 
   @override
-  String get cloudBackupAmbiguousSamples => '多候选歌曲（示例）';
+  String get cloudBackupAmbiguousSamples => 'Belirsiz parçalar (örnek)';
 
   @override
-  String get cloudBackupNoScopeSelected => '至少选择一个备份范围';
+  String get cloudBackupNoScopeSelected => 'En az bir yedekleme kapsamı seçin';
 
   @override
-  String get cloudBackupNoTargetSelected => '请先添加并选择备份目标';
+  String get cloudBackupNoTargetSelected =>
+      'Önce bir yedekleme hedefi ekleyip seçin';
 
   @override
-  String get cloudBackupTargetName => '名称';
+  String get cloudBackupTargetName => 'Ad';
 
   @override
-  String get cloudBackupTargetUrl => '服务器地址';
+  String get cloudBackupTargetUrl => 'Sunucu adresi';
 
   @override
-  String get cloudBackupTargetUsername => '用户名';
+  String get cloudBackupTargetUsername => 'Kullanıcı adı';
 
   @override
-  String get cloudBackupTargetPassword => '密码';
+  String get cloudBackupTargetPassword => 'Şifre';
 
   @override
-  String get cloudBackupTargetShare => 'SMB 共享名称';
+  String get cloudBackupTargetShare => 'SMB paylaşım adı';
 
   @override
-  String get cloudBackupTargetRemoteDir => '远端目录';
+  String get cloudBackupTargetRemoteDir => 'Uzak dizin';
 
   @override
-  String get cloudBackupTargetIgnoreSsl => '忽略 SSL 证书错误';
+  String get cloudBackupTargetIgnoreSsl => 'SSL sertifika hatalarını yoksay';
 
   @override
-  String get cloudBackupTargetTest => '测试连接';
+  String get cloudBackupTargetTest => 'Bağlantıyı Test Et';
 
   @override
-  String get cloudBackupTargetSave => '保存';
+  String get cloudBackupTargetSave => 'Kaydet';
 
   @override
-  String get cloudBackupTargetRequired => '请填写必填项';
+  String get cloudBackupTargetRequired => 'Lütfen zorunlu alanları doldurun';
 
   @override
-  String get cloudBackupTargetSaved => '备份目标已保存';
+  String get cloudBackupTargetSaved => 'Yedekleme hedefi kaydedildi';
 
   @override
-  String get cloudBackupTargetDeleted => '备份目标已删除';
+  String get cloudBackupTargetDeleted => 'Yedekleme hedefi silindi';
 
   @override
   String cloudBackupTargetTestFailed(String error) {
-    return '测试失败：$error';
+    return 'Test başarısız: $error';
   }
 
   @override
@@ -6928,47 +6945,49 @@ class AppLocalizationsTr extends AppLocalizations {
   }
 
   @override
-  String get cloudBackupRestoreSourceFallback => '未知设备';
+  String get cloudBackupRestoreSourceFallback => 'Bilinmeyen cihaz';
 
   @override
-  String get cloudBackupAppVersionUnknown => '未知版本';
+  String get cloudBackupAppVersionUnknown => 'Bilinmeyen sürüm';
 
   @override
-  String get cloudBackupTargetEditTitle => '编辑备份目标';
+  String get cloudBackupTargetEditTitle => 'Yedekleme hedefini düzenle';
 
   @override
-  String get cloudBackupTargetAddTitle => '添加备份目标';
+  String get cloudBackupTargetAddTitle => 'Yedekleme hedefi ekle';
 
   @override
-  String get cloudBackupNamePlaceholder => '例如：家里的 NAS';
+  String get cloudBackupNamePlaceholder => 'Örn. Evdeki NAS';
 
   @override
   String get cloudBackupUrlWebdavPlaceholder =>
-      '例如：http://192.168.1.10:5244/dav';
+      'Örn. http://192.168.1.10:5244/dav';
 
   @override
   String get cloudBackupUrlSmbPlaceholder =>
-      '例如：192.168.1.10 或 smb://192.168.1.10';
+      'Örn. 192.168.1.10 veya smb://192.168.1.10';
 
   @override
-  String get cloudBackupRemoteDirPlaceholder => '例如：/VynodyBackups';
+  String get cloudBackupRemoteDirPlaceholder => 'Örn. /VynodyBackups';
 
   @override
-  String get cloudBackupRestoreSettings => '恢复设置项';
+  String get cloudBackupRestoreSettings => 'Ayarları geri yükle';
 
   @override
-  String get cloudBackupRestoreLyrics => '恢复歌词';
+  String get cloudBackupRestoreLyrics => 'Şarkı sözlerini geri yükle';
 
   @override
-  String get cloudBackupRestorePlaylists => '恢复歌单';
+  String get cloudBackupRestorePlaylists => 'Çalma listelerini geri yükle';
 
   @override
-  String get cloudBackupDesktopOnly => '目前仅支持桌面端';
+  String get cloudBackupDesktopOnly =>
+      'Şu anda yalnızca masaüstünde destekleniyor';
 
   @override
-  String get cloudBackupNotConfigured => '未配置应用凭据';
+  String get cloudBackupNotConfigured =>
+      'Uygulama kimlik bilgileri yapılandırılmadı';
 
   @override
   String get cloudBackupOAuthHint =>
-      '点击「测试连接」会打开系统浏览器完成账号授权，授权令牌加密保存在本机；也可以直接保存，在首次备份或恢复时再授权。';
+      '«Bağlantıyı Test Et» seçeneğine dokunduğunuzda sistem tarayıcısı açılır ve hesabınızı yetkilendirirsiniz. Yetkilendirme belirteci bu cihazda şifrelenerek saklanır. Şimdi kaydedip ilk yedekleme veya geri yükleme sırasında da yetkilendirebilirsiniz.';
 }

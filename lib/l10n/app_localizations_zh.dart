@@ -12903,4 +12903,367 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String discNumberLabelWithTotal(int number, int total) {
     return '第 $number 碟 / 共 $total 碟';
   }
+
+  @override
+  String get cloudBackupSectionTitle => '雲端備份';
+
+  @override
+  String get cloudBackupDescription => '將設定項目、歌詞與歌單備份到你的雲端目錄。';
+
+  @override
+  String get cloudBackupStatusTitle => '備份狀態';
+
+  @override
+  String get cloudBackupNoTargetTitle => '尚未設定備份目標';
+
+  @override
+  String get cloudBackupNoTargetSubtitle => '新增 WebDAV 或 SMB 目標後即可開始備份。';
+
+  @override
+  String cloudBackupLastBackup(String time, String target) {
+    return '上次備份：$time · $target';
+  }
+
+  @override
+  String cloudBackupLastSummary(int settings, int lyrics, int playlists) {
+    return '設定 $settings 項 · 歌詞 $lyrics 則 · 歌單 $playlists 個';
+  }
+
+  @override
+  String get cloudBackupNeverBackedUp => '目前目標尚未備份';
+
+  @override
+  String get cloudBackupBackupNow => '立即備份';
+
+  @override
+  String get cloudBackupAddTarget => '新增備份目標';
+
+  @override
+  String get cloudBackupScopeTitle => '備份範圍';
+
+  @override
+  String get cloudBackupScopeSettings => '設定項目';
+
+  @override
+  String get cloudBackupScopeSettingsDesc =>
+      '介面、播放、音效與歌詞 AI 偏好；不含 API Key 與帳號密碼';
+
+  @override
+  String get cloudBackupScopeLyrics => '歌詞';
+
+  @override
+  String get cloudBackupScopeLyricsDesc => '歌詞快取與譯文快取';
+
+  @override
+  String get cloudBackupScopePlaylists => '歌單';
+
+  @override
+  String get cloudBackupScopePlaylistsDesc => '所有歌單與收藏；還原時依中繼資料比對本機曲目';
+
+  @override
+  String cloudBackupSettingsCount(int count) {
+    return '$count 項';
+  }
+
+  @override
+  String cloudBackupLyricsCount(int lyrics, int translations) {
+    return '$lyrics 則歌詞 · $translations 則譯文';
+  }
+
+  @override
+  String cloudBackupPlaylistsCount(int count) {
+    return '$count 個歌單';
+  }
+
+  @override
+  String get cloudBackupTargetsTitle => '備份目標';
+
+  @override
+  String get cloudBackupNoTargets => '還沒有備份目標';
+
+  @override
+  String get cloudBackupActiveTag => '目前';
+
+  @override
+  String get cloudBackupTestConnection => '測試連線';
+
+  @override
+  String get cloudBackupEditTarget => '編輯';
+
+  @override
+  String get cloudBackupDeleteTarget => '刪除';
+
+  @override
+  String get cloudBackupDeleteTargetConfirm => '刪除這個備份目標？雲端既有的備份檔案不會被刪除。';
+
+  @override
+  String get cloudBackupConnectionSuccess => '連線成功';
+
+  @override
+  String cloudBackupConnectionFailed(String error) {
+    return '連線失敗：$error';
+  }
+
+  @override
+  String get cloudBackupTargetTypeWebdav => 'WebDAV';
+
+  @override
+  String get cloudBackupTargetTypeSmb => 'SMB';
+
+  @override
+  String get cloudBackupTargetTypeGdrive => 'Google Drive';
+
+  @override
+  String get cloudBackupTargetTypeBaidu => '百度網盤';
+
+  @override
+  String get cloudBackupComingSoon => '即將支援';
+
+  @override
+  String get cloudBackupChooseType => '選擇備份目標類型';
+
+  @override
+  String get cloudBackupRestoreTitle => '從雲端還原';
+
+  @override
+  String get cloudBackupRestoreDesc => '選擇備份、預覽變更並處理衝突';
+
+  @override
+  String get cloudBackupHistoryTitle => '備份紀錄';
+
+  @override
+  String get cloudBackupHistoryDesc => '查看最近一次備份結果與大小';
+
+  @override
+  String get cloudBackupChooseBackup => '選擇要還原的備份';
+
+  @override
+  String get cloudBackupRestoreEmpty => '雲端目錄中還沒有備份檔案';
+
+  @override
+  String get cloudBackupPreviewTitle => '還原預覽';
+
+  @override
+  String cloudBackupPreviewSource(
+    String device,
+    String appVersion,
+    String time,
+  ) {
+    return '來源：$device · $appVersion · $time';
+  }
+
+  @override
+  String cloudBackupPreviewSettings(int count) {
+    return '設定項目：將寫入 $count 項';
+  }
+
+  @override
+  String cloudBackupPreviewLyrics(int added, int modified, int unchanged) {
+    return '歌詞：新增 $added，修改 $modified，未變 $unchanged';
+  }
+
+  @override
+  String cloudBackupPreviewPlaylists(
+    int count,
+    int matched,
+    int missing,
+    int ambiguous,
+  ) {
+    return '歌單：$count 個；符合歌曲 $matched 首，未找到 $missing 首，多重候選 $ambiguous 首';
+  }
+
+  @override
+  String get cloudBackupPreviewNoScope => '此備份不包含可還原的資料';
+
+  @override
+  String get cloudBackupRestoreLyricsPolicy => '歌詞衝突處理';
+
+  @override
+  String get cloudBackupLyricsKeepLocal => '保留本機既有歌詞';
+
+  @override
+  String get cloudBackupLyricsPreferCloud => '以備份覆寫本機歌詞';
+
+  @override
+  String get cloudBackupRestorePlaylistPolicy => '同名歌單處理';
+
+  @override
+  String get cloudBackupPlaylistMerge => '合併歌曲';
+
+  @override
+  String get cloudBackupPlaylistOverwrite => '覆寫本機同名歌單';
+
+  @override
+  String get cloudBackupPlaylistCopy => '另存為副本';
+
+  @override
+  String get cloudBackupRestoreConfirm => '開始還原';
+
+  @override
+  String get cloudBackupCancel => '取消';
+
+  @override
+  String get cloudBackupDone => '完成';
+
+  @override
+  String get cloudBackupProgressBackup => '正在備份…';
+
+  @override
+  String get cloudBackupProgressRestore => '正在還原…';
+
+  @override
+  String get cloudBackupProgressList => '正在讀取雲端備份…';
+
+  @override
+  String get cloudBackupProgressDownload => '正在下載並解析備份…';
+
+  @override
+  String cloudBackupBackupSuccess(int settings, int lyrics, int playlists) {
+    return '備份完成：$settings 項設定、$lyrics 則歌詞、$playlists 個歌單';
+  }
+
+  @override
+  String cloudBackupBackupFailed(String error) {
+    return '備份失敗：$error';
+  }
+
+  @override
+  String cloudBackupRestoreFailed(String error) {
+    return '還原失敗：$error';
+  }
+
+  @override
+  String get cloudBackupRestoreDoneTitle => '還原完成';
+
+  @override
+  String cloudBackupRestoreSettingsSummary(int count) {
+    return '已寫入 $count 項設定';
+  }
+
+  @override
+  String cloudBackupRestoreLyricsSummary(
+    int added,
+    int updated,
+    int unchanged,
+    int translations,
+  ) {
+    return '歌詞：新增 $added，更新 $updated，未變 $unchanged，寫入譯文 $translations';
+  }
+
+  @override
+  String cloudBackupRestorePlaylistsSummary(
+    int created,
+    int updated,
+    int songsAdded,
+    int missing,
+    int ambiguous,
+  ) {
+    return '歌單：新建 $created，更新 $updated，新增歌曲 $songsAdded，未找到 $missing，多重候選 $ambiguous';
+  }
+
+  @override
+  String get cloudBackupRestartNeeded => '部分設定項目需重新啟動應用程式後生效。';
+
+  @override
+  String get cloudBackupMissingSamples => '未符合歌曲（範例）';
+
+  @override
+  String get cloudBackupAmbiguousSamples => '多重候選歌曲（範例）';
+
+  @override
+  String get cloudBackupNoScopeSelected => '請至少選擇一個備份範圍';
+
+  @override
+  String get cloudBackupNoTargetSelected => '請先新增並選擇備份目標';
+
+  @override
+  String get cloudBackupTargetName => '名稱';
+
+  @override
+  String get cloudBackupTargetUrl => '伺服器位址';
+
+  @override
+  String get cloudBackupTargetUsername => '使用者名稱';
+
+  @override
+  String get cloudBackupTargetPassword => '密碼';
+
+  @override
+  String get cloudBackupTargetShare => 'SMB 共用名稱';
+
+  @override
+  String get cloudBackupTargetRemoteDir => '遠端目錄';
+
+  @override
+  String get cloudBackupTargetIgnoreSsl => '忽略 SSL 憑證錯誤';
+
+  @override
+  String get cloudBackupTargetTest => '測試連線';
+
+  @override
+  String get cloudBackupTargetSave => '儲存';
+
+  @override
+  String get cloudBackupTargetRequired => '請填寫必填欄位';
+
+  @override
+  String get cloudBackupTargetSaved => '備份目標已儲存';
+
+  @override
+  String get cloudBackupTargetDeleted => '備份目標已刪除';
+
+  @override
+  String cloudBackupTargetTestFailed(String error) {
+    return '測試失敗：$error';
+  }
+
+  @override
+  String cloudBackupRemoteFileSize(String size, String time) {
+    return '$size · $time';
+  }
+
+  @override
+  String get cloudBackupRestoreSourceFallback => '未知裝置';
+
+  @override
+  String get cloudBackupAppVersionUnknown => '未知版本';
+
+  @override
+  String get cloudBackupTargetEditTitle => '編輯備份目標';
+
+  @override
+  String get cloudBackupTargetAddTitle => '新增備份目標';
+
+  @override
+  String get cloudBackupNamePlaceholder => '例如：家裡的 NAS';
+
+  @override
+  String get cloudBackupUrlWebdavPlaceholder =>
+      '例如：http://192.168.1.10:5244/dav';
+
+  @override
+  String get cloudBackupUrlSmbPlaceholder =>
+      '例如：192.168.1.10 或 smb://192.168.1.10';
+
+  @override
+  String get cloudBackupRemoteDirPlaceholder => '例如：/VynodyBackups';
+
+  @override
+  String get cloudBackupRestoreSettings => '還原設定項目';
+
+  @override
+  String get cloudBackupRestoreLyrics => '還原歌詞';
+
+  @override
+  String get cloudBackupRestorePlaylists => '還原歌單';
+
+  @override
+  String get cloudBackupDesktopOnly => '目前僅支援桌面版';
+
+  @override
+  String get cloudBackupNotConfigured => '未設定應用程式憑證';
+
+  @override
+  String get cloudBackupOAuthHint =>
+      '點按「測試連線」會開啟系統瀏覽器完成帳號授權，授權權杖以加密方式儲存在本機；也可以直接儲存，在首次備份或還原時再授權。';
 }

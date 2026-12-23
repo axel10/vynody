@@ -6388,103 +6388,106 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
-  String get cloudBackupSectionTitle => '云端备份';
+  String get cloudBackupSectionTitle => '클라우드 백업';
 
   @override
-  String get cloudBackupDescription => '将设置项、歌词与歌单备份到你的云端目录。';
+  String get cloudBackupDescription => '설정, 가사, 재생목록을 나의 클라우드 폴더에 백업합니다.';
 
   @override
-  String get cloudBackupStatusTitle => '备份状态';
+  String get cloudBackupStatusTitle => '백업 상태';
 
   @override
-  String get cloudBackupNoTargetTitle => '尚未配置备份目标';
+  String get cloudBackupNoTargetTitle => '백업 대상이 설정되지 않음';
 
   @override
-  String get cloudBackupNoTargetSubtitle => '添加 WebDAV 或 SMB 目标后即可开始备份。';
+  String get cloudBackupNoTargetSubtitle =>
+      'WebDAV 또는 SMB 대상을 추가하면 백업을 시작할 수 있습니다.';
 
   @override
   String cloudBackupLastBackup(String time, String target) {
-    return '上次备份：$time · $target';
+    return '마지막 백업: $time · $target';
   }
 
   @override
   String cloudBackupLastSummary(int settings, int lyrics, int playlists) {
-    return '设置 $settings 项 · 歌词 $lyrics 条 · 歌单 $playlists 个';
+    return '설정 $settings개 · 가사 $lyrics개 · 재생목록 $playlists개';
   }
 
   @override
-  String get cloudBackupNeverBackedUp => '当前目标尚未备份';
+  String get cloudBackupNeverBackedUp => '현재 대상에 아직 백업이 없습니다';
 
   @override
-  String get cloudBackupBackupNow => '立即备份';
+  String get cloudBackupBackupNow => '지금 백업';
 
   @override
-  String get cloudBackupAddTarget => '添加备份目标';
+  String get cloudBackupAddTarget => '백업 대상 추가';
 
   @override
-  String get cloudBackupScopeTitle => '备份范围';
+  String get cloudBackupScopeTitle => '백업 범위';
 
   @override
-  String get cloudBackupScopeSettings => '设置项';
+  String get cloudBackupScopeSettings => '설정';
 
   @override
   String get cloudBackupScopeSettingsDesc =>
-      '界面、播放、音效与歌词 AI 偏好；不含 API Key 与账号口令';
+      '인터페이스, 재생, 오디오 및 가사 AI 설정; API 키와 계정 비밀번호는 제외';
 
   @override
-  String get cloudBackupScopeLyrics => '歌词';
+  String get cloudBackupScopeLyrics => '가사';
 
   @override
-  String get cloudBackupScopeLyricsDesc => '歌词缓存与译文缓存';
+  String get cloudBackupScopeLyricsDesc => '가사 캐시 및 번역 캐시';
 
   @override
-  String get cloudBackupScopePlaylists => '歌单';
+  String get cloudBackupScopePlaylists => '재생목록';
 
   @override
-  String get cloudBackupScopePlaylistsDesc => '全部歌单与收藏夹，恢复时按元数据匹配本地曲目';
+  String get cloudBackupScopePlaylistsDesc =>
+      '모든 재생목록과 즐겨찾기; 복원 시 메타데이터로 로컬 트랙을 맞춥니다';
 
   @override
   String cloudBackupSettingsCount(int count) {
-    return '$count 项';
+    return '$count개';
   }
 
   @override
   String cloudBackupLyricsCount(int lyrics, int translations) {
-    return '$lyrics 条歌词 · $translations 条译文';
+    return '가사 $lyrics개 · 번역 $translations개';
   }
 
   @override
   String cloudBackupPlaylistsCount(int count) {
-    return '$count 个歌单';
+    return '재생목록 $count개';
   }
 
   @override
-  String get cloudBackupTargetsTitle => '备份目标';
+  String get cloudBackupTargetsTitle => '백업 대상';
 
   @override
-  String get cloudBackupNoTargets => '还没有备份目标';
+  String get cloudBackupNoTargets => '아직 백업 대상이 없습니다';
 
   @override
-  String get cloudBackupActiveTag => '当前';
+  String get cloudBackupActiveTag => '현재';
 
   @override
-  String get cloudBackupTestConnection => '测试连接';
+  String get cloudBackupTestConnection => '연결 테스트';
 
   @override
-  String get cloudBackupEditTarget => '编辑';
+  String get cloudBackupEditTarget => '편집';
 
   @override
-  String get cloudBackupDeleteTarget => '删除';
+  String get cloudBackupDeleteTarget => '삭제';
 
   @override
-  String get cloudBackupDeleteTargetConfirm => '删除该备份目标？云端已有备份文件不会被删除。';
+  String get cloudBackupDeleteTargetConfirm =>
+      '이 백업 대상을 삭제할까요? 클라우드에 있는 기존 백업 파일은 삭제되지 않습니다.';
 
   @override
-  String get cloudBackupConnectionSuccess => '连接成功';
+  String get cloudBackupConnectionSuccess => '연결 성공';
 
   @override
   String cloudBackupConnectionFailed(String error) {
-    return '连接失败：$error';
+    return '연결 실패: $error';
   }
 
   @override
@@ -6497,34 +6500,34 @@ class AppLocalizationsKo extends AppLocalizations {
   String get cloudBackupTargetTypeGdrive => 'Google Drive';
 
   @override
-  String get cloudBackupTargetTypeBaidu => '百度网盘';
+  String get cloudBackupTargetTypeBaidu => '바이두 네트디스크';
 
   @override
-  String get cloudBackupComingSoon => '即将支持';
+  String get cloudBackupComingSoon => '곧 지원 예정';
 
   @override
-  String get cloudBackupChooseType => '选择备份目标类型';
+  String get cloudBackupChooseType => '백업 대상 유형 선택';
 
   @override
-  String get cloudBackupRestoreTitle => '从云端恢复';
+  String get cloudBackupRestoreTitle => '클라우드에서 복원';
 
   @override
-  String get cloudBackupRestoreDesc => '选择备份，预览变更并处理冲突';
+  String get cloudBackupRestoreDesc => '백업을 선택하고 변경 사항을 미리 보며 충돌을 처리합니다';
 
   @override
-  String get cloudBackupHistoryTitle => '备份记录';
+  String get cloudBackupHistoryTitle => '백업 기록';
 
   @override
-  String get cloudBackupHistoryDesc => '查看最近一次备份结果与大小';
+  String get cloudBackupHistoryDesc => '최근 백업 결과와 크기를 확인합니다';
 
   @override
-  String get cloudBackupChooseBackup => '选择要恢复的备份';
+  String get cloudBackupChooseBackup => '복원할 백업 선택';
 
   @override
-  String get cloudBackupRestoreEmpty => '云端目录里还没有备份文件';
+  String get cloudBackupRestoreEmpty => '클라우드 폴더에 아직 백업 파일이 없습니다';
 
   @override
-  String get cloudBackupPreviewTitle => '恢复预览';
+  String get cloudBackupPreviewTitle => '복원 미리보기';
 
   @override
   String cloudBackupPreviewSource(
@@ -6532,17 +6535,17 @@ class AppLocalizationsKo extends AppLocalizations {
     String appVersion,
     String time,
   ) {
-    return '来源：$device · $appVersion · $time';
+    return '출처: $device · $appVersion · $time';
   }
 
   @override
   String cloudBackupPreviewSettings(int count) {
-    return '设置项：$count 项将被写入';
+    return '설정: $count개를 기록합니다';
   }
 
   @override
   String cloudBackupPreviewLyrics(int added, int modified, int unchanged) {
-    return '歌词：新增 $added，修改 $modified，未变 $unchanged';
+    return '가사: 추가 $added개, 변경 $modified개, 변경 없음 $unchanged개';
   }
 
   @override
@@ -6552,75 +6555,75 @@ class AppLocalizationsKo extends AppLocalizations {
     int missing,
     int ambiguous,
   ) {
-    return '歌单：$count 个；匹配歌曲 $matched 首，未命中 $missing 首，多候选 $ambiguous 首';
+    return '재생목록: $count개; 일치하는 곡 $matched개, 미일치 $missing개, 후보 다수 $ambiguous개';
   }
 
   @override
-  String get cloudBackupPreviewNoScope => '该备份不包含可恢复的数据';
+  String get cloudBackupPreviewNoScope => '이 백업에는 복원할 수 있는 데이터가 없습니다';
 
   @override
-  String get cloudBackupRestoreLyricsPolicy => '歌词冲突处理';
+  String get cloudBackupRestoreLyricsPolicy => '가사 충돌 처리';
 
   @override
-  String get cloudBackupLyricsKeepLocal => '保留本地已有歌词';
+  String get cloudBackupLyricsKeepLocal => '기존 로컬 가사 유지';
 
   @override
-  String get cloudBackupLyricsPreferCloud => '使用备份覆盖本地歌词';
+  String get cloudBackupLyricsPreferCloud => '백업으로 로컬 가사 덮어쓰기';
 
   @override
-  String get cloudBackupRestorePlaylistPolicy => '同名歌单处理';
+  String get cloudBackupRestorePlaylistPolicy => '동일 이름 재생목록 처리';
 
   @override
-  String get cloudBackupPlaylistMerge => '合并歌曲';
+  String get cloudBackupPlaylistMerge => '곡 병합';
 
   @override
-  String get cloudBackupPlaylistOverwrite => '覆盖本地同名歌单';
+  String get cloudBackupPlaylistOverwrite => '로컬의 동일 이름 재생목록 교체';
 
   @override
-  String get cloudBackupPlaylistCopy => '另存为副本';
+  String get cloudBackupPlaylistCopy => '사본으로 저장';
 
   @override
-  String get cloudBackupRestoreConfirm => '开始恢复';
+  String get cloudBackupRestoreConfirm => '복원 시작';
 
   @override
-  String get cloudBackupCancel => '取消';
+  String get cloudBackupCancel => '취소';
 
   @override
-  String get cloudBackupDone => '完成';
+  String get cloudBackupDone => '완료';
 
   @override
-  String get cloudBackupProgressBackup => '正在备份…';
+  String get cloudBackupProgressBackup => '백업 중…';
 
   @override
-  String get cloudBackupProgressRestore => '正在恢复…';
+  String get cloudBackupProgressRestore => '복원 중…';
 
   @override
-  String get cloudBackupProgressList => '正在读取云端备份…';
+  String get cloudBackupProgressList => '클라우드 백업 읽는 중…';
 
   @override
-  String get cloudBackupProgressDownload => '正在下载并解析备份…';
+  String get cloudBackupProgressDownload => '백업을 다운로드하고 분석하는 중…';
 
   @override
   String cloudBackupBackupSuccess(int settings, int lyrics, int playlists) {
-    return '备份完成：$settings 项设置、$lyrics 条歌词、$playlists 个歌单';
+    return '백업 완료: 설정 $settings개, 가사 $lyrics개, 재생목록 $playlists개';
   }
 
   @override
   String cloudBackupBackupFailed(String error) {
-    return '备份失败：$error';
+    return '백업 실패: $error';
   }
 
   @override
   String cloudBackupRestoreFailed(String error) {
-    return '恢复失败：$error';
+    return '복원 실패: $error';
   }
 
   @override
-  String get cloudBackupRestoreDoneTitle => '恢复完成';
+  String get cloudBackupRestoreDoneTitle => '복원 완료';
 
   @override
   String cloudBackupRestoreSettingsSummary(int count) {
-    return '设置项写入 $count 项';
+    return '설정 $count개 기록됨';
   }
 
   @override
@@ -6630,7 +6633,7 @@ class AppLocalizationsKo extends AppLocalizations {
     int unchanged,
     int translations,
   ) {
-    return '歌词：新增 $added，更新 $updated，未变 $unchanged，写入译文 $translations';
+    return '가사: 추가 $added개, 업데이트 $updated개, 변경 없음 $unchanged개, 번역 $translations개 기록';
   }
 
   @override
@@ -6641,63 +6644,63 @@ class AppLocalizationsKo extends AppLocalizations {
     int missing,
     int ambiguous,
   ) {
-    return '歌单：新建 $created，更新 $updated，新增歌曲 $songsAdded，未命中 $missing，多候选 $ambiguous';
+    return '재생목록: 새로 만들기 $created개, 업데이트 $updated개, 곡 추가 $songsAdded개, 미일치 $missing개, 후보 다수 $ambiguous개';
   }
 
   @override
-  String get cloudBackupRestartNeeded => '部分设置项需重启应用后生效。';
+  String get cloudBackupRestartNeeded => '일부 설정은 앱을 다시 시작한 뒤 적용됩니다.';
 
   @override
-  String get cloudBackupMissingSamples => '未匹配歌曲（示例）';
+  String get cloudBackupMissingSamples => '일치하지 않는 곡(예시)';
 
   @override
-  String get cloudBackupAmbiguousSamples => '多候选歌曲（示例）';
+  String get cloudBackupAmbiguousSamples => '후보가 여러 개인 곡(예시)';
 
   @override
-  String get cloudBackupNoScopeSelected => '至少选择一个备份范围';
+  String get cloudBackupNoScopeSelected => '백업 범위를 하나 이상 선택하세요';
 
   @override
-  String get cloudBackupNoTargetSelected => '请先添加并选择备份目标';
+  String get cloudBackupNoTargetSelected => '먼저 백업 대상을 추가하고 선택하세요';
 
   @override
-  String get cloudBackupTargetName => '名称';
+  String get cloudBackupTargetName => '이름';
 
   @override
-  String get cloudBackupTargetUrl => '服务器地址';
+  String get cloudBackupTargetUrl => '서버 주소';
 
   @override
-  String get cloudBackupTargetUsername => '用户名';
+  String get cloudBackupTargetUsername => '사용자 이름';
 
   @override
-  String get cloudBackupTargetPassword => '密码';
+  String get cloudBackupTargetPassword => '비밀번호';
 
   @override
-  String get cloudBackupTargetShare => 'SMB 共享名称';
+  String get cloudBackupTargetShare => 'SMB 공유 이름';
 
   @override
-  String get cloudBackupTargetRemoteDir => '远端目录';
+  String get cloudBackupTargetRemoteDir => '원격 디렉터리';
 
   @override
-  String get cloudBackupTargetIgnoreSsl => '忽略 SSL 证书错误';
+  String get cloudBackupTargetIgnoreSsl => 'SSL 인증서 오류 무시';
 
   @override
-  String get cloudBackupTargetTest => '测试连接';
+  String get cloudBackupTargetTest => '연결 테스트';
 
   @override
-  String get cloudBackupTargetSave => '保存';
+  String get cloudBackupTargetSave => '저장';
 
   @override
-  String get cloudBackupTargetRequired => '请填写必填项';
+  String get cloudBackupTargetRequired => '필수 항목을 입력하세요';
 
   @override
-  String get cloudBackupTargetSaved => '备份目标已保存';
+  String get cloudBackupTargetSaved => '백업 대상이 저장되었습니다';
 
   @override
-  String get cloudBackupTargetDeleted => '备份目标已删除';
+  String get cloudBackupTargetDeleted => '백업 대상이 삭제되었습니다';
 
   @override
   String cloudBackupTargetTestFailed(String error) {
-    return '测试失败：$error';
+    return '테스트 실패: $error';
   }
 
   @override
@@ -6706,47 +6709,47 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
-  String get cloudBackupRestoreSourceFallback => '未知设备';
+  String get cloudBackupRestoreSourceFallback => '알 수 없는 기기';
 
   @override
-  String get cloudBackupAppVersionUnknown => '未知版本';
+  String get cloudBackupAppVersionUnknown => '알 수 없는 버전';
 
   @override
-  String get cloudBackupTargetEditTitle => '编辑备份目标';
+  String get cloudBackupTargetEditTitle => '백업 대상 편집';
 
   @override
-  String get cloudBackupTargetAddTitle => '添加备份目标';
+  String get cloudBackupTargetAddTitle => '백업 대상 추가';
 
   @override
-  String get cloudBackupNamePlaceholder => '例如：家里的 NAS';
+  String get cloudBackupNamePlaceholder => '예: 집의 NAS';
 
   @override
   String get cloudBackupUrlWebdavPlaceholder =>
-      '例如：http://192.168.1.10:5244/dav';
+      '예: http://192.168.1.10:5244/dav';
 
   @override
   String get cloudBackupUrlSmbPlaceholder =>
-      '例如：192.168.1.10 或 smb://192.168.1.10';
+      '예: 192.168.1.10 또는 smb://192.168.1.10';
 
   @override
-  String get cloudBackupRemoteDirPlaceholder => '例如：/VynodyBackups';
+  String get cloudBackupRemoteDirPlaceholder => '예: /VynodyBackups';
 
   @override
-  String get cloudBackupRestoreSettings => '恢复设置项';
+  String get cloudBackupRestoreSettings => '설정 복원';
 
   @override
-  String get cloudBackupRestoreLyrics => '恢复歌词';
+  String get cloudBackupRestoreLyrics => '가사 복원';
 
   @override
-  String get cloudBackupRestorePlaylists => '恢复歌单';
+  String get cloudBackupRestorePlaylists => '재생목록 복원';
 
   @override
-  String get cloudBackupDesktopOnly => '目前仅支持桌面端';
+  String get cloudBackupDesktopOnly => '현재 데스크톱에서만 지원됩니다';
 
   @override
-  String get cloudBackupNotConfigured => '未配置应用凭据';
+  String get cloudBackupNotConfigured => '앱 자격 증명이 설정되지 않았습니다';
 
   @override
   String get cloudBackupOAuthHint =>
-      '点击「测试连接」会打开系统浏览器完成账号授权，授权令牌加密保存在本机；也可以直接保存，在首次备份或恢复时再授权。';
+      '\'연결 테스트\'를 누르면 시스템 브라우저가 열려 계정 인증을 진행합니다. 인증 토큰은 이 기기에 암호화되어 저장됩니다. 지금 저장한 뒤 첫 백업이나 복원 시 인증할 수도 있습니다.';
 }
