@@ -1,8 +1,8 @@
 import 'dart:convert';
-import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 
 import 'package:vynody/player/backup/backup_coordinator.dart';
 import 'package:vynody/player/backup/backup_target.dart';
@@ -55,9 +55,11 @@ class BaiduPanBackupTarget implements BackupTarget {
     final existing =
         _token ?? BaiduPanToken.fromJsonString(await store.readToken(config.id));
     if (existing == null) {
+      _log('令牌不存在，重新授权');
       return _authorizeAndSave();
     }
     if (existing.isExpired) {
+      _log('令牌已过期，尝试刷新');
       return _refreshOrAuthorize(existing);
     }
     _token = existing;
@@ -68,6 +70,7 @@ class BaiduPanBackupTarget implements BackupTarget {
     final fresh = await BaiduPanOAuth.authorize();
     _token = fresh;
     await store.saveToken(config.id, fresh.toJsonString());
+    _log('授权完成，令牌已保存');
     return fresh;
   }
 
@@ -144,6 +147,23 @@ class BaiduPanBackupTarget implements BackupTarget {
     return const {};
   }
 
+  /// 截断并脱敏后的响应体，仅用于日志排查。
+  static String _snippet(dynamic data, {int max = 600}) {
+    if (data == null) return 'null';
+    final text = data is String ? data : '$data';
+    final scrubbed = text.replaceAll(
+      RegExp(r'access_token=[^&\s"]+'),
+      'access_token=***',
+    );
+    return scrubbed.length <= max
+        ? scrubbed
+        : '${scrubbed.substring(0, max)}…(${scrubbed.length}B)';
+  }
+
+  static void _log(String message) {
+    debugPrint('[BaiduBackup] $message');
+  }
+
   static String _describeDioError(DioException e) {
     final data = e.response?.data;
     if (data is Map) {
@@ -191,6 +211,12 @@ class BaiduPanBackupTarget implements BackupTarget {
       try {
         response = await send(token.accessToken);
       } on DioException catch (e) {
+        _log(
+          '$action HTTP 异常: type=${e.type.name} '
+          'status=${e.response?.statusCode} '
+          'uri=${_snippet(e.requestOptions.uri, max: 300)} '
+          'body=${_snippet(e.response?.data)}',
+        );
         if (e.response?.statusCode == 401 && !refreshed) {
           token = await _refreshOrAuthorize(token);
           refreshed = true;
@@ -204,7 +230,19 @@ class BaiduPanBackupTarget implements BackupTarget {
       final code = (errorCode != null && errorCode != 0)
           ? errorCode
           : (errno != null && errno != 0 ? errno : null);
-      if (code == null) return data;
+      if (code == null) {
+        _log(
+          '$action 成功: status=${response.statusCode} '
+          'body=${_snippet(response.data, max: 200)}',
+        );
+        return data;
+      }
+      _log(
+        '$action 返回错误: status=${response.statusCode} '
+        'errno=$errno error_code=$errorCode '
+        'request_id=${data['request_id']} '
+        'body=${_snippet(response.data)}',
+      );
       final message =
           data['error_msg'] as String? ??
           data['errmsg'] as String? ??
@@ -229,6 +267,7 @@ class BaiduPanBackupTarget implements BackupTarget {
     String base = apiBase,
     required String action,
   }) {
+    _log('GET $method params=${_snippet(params, max: 300)}');
     return _perform(
       (accessToken) => _dio.get<dynamic>(
         base,
@@ -249,6 +288,10 @@ class BaiduPanBackupTarget implements BackupTarget {
     Map<String, String>? query,
     required String action,
   }) {
+    _log(
+      'POST $method query=${_snippet(query, max: 300)} '
+      'form=${_snippet(form, max: 300)}',
+    );
     return _perform(
       (accessToken) => _dio.post<dynamic>(
         apiBase,
@@ -272,6 +315,7 @@ class BaiduPanBackupTarget implements BackupTarget {
   // ---------------------------------------------------------------------------
 
   Future<List<Map<String, dynamic>>> _listRaw(String fullDir) async {
+    _log('list dir=$fullDir');
     final data = await _apiGet('list', {
       'dir': fullDir,
       'order': 'time',
@@ -300,6 +344,7 @@ class BaiduPanBackupTarget implements BackupTarget {
       final entries = await _listRaw(parent);
       final name = parts[i];
       if (_containsDir(entries, name)) continue;
+      _log('create dir=$current');
       String? createError;
       try {
         await _apiPost('create', {
@@ -310,6 +355,7 @@ class BaiduPanBackupTarget implements BackupTarget {
         }, action: '创建目录');
       } on BackupTargetException catch (e) {
         createError = e.message;
+        _log('create dir=$current 失败: ${e.message}');
       }
       // 并发创建或已存在时创建接口可能报错，以列表复核为准。
       final verify = await _listRaw(parent);
@@ -364,6 +410,7 @@ class BaiduPanBackupTarget implements BackupTarget {
     required String content,
   }) async {
     final fullDir = _fullDir(directory);
+    _log('upload 开始: dir=$fullDir file=$fileName size=${content.length}');
     await _ensureDirectory(fullDir);
     final fullPath = '$fullDir/$fileName';
     final bytes = Uint8List.fromList(utf8.encode(content));
