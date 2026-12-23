@@ -6577,4 +6577,377 @@ class AppLocalizationsEn extends AppLocalizations {
   String discNumberLabelWithTotal(int number, int total) {
     return 'Disc $number/$total';
   }
+
+  @override
+  String get cloudBackupSectionTitle => 'Cloud Backup';
+
+  @override
+  String get cloudBackupDescription =>
+      'Back up settings, lyrics, and playlists to your own cloud folder.';
+
+  @override
+  String get cloudBackupStatusTitle => 'Backup status';
+
+  @override
+  String get cloudBackupNoTargetTitle => 'No backup target configured';
+
+  @override
+  String get cloudBackupNoTargetSubtitle =>
+      'Add a WebDAV or SMB target to start backing up.';
+
+  @override
+  String cloudBackupLastBackup(String time, String target) {
+    return 'Last backup: $time · $target';
+  }
+
+  @override
+  String cloudBackupLastSummary(int settings, int lyrics, int playlists) {
+    return '$settings settings · $lyrics lyrics · $playlists playlists';
+  }
+
+  @override
+  String get cloudBackupNeverBackedUp => 'No backup on the current target yet';
+
+  @override
+  String get cloudBackupBackupNow => 'Back up now';
+
+  @override
+  String get cloudBackupAddTarget => 'Add backup target';
+
+  @override
+  String get cloudBackupScopeTitle => 'Backup scope';
+
+  @override
+  String get cloudBackupScopeSettings => 'Settings';
+
+  @override
+  String get cloudBackupScopeSettingsDesc =>
+      'UI, playback, audio, and lyrics AI preferences; excludes API keys and credentials';
+
+  @override
+  String get cloudBackupScopeLyrics => 'Lyrics';
+
+  @override
+  String get cloudBackupScopeLyricsDesc => 'Lyrics cache and translation cache';
+
+  @override
+  String get cloudBackupScopePlaylists => 'Playlists';
+
+  @override
+  String get cloudBackupScopePlaylistsDesc =>
+      'All playlists and favorites; songs are matched by metadata on restore';
+
+  @override
+  String cloudBackupSettingsCount(int count) {
+    return '$count items';
+  }
+
+  @override
+  String cloudBackupLyricsCount(int lyrics, int translations) {
+    return '$lyrics lyrics · $translations translations';
+  }
+
+  @override
+  String cloudBackupPlaylistsCount(int count) {
+    return '$count playlists';
+  }
+
+  @override
+  String get cloudBackupTargetsTitle => 'Backup targets';
+
+  @override
+  String get cloudBackupNoTargets => 'No backup targets yet';
+
+  @override
+  String get cloudBackupActiveTag => 'Current';
+
+  @override
+  String get cloudBackupTestConnection => 'Test connection';
+
+  @override
+  String get cloudBackupEditTarget => 'Edit';
+
+  @override
+  String get cloudBackupDeleteTarget => 'Delete';
+
+  @override
+  String get cloudBackupDeleteTargetConfirm =>
+      'Delete this backup target? Existing backup files in the cloud will not be removed.';
+
+  @override
+  String get cloudBackupConnectionSuccess => 'Connection successful';
+
+  @override
+  String cloudBackupConnectionFailed(String error) {
+    return 'Connection failed: $error';
+  }
+
+  @override
+  String get cloudBackupTargetTypeWebdav => 'WebDAV';
+
+  @override
+  String get cloudBackupTargetTypeSmb => 'SMB';
+
+  @override
+  String get cloudBackupTargetTypeGdrive => 'Google Drive';
+
+  @override
+  String get cloudBackupTargetTypeBaidu => 'Baidu Netdisk';
+
+  @override
+  String get cloudBackupComingSoon => 'Coming soon';
+
+  @override
+  String get cloudBackupChooseType => 'Choose a backup target type';
+
+  @override
+  String get cloudBackupRestoreTitle => 'Restore from cloud';
+
+  @override
+  String get cloudBackupRestoreDesc =>
+      'Pick a backup, preview changes, and resolve conflicts';
+
+  @override
+  String get cloudBackupHistoryTitle => 'Backup records';
+
+  @override
+  String get cloudBackupHistoryDesc => 'View the latest backup result and size';
+
+  @override
+  String get cloudBackupChooseBackup => 'Choose a backup to restore';
+
+  @override
+  String get cloudBackupRestoreEmpty =>
+      'No backup files in the remote folder yet';
+
+  @override
+  String get cloudBackupPreviewTitle => 'Restore preview';
+
+  @override
+  String cloudBackupPreviewSource(
+    String device,
+    String appVersion,
+    String time,
+  ) {
+    return 'Source: $device · $appVersion · $time';
+  }
+
+  @override
+  String cloudBackupPreviewSettings(int count) {
+    return 'Settings: $count items will be written';
+  }
+
+  @override
+  String cloudBackupPreviewLyrics(int added, int modified, int unchanged) {
+    return 'Lyrics: $added new, $modified changed, $unchanged unchanged';
+  }
+
+  @override
+  String cloudBackupPreviewPlaylists(
+    int count,
+    int matched,
+    int missing,
+    int ambiguous,
+  ) {
+    return 'Playlists: $count; $matched songs matched, $missing missing, $ambiguous ambiguous';
+  }
+
+  @override
+  String get cloudBackupPreviewNoScope =>
+      'This backup contains no restorable data';
+
+  @override
+  String get cloudBackupRestoreLyricsPolicy => 'Lyrics conflict handling';
+
+  @override
+  String get cloudBackupLyricsKeepLocal => 'Keep existing local lyrics';
+
+  @override
+  String get cloudBackupLyricsPreferCloud =>
+      'Overwrite local lyrics with backup';
+
+  @override
+  String get cloudBackupRestorePlaylistPolicy => 'Same-name playlist handling';
+
+  @override
+  String get cloudBackupPlaylistMerge => 'Merge songs';
+
+  @override
+  String get cloudBackupPlaylistOverwrite => 'Replace local playlist';
+
+  @override
+  String get cloudBackupPlaylistCopy => 'Save as a copy';
+
+  @override
+  String get cloudBackupRestoreConfirm => 'Start restore';
+
+  @override
+  String get cloudBackupCancel => 'Cancel';
+
+  @override
+  String get cloudBackupDone => 'Done';
+
+  @override
+  String get cloudBackupProgressBackup => 'Backing up…';
+
+  @override
+  String get cloudBackupProgressRestore => 'Restoring…';
+
+  @override
+  String get cloudBackupProgressList => 'Reading cloud backups…';
+
+  @override
+  String get cloudBackupProgressDownload => 'Downloading and parsing backup…';
+
+  @override
+  String cloudBackupBackupSuccess(int settings, int lyrics, int playlists) {
+    return 'Backup complete: $settings settings, $lyrics lyrics, $playlists playlists';
+  }
+
+  @override
+  String cloudBackupBackupFailed(String error) {
+    return 'Backup failed: $error';
+  }
+
+  @override
+  String cloudBackupRestoreFailed(String error) {
+    return 'Restore failed: $error';
+  }
+
+  @override
+  String get cloudBackupRestoreDoneTitle => 'Restore complete';
+
+  @override
+  String cloudBackupRestoreSettingsSummary(int count) {
+    return 'Settings written: $count';
+  }
+
+  @override
+  String cloudBackupRestoreLyricsSummary(
+    int added,
+    int updated,
+    int unchanged,
+    int translations,
+  ) {
+    return 'Lyrics: $added added, $updated updated, $unchanged unchanged, $translations translations written';
+  }
+
+  @override
+  String cloudBackupRestorePlaylistsSummary(
+    int created,
+    int updated,
+    int songsAdded,
+    int missing,
+    int ambiguous,
+  ) {
+    return 'Playlists: $created created, $updated updated, $songsAdded songs added, $missing missing, $ambiguous ambiguous';
+  }
+
+  @override
+  String get cloudBackupRestartNeeded =>
+      'Some settings take effect after restarting the app.';
+
+  @override
+  String get cloudBackupMissingSamples => 'Unmatched songs (sample)';
+
+  @override
+  String get cloudBackupAmbiguousSamples => 'Ambiguous songs (sample)';
+
+  @override
+  String get cloudBackupNoScopeSelected => 'Select at least one backup scope';
+
+  @override
+  String get cloudBackupNoTargetSelected =>
+      'Add and select a backup target first';
+
+  @override
+  String get cloudBackupTargetName => 'Name';
+
+  @override
+  String get cloudBackupTargetUrl => 'Server address';
+
+  @override
+  String get cloudBackupTargetUsername => 'Username';
+
+  @override
+  String get cloudBackupTargetPassword => 'Password';
+
+  @override
+  String get cloudBackupTargetShare => 'SMB share name';
+
+  @override
+  String get cloudBackupTargetRemoteDir => 'Remote directory';
+
+  @override
+  String get cloudBackupTargetIgnoreSsl => 'Ignore SSL certificate errors';
+
+  @override
+  String get cloudBackupTargetTest => 'Test connection';
+
+  @override
+  String get cloudBackupTargetSave => 'Save';
+
+  @override
+  String get cloudBackupTargetRequired => 'Please fill in the required fields';
+
+  @override
+  String get cloudBackupTargetSaved => 'Backup target saved';
+
+  @override
+  String get cloudBackupTargetDeleted => 'Backup target deleted';
+
+  @override
+  String cloudBackupTargetTestFailed(String error) {
+    return 'Test failed: $error';
+  }
+
+  @override
+  String cloudBackupRemoteFileSize(String size, String time) {
+    return '$size · $time';
+  }
+
+  @override
+  String get cloudBackupRestoreSourceFallback => 'Unknown device';
+
+  @override
+  String get cloudBackupAppVersionUnknown => 'Unknown version';
+
+  @override
+  String get cloudBackupTargetEditTitle => 'Edit backup target';
+
+  @override
+  String get cloudBackupTargetAddTitle => 'Add backup target';
+
+  @override
+  String get cloudBackupNamePlaceholder => 'e.g. Home NAS';
+
+  @override
+  String get cloudBackupUrlWebdavPlaceholder =>
+      'e.g. http://192.168.1.10:5244/dav';
+
+  @override
+  String get cloudBackupUrlSmbPlaceholder =>
+      'e.g. 192.168.1.10 or smb://192.168.1.10';
+
+  @override
+  String get cloudBackupRemoteDirPlaceholder => 'e.g. /VynodyBackups';
+
+  @override
+  String get cloudBackupRestoreSettings => 'Restore settings';
+
+  @override
+  String get cloudBackupRestoreLyrics => 'Restore lyrics';
+
+  @override
+  String get cloudBackupRestorePlaylists => 'Restore playlists';
+
+  @override
+  String get cloudBackupDesktopOnly => 'Desktop only for now';
+
+  @override
+  String get cloudBackupNotConfigured => 'App credentials not configured';
+
+  @override
+  String get cloudBackupOAuthHint =>
+      'Tap Test connection to open your browser and authorize your account. The token is stored encrypted on this device. You can also save now and authorize on the first backup or restore.';
 }

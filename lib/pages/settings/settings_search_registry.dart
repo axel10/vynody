@@ -505,4 +505,11 @@ final List<SettingSearchItem> settingsSearchRegistry = [
     title: (l10n) => l10n.blurEffect,
     description: (l10n) => l10n.blurEffectDescription,
   ),
+  SettingSearchItem(
+    id: 'tools.cloud_backup',
+    section: SettingsSection.backup,
+    icon: AppIcons.pick(AppIcons.cloudUpload, Icons.cloud_upload_outlined),
+    title: (l10n) => l10n.cloudBackupSectionTitle,
+    description: (l10n) => l10n.cloudBackupDescription,
+  ),
 ];

@@ -17,6 +17,7 @@ import 'package:vynody/player/update/app_update_provider.dart';
 import 'settings/sections/about_section.dart';
 import 'settings/sections/acoustid_section.dart';
 import 'settings/sections/audio_section.dart';
+import 'settings/sections/backup_section.dart';
 import 'settings/sections/general_section.dart';
 import 'settings/sections/lastfm_section.dart';
 import 'settings/sections/lyrics_section.dart';
@@ -738,6 +739,7 @@ Widget buildSettingsSectionContent(
     SettingsSection.storage => StorageSection(settings: settings),
     SettingsSection.shortcuts => const ShortcutsSection(),
     SettingsSection.windows => const WindowsSection(),
+    SettingsSection.backup => BackupSection(settings: settings),
     SettingsSection.about => const AboutSection(),
   };
 }

@@ -24,6 +24,7 @@ enum SettingsSection {
   storage,
   shortcuts,
   windows,
+  backup,
   about;
 
   String title(BuildContext context) {
@@ -42,6 +43,7 @@ enum SettingsSection {
       SettingsSection.storage => l10n.storageAndCache,
       SettingsSection.shortcuts => l10n.shortcutSettingsTitle,
       SettingsSection.windows => l10n.windowsSettingsTitle,
+      SettingsSection.backup => l10n.cloudBackupSectionTitle,
       SettingsSection.about => l10n.about,
     };
   }
@@ -74,6 +76,8 @@ enum SettingsSection {
         AppIcons.pick(AppIcons.keyboard, Icons.keyboard_rounded),
       SettingsSection.windows =>
         AppIcons.pick(AppIcons.export, Icons.open_in_new_rounded),
+      SettingsSection.backup =>
+        AppIcons.pick(AppIcons.cloudUpload, Icons.cloud_upload_outlined),
       SettingsSection.about =>
         AppIcons.pick(AppIcons.info, Icons.info_outline_rounded),
     };
@@ -98,7 +102,8 @@ enum SettingsSection {
       SettingsSection.lastFm => SettingsSectionGroup.library,
       SettingsSection.storage ||
       SettingsSection.shortcuts ||
-      SettingsSection.windows => SettingsSectionGroup.tools,
+      SettingsSection.windows ||
+      SettingsSection.backup => SettingsSectionGroup.tools,
       SettingsSection.about => SettingsSectionGroup.about,
     };
   }
