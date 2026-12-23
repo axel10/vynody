@@ -108,9 +108,11 @@ enum SettingsSection {
     };
   }
 
-  /// 当前平台是否提供该设置页。平台判定只写在这里。
+  /// 当前平台是否提供该设置页。平台判定与入口开关只写在这里。
   bool get isAvailable {
     if (this == SettingsSection.home) return false;
+    // 云端备份功能已实现，但入口暂不开放；恢复显示时移除这行即可。
+    if (this == SettingsSection.backup) return false;
     if (this == SettingsSection.windows) return Platform.isWindows;
     if (this == SettingsSection.proxy) {
       return Platform.isWindows || Platform.isLinux || Platform.isMacOS;

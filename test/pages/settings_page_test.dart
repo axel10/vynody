@@ -38,13 +38,25 @@ void main() {
   });
 
   test('SettingsSection enum provides correct metadata', () {
-    // 13 个真实分组 + home 伪条目（首页本身不是一个设置页）。
-    expect(SettingsSection.values.length, 14);
+    // 14 个真实分组 + home 伪条目（首页本身不是一个设置页）。
+    expect(SettingsSection.values.length, 15);
     expect(SettingsSection.visibleSections.contains(SettingsSection.general), isTrue);
     expect(SettingsSection.visibleSections.contains(SettingsSection.audio), isTrue);
     expect(SettingsSection.visibleSections.contains(SettingsSection.proxy), isTrue);
     expect(SettingsSection.visibleSections.contains(SettingsSection.lyrics), isTrue);
     expect(SettingsSection.visibleSections.contains(SettingsSection.about), isTrue);
+  });
+
+  test('云端备份入口暂不展示，搜索索引也不收录', () {
+    expect(SettingsSection.visibleSections.contains(SettingsSection.backup), isFalse);
+    expect(
+      SettingsSection.homeGroups.values.expand((e) => e).toList(),
+      isNot(contains(SettingsSection.backup)),
+    );
+    expect(
+      settingsSearchRegistry.map((item) => item.id),
+      isNot(contains('tools.cloud_backup')),
+    );
   });
 
   test('home 卡片分组与侧栏清单同源，且覆盖所有可见分组', () {
