@@ -984,59 +984,67 @@ class _PlaybackHeroCardState extends ConsumerState<PlaybackHeroCard>
                           width: layout.info.width,
                           height: layout.info.height +
                               (effectiveIsLandscape ? 24.0 : 0.0),
-                          child: Builder(
-                            builder: (context) {
-                              final Alignment targetInfoAlignment =
-                                  (collapseButtonsInLandscapeLyrics ||
-                                          !effectiveIsLandscape)
-                                      ? Alignment.centerLeft
-                                      : Alignment.center;
-                              return FittedBox(
-                                fit: BoxFit.scaleDown,
-                                alignment: Alignment.lerp(
-                                  Alignment.center,
-                                  Alignment.lerp(
-                                    Alignment.center,
-                                    targetInfoAlignment,
-                                    tLyrics,
-                                  )!,
-                                  tLand,
-                                )!,
-                                child: SizedBox(
-                                  width: layout.info.width,
-                                  child: RepaintBoundary(
-                                    child: SizeLogger(
-                                      name: 'TrackInfo',
-                                      child: PlaybackTrackInfo(
-                                        currentMusic: currentMusic,
-                                        align: layout.trackInfoAlign,
-                                        lyricsModeT: tLyrics,
-                                        landscapeT: tLand,
-                                        controlsScale: layout.controlsScale,
-                                        showVisualizerToggle:
-                                            widget.showVisualizerToggle,
-                                        onShowMoreMenu:
-                                            widget.onShowMoreMenu,
-                                        onCyclePlaylistMode:
-                                            widget.onCyclePlaylistMode,
-                                        onToggleVisualizer:
-                                            widget.onToggleVisualizer,
-                                        onTagCompletionTap:
-                                            widget.onTagCompletionTap,
-                                        onSleepTimerTap:
-                                            widget.onSleepTimerTap,
-                                        onEqualizerTap:
-                                            widget.onEqualizerTap,
-                                        onVolumeTap: widget.onVolumeTap,
-                                        onVolumeScroll:
-                                            widget.onVolumeScroll,
-                                        onVolumeDrag: widget.onVolumeDrag,
+                          child: AnimatedOpacity(
+                            duration: const Duration(milliseconds: 250),
+                            curve: Curves.easeInOut,
+                            opacity: shouldHideLandscapeControls ? 0.0 : 1.0,
+                            child: IgnorePointer(
+                              ignoring: shouldHideLandscapeControls,
+                              child: Builder(
+                                builder: (context) {
+                                  final Alignment targetInfoAlignment =
+                                      (collapseButtonsInLandscapeLyrics ||
+                                              !effectiveIsLandscape)
+                                          ? Alignment.centerLeft
+                                          : Alignment.center;
+                                  return FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    alignment: Alignment.lerp(
+                                      Alignment.center,
+                                      Alignment.lerp(
+                                        Alignment.center,
+                                        targetInfoAlignment,
+                                        tLyrics,
+                                      )!,
+                                      tLand,
+                                    )!,
+                                    child: SizedBox(
+                                      width: layout.info.width,
+                                      child: RepaintBoundary(
+                                        child: SizeLogger(
+                                          name: 'TrackInfo',
+                                          child: PlaybackTrackInfo(
+                                            currentMusic: currentMusic,
+                                            align: layout.trackInfoAlign,
+                                            lyricsModeT: tLyrics,
+                                            landscapeT: tLand,
+                                            controlsScale: layout.controlsScale,
+                                            showVisualizerToggle:
+                                                widget.showVisualizerToggle,
+                                            onShowMoreMenu:
+                                                widget.onShowMoreMenu,
+                                            onCyclePlaylistMode:
+                                                widget.onCyclePlaylistMode,
+                                            onToggleVisualizer:
+                                                widget.onToggleVisualizer,
+                                            onTagCompletionTap:
+                                                widget.onTagCompletionTap,
+                                            onSleepTimerTap:
+                                                widget.onSleepTimerTap,
+                                            onEqualizerTap:
+                                                widget.onEqualizerTap,
+                                            onVolumeTap: widget.onVolumeTap,
+                                            onVolumeScroll:
+                                                widget.onVolumeScroll,
+                                            onVolumeDrag: widget.onVolumeDrag,
+                                          ),
+                                        ),
                                       ),
                                     ),
-                                  ),
-                                ),
-                              );
-                            },
+                                  );
+                                },
+                              ),
+                            ),
                           ),
                         ),
                         if (layout.cover.width > 0 && layout.cover.height > 0)

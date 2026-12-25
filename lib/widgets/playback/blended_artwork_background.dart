@@ -853,12 +853,12 @@ class _BlendedArtworkBackgroundState
               ),
             ),
 
-            // 4. 横屏歌词模式左下角局部控件衬底（与左侧控制栏显隐同步）
+            // 4. 横屏歌词模式左下角局部控件衬底（与左侧控制栏显隐同步，横向贴合封面范围）
             if (widget.isLandscape)
               Positioned(
                 left: 0,
                 bottom: 0,
-                width: width * 0.54,
+                width: coverExtent,
                 height: height * 0.46,
                 child: IgnorePointer(
                   child: AnimatedOpacity(
@@ -868,13 +868,25 @@ class _BlendedArtworkBackgroundState
                     child: ShaderMask(
                       blendMode: BlendMode.dstIn,
                       shaderCallback: (rect) {
-                        return const LinearGradient(
+                        return LinearGradient(
                           begin: Alignment.centerLeft,
                           end: Alignment.centerRight,
-                          stops: [0.0, 0.72, 1.0],
+                          stops: const [
+                            0.0,
+                            0.66,
+                            0.72,
+                            0.79,
+                            0.86,
+                            0.93,
+                            1.0,
+                          ],
                           colors: [
                             Colors.black,
                             Colors.black,
+                            Colors.black.withValues(alpha: 0.90),
+                            Colors.black.withValues(alpha: 0.68),
+                            Colors.black.withValues(alpha: 0.38),
+                            Colors.black.withValues(alpha: 0.13),
                             Colors.transparent,
                           ],
                         ).createShader(rect);

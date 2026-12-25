@@ -8,6 +8,7 @@ import 'package:vynody/l10n/app_localizations.dart';
 import 'package:vynody/player/audio/audio_riverpod.dart';
 import 'package:vynody/player/pro/pro_license_service.dart';
 import 'package:vynody/widgets/playback/blended_artwork_background.dart';
+import 'package:vynody/widgets/playback/playback_track_info.dart';
 import 'package:vynody/widgets/playback_hero_card.dart';
 
 import 'helpers/mobile_screenshot_harness.dart';
@@ -371,6 +372,18 @@ void main() {
           .opacity;
     }
 
+    double findTrackInfoAnimatedOpacity(WidgetTester tester) {
+      final trackInfoFinder = find.byType(PlaybackTrackInfo);
+      final animatedOpacityFinder = find.ancestor(
+        of: trackInfoFinder,
+        matching: find.byType(AnimatedOpacity),
+      );
+      expect(animatedOpacityFinder, findsWidgets);
+      return tester
+          .widget<AnimatedOpacity>(animatedOpacityFinder.first)
+          .opacity;
+    }
+
     testWidgets('landscape lyrics hides foreground cover and fades controls on inactivity', (tester) async {
       SharedPreferences.setMockInitialValues({});
       final prefs = await SharedPreferences.getInstance();
@@ -407,16 +420,19 @@ void main() {
 
       expect(findCoverOpacity(tester, coverKey), equals(0.0));
       expect(findControlsAnimatedOpacity(tester), equals(1.0));
+      expect(findTrackInfoAnimatedOpacity(tester), equals(1.0));
 
-      // User goes inactive -> landscape left controls fade out
+      // User goes inactive -> landscape left controls and track info fade out
       settings.isUserInactive = true;
       await tester.pump();
       expect(findControlsAnimatedOpacity(tester), equals(0.0));
+      expect(findTrackInfoAnimatedOpacity(tester), equals(0.0));
 
-      // User moves mouse/touches -> controls reappear
+      // User moves mouse/touches -> controls and track info reappear
       settings.isUserInactive = false;
       await tester.pump();
       expect(findControlsAnimatedOpacity(tester), equals(1.0));
+      expect(findTrackInfoAnimatedOpacity(tester), equals(1.0));
       // Drain the 3s inactivity timer started by SettingsService.isUserInactive = false
       await tester.pump(const Duration(seconds: 4));
       expect(tester.takeException(), isNull);
