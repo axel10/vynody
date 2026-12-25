@@ -46,6 +46,7 @@ class UpgradeToProDialog extends ConsumerWidget {
       if (AppFeatures.enableAi)
         ProFeatureInfo.fromFeature(ProFeature.aiLyrics, l10n),
       ProFeatureInfo.fromFeature(ProFeature.dynamicMeshBackground, l10n),
+      ProFeatureInfo.fromFeature(ProFeature.blendedArtworkBackground, l10n),
       ProFeatureInfo.fromFeature(ProFeature.customImageBackground, l10n),
       ProFeatureInfo.fromFeature(ProFeature.tagCompletion, l10n),
       ProFeatureInfo.fromFeature(ProFeature.equalizer, l10n),

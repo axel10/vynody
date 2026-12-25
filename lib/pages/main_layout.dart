@@ -5,6 +5,7 @@ import 'dart:ui' show PointerDeviceKind;
 
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
 import '../widgets/app_tooltip.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -672,7 +673,16 @@ class _MainLayoutState extends ConsumerState<MainLayout>
       windowManager.addListener(this);
       windowManager.isFullScreen().then((isFull) {
         if (mounted) {
-          ref.read(isWindowFullScreenProvider.notifier).state = isFull;
+          _setWindowFlagSafely(() {
+            ref.read(isWindowFullScreenProvider.notifier).state = isFull;
+          });
+        }
+      });
+      windowManager.isMaximized().then((isMax) {
+        if (mounted) {
+          _setWindowFlagSafely(() {
+            ref.read(isWindowMaximizedProvider.notifier).state = isMax;
+          });
         }
       });
     }
@@ -716,9 +726,25 @@ class _MainLayoutState extends ConsumerState<MainLayout>
     debugPrint('[main_layout] Window restored');
   }
 
+  void _setWindowFlagSafely(VoidCallback update) {
+    if (WidgetsBinding.instance.schedulerPhase ==
+        SchedulerPhase.persistentCallbacks) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          update();
+        }
+      });
+    } else {
+      update();
+    }
+  }
+
   @override
   void onWindowMaximize() {
     ref.read(isWindowMinimizedProvider.notifier).state = false;
+    _setWindowFlagSafely(() {
+      ref.read(isWindowMaximizedProvider.notifier).state = true;
+    });
     final settings = ref.read(settingsServiceProvider);
     if (!settings.isSmallWindowMode) {
       settings.isRegularWindowMaximized = true;
@@ -729,6 +755,9 @@ class _MainLayoutState extends ConsumerState<MainLayout>
   @override
   void onWindowUnmaximize() {
     ref.read(isWindowMinimizedProvider.notifier).state = false;
+    _setWindowFlagSafely(() {
+      ref.read(isWindowMaximizedProvider.notifier).state = false;
+    });
     final settings = ref.read(settingsServiceProvider);
     if (!settings.isSmallWindowMode) {
       settings.isRegularWindowMaximized = false;
@@ -801,6 +830,12 @@ class _MainLayoutState extends ConsumerState<MainLayout>
           final isMaximized = await windowManager.isMaximized();
           final isFullScreen = await windowManager.isFullScreen();
           final isMinimized = await windowManager.isMinimized();
+          if (mounted) {
+            _setWindowFlagSafely(() {
+              ref.read(isWindowMaximizedProvider.notifier).state = isMaximized;
+              ref.read(isWindowFullScreenProvider.notifier).state = isFullScreen;
+            });
+          }
           if (!isMaximized && !isFullScreen && !isMinimized) {
             settings.isRegularWindowMaximized = false;
             final size = await windowManager.getSize();

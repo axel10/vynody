@@ -676,6 +676,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get customImage => 'Custom Image';
 
   @override
+  String get blendedArtwork => 'Blended Artwork';
+
+  @override
+  String get blendedArtworkRequirementHint =>
+      'Active in fullscreen or maximized windows on displays with an aspect ratio of 16:10 or wider. Automatically falls back to blurred artwork otherwise.';
+
+  @override
   String get presetColors => 'Preset Colors';
 
   @override
@@ -4302,6 +4309,14 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get proFeatureCustomImageBackgroundDesc =>
       'Import your favorite local photos and wallpapers for an immersive playback background';
+
+  @override
+  String get proFeatureBlendedArtworkBackgroundTitle =>
+      'Immersive Blended Artwork';
+
+  @override
+  String get proFeatureBlendedArtworkBackgroundDesc =>
+      'Edge-to-edge artwork with soft-focus feathering and dual-tone ambient gradients for wide displays';
 
   @override
   String get proFeatureWasapiExclusiveTitle =>

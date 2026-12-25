@@ -666,6 +666,13 @@ class AppLocalizationsKo extends AppLocalizations {
   String get customImage => '사용자 지정 이미지';
 
   @override
+  String get blendedArtwork => '블렌디드 아트워크';
+
+  @override
+  String get blendedArtworkRequirementHint =>
+      '화면 비율이 16:10 이상인 전체 화면 또는 최대화 창에서 적용되며, 그 외 환경에서는 흐린 아트워크 배경으로 자동 전환됩니다.';
+
+  @override
   String get presetColors => '프리셋 색상';
 
   @override
@@ -4154,6 +4161,13 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String get proFeatureCustomImageBackgroundDesc =>
       '로컬 이미지와 사진을 재생 화면 배경으로 자유롭게 설정';
+
+  @override
+  String get proFeatureBlendedArtworkBackgroundTitle => '몰입형 블렌디드 아트워크';
+
+  @override
+  String get proFeatureBlendedArtworkBackgroundDesc =>
+      '가장자리 소프트 포커스와 2톤 앰비언트 그라데이션이 어우러진 와이드 화면 전용 아트워크 배경';
 
   @override
   String get proFeatureWasapiExclusiveTitle => 'WASAPI 독점 모드 & Bit-Perfect';

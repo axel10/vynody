@@ -904,6 +904,45 @@ class VisualizerOptionsDialog extends ConsumerWidget {
                   const SizedBox(height: 20),
                   _buildOpacitySettings(context, settings, setDialogState),
                 ],
+                if (settings.playbackBackgroundType == 5) ...[
+                  const SizedBox(height: 12),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 10,
+                    ),
+                    decoration: BoxDecoration(
+                      color: theme.colorScheme.primary.withValues(alpha: 0.08),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: theme.colorScheme.primary.withValues(alpha: 0.18),
+                      ),
+                    ),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Icon(
+                          AppIcons.pick(AppIcons.info, Icons.info_outline_rounded),
+                          size: 16,
+                          color: theme.colorScheme.primary,
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            l10n.blendedArtworkRequirementHint,
+                            style: TextStyle(
+                              color: isDark
+                                  ? Colors.white70
+                                  : theme.colorScheme.onSurfaceVariant,
+                              fontSize: 12,
+                              height: 1.4,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
                 if (isDynamicMeshBackground) ...[
                   const SizedBox(height: 16),
                   // 边缘风格只属于 v2（网格地形），v1 没有对应概念。
@@ -1515,6 +1554,11 @@ class VisualizerOptionsDialog extends ConsumerWidget {
           trailing: !isProUnlocked ? const ProBadge(size: 9.5) : null,
         ),
         SettingsDropdownOption(
+          value: 5,
+          label: l10n.blendedArtwork,
+          trailing: !isProUnlocked ? const ProBadge(size: 9.5) : null,
+        ),
+        SettingsDropdownOption(
           value: 2,
           label: l10n.solidColor,
         ),
@@ -1531,6 +1575,16 @@ class VisualizerOptionsDialog extends ConsumerWidget {
               context,
               ref,
               feature: ProFeature.dynamicMeshBackground,
+            );
+            if (!allowed) {
+              setDialogState(() {});
+              return;
+            }
+          } else if (val == 5) {
+            final allowed = await checkProGate(
+              context,
+              ref,
+              feature: ProFeature.blendedArtworkBackground,
             );
             if (!allowed) {
               setDialogState(() {});

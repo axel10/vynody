@@ -676,6 +676,13 @@ class AppLocalizationsTr extends AppLocalizations {
   String get customImage => 'Özel Resim';
 
   @override
+  String get blendedArtwork => 'Harmanlanmış Kapak';
+
+  @override
+  String get blendedArtworkRequirementHint =>
+      '16:10 veya daha geniş ekranlarda tam ekran veya ekranı kaplamış pencerelerde etkindir. Diğer pencere modlarında otomatik olarak bulanık kapağa döner.';
+
+  @override
   String get presetColors => 'Önceden Tanımlı Renkler';
 
   @override
@@ -4309,6 +4316,14 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String get proFeatureCustomImageBackgroundDesc =>
       'Favori yerel resimlerinizi ve fotoğraflarınızı oynatıcı arka planı olarak ayarlayın';
+
+  @override
+  String get proFeatureBlendedArtworkBackgroundTitle =>
+      'Harmanlanmış Kapak Arka Planı';
+
+  @override
+  String get proFeatureBlendedArtworkBackgroundDesc =>
+      'Geniş ekranlar için yumuşak odak geçişli ve iki tonlu ortam gradyanına sahip kenarlıksız kapak';
 
   @override
   String get proFeatureWasapiExclusiveTitle => 'WASAPI Özel Mod ve Bit-Perfect';

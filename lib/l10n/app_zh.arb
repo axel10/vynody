@@ -794,6 +794,8 @@
   "meshFlowEdgeStyleSharp": "棱角光刃",
   "solidColor": "纯色",
   "customImage": "自定义图片",
+  "blendedArtwork": "融合封面",
+  "blendedArtworkRequirementHint": "在全屏或窗口最大化且屏幕比例不低于 16:10 时生效，其余窗口形态下自动回退为模糊封面。",
   "presetColors": "预设颜色",
   "customColor": "自定义颜色",
   "uploadImage": "选择图片",
@@ -2453,6 +2455,14 @@
     "description": "Pro feature description for custom image background"
   },
   "proFeatureCustomImageBackgroundDesc": "自由导入本地高清壁纸与照片作为播放页沉浸背景",
+  "@proFeatureBlendedArtworkBackgroundTitle": {
+    "description": "Pro feature title for blended artwork playback background"
+  },
+  "proFeatureBlendedArtworkBackgroundTitle": "大屏融合封面背景",
+  "@proFeatureBlendedArtworkBackgroundDesc": {
+    "description": "Pro feature description for blended artwork playback background"
+  },
+  "proFeatureBlendedArtworkBackgroundDesc": "无界贴边封面配合边缘柔焦与双色氛围渐变，呈现影院级大屏视觉体验",
   "@proFeatureWasapiExclusiveTitle": {
     "description": "Pro feature title for WASAPI exclusive mode and bit-perfect playback"
   },

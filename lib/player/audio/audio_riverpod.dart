@@ -62,6 +62,8 @@ final isWindowMinimizedProvider = StateProvider<bool>((ref) => false);
 
 final isWindowFullScreenProvider = StateProvider<bool>((ref) => false);
 
+final isWindowMaximizedProvider = StateProvider<bool>((ref) => false);
+
 final scannerServiceProvider = ChangeNotifierProvider<ScannerService>((ref) {
   return ScannerService();
 });

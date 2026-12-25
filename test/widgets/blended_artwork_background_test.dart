@@ -1,0 +1,476 @@
+import 'dart:async';
+import 'dart:typed_data';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:vynody/l10n/app_localizations.dart';
+import 'package:vynody/player/audio/audio_riverpod.dart';
+import 'package:vynody/player/pro/pro_license_service.dart';
+import 'package:vynody/widgets/playback/blended_artwork_background.dart';
+import 'package:vynody/widgets/playback_hero_card.dart';
+
+import 'helpers/mobile_screenshot_harness.dart';
+
+class _FakeThemeColorsMapNotifier extends AudioCurrentThemeColorsMapNotifier {
+  final Map<String, Color> _palette;
+  _FakeThemeColorsMapNotifier(this._palette);
+
+  @override
+  Map<String, Color> build() => _palette;
+}
+
+MockAudioService _createMockAudioService(
+  MusicFile music,
+  StreamController<FftFrame> fftController,
+) {
+  return MockAudioService(
+    snapshot: AudioSnapshot(
+      isPlaying: false,
+      isTransitioning: false,
+      isLastActionNext: null,
+      currentMusic: music,
+      position: Duration.zero,
+      duration: const Duration(seconds: 180),
+      volume: 1.0,
+      isMuted: false,
+      playbackQueue: [music],
+      currentIndex: 0,
+      isRandomMode: false,
+      isShuffleRandomMode: false,
+      playbackMode: AppPlaybackMode.queue,
+      equalizerConfig: EqualizerConfig(
+        enabled: false,
+        bandCount: 10,
+        preampDb: 0.0,
+        bassBoostDb: 0.0,
+        bassBoostFrequencyHz: 80.0,
+        bassBoostQ: 1.0,
+        bandGainsDb: Float32List(10),
+      ),
+      currentVisualizerOptions: const VisualizerOptimizationOptions(
+        frequencyGroups: 100,
+      ),
+      historyCursor: null,
+      deckCursor: null,
+      isVisualizerEnabled: false,
+      dynamicStartColor: null,
+      dynamicEndColor: null,
+      isLyricsActive: false,
+      sleepTimerRemaining: null,
+      sleepTimerDuration: null,
+    ),
+    visualizerStream: fftController.stream,
+  );
+}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  group('isBlendedArtworkLayoutEligible', () {
+    test('desktop allows maximized/fullscreen on 16:10, 16:9 and MacBook notch displays', () {
+      // Standard 16:9 maximized
+      expect(
+        isBlendedArtworkLayoutEligible(
+          isDesktop: true,
+          isSmallWindow: false,
+          isWindowMaximized: true,
+          isWindowFullScreen: false,
+          isMobileWindowedMode: false,
+          viewportSize: const Size(1920, 1040),
+          displaySize: const Size(1920, 1080),
+        ),
+        isTrue,
+      );
+      // Standard 16:10 fullscreen
+      expect(
+        isBlendedArtworkLayoutEligible(
+          isDesktop: true,
+          isSmallWindow: false,
+          isWindowMaximized: false,
+          isWindowFullScreen: true,
+          isMobileWindowedMode: false,
+          viewportSize: const Size(1680, 1050),
+          displaySize: const Size(1680, 1050),
+        ),
+        isTrue,
+      );
+      // MacBook Pro 14" notch display (3024x1964 => 1.5397)
+      expect(
+        isBlendedArtworkLayoutEligible(
+          isDesktop: true,
+          isSmallWindow: false,
+          isWindowMaximized: true,
+          isWindowFullScreen: false,
+          isMobileWindowedMode: false,
+          viewportSize: const Size(1512, 945),
+          displaySize: const Size(1512, 982),
+        ),
+        isTrue,
+      );
+    });
+
+    test('desktop rejects floating window, small window mode, and 4:3 displays', () {
+      expect(
+        isBlendedArtworkLayoutEligible(
+          isDesktop: true,
+          isSmallWindow: false,
+          isWindowMaximized: false,
+          isWindowFullScreen: false,
+          isMobileWindowedMode: false,
+          viewportSize: const Size(1280, 720),
+          displaySize: const Size(1920, 1080),
+        ),
+        isFalse,
+      );
+      expect(
+        isBlendedArtworkLayoutEligible(
+          isDesktop: true,
+          isSmallWindow: true,
+          isWindowMaximized: true,
+          isWindowFullScreen: true,
+          isMobileWindowedMode: false,
+          viewportSize: const Size(1920, 1080),
+          displaySize: const Size(1920, 1080),
+        ),
+        isFalse,
+      );
+      expect(
+        isBlendedArtworkLayoutEligible(
+          isDesktop: true,
+          isSmallWindow: false,
+          isWindowMaximized: true,
+          isWindowFullScreen: false,
+          isMobileWindowedMode: false,
+          viewportSize: const Size(1024, 768),
+          displaySize: const Size(1024, 768),
+        ),
+        isFalse,
+      );
+    });
+
+    test('mobile allows fullscreen wide phones and rejects iPad 4:3 or split view', () {
+      // Phone portrait fullscreen (390x844 => 2.16)
+      expect(
+        isBlendedArtworkLayoutEligible(
+          isDesktop: false,
+          isSmallWindow: false,
+          isWindowMaximized: false,
+          isWindowFullScreen: false,
+          isMobileWindowedMode: false,
+          viewportSize: const Size(390, 844),
+        ),
+        isTrue,
+      );
+      // Phone landscape fullscreen (844x390 => 2.16)
+      expect(
+        isBlendedArtworkLayoutEligible(
+          isDesktop: false,
+          isSmallWindow: false,
+          isWindowMaximized: false,
+          isWindowFullScreen: false,
+          isMobileWindowedMode: false,
+          viewportSize: const Size(844, 390),
+        ),
+        isTrue,
+      );
+      // iPad 4:3 fullscreen
+      expect(
+        isBlendedArtworkLayoutEligible(
+          isDesktop: false,
+          isSmallWindow: false,
+          isWindowMaximized: false,
+          isWindowFullScreen: false,
+          isMobileWindowedMode: false,
+          viewportSize: const Size(1024, 768),
+        ),
+        isFalse,
+      );
+      // Phone split view / Stage Manager
+      expect(
+        isBlendedArtworkLayoutEligible(
+          isDesktop: false,
+          isSmallWindow: false,
+          isWindowMaximized: false,
+          isWindowFullScreen: false,
+          isMobileWindowedMode: true,
+          viewportSize: const Size(390, 844),
+        ),
+        isFalse,
+      );
+    });
+  });
+
+  group('BlendedArtworkPalette & EdgeSampler', () {
+    test('dark-edge bright-center cover keeps black seam and lifts far ambient glow', () {
+      final palette = BlendedArtworkPalette.resolve(
+        edgeColor: const Color(0xFF040406),
+        themeColors: const {
+          'vibrant': Color(0xFF2B6BFF),
+        },
+      );
+
+      expect(palette.seamColor.computeLuminance(), lessThan(0.01));
+      expect(palette.settledNearColor.toARGB32(), palette.seamColor.toARGB32());
+      // Far glow should be noticeably lifted out of dead black and retain blue hue
+      expect(palette.farColor.computeLuminance(), greaterThanOrEqualTo(0.055));
+      final farHsv = HSVColor.fromColor(palette.farColor);
+      expect(farHsv.hue, closeTo(222.0, 12.0));
+    });
+
+    test('high-luminance lemon cover preserves seam color and darkens settled text zone', () {
+      const lemon = Color(0xFFF6F23A);
+      final palette = BlendedArtworkPalette.resolve(
+        edgeColor: lemon,
+        themeColors: const {'vibrant': lemon},
+      );
+
+      expect(palette.seamColor.toARGB32(), lemon.toARGB32());
+      expect(palette.settledNearColor.computeLuminance(), lessThanOrEqualTo(0.42));
+      expect(palette.farColor.computeLuminance(), lessThanOrEqualTo(0.45));
+      expect(
+        HSVColor.fromColor(palette.settledNearColor).hue,
+        closeTo(HSVColor.fromColor(lemon).hue, 5.0),
+      );
+    });
+
+    test('solid-color cover produces smooth same-hue dual-tone transition', () {
+      const coral = Color(0xFFE05A47);
+      final palette = BlendedArtworkPalette.resolve(
+        edgeColor: coral,
+        themeColors: const {'dominant': coral, 'vibrant': coral},
+      );
+
+      final seamHue = HSVColor.fromColor(palette.seamColor).hue;
+      final farHue = HSVColor.fromColor(palette.farColor).hue;
+      expect((seamHue - farHue).abs(), lessThan(10.0));
+      expect(palette.farColor.toARGB32(), isNot(equals(palette.seamColor.toARGB32())));
+    });
+
+    test('pure dark monochrome cover lifts far tone to subtle slate gray', () {
+      final palette = BlendedArtworkPalette.resolve(
+        edgeColor: const Color(0xFF020202),
+        themeColors: const {
+          'dominant': Color(0xFF050505),
+          'muted': Color(0xFF101010),
+        },
+      );
+
+      expect(palette.farColor.toARGB32(), const Color(0xFF1E2128).toARGB32());
+    });
+
+    test('edge sampler rejects bright outlier pixels on dark edges', () {
+      const int w = 16;
+      const int h = 16;
+      final rgba = Uint8List(w * h * 4);
+      // Fill image with deep black (8, 8, 8)
+      for (int i = 0; i < w * h; i++) {
+        rgba[i * 4] = 8;
+        rgba[i * 4 + 1] = 8;
+        rgba[i * 4 + 2] = 8;
+        rgba[i * 4 + 3] = 255;
+      }
+      // Put a bright white corner watermark speck on the right edge (within 10% outlier budget)
+      rgba[(4 * w + 15) * 4] = 255;
+      rgba[(4 * w + 15) * 4 + 1] = 255;
+      rgba[(4 * w + 15) * 4 + 2] = 255;
+
+      // Put vivid magenta block in the center for mostChromaticColor
+      for (int y = 5; y <= 10; y++) {
+        for (int x = 5; x <= 10; x++) {
+          final offset = (y * w + x) * 4;
+          rgba[offset] = 220;
+          rgba[offset + 1] = 40;
+          rgba[offset + 2] = 160;
+        }
+      }
+
+      final sample = BlendedArtworkEdgeSampler.sampleFromRgbaBytes(
+        rgba: rgba,
+        width: w,
+        height: h,
+      );
+
+      expect(sample.rightEdgeColor.computeLuminance(), lessThan(0.01));
+      expect(sample.bottomEdgeColor.computeLuminance(), lessThan(0.01));
+      expect(sample.mostChromaticColor, isNotNull);
+      final chromaHsv = HSVColor.fromColor(sample.mostChromaticColor!);
+      expect(chromaHsv.saturation, greaterThan(0.7));
+    });
+  });
+
+  group('PlaybackHeroCard blended cover behavior', () {
+    Widget buildTestHost({
+      required Size size,
+      required SettingsService settings,
+      required MockAudioService audioService,
+      required MusicFile music,
+      required bool isLandscape,
+      required bool isLyricsMode,
+      required GlobalKey coverKey,
+    }) {
+      return ProviderScope(
+        overrides: [
+          settingsServiceProvider.overrideWith((ref) => settings),
+          isProUnlockedProvider.overrideWithValue(true),
+          audioServiceStateProvider.overrideWith(() => audioService),
+          audioServiceProvider.overrideWith((ref) => audioService),
+          audioCurrentMusicProvider.overrideWithValue(music),
+          audioCurrentThemeColorsMapProvider.overrideWith(
+            () => _FakeThemeColorsMapNotifier(const {
+              'mesh1': Color(0xFF101828),
+              'mesh2': Color(0xFF1A2848),
+              'mesh3': Color(0xFF121C30),
+              'mesh4': Color(0xFF14203A),
+            }),
+          ),
+        ],
+        child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: MediaQuery(
+            data: MediaQueryData(size: size),
+            child: Scaffold(
+              body: SizedBox(
+                width: size.width,
+                height: size.height,
+                child: PlaybackHeroCard(
+                  coverKey: coverKey,
+                  isMini: false,
+                  isLandscape: isLandscape,
+                  isLyricsMode: isLyricsMode,
+                  isBlendedCoverMode: true,
+                  animateLyricsTransition: false,
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    double findCoverOpacity(WidgetTester tester, GlobalKey coverKey) {
+      final coverFinder = find.byKey(coverKey);
+      final opacityFinder = find.ancestor(
+        of: coverFinder,
+        matching: find.byType(Opacity),
+      );
+      expect(opacityFinder, findsWidgets);
+      return tester.widget<Opacity>(opacityFinder.first).opacity;
+    }
+
+    double findControlsAnimatedOpacity(WidgetTester tester) {
+      final controlsFinder = find.byKey(const ValueKey('controls_sizing_box'));
+      final animatedOpacityFinder = find.ancestor(
+        of: controlsFinder,
+        matching: find.byType(AnimatedOpacity),
+      );
+      expect(animatedOpacityFinder, findsWidgets);
+      return tester
+          .widget<AnimatedOpacity>(animatedOpacityFinder.first)
+          .opacity;
+    }
+
+    testWidgets('landscape lyrics hides foreground cover and fades controls on inactivity', (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final settings = SettingsService(prefs);
+      settings.isUserInactive = false;
+
+      const music = MusicFile(
+        path: '/demo/blended.mp3',
+        name: 'blended.mp3',
+        title: 'Blended',
+        artist: 'Artist',
+        album: 'Album',
+      );
+      final fftController = StreamController<FftFrame>.broadcast();
+      addTearDown(fftController.close);
+      final audioService = _createMockAudioService(music, fftController);
+
+      await tester.binding.setSurfaceSize(const Size(1280, 720));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      final coverKey = GlobalKey();
+      await tester.pumpWidget(
+        buildTestHost(
+          size: const Size(1280, 720),
+          settings: settings,
+          audioService: audioService,
+          music: music,
+          isLandscape: true,
+          isLyricsMode: true,
+          coverKey: coverKey,
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 50));
+
+      expect(findCoverOpacity(tester, coverKey), equals(0.0));
+      expect(findControlsAnimatedOpacity(tester), equals(1.0));
+
+      // User goes inactive -> landscape left controls fade out
+      settings.isUserInactive = true;
+      await tester.pump();
+      expect(findControlsAnimatedOpacity(tester), equals(0.0));
+
+      // User moves mouse/touches -> controls reappear
+      settings.isUserInactive = false;
+      await tester.pump();
+      expect(findControlsAnimatedOpacity(tester), equals(1.0));
+      // Drain the 3s inactivity timer started by SettingsService.isUserInactive = false
+      await tester.pump(const Duration(seconds: 4));
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('portrait blended cover hides foreground cover in normal mode and reveals it in lyrics mode (Option B)', (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final settings = SettingsService(prefs);
+
+      const music = MusicFile(
+        path: '/demo/portrait_blended.mp3',
+        name: 'portrait_blended.mp3',
+        title: 'Portrait',
+        artist: 'Artist',
+        album: 'Album',
+      );
+      final fftController = StreamController<FftFrame>.broadcast();
+      addTearDown(fftController.close);
+      final audioService = _createMockAudioService(music, fftController);
+
+      await tester.binding.setSurfaceSize(const Size(390, 844));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      final coverKey = GlobalKey();
+      await tester.pumpWidget(
+        buildTestHost(
+          size: const Size(390, 844),
+          settings: settings,
+          audioService: audioService,
+          music: music,
+          isLandscape: false,
+          isLyricsMode: false,
+          coverKey: coverKey,
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(findCoverOpacity(tester, coverKey), equals(0.0));
+
+      // Switch to portrait lyrics mode -> 80x80 foreground cover becomes visible
+      await tester.pumpWidget(
+        buildTestHost(
+          size: const Size(390, 844),
+          settings: settings,
+          audioService: audioService,
+          music: music,
+          isLandscape: false,
+          isLyricsMode: true,
+          coverKey: coverKey,
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(findCoverOpacity(tester, coverKey), equals(1.0));
+      expect(tester.takeException(), isNull);
+    });
+  });
+}

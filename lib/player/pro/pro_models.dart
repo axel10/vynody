@@ -41,6 +41,9 @@ enum ProFeature {
   /// Custom photo and wallpaper playback background
   customImageBackground,
 
+  /// Full-bleed blended artwork playback background for wide maximized/fullscreen displays
+  blendedArtworkBackground,
+
   /// Windows WASAPI Exclusive Mode & Bit-Perfect audio output
   wasapiExclusive,
 
@@ -77,6 +80,8 @@ enum ProFeature {
         return l10n.proFeatureDynamicMeshBackgroundTitle;
       case ProFeature.customImageBackground:
         return l10n.proFeatureCustomImageBackgroundTitle;
+      case ProFeature.blendedArtworkBackground:
+        return l10n.proFeatureBlendedArtworkBackgroundTitle;
       case ProFeature.wasapiExclusive:
         return l10n.proFeatureWasapiExclusiveTitle;
       case ProFeature.usbAudioExclusive:
@@ -111,6 +116,8 @@ enum ProFeature {
         return l10n.proFeatureDynamicMeshBackgroundDesc;
       case ProFeature.customImageBackground:
         return l10n.proFeatureCustomImageBackgroundDesc;
+      case ProFeature.blendedArtworkBackground:
+        return l10n.proFeatureBlendedArtworkBackgroundDesc;
       case ProFeature.wasapiExclusive:
         return l10n.proFeatureWasapiExclusiveDesc;
       case ProFeature.usbAudioExclusive:
@@ -145,6 +152,8 @@ enum ProFeature {
         return AppIcons.pick(AppIcons.visualizer, Icons.blur_on_rounded);
       case ProFeature.customImageBackground:
         return AppIcons.pick(AppIcons.image, Icons.wallpaper_rounded);
+      case ProFeature.blendedArtworkBackground:
+        return AppIcons.pick(AppIcons.image, Icons.gradient_rounded);
       case ProFeature.wasapiExclusive:
         return AppIcons.pick(AppIcons.headphones, Icons.speaker_group_rounded);
       case ProFeature.usbAudioExclusive:

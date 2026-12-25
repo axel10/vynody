@@ -665,6 +665,13 @@ class AppLocalizationsJa extends AppLocalizations {
   String get customImage => 'カスタム画像';
 
   @override
+  String get blendedArtwork => 'ブレンドアートワーク';
+
+  @override
+  String get blendedArtworkRequirementHint =>
+      'フルスクリーンまたは最大化ウィンドウ（画面比率 16:10 以上）で有効になります。それ以外の場合はぼかしアートワークに自動的に戻ります。';
+
+  @override
   String get presetColors => 'プリセット色';
 
   @override
@@ -4149,6 +4156,13 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String get proFeatureCustomImageBackgroundDesc =>
       'お好みの画像や写真をインポートして再生画面の背景に設定';
+
+  @override
+  String get proFeatureBlendedArtworkBackgroundTitle => 'ブレンドアートワーク背景';
+
+  @override
+  String get proFeatureBlendedArtworkBackgroundDesc =>
+      '端まで広がるアートワークにソフトフォーカスと2色のアンビエントグラデーションを融合させた大画面演出';
 
   @override
   String get proFeatureWasapiExclusiveTitle => 'WASAPI 排他モード & Bit-Perfect';

@@ -72,6 +72,7 @@ class PlaybackHeroCard extends ConsumerStatefulWidget {
     required this.isMini,
     this.isLyricsMode = false,
     this.isLandscape = false,
+    this.isBlendedCoverMode = false,
     this.isNext = true,
     this.showVisualizerToggle = true,
     this.showMiniVolumeSlider = false,
@@ -111,6 +112,7 @@ class PlaybackHeroCard extends ConsumerStatefulWidget {
 
   final bool isMini;
   final bool isLyricsMode;
+  final bool isBlendedCoverMode;
   final bool animateLyricsTransition;
   final bool isLandscape;
   final bool isNext;
@@ -511,6 +513,14 @@ class _PlaybackHeroCardState extends ConsumerState<PlaybackHeroCard>
         (s) => s.collapseButtonsInLandscapeLyrics,
       ),
     );
+    final isUserInactive = ref.watch(
+      settingsServiceProvider.select((s) => s.isUserInactive),
+    );
+    final bool shouldHideLandscapeControls =
+        widget.isBlendedCoverMode &&
+        effectiveIsLandscape &&
+        effectiveIsLyricsMode &&
+        isUserInactive;
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -576,6 +586,7 @@ class _PlaybackHeroCardState extends ConsumerState<PlaybackHeroCard>
               lyricsBottomTabBarHeight: widget.lyricsBottomTabBarHeight,
               lyricsBottomSpacerHeight: widget.lyricsBottomSpacerHeight,
               showAudioInfo: showAudioInfo,
+              isBlendedCoverMode: widget.isBlendedCoverMode,
             );
 
             final endLayout = _buildPlaybackCardLayout(
@@ -592,6 +603,7 @@ class _PlaybackHeroCardState extends ConsumerState<PlaybackHeroCard>
               lyricsBottomTabBarHeight: widget.lyricsBottomTabBarHeight,
               lyricsBottomSpacerHeight: widget.lyricsBottomSpacerHeight,
               showAudioInfo: showAudioInfo,
+              isBlendedCoverMode: widget.isBlendedCoverMode,
             );
 
             bool lyricsTopRowActive(double expandProgressValue) =>
@@ -879,82 +891,89 @@ class _PlaybackHeroCardState extends ConsumerState<PlaybackHeroCard>
                             width: layout.controls.width,
                             height: layout.controls.height +
                                 (effectiveIsLandscape ? 36.0 : 0.0),
-                            child: IgnorePointer(
-                              ignoring: layout.controls.opacity < 0.05,
-                              child: FittedBox(
-                                fit: BoxFit.scaleDown,
-                                alignment: effectiveIsLandscape
-                                    ? Alignment.center
-                                    : Alignment.topCenter,
-                                child: Consumer(
-                                  builder: (context, ref, child) {
-                                    final double layoutWidth =
-                                        (effectiveIsLandscape && optimize)
-                                            ? targetLayout.controls.width
-                                            : layout.controls.width;
-                                    return SizedBox(
-                                      key: const ValueKey(
-                                        'controls_sizing_box',
-                                      ),
-                                      width: layoutWidth,
-                                      child: SizeLogger(
-                                        name: 'Controls',
-                                        child: PlaybackControls(
-                                          width: width,
-                                          layoutWidth: layoutWidth,
-                                          controlsScale:
-                                              (effectiveIsLandscape &&
-                                                      optimize)
-                                                  ? targetLayout
-                                                      .controlsScale
-                                                  : layout.controlsScale,
-                                          tLyrics: (effectiveIsLandscape &&
-                                                  optimize)
-                                              ? targetTLyrics
-                                              : tLyrics,
-                                          topButtonsCollapseT: 0.0,
-                                          isLandscape: effectiveIsLandscape,
-                                          isTransitioning:
-                                              isEnteringLyricsMode,
-                                          showVisualizerToggle:
-                                              widget.showVisualizerToggle,
-                                          overrideProgress:
-                                              widget.overrideProgress,
-                                          overridePosition:
-                                              widget.overridePosition,
-                                          overrideWaveform:
-                                              widget.overrideWaveform,
-                                          scrubProgressListenable: widget
-                                              .scrubProgressListenable,
-                                          onShowMoreMenu:
-                                              widget.onShowMoreMenu,
-                                          onCyclePlaylistMode:
-                                              widget.onCyclePlaylistMode,
-                                          onShowPlaylistModeSelector: widget
-                                              .onShowPlaylistModeSelector,
-                                          onScrubbing: widget.onScrubbing,
-                                          onSeek: widget.onSeek,
-                                          onToggleVisualizer:
-                                              widget.onToggleVisualizer,
-                                          onTagCompletionTap:
-                                              widget.onTagCompletionTap,
-                                          onTagCompletionLongPress: widget
-                                              .onTagCompletionLongPress,
-                                          onSleepTimerTap:
-                                              widget.onSleepTimerTap,
-                                          onEqualizerTap:
-                                              widget.onEqualizerTap,
-                                          onPrevious: widget.onPrevious,
-                                          onPlayPause: widget.onPlayPause,
-                                          onNext: widget.onNext,
-                                          onVolumeTap: widget.onVolumeTap,
-                                          onVolumeDrag: widget.onVolumeDrag,
-                                          onVolumeScroll:
-                                              widget.onVolumeScroll,
+                            child: AnimatedOpacity(
+                              duration: const Duration(milliseconds: 250),
+                              curve: Curves.easeInOut,
+                              opacity: shouldHideLandscapeControls ? 0.0 : 1.0,
+                              child: IgnorePointer(
+                                ignoring:
+                                    shouldHideLandscapeControls ||
+                                    layout.controls.opacity < 0.05,
+                                child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  alignment: effectiveIsLandscape
+                                      ? Alignment.center
+                                      : Alignment.topCenter,
+                                  child: Consumer(
+                                    builder: (context, ref, child) {
+                                      final double layoutWidth =
+                                          (effectiveIsLandscape && optimize)
+                                              ? targetLayout.controls.width
+                                              : layout.controls.width;
+                                      return SizedBox(
+                                        key: const ValueKey(
+                                          'controls_sizing_box',
                                         ),
-                                      ),
-                                    );
-                                  },
+                                        width: layoutWidth,
+                                        child: SizeLogger(
+                                          name: 'Controls',
+                                          child: PlaybackControls(
+                                            width: width,
+                                            layoutWidth: layoutWidth,
+                                            controlsScale:
+                                                (effectiveIsLandscape &&
+                                                        optimize)
+                                                    ? targetLayout
+                                                        .controlsScale
+                                                    : layout.controlsScale,
+                                            tLyrics: (effectiveIsLandscape &&
+                                                    optimize)
+                                                ? targetTLyrics
+                                                : tLyrics,
+                                            topButtonsCollapseT: 0.0,
+                                            isLandscape: effectiveIsLandscape,
+                                            isTransitioning:
+                                                isEnteringLyricsMode,
+                                            showVisualizerToggle:
+                                                widget.showVisualizerToggle,
+                                            overrideProgress:
+                                                widget.overrideProgress,
+                                            overridePosition:
+                                                widget.overridePosition,
+                                            overrideWaveform:
+                                                widget.overrideWaveform,
+                                            scrubProgressListenable: widget
+                                                .scrubProgressListenable,
+                                            onShowMoreMenu:
+                                                widget.onShowMoreMenu,
+                                            onCyclePlaylistMode:
+                                                widget.onCyclePlaylistMode,
+                                            onShowPlaylistModeSelector: widget
+                                                .onShowPlaylistModeSelector,
+                                            onScrubbing: widget.onScrubbing,
+                                            onSeek: widget.onSeek,
+                                            onToggleVisualizer:
+                                                widget.onToggleVisualizer,
+                                            onTagCompletionTap:
+                                                widget.onTagCompletionTap,
+                                            onTagCompletionLongPress: widget
+                                                .onTagCompletionLongPress,
+                                            onSleepTimerTap:
+                                                widget.onSleepTimerTap,
+                                            onEqualizerTap:
+                                                widget.onEqualizerTap,
+                                            onPrevious: widget.onPrevious,
+                                            onPlayPause: widget.onPlayPause,
+                                            onNext: widget.onNext,
+                                            onVolumeTap: widget.onVolumeTap,
+                                            onVolumeDrag: widget.onVolumeDrag,
+                                            onVolumeScroll:
+                                                widget.onVolumeScroll,
+                                          ),
+                                        ),
+                                      );
+                                    },
+                                  ),
                                 ),
                               ),
                             ),
@@ -1071,11 +1090,20 @@ class _PlaybackHeroCardState extends ConsumerState<PlaybackHeroCard>
                                         key: widget.coverKey,
                                         child: coverWidget,
                                       );
-                                return _CoverFlightTransformWrapper(
-                                  flightController: flightController,
-                                  endRect: coverEndRect,
-                                  enabled: !isSmallWindow && widget.enableHero,
-                                  child: keyedCover,
+                                final bool allowCoverFlight =
+                                    !isSmallWindow &&
+                                    widget.enableHero &&
+                                    !(widget.isBlendedCoverMode &&
+                                        (effectiveIsLandscape ||
+                                            !effectiveIsLyricsMode));
+                                return Opacity(
+                                  opacity: layout.cover.opacity.clamp(0.0, 1.0),
+                                  child: _CoverFlightTransformWrapper(
+                                    flightController: flightController,
+                                    endRect: coverEndRect,
+                                    enabled: allowCoverFlight,
+                                    child: keyedCover,
+                                  ),
                                 );
                               },
                             ),
@@ -1108,6 +1136,7 @@ class _PlaybackHeroCardState extends ConsumerState<PlaybackHeroCard>
     double lyricsBottomTabBarHeight = 0.0,
     double lyricsBottomSpacerHeight = 0.0,
     bool showAudioInfo = true,
+    bool isBlendedCoverMode = false,
   }) {
     final bool isWaveformEnabled =
         progressBarStyle != ProgressBarStyle.standard;
@@ -1496,6 +1525,24 @@ class _PlaybackHeroCardState extends ConsumerState<PlaybackHeroCard>
     final lLyricsControlsTop =
         lLyricsInfoTop + lLyricsInfoHeight + lLyricsInfoControlsSpacing;
 
+    final double blendedBlockHeight =
+        lLyricsInfoHeight + lLyricsInfoControlsSpacing + lLyricsControlsHeight;
+    final double blendedBottomMargin = math.max(36.0, height * 0.055);
+    final double blendedInfoTop = math.max(
+      PlaybackHeroCardUiTuning.lLyricsVerticalMargin,
+      height - blendedBottomMargin - blendedBlockHeight,
+    );
+    final double blendedControlsTop =
+        blendedInfoTop + lLyricsInfoHeight + lLyricsInfoControlsSpacing;
+    final double blendedCoverTapHeight = math.max(0.0, blendedInfoTop - 12.0);
+
+    final double effectiveLLyricsInfoTop = isBlendedCoverMode
+        ? blendedInfoTop
+        : lLyricsInfoTop;
+    final double effectiveLLyricsControlsTop = isBlendedCoverMode
+        ? blendedControlsTop
+        : lLyricsControlsTop;
+
     final cover = _lerpPane(
       context,
       pNormal: _PlaybackPaneLayout(
@@ -1503,7 +1550,7 @@ class _PlaybackHeroCardState extends ConsumerState<PlaybackHeroCard>
         left: (width - pNormalCoverSide) / 2,
         width: pNormalCoverSide,
         height: pNormalCoverSide,
-        opacity: 1.0,
+        opacity: isBlendedCoverMode ? 0.0 : 1.0,
       ),
       pLyrics: _PlaybackPaneLayout(
         top: pLyricsCoverTop,
@@ -1517,15 +1564,23 @@ class _PlaybackHeroCardState extends ConsumerState<PlaybackHeroCard>
         left: lNormalCoverLeft,
         width: lNormalCoverSide,
         height: lNormalCoverSide,
-        opacity: 1.0,
+        opacity: isBlendedCoverMode ? 0.0 : 1.0,
       ),
-      lLyrics: _PlaybackPaneLayout(
-        top: lLyricsCoverTop,
-        left: lLyricsCoverLeft,
-        width: lLyricsCoverSide,
-        height: lLyricsCoverSide,
-        opacity: 1.0,
-      ),
+      lLyrics: isBlendedCoverMode
+          ? _PlaybackPaneLayout(
+              top: 0.0,
+              left: 0.0,
+              width: lLyricsColumnWidth,
+              height: blendedCoverTapHeight,
+              opacity: 0.0,
+            )
+          : _PlaybackPaneLayout(
+              top: lLyricsCoverTop,
+              left: lLyricsCoverLeft,
+              width: lLyricsCoverSide,
+              height: lLyricsCoverSide,
+              opacity: 1.0,
+            ),
       tLyrics: tLyrics,
       tLand: tLand,
     );
@@ -1554,7 +1609,7 @@ class _PlaybackHeroCardState extends ConsumerState<PlaybackHeroCard>
         opacity: 1.0,
       ),
       lLyrics: _PlaybackPaneLayout(
-        top: lLyricsInfoTop,
+        top: effectiveLLyricsInfoTop,
         left: lLyricsInfoLeft,
         width: lLyricsItemWidth,
         height: lLyricsInfoHeight,
@@ -1610,7 +1665,7 @@ class _PlaybackHeroCardState extends ConsumerState<PlaybackHeroCard>
         opacity: 1.0,
       ),
       lLyrics: _PlaybackPaneLayout(
-        top: lLyricsControlsTop,
+        top: effectiveLLyricsControlsTop,
         left: lLyricsControlsLeft,
         width: lLyricsItemWidth,
         height: lLyricsControlsHeight,
@@ -1841,7 +1896,7 @@ class _CoverFlightTransformWrapper extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (!enabled) return child;
+    if (!enabled || flightController.isCoverFlightSuppressed) return child;
     return AnimatedBuilder(
       animation: Listenable.merge([
         flightController.progressNotifier,

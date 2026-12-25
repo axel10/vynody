@@ -682,6 +682,13 @@ class AppLocalizationsEs extends AppLocalizations {
   String get customImage => 'Imagen personalizada';
 
   @override
+  String get blendedArtwork => 'Portada fusionada';
+
+  @override
+  String get blendedArtworkRequirementHint =>
+      'Activo en pantalla completa o ventana maximizada en pantallas de 16:10 o más anchas. En otros tamaños revierte automáticamente a la portada difuminada.';
+
+  @override
   String get presetColors => 'Colores preestablecidos';
 
   @override
@@ -4348,6 +4355,14 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get proFeatureCustomImageBackgroundDesc =>
       'Importe sus imágenes y fotos favoritas como fondo inmersivo de reproducción';
+
+  @override
+  String get proFeatureBlendedArtworkBackgroundTitle =>
+      'Portada fusionada inmersiva';
+
+  @override
+  String get proFeatureBlendedArtworkBackgroundDesc =>
+      'Portada a sangre con desenfoque suave en los bordes y degradado ambiental bicolor para pantallas panorámicas';
 
   @override
   String get proFeatureWasapiExclusiveTitle =>

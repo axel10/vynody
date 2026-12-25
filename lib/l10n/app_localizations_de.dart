@@ -681,6 +681,13 @@ class AppLocalizationsDe extends AppLocalizations {
   String get customImage => 'Benutzerdefiniertes Bild';
 
   @override
+  String get blendedArtwork => 'Verschmolzenes Cover';
+
+  @override
+  String get blendedArtworkRequirementHint =>
+      'Aktiv im Vollbild- oder maximierten Modus auf Bildschirmen mit mindestens 16:10 Seitenverhältnis. Andernfalls wird automatisch auf das unscharfe Cover zurückgefallen.';
+
+  @override
   String get presetColors => 'Voreingestellte Farben';
 
   @override
@@ -4349,6 +4356,14 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get proFeatureCustomImageBackgroundDesc =>
       'Importieren Sie Ihre Lieblingsfotos und Hintergrundbilder für ein immersives Wiedergabeerlebnis';
+
+  @override
+  String get proFeatureBlendedArtworkBackgroundTitle =>
+      'Verschmolzenes Cover-Hintergrundbild';
+
+  @override
+  String get proFeatureBlendedArtworkBackgroundDesc =>
+      'Randloses Cover mit weichem Fokusübergang und zweifarbigem Ambient-Verlauf für große Bildschirme';
 
   @override
   String get proFeatureWasapiExclusiveTitle =>

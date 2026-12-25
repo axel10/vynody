@@ -22,6 +22,7 @@ import '../widgets/playback_hero_card.dart';
 import '../widgets/playback/playback_cover_flight.dart';
 import '../widgets/playback/playback_visualizer_layer.dart';
 import '../widgets/playback/blurred_artwork_rasterizer.dart';
+import '../widgets/playback/blended_artwork_background.dart';
 import '../widgets/volume_controls.dart';
 import '../widgets/dynamic_mesh_background.dart';
 import 'package:vynody/player/scanner/scanner_path_utils.dart';
@@ -91,6 +92,10 @@ class _PlaybackPageState extends ConsumerState<PlaybackPage> {
   Timer? _lyricsTransitionResetTimer;
 
   void _resetLyricsTransitionAnimation() {
+    final flightController = _flightController;
+    Future.microtask(() {
+      flightController.setSuppressCoverFlight(false);
+    });
     _lyricsTransitionResetTimer?.cancel();
     _lyricsTransitionResetTimer = null;
     _animateLyricsTransition = false;
@@ -138,6 +143,8 @@ class _PlaybackPageState extends ConsumerState<PlaybackPage> {
 
   SettingsService? _settingsService;
   AudioService? _audioService;
+  late final PlaybackCoverFlightController _flightController;
+  bool? _lastSuppressCoverFlight;
   bool? _lastIsSmallWindow;
 
   MainLayoutUiController get _ui =>
@@ -267,6 +274,7 @@ class _PlaybackPageState extends ConsumerState<PlaybackPage> {
   void initState() {
     super.initState();
     _audioService = ref.read(audioServiceProvider);
+    _flightController = ref.read(playbackCoverFlightControllerProvider);
     final initialMusic = ref.read(audioCurrentMusicProvider);
     _pendingArtworkBytes = initialMusic?.artworkBytes;
     _pendingArtworkPath = initialMusic?.path;
@@ -336,6 +344,10 @@ class _PlaybackPageState extends ConsumerState<PlaybackPage> {
         audio.setLyricsActive(false);
       });
     }
+    final flightController = _flightController;
+    Future.microtask(() {
+      flightController.setSuppressCoverFlight(false);
+    });
     _lyricsTransitionResetTimer?.cancel();
     _scrubProgressNotifier.dispose();
     super.dispose();
@@ -426,6 +438,10 @@ class _PlaybackPageState extends ConsumerState<PlaybackPage> {
     }
     setState(() {
       _animateLyricsTransition = true;
+    });
+    final flightController = _flightController;
+    Future.microtask(() {
+      flightController.setSuppressCoverFlight(false);
     });
     _lyricsTransitionResetTimer?.cancel();
     _lyricsTransitionResetTimer = Timer(
@@ -1100,6 +1116,8 @@ class _PlaybackPageState extends ConsumerState<PlaybackPage> {
     final isTransitioning = ref.watch(audioIsTransitioningProvider);
     final shouldDrawVisualizer = isVisualizerEnabled && !isTransitioning;
     final backgroundType = ref.watch(effectivePlaybackBackgroundTypeProvider);
+    final isWindowMaximized = ref.watch(isWindowMaximizedProvider);
+    final isWindowFullScreen = ref.watch(isWindowFullScreenProvider);
 
     return Listener(
       onPointerDown: (event) {
@@ -1174,6 +1192,34 @@ class _PlaybackPageState extends ConsumerState<PlaybackPage> {
           final isTablet = size.shortestSide >=
               AppOrientationManager.tabletShortestSideBreakpoint;
           final isMobilePhone = isMobile && !isTablet;
+          final bool isMobileWindowedMode =
+              !isDesktop && isWindowedEnvironment(context);
+          final bool isBlendedCoverEligible = isBlendedArtworkLayoutEligible(
+            isDesktop: isDesktop,
+            isSmallWindow: isSmallWin,
+            isWindowMaximized: isWindowMaximized,
+            isWindowFullScreen: isWindowFullScreen,
+            isMobileWindowedMode: isMobileWindowedMode,
+            viewportSize: size,
+            displaySize: logicalDisplaySizeOf(context),
+          );
+          final int resolvedBackgroundType =
+              (backgroundType == kPlaybackBackgroundBlendedArtwork &&
+                      !isBlendedCoverEligible)
+                  ? 0
+                  : backgroundType;
+          final bool isBlendedCoverActive =
+              resolvedBackgroundType == kPlaybackBackgroundBlendedArtwork;
+          final bool suppressCoverFlight =
+              isBlendedCoverActive && !(!isLandscape && isLyricsMode);
+          if (_lastSuppressCoverFlight != suppressCoverFlight) {
+            _lastSuppressCoverFlight = suppressCoverFlight;
+            final flightController = _flightController;
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (!mounted) return;
+              flightController.setSuppressCoverFlight(suppressCoverFlight);
+            });
+          }
 
           final viewPadding = MediaQuery.paddingOf(context);
           final resolvedContentPadding = PlaybackPageUiTuning.contentPadding(
@@ -1210,6 +1256,7 @@ class _PlaybackPageState extends ConsumerState<PlaybackPage> {
                   isMini: false,
                   isLandscape: isLandscape,
                   isLyricsMode: isLyricsMode,
+                  isBlendedCoverMode: isBlendedCoverActive,
                   animateLyricsTransition: _animateLyricsTransition,
                   isNext: isNext,
                   lyricsBottomSpacerHeight: lyricsBottomSpacerHeight,
@@ -1361,9 +1408,11 @@ class _PlaybackPageState extends ConsumerState<PlaybackPage> {
                       duration: const Duration(milliseconds: 800),
                       child: _buildBackgroundWidget(
                         context,
-                        backgroundType,
+                        resolvedBackgroundType,
                         settings,
                         forceSmallWin: false,
+                        isLandscape: isLandscape,
+                        isLyricsMode: isLyricsMode,
                         keySuffix: 'normal',
                       ),
                     ),
@@ -1388,9 +1437,11 @@ class _PlaybackPageState extends ConsumerState<PlaybackPage> {
                                     duration: const Duration(milliseconds: 800),
                                     child: _buildBackgroundWidget(
                                       context,
-                                      backgroundType,
+                                      resolvedBackgroundType,
                                       settings,
                                       forceSmallWin: true,
+                                      isLandscape: isLandscape,
+                                      isLyricsMode: isLyricsMode,
                                       keySuffix: 'small_clear',
                                     ),
                                   ),
@@ -1518,9 +1569,11 @@ class _PlaybackPageState extends ConsumerState<PlaybackPage> {
                                             ),
                                             child: _buildBackgroundWidget(
                                               context,
-                                              backgroundType,
+                                              resolvedBackgroundType,
                                               settings,
                                               forceSmallWin: true,
+                                              isLandscape: isLandscape,
+                                              isLyricsMode: isLyricsMode,
                                               keySuffix: 'small_blurred',
                                             ),
                                           ),
@@ -1553,7 +1606,7 @@ class _PlaybackPageState extends ConsumerState<PlaybackPage> {
                 ),
                 _buildBackgroundScrim(
                   isLyricsMode,
-                  backgroundType,
+                  resolvedBackgroundType,
                   settings,
                   isSmallWin,
                 ),
@@ -1561,7 +1614,7 @@ class _PlaybackPageState extends ConsumerState<PlaybackPage> {
                   PlaybackVisualizerLayer(orientation: orientation),
                 _buildLyricsModeScrim(
                   isLyricsMode,
-                  backgroundType,
+                  resolvedBackgroundType,
                   settings,
                   isSmallWin,
                 ),
@@ -1738,10 +1791,17 @@ class _PlaybackPageState extends ConsumerState<PlaybackPage> {
     int backgroundType,
     SettingsService settings, {
     bool? forceSmallWin,
+    bool isLandscape = true,
+    bool isLyricsMode = false,
     String? keySuffix,
   }) {
+    final int effectiveType =
+        (forceSmallWin == true &&
+                backgroundType == kPlaybackBackgroundBlendedArtwork)
+            ? 0
+            : backgroundType;
     final Widget content;
-    switch (backgroundType) {
+    switch (effectiveType) {
       case 1:
         content = RepaintBoundary(
           key: ValueKey('mesh_gradient_bg_${keySuffix ?? 'default'}'),
@@ -1752,6 +1812,15 @@ class _PlaybackPageState extends ConsumerState<PlaybackPage> {
         content = RepaintBoundary(
           key: ValueKey('mesh_flow_bg_${keySuffix ?? 'default'}'),
           child: const MeshFlowBackground(),
+        );
+        break;
+      case kPlaybackBackgroundBlendedArtwork:
+        content = _buildBlendedArtworkBackground(
+          context,
+          settings,
+          isLandscape: isLandscape,
+          isLyricsMode: isLyricsMode,
+          keySuffix: keySuffix,
         );
         break;
       case 2:
@@ -1866,7 +1935,10 @@ class _PlaybackPageState extends ConsumerState<PlaybackPage> {
       opacity = settings.playbackBackgroundNormalOpacity;
     }
 
-    final double targetOpacity = isSmallWin ? 0.0 : (isLyricsMode ? 0.0 : 1.0);
+    final double targetOpacity =
+        (isSmallWin || backgroundType == kPlaybackBackgroundBlendedArtwork)
+            ? 0.0
+            : (isLyricsMode ? 0.0 : 1.0);
 
     return Positioned.fill(
       child: ExcludeSemantics(
@@ -1906,7 +1978,9 @@ class _PlaybackPageState extends ConsumerState<PlaybackPage> {
     bool isSmallWin,
   ) {
     double opacity = SettingsService.defaultPlaybackBackgroundLyricsOpacity;
-    if (backgroundType == 0 || backgroundType == 2 || backgroundType == 3) {
+    if (backgroundType == kPlaybackBackgroundBlendedArtwork) {
+      opacity = 0.0;
+    } else if (backgroundType == 0 || backgroundType == 2 || backgroundType == 3) {
       opacity = settings.playbackBackgroundLyricsOpacity;
     }
 
@@ -1920,6 +1994,140 @@ class _PlaybackPageState extends ConsumerState<PlaybackPage> {
         child: IgnorePointer(
           child: ColoredBox(color: Colors.black.withValues(alpha: opacity)),
         ),
+      ),
+    );
+  }
+
+  ({
+    String songKey,
+    Uint8List? cachedBytes,
+    String? artworkPath,
+    String? thumbnailPath,
+  }) _resolveCurrentArtworkForBackground(
+    BuildContext context, {
+    required bool isSmallWinValue,
+  }) {
+    final currentMusic = ref.watch(audioCurrentMusicProvider);
+    final String? songPath = isSmallWinValue
+        ? currentMusic?.path
+        : (_pendingArtworkPath ?? currentMusic?.path);
+    final songKey = songPath ?? 'empty';
+
+    final metadata = songPath != null
+        ? ref.read(scannerServiceProvider).metadataMap[songPath]
+        : null;
+    String? safeDecode(String? uri) {
+      if (uri == null) return null;
+      try {
+        return Uri.decodeFull(uri);
+      } catch (_) {
+        return uri;
+      }
+    }
+
+    final decodedSongPath = safeDecode(songPath);
+    final isCurrentSong =
+        songPath == currentMusic?.path ||
+        (currentMusic != null &&
+            decodedSongPath != null &&
+            safeDecode(currentMusic.path) == decodedSongPath);
+    final isPendingSong =
+        songPath == _pendingArtworkPath ||
+        (_pendingArtworkPath != null &&
+            decodedSongPath != null &&
+            safeDecode(_pendingArtworkPath) == decodedSongPath);
+
+    final rawArtworkPath =
+        metadata?.artworkPath ??
+        (isCurrentSong ? currentMusic?.artworkPath : null);
+    final artworkPath = rawArtworkPath != null
+        ? ScannerPathUtils.resolveIosSandboxPath(rawArtworkPath)
+        : null;
+    final rawThumbnailPath =
+        metadata?.thumbnailPath ??
+        (isCurrentSong ? currentMusic?.thumbnailPath : null);
+    final thumbnailPath = rawThumbnailPath != null
+        ? ScannerPathUtils.resolveIosSandboxPath(rawThumbnailPath)
+        : null;
+    final audioService = ref.read(audioServiceProvider);
+    final Uint8List? cachedArtworkBytes = songPath != null
+        ? audioService.getCachedArtwork(songPath)
+        : null;
+
+    // 封面被清除后，`_pendingArtworkBytes` / `_fileArtworkBytesCache`
+    // 里还留着旧字节（这两份缓存只在切歌 / 轮播回调时刷新，不感知
+    // 「封面被删」）。曲库记录明确说这首歌没有封面、队列与封面缓存里
+    // 也都没有字节时，这几层兜底必须让位——否则背景会一直贴着那张
+    // 已经被删掉的图。只要还有任何一份字节可用，就维持原有优先级
+    // （冷启动未水合、远程曲目都靠它）。
+    final bool artworkGone =
+        isCurrentSong &&
+        metadata != null &&
+        metadata.artworkPath == null &&
+        metadata.thumbnailPath == null &&
+        (currentMusic?.artworkBytes?.isEmpty ?? true) &&
+        cachedArtworkBytes == null;
+    final Uint8List? cachedBytes = (songPath != null && !artworkGone)
+        ? (((isCurrentSong ? currentMusic?.artworkBytes : null) ??
+                  (isPendingSong ? _pendingArtworkBytes : null) ??
+                  _fileArtworkBytesCache[songPath] ??
+                  (decodedSongPath != null
+                      ? _fileArtworkBytesCache[decodedSongPath]
+                      : null)) ??
+              cachedArtworkBytes ??
+              audioService.getCachedArtwork(
+                ScannerPathUtils.resolveIosSandboxPath(songPath),
+              ))
+        : null;
+
+    return (
+      songKey: songKey,
+      cachedBytes: cachedBytes,
+      artworkPath: artworkPath,
+      thumbnailPath: thumbnailPath,
+    );
+  }
+
+  Widget _buildBlendedArtworkBackground(
+    BuildContext context,
+    SettingsService settings, {
+    required bool isLandscape,
+    required bool isLyricsMode,
+    String? keySuffix,
+  }) {
+    final String finalSuffix = keySuffix ?? 'normal';
+    final bool showLandscapeLeftScrim =
+        isLandscape && isLyricsMode && !settings.isUserInactive;
+
+    return RepaintBoundary(
+      key: ValueKey('blended_artwork_bg_$finalSuffix'),
+      child: Builder(
+        builder: (context) {
+          final resolved = _resolveCurrentArtworkForBackground(
+            context,
+            isSmallWinValue: false,
+          );
+          final effectiveArtworkPath = _pathExists(resolved.artworkPath)
+              ? resolved.artworkPath
+              : (_pathExists(resolved.thumbnailPath)
+                  ? resolved.thumbnailPath
+                  : null);
+          final Widget content = BlendedArtworkBackground(
+            key: ValueKey('${resolved.songKey}_blended_cover_$finalSuffix'),
+            songKey: resolved.songKey,
+            isLandscape: isLandscape,
+            isLyricsMode: isLyricsMode,
+            animateLyricsTransition: _animateLyricsTransition,
+            showLandscapeLeftScrim: showLandscapeLeftScrim,
+            cachedBytes: resolved.cachedBytes,
+            artworkPath: effectiveArtworkPath,
+          );
+          return _SafeBackgroundSwitcher(
+            songKey: resolved.songKey,
+            duration: const Duration(milliseconds: 800),
+            child: content,
+          );
+        },
       ),
     );
   }
@@ -1955,66 +2163,14 @@ class _PlaybackPageState extends ConsumerState<PlaybackPage> {
           // 在解码阶段即完成缩小，从而替代之前手动生成的低清图逻辑。
           Builder(
             builder: (context) {
-              final currentMusic = ref.watch(audioCurrentMusicProvider);
-              final String? songPath = isSmallWinValue
-                  ? currentMusic?.path
-                  : (_pendingArtworkPath ?? currentMusic?.path);
-              final songKey = songPath ?? 'empty';
-
-              final metadata = songPath != null
-                  ? ref.read(scannerServiceProvider).metadataMap[songPath]
-                  : null;
-              String? safeDecode(String? uri) {
-                if (uri == null) return null;
-                try {
-                  return Uri.decodeFull(uri);
-                } catch (_) {
-                  return uri;
-                }
-              }
-              final decodedSongPath = safeDecode(songPath);
-              final isCurrentSong = songPath == currentMusic?.path ||
-                  (currentMusic != null && decodedSongPath != null && safeDecode(currentMusic.path) == decodedSongPath);
-              final isPendingSong = songPath == _pendingArtworkPath ||
-                  (_pendingArtworkPath != null && decodedSongPath != null && safeDecode(_pendingArtworkPath) == decodedSongPath);
-
-              final rawArtworkPath =
-                  metadata?.artworkPath ??
-                  (isCurrentSong ? currentMusic?.artworkPath : null);
-              final artworkPath = rawArtworkPath != null
-                  ? ScannerPathUtils.resolveIosSandboxPath(rawArtworkPath)
-                  : null;
-              final rawThumbnailPath =
-                  metadata?.thumbnailPath ??
-                  (isCurrentSong ? currentMusic?.thumbnailPath : null);
-              final thumbnailPath = rawThumbnailPath != null
-                  ? ScannerPathUtils.resolveIosSandboxPath(rawThumbnailPath)
-                  : null;
-              final audioService = ref.read(audioServiceProvider);
-              final Uint8List? cachedArtworkBytes = songPath != null
-                  ? audioService.getCachedArtwork(songPath)
-                  : null;
-
-              // 封面被清除后，`_pendingArtworkBytes` / `_fileArtworkBytesCache`
-              // 里还留着旧字节（这两份缓存只在切歌 / 轮播回调时刷新，不感知
-              // 「封面被删」）。曲库记录明确说这首歌没有封面、队列与封面缓存里
-              // 也都没有字节时，这几层兜底必须让位——否则背景会一直贴着那张
-              // 已经被删掉的图。只要还有任何一份字节可用，就维持原有优先级
-              // （冷启动未水合、远程曲目都靠它）。
-              final bool artworkGone = isCurrentSong &&
-                  metadata != null &&
-                  metadata.artworkPath == null &&
-                  metadata.thumbnailPath == null &&
-                  (currentMusic?.artworkBytes?.isEmpty ?? true) &&
-                  cachedArtworkBytes == null;
-              final Uint8List? cachedBytes = (songPath != null && !artworkGone)
-                  ? (((isCurrentSong ? currentMusic?.artworkBytes : null) ??
-                      (isPendingSong ? _pendingArtworkBytes : null) ??
-                      _fileArtworkBytesCache[songPath] ??
-                      (decodedSongPath != null ? _fileArtworkBytesCache[decodedSongPath] : null)) ??
-                      cachedArtworkBytes ??
-                      audioService.getCachedArtwork(ScannerPathUtils.resolveIosSandboxPath(songPath)))
-                  : null;
+              final resolved = _resolveCurrentArtworkForBackground(
+                context,
+                isSmallWinValue: isSmallWinValue,
+              );
+              final songKey = resolved.songKey;
+              final cachedBytes = resolved.cachedBytes;
+              final artworkPath = resolved.artworkPath;
+              final thumbnailPath = resolved.thumbnailPath;
 
               // 与 CoverCarousel 保持完全一致的缓存尺寸与 ImageProvider 优先级，
               // 确保 100% 命中 Flutter ImageCache，直接复用已解码显存纹理，杜绝二次解码与重复内存占用。

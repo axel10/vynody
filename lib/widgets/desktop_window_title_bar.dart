@@ -71,10 +71,12 @@ class _DesktopWindowTitleBarState extends ConsumerState<DesktopWindowTitleBar>
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) {
           ref.read(isWindowFullScreenProvider.notifier).state = isFull;
+          ref.read(isWindowMaximizedProvider.notifier).state = isMax;
         }
       });
     } else {
       ref.read(isWindowFullScreenProvider.notifier).state = isFull;
+      ref.read(isWindowMaximizedProvider.notifier).state = isMax;
     }
   }
 

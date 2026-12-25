@@ -662,6 +662,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get customImage => '自定义图片';
 
   @override
+  String get blendedArtwork => '融合封面';
+
+  @override
+  String get blendedArtworkRequirementHint =>
+      '在全屏或窗口最大化且屏幕比例不低于 16:10 时生效，其余窗口形态下自动回退为模糊封面。';
+
+  @override
   String get presetColors => '预设颜色';
 
   @override
@@ -4077,6 +4084,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get proFeatureCustomImageBackgroundDesc => '自由导入本地高清壁纸与照片作为播放页沉浸背景';
 
   @override
+  String get proFeatureBlendedArtworkBackgroundTitle => '大屏融合封面背景';
+
+  @override
+  String get proFeatureBlendedArtworkBackgroundDesc =>
+      '无界贴边封面配合边缘柔焦与双色氛围渐变，呈现影院级大屏视觉体验';
+
+  @override
   String get proFeatureWasapiExclusiveTitle => 'WASAPI 独占输出与 Bit-Perfect';
 
   @override
@@ -7331,6 +7345,13 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get customImage => '自訂圖片';
+
+  @override
+  String get blendedArtwork => '融合封面';
+
+  @override
+  String get blendedArtworkRequirementHint =>
+      '在全螢幕或視窗最大化且螢幕比例不低於 16:10 時生效，其餘視窗形態下自動回退為模糊封面。';
 
   @override
   String get presetColors => '預設顏色';
@@ -10740,6 +10761,13 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get proFeatureCustomImageBackgroundDesc => '自由匯入本機高畫質桌布與照片作為播放頁沉浸背景';
+
+  @override
+  String get proFeatureBlendedArtworkBackgroundTitle => '大螢幕融合封面背景';
+
+  @override
+  String get proFeatureBlendedArtworkBackgroundDesc =>
+      '無界貼邊封面搭配邊緣柔焦與雙色氛圍漸層，呈現劇院級大螢幕視覺體驗';
 
   @override
   String get proFeatureWasapiExclusiveTitle => 'WASAPI 獨佔輸出與 Bit-Perfect';

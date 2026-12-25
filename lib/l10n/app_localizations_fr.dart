@@ -682,6 +682,13 @@ class AppLocalizationsFr extends AppLocalizations {
   String get customImage => 'Image personnalisée';
 
   @override
+  String get blendedArtwork => 'Pochette fusionnée';
+
+  @override
+  String get blendedArtworkRequirementHint =>
+      'Actif en plein écran ou fenêtre agrandie sur des écrans 16:10 ou plus larges. Revient automatiquement à la pochette floutée dans les autres formats.';
+
+  @override
   String get presetColors => 'Couleurs prédéfinies';
 
   @override
@@ -4355,6 +4362,14 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get proFeatureCustomImageBackgroundDesc =>
       'Importez vos propres photos et fonds d\'écran comme arrière-plan immersif';
+
+  @override
+  String get proFeatureBlendedArtworkBackgroundTitle =>
+      'Pochette fusionnée immersive';
+
+  @override
+  String get proFeatureBlendedArtworkBackgroundDesc =>
+      'Pochette bord à bord avec flou progressif et dégradé ambiant bicolore pour grands écrans';
 
   @override
   String get proFeatureWasapiExclusiveTitle =>

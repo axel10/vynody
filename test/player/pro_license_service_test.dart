@@ -54,12 +54,14 @@ void main() {
       expect(expiredState.isProUnlocked, isFalse);
     });
 
-    test('ProFeature enum contains dynamicMeshBackground, customImageBackground, and cloudLibrary', () {
+    test('ProFeature enum contains dynamicMeshBackground, blendedArtworkBackground, customImageBackground, and cloudLibrary', () {
       expect(ProFeature.values, contains(ProFeature.dynamicMeshBackground));
+      expect(ProFeature.values, contains(ProFeature.blendedArtworkBackground));
       expect(ProFeature.values, contains(ProFeature.customImageBackground));
       expect(ProFeature.values, contains(ProFeature.cloudLibrary));
       expect(ProFeature.cloudLibrary.icon, isNotNull);
       expect(ProFeature.dynamicMeshBackground.icon, isNotNull);
+      expect(ProFeature.blendedArtworkBackground.icon, isNotNull);
       expect(ProFeature.customImageBackground.icon, isNotNull);
     });
 
@@ -103,6 +105,35 @@ void main() {
       expect(prefs.getBool('visualizer_enabled'), isTrue);
       expect(prefs.getBool('equalizer_enabled'), isTrue);
       expect(prefs.getInt('playback_background_type'), 1);
+
+      unlockedContainer.dispose();
+      lockedContainer.dispose();
+    });
+
+    test('Effective background provider gates blendedArtworkBackground (type 5) without altering storage', () async {
+      SharedPreferences.setMockInitialValues({
+        'playback_background_type': 5,
+      });
+      final prefs = await SharedPreferences.getInstance();
+      final settings = SettingsService(prefs);
+
+      final unlockedContainer = ProviderContainer(
+        overrides: [
+          settingsServiceProvider.overrideWith((ref) => SettingsService(prefs)),
+          isProUnlockedProvider.overrideWithValue(true),
+        ],
+      );
+      final lockedContainer = ProviderContainer(
+        overrides: [
+          settingsServiceProvider.overrideWith((ref) => SettingsService(prefs)),
+          isProUnlockedProvider.overrideWithValue(false),
+        ],
+      );
+
+      expect(unlockedContainer.read(effectivePlaybackBackgroundTypeProvider), 5);
+      expect(lockedContainer.read(effectivePlaybackBackgroundTypeProvider), 0);
+      expect(settings.playbackBackgroundType, 5);
+      expect(prefs.getInt('playback_background_type'), 5);
 
       unlockedContainer.dispose();
       lockedContainer.dispose();

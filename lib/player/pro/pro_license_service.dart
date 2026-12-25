@@ -455,7 +455,8 @@ final effectivePlaybackBackgroundTypeProvider = Provider<int>((ref) {
   if (!isProUnlocked &&
       (rawBackgroundType == 1 ||
           rawBackgroundType == 3 ||
-          rawBackgroundType == 4)) {
+          rawBackgroundType == 4 ||
+          rawBackgroundType == 5)) {
     return 0;
   }
   return rawBackgroundType;

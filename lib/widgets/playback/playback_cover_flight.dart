@@ -187,10 +187,20 @@ class PlaybackCoverFlightController {
 
   bool _isAttachedToMainLayout = false;
   bool _isSmallWindow = false;
+  bool _suppressCoverFlight = false;
   double _screenHeight = 0.0;
   bool _holdCoverInPlace = false;
   double _deferredFlightStartProgress = 1.0;
   double _deferredFlightStartSheetOffsetY = 0.0;
+
+  /// 当前是否抑制封面 FLIP 飞行与源缩略图隐藏（如融合封面全屏贴边展示时）。
+  bool get isCoverFlightSuppressed => _suppressCoverFlight;
+
+  void setSuppressCoverFlight(bool suppress) {
+    if (_suppressCoverFlight == suppress) return;
+    _suppressCoverFlight = suppress;
+    _syncHideSourceState();
+  }
 
   /// 外层播放页抽屉在当前进度下的自底向上滑入纵向偏移（dp）。
   double get currentSheetOffsetY {
@@ -342,7 +352,9 @@ class PlaybackCoverFlightController {
 
   void _syncHideSourceState() {
     final bool shouldHide =
-        progressNotifier.value > 0.0001 && originNotifier.value != null;
+        !_suppressCoverFlight &&
+        progressNotifier.value > 0.0001 &&
+        originNotifier.value != null;
     if (hideSourceArtworkNotifier.value != shouldHide) {
       hideSourceArtworkNotifier.value = shouldHide;
     }
