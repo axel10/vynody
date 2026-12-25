@@ -321,6 +321,8 @@ class AudioService extends Notifier<AudioSnapshot> {
   bool _sleepTimerWaitingForTrackEnd = false;
   String? _sleepTimerWaitingTrackPath;
   int _lastWaveformChunks = -1;
+  bool _lastWaveformEnabled = false;
+  int _lastSampleStride = -1;
   StreamSubscription<List<double>>? _currentWaveformSubscription;
   Timer? _waveformReadingLogTimer;
   int _waveformReadingSessionId = 0;
@@ -629,6 +631,8 @@ class AudioService extends Notifier<AudioSnapshot> {
       },
     );
     _lastWaveformChunks = settingsService.waveformChunks;
+    _lastWaveformEnabled = settingsService.isWaveformProgressBarEnabled;
+    _lastSampleStride = settingsService.sampleStride;
     _lastDesktopLyricsEnabled = !kIsWeb &&
         (Platform.isWindows || Platform.isLinux || Platform.isMacOS) &&
         settingsService.enableDesktopLyrics;
@@ -768,7 +772,14 @@ class AudioService extends Notifier<AudioSnapshot> {
         _updateEffectiveVisualizerState();
       }
 
-      unawaited(_refreshCurrentWaveform());
+      final currentWaveformEnabled = settingsService.isWaveformProgressBarEnabled;
+      final currentSampleStride = settingsService.sampleStride;
+      if (_lastWaveformEnabled != currentWaveformEnabled ||
+          _lastSampleStride != currentSampleStride) {
+        _lastWaveformEnabled = currentWaveformEnabled;
+        _lastSampleStride = currentSampleStride;
+        unawaited(_refreshCurrentWaveform());
+      }
       unawaited(_applyLoudnessNormalizationForPath(currentMusic?.path));
     };
     settingsService.addListener(_settingsListener);
@@ -2958,17 +2969,28 @@ class AudioService extends Notifier<AudioSnapshot> {
     }
   }
 
-  Future<void> _refreshCurrentWaveform({bool notify = true}) async {
-    // 被切歌打断的旧订阅不会再回调 onDone，这里先清掉上一轮的标记；
-    // 真要继续读会在下面重新赋值，早退分支则保持「没有人正在读」。
-    _waveformReadingPath = null;
+  Future<void> _refreshCurrentWaveform({
+    bool notify = true,
+    bool force = false,
+  }) async {
     final path = currentMusic?.path;
     if (path == null || !settingsService.isWaveformProgressBarEnabled) {
+      _waveformReadingPath = null;
       if (notify) {
         notifyListeners();
       }
       return;
     }
+    if (!force && _waveformReadingPath == path) {
+      AppLog.log(
+        '[WaveformRead] SKIP: already reading waveform for "$path"',
+        mirrorToConsole: true,
+      );
+      return;
+    }
+    // 被切歌打断的旧订阅不会再回调 onDone，这里先清掉上一轮的标记；
+    // 真要继续读会在下面重新赋值，早退分支则保持「没有人正在读」。
+    _waveformReadingPath = null;
     final isRemote = RemoteMediaResolver.isRemoteUri(path);
     final isPlatformMedia = MetadataHelper.isPlatformMediaUri(path);
     if (!isRemote &&
@@ -2999,10 +3021,10 @@ class AudioService extends Notifier<AudioSnapshot> {
           timer.cancel();
           return;
         }
-        // AppLog.log(
-        //   '[WaveformRead #$sessionId] in-progress: elapsed=${sw.elapsedMilliseconds}ms, phase=$currentPhase, notify=$notify, currentMusicPath=${currentMusic?.path}',
-        //   mirrorToConsole: true,
-        // );
+        AppLog.log(
+          '[WaveformRead #$sessionId] in-progress: elapsed=${sw.elapsedMilliseconds}ms, phase=$currentPhase, notify=$notify, currentMusicPath=${currentMusic?.path}',
+          mirrorToConsole: true,
+        );
       },
     );
 
@@ -3013,19 +3035,19 @@ class AudioService extends Notifier<AudioSnapshot> {
           sampleStride: settingsService.sampleStride,
           onPhaseChanged: (phase) {
             currentPhase = phase;
-            // AppLog.log(
-            //   '[WaveformRead #$sessionId] phase changed -> $phase (at ${sw.elapsedMilliseconds}ms)',
-            //   mirrorToConsole: true,
-            // );
+            AppLog.log(
+              '[WaveformRead #$sessionId] phase changed -> $phase (at ${sw.elapsedMilliseconds}ms)',
+              mirrorToConsole: true,
+            );
           },
         )
         .listen(
           (waveformChunk) {
             if (_waveformReadingSessionId != sessionId) {
-              // AppLog.log(
-              //   '[WaveformRead #$sessionId] IGNORED: session superseded (current is $_waveformReadingSessionId)',
-              //   mirrorToConsole: true,
-              // );
+              AppLog.log(
+                '[WaveformRead #$sessionId] IGNORED: session superseded (current is $_waveformReadingSessionId)',
+                mirrorToConsole: true,
+              );
               return;
             }
             if (path == currentMusic?.path && waveformChunk.isNotEmpty) {
@@ -3053,17 +3075,17 @@ class AudioService extends Notifier<AudioSnapshot> {
                 _waveformReadingLogTimer?.cancel();
                 _waveformReadingLogTimer = null;
                 sw.stop();
-                // AppLog.log(
-                //   '[WaveformRead #$sessionId] SUCCESS: read waveform in ${sw.elapsedMilliseconds}ms (${waveformChunk.length} chunks, blobLen=${blob.length}), notify=$notify',
-                //   mirrorToConsole: true,
-                // );
+                AppLog.log(
+                  '[WaveformRead #$sessionId] SUCCESS: read waveform in ${sw.elapsedMilliseconds}ms (${waveformChunk.length} chunks, blobLen=${blob.length}), notify=$notify',
+                  mirrorToConsole: true,
+                );
                 if (notify) {
                   notifyListeners();
                 } else {
-                  // AppLog.log(
-                  //   '[WaveformRead #$sessionId] WARNING: notify=false was passed, notifyListeners() was SKIPPED! UI will NOT update until another trigger!',
-                  //   mirrorToConsole: true,
-                  // );
+                  AppLog.log(
+                    '[WaveformRead #$sessionId] WARNING: notify=false was passed, notifyListeners() was SKIPPED! UI will NOT update until another trigger!',
+                    mirrorToConsole: true,
+                  );
                 }
               }
             }
@@ -3074,11 +3096,11 @@ class AudioService extends Notifier<AudioSnapshot> {
             _waveformReadingLogTimer?.cancel();
             _waveformReadingLogTimer = null;
             sw.stop();
-            // AppLog.log(
-            //   '[WaveformRead #$sessionId] ERROR: failed after ${sw.elapsedMilliseconds}ms: $e',
-            //   mirrorToConsole: true,
-            //   stackTrace: stack,
-            // );
+            AppLog.log(
+              '[WaveformRead #$sessionId] ERROR: failed after ${sw.elapsedMilliseconds}ms: $e',
+              mirrorToConsole: true,
+              stackTrace: stack,
+            );
           },
           onDone: () {
             if (_waveformReadingSessionId == sessionId) {
@@ -3096,7 +3118,7 @@ class AudioService extends Notifier<AudioSnapshot> {
     _clearInMemoryWaveformCache();
 
     if (settingsService.isWaveformProgressBarEnabled) {
-      await _refreshCurrentWaveform();
+      await _refreshCurrentWaveform(force: true);
     } else {
       notifyListeners();
     }
