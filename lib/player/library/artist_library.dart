@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:isolate';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -34,31 +35,33 @@ class ArtistLibraryRepository {
 
   /// 一次性把歌曲列表聚合为艺术家摘要（含两张缓存表查询）。
   ///
-  /// 曲库快照 [LibraryCatalog] 与下方的流式版本共用这一份实现，
-  /// 避免出现两套聚合逻辑。
+  /// 分组、拼音排序、JSON 解析及缓存头像文件的存在性检查均放到后台 isolate，
+  /// 主线程只负责两张缓存表的数据库查询。
   Future<List<ArtistSummary>> buildSummariesFor(
     Iterable<SongMetadata> songs,
   ) async {
     final stopwatch = Stopwatch()..start();
-    final filteredSongs = songs
-        .where(
-          (song) => ((song.sourceFlags ?? 0) & SongSourceFlags.external) == 0,
-        )
-        .toList(growable: false);
-    final groups = _groupSongsByArtist(filteredSongs);
+    final songList = songs is List<SongMetadata>
+        ? songs
+        : songs.toList(growable: false);
+    final groups = await _groupSongsByArtistInIsolate(songList);
 
     final cacheKeys = groups
         .map((group) => group.queryKey)
         .toList(growable: false);
     final caches = await _database.getArtistCachesByKeys(cacheKeys);
     final imageCaches = await _database.getArtistImageCachesByIds(cacheKeys);
-    final orderedGroups = _sortGroupsForDisplay(groups, caches);
+    final summaries = await _sortAndBuildArtistSummariesInIsolate(
+      groups,
+      caches,
+      imageCaches,
+    );
     stopwatch.stop();
     _artistLibraryLog(
-      'loaded songs=${filteredSongs.length} groups=${groups.length} '
+      'loaded songs=${songList.length} groups=${groups.length} '
       'caches=${caches.length} imageCaches=${imageCaches.length} in ${stopwatch.elapsedMilliseconds}ms',
     );
-    return _buildSummaries(orderedGroups, caches, imageCaches);
+    return summaries;
   }
 
   /// 流式版本：`audio_service` 在「播放下一首 / 上一首艺术家」时取首帧使用。
@@ -74,142 +77,168 @@ class ArtistLibraryRepository {
     }
     _artistLibraryLog('session#$sessionId complete');
   }
+}
 
-  List<_ArtistGroup> _groupSongsByArtist(List<SongMetadata> songs) {
-    final groups = <String, _ArtistGroup>{};
-    final order = <String>[];
-
-    for (final song in songs) {
-      // 曲目艺术家与专辑艺术家都纳入索引：多位歌手 / 合作专辑中的
-      // 专辑艺术家也能在艺术家页找到自己的作品；只有专辑艺术家、
-      // 缺少曲目艺术家的曲目同样会归到 albumArtist 名下。
-      final artistNames = <String>[
-        ...splitArtistNames(song.artist),
-        ...splitArtistNames(song.albumArtist),
-      ];
-      if (artistNames.isEmpty) continue;
-
-      final seenKeys = <String>{};
-      for (final artistName in artistNames) {
-        final queryKey = normalizeArtistKey(artistName);
-        if (queryKey.isEmpty || !seenKeys.add(queryKey)) {
-          continue;
-        }
-        // Various Artists 仅作为合辑专辑署名，不作为艺术家页独立条目。
-        if (queryKey == normalizeArtistKey(variousArtistsAlbumLabel)) {
-          continue;
-        }
-
-        final group = groups.putIfAbsent(queryKey, () {
-          order.add(queryKey);
-          return _ArtistGroup(
-            queryKey: queryKey,
-            displayName: artistName,
-            songs: <MusicFile>[],
-          );
-        });
-
-        group.addSong(song);
-        if (group.displayName == 'Unknown Artist' &&
-            artistName.toLowerCase() != 'unknown artist') {
-          group.displayName = artistName;
-        }
-        if (group.displayName.trim().isEmpty) {
-          group.displayName = artistName;
-        }
-      }
-    }
-
-    return order.map((key) => groups[key]!).toList(growable: false);
-  }
-
-  ArtistSummary _buildSummary(
-    _ArtistGroup group,
-    ArtistCacheRecord? cache,
-    ArtistImageCacheRecord? imageCache, {
-    bool isImageLoading = false,
-  }) {
-    final representativeSong = group.songs.firstWhere(
-      _hasArtwork,
-      orElse: () => group.songs.first,
-    );
-    final tags = _decodeStringList(cache?.tagsJson);
-    final alternateNames = _extractAlternateNames(cache);
-    final cachedPath = (imageCache?.imagePath != null &&
-            imageCache!.imagePath.isNotEmpty &&
-            File(imageCache.imagePath).existsSync())
-        ? imageCache.imagePath
-        : null;
-    final rawCanonical = cache?.artistName?.trim();
-    final canonicalName =
-        (rawCanonical != null && rawCanonical.isNotEmpty) ? rawCanonical : null;
-
-    return ArtistSummary(
-      queryKey: group.queryKey,
-      name: group.displayName,
-      canonicalName: canonicalName,
-      alternateNames: alternateNames,
-      songs: List<MusicFile>.unmodifiable(group.songs),
-      representativeSong: representativeSong,
-      songCount: group.songs.length,
-      albumCount: countArtistAlbums(group.songs),
-      artistId: cache?.artistId,
-      sortName: cache?.sortName,
-      disambiguation: cache?.disambiguation,
-      country: cache?.country,
-      areaName: cache?.areaName,
-      beginDate: cache?.beginDate,
-      endDate: cache?.endDate,
-      imageFileTitle: cache?.imageFileTitle,
-      imageUrl: cache?.imageUrl,
-      thumbnailUrl: cache?.thumbnailUrl,
-      cachedImagePath: cachedPath,
-      isImageLoading: isImageLoading,
-      tags: tags,
-      noData: cache?.noData ?? false,
-    );
-  }
-
-  List<ArtistSummary> _buildSummaries(
-    List<_ArtistGroup> groups,
-    Map<String, ArtistCacheRecord> caches,
-    Map<String, ArtistImageCacheRecord> imageCaches, {
-    String? loadingKey,
-  }) {
-    // Keep the list order stable while artist metadata refreshes in the
-    // background. Re-sorting on every incremental update makes the grid jump and
-    // looks like a loading flash to the user.
-    return groups
-        .map(
-          (group) => _buildSummary(
-            group,
-            caches[group.queryKey],
-            imageCaches[group.queryKey],
-            isImageLoading: loadingKey == group.queryKey,
-          ),
+// 顶层辅助函数：避免闭包捕获 ArtistLibraryRepository 实例（持有不可跨 isolate 传递的 _database）。
+Future<List<_ArtistGroup>> _groupSongsByArtistInIsolate(
+  List<SongMetadata> songs,
+) {
+  return Isolate.run(() {
+    final filteredSongs = songs
+        .where(
+          (song) => ((song.sourceFlags ?? 0) & SongSourceFlags.external) == 0,
         )
         .toList(growable: false);
+    return _groupSongsByArtist(filteredSongs);
+  });
+}
+
+Future<List<ArtistSummary>> _sortAndBuildArtistSummariesInIsolate(
+  List<_ArtistGroup> groups,
+  Map<String, ArtistCacheRecord> caches,
+  Map<String, ArtistImageCacheRecord> imageCaches,
+) {
+  return Isolate.run(() {
+    final orderedGroups = _sortGroupsForDisplay(groups, caches);
+    return _buildSummaries(orderedGroups, caches, imageCaches);
+  });
+}
+
+List<_ArtistGroup> _groupSongsByArtist(List<SongMetadata> songs) {
+  final groups = <String, _ArtistGroup>{};
+  final order = <String>[];
+
+  for (final song in songs) {
+    // 曲目艺术家与专辑艺术家都纳入索引：多位歌手 / 合作专辑中的
+    // 专辑艺术家也能在艺术家页找到自己的作品；只有专辑艺术家、
+    // 缺少曲目艺术家的曲目同样会归到 albumArtist 名下。
+    final artistNames = <String>[
+      ...splitArtistNames(song.artist),
+      ...splitArtistNames(song.albumArtist),
+    ];
+    if (artistNames.isEmpty) continue;
+
+    final seenKeys = <String>{};
+    for (final artistName in artistNames) {
+      final queryKey = normalizeArtistKey(artistName);
+      if (queryKey.isEmpty || !seenKeys.add(queryKey)) {
+        continue;
+      }
+      // Various Artists 仅作为合辑专辑署名，不作为艺术家页独立条目。
+      if (queryKey == normalizeArtistKey(variousArtistsAlbumLabel)) {
+        continue;
+      }
+
+      final group = groups.putIfAbsent(queryKey, () {
+        order.add(queryKey);
+        return _ArtistGroup(
+          queryKey: queryKey,
+          displayName: artistName,
+          songs: <MusicFile>[],
+        );
+      });
+
+      group.addSong(song);
+      if (group.displayName == 'Unknown Artist' &&
+          artistName.toLowerCase() != 'unknown artist') {
+        group.displayName = artistName;
+      }
+      if (group.displayName.trim().isEmpty) {
+        group.displayName = artistName;
+      }
+    }
   }
 
-  List<_ArtistGroup> _sortGroupsForDisplay(
-    List<_ArtistGroup> groups,
-    Map<String, ArtistCacheRecord> caches,
-  ) {
-    final sorted = groups.toList(growable: false);
-    sorted.sort((left, right) {
-      final leftCache = caches[left.queryKey];
-      final rightCache = caches[right.queryKey];
-      final leftLabel = _groupSortLabel(left, leftCache);
-      final rightLabel = _groupSortLabel(right, rightCache);
-      final compare = compareAlphabetically(leftLabel, rightLabel);
-      if (compare != 0) return compare;
-      return compareAlphabetically(
-        _artistDisplayName(left, leftCache),
-        _artistDisplayName(right, rightCache),
-      );
-    });
-    return sorted;
-  }
+  return order.map((key) => groups[key]!).toList(growable: false);
+}
+
+ArtistSummary _buildSummary(
+  _ArtistGroup group,
+  ArtistCacheRecord? cache,
+  ArtistImageCacheRecord? imageCache, {
+  bool isImageLoading = false,
+}) {
+  final representativeSong = group.songs.firstWhere(
+    _hasArtwork,
+    orElse: () => group.songs.first,
+  );
+  final tags = _decodeStringList(cache?.tagsJson);
+  final alternateNames = _extractAlternateNames(cache);
+  // 此函数在后台 isolate 中执行，同步 existsSync() 不会阻塞 UI 线程。
+  final cachedPath = (imageCache?.imagePath != null &&
+          imageCache!.imagePath.isNotEmpty &&
+          File(imageCache.imagePath).existsSync())
+      ? imageCache.imagePath
+      : null;
+  final rawCanonical = cache?.artistName?.trim();
+  final canonicalName =
+      (rawCanonical != null && rawCanonical.isNotEmpty) ? rawCanonical : null;
+
+  return ArtistSummary(
+    queryKey: group.queryKey,
+    name: group.displayName,
+    canonicalName: canonicalName,
+    alternateNames: alternateNames,
+    songs: List<MusicFile>.unmodifiable(group.songs),
+    representativeSong: representativeSong,
+    songCount: group.songs.length,
+    albumCount: countArtistAlbums(group.songs),
+    artistId: cache?.artistId,
+    sortName: cache?.sortName,
+    disambiguation: cache?.disambiguation,
+    country: cache?.country,
+    areaName: cache?.areaName,
+    beginDate: cache?.beginDate,
+    endDate: cache?.endDate,
+    imageFileTitle: cache?.imageFileTitle,
+    imageUrl: cache?.imageUrl,
+    thumbnailUrl: cache?.thumbnailUrl,
+    cachedImagePath: cachedPath,
+    isImageLoading: isImageLoading,
+    tags: tags,
+    noData: cache?.noData ?? false,
+  );
+}
+
+List<ArtistSummary> _buildSummaries(
+  List<_ArtistGroup> groups,
+  Map<String, ArtistCacheRecord> caches,
+  Map<String, ArtistImageCacheRecord> imageCaches, {
+  String? loadingKey,
+}) {
+  // Keep the list order stable while artist metadata refreshes in the
+  // background. Re-sorting on every incremental update makes the grid jump and
+  // looks like a loading flash to the user.
+  return groups
+      .map(
+        (group) => _buildSummary(
+          group,
+          caches[group.queryKey],
+          imageCaches[group.queryKey],
+          isImageLoading: loadingKey == group.queryKey,
+        ),
+      )
+      .toList(growable: false);
+}
+
+List<_ArtistGroup> _sortGroupsForDisplay(
+  List<_ArtistGroup> groups,
+  Map<String, ArtistCacheRecord> caches,
+) {
+  final sorted = groups.toList(growable: false);
+  sorted.sort((left, right) {
+    final leftCache = caches[left.queryKey];
+    final rightCache = caches[right.queryKey];
+    final leftLabel = _groupSortLabel(left, leftCache);
+    final rightLabel = _groupSortLabel(right, rightCache);
+    final compare = compareAlphabetically(leftLabel, rightLabel);
+    if (compare != 0) return compare;
+    return compareAlphabetically(
+      _artistDisplayName(left, leftCache),
+      _artistDisplayName(right, rightCache),
+    );
+  });
+  return sorted;
 }
 
 class _ArtistGroup {

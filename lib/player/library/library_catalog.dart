@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:isolate';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
@@ -37,16 +38,40 @@ class LibraryCatalog {
       .where((song) => isPathAllowed(song.path))
       .toList(growable: false);
 
-  late final List<AlbumSummary> albums = buildAlbumSummaries(visibleSongs);
+  /// 专辑 / 流派 / 年份聚合均在后台 isolate 中异步执行，避免阻塞 UI 线程；
+  /// `late final` 会把 Future 缓存住，重复读取不会重复计算。
+  late final Future<List<AlbumSummary>> albums =
+      _computeAlbumsInIsolate(visibleSongs);
 
-  late final List<GenreSummary> genres = _buildGenreSummaries(visibleSongs);
+  late final Future<List<GenreSummary>> genres =
+      _computeGenresInIsolate(visibleSongs);
 
-  late final List<YearSummary> years = _buildYearSummaries(visibleSongs);
+  late final Future<List<YearSummary>> years =
+      _computeYearsInIsolate(visibleSongs);
 
   /// 艺术家聚合需要额外查询两张缓存表，因此是异步的；
   /// `late final` 会把 Future 缓存住，重复读取不会重复查库。
   late final Future<List<ArtistSummary>> artists =
       ArtistLibraryRepository().buildSummariesFor(visibleSongs);
+}
+
+// 顶层辅助函数：避免闭包意外捕获 LibraryCatalog 实例（其持有不可跨 isolate 传递的 isPathAllowed）。
+Future<List<AlbumSummary>> _computeAlbumsInIsolate(
+  List<SongMetadata> songs,
+) {
+  return Isolate.run(() => buildAlbumSummaries(songs));
+}
+
+Future<List<GenreSummary>> _computeGenresInIsolate(
+  List<SongMetadata> songs,
+) {
+  return Isolate.run(() => _buildGenreSummaries(songs));
+}
+
+Future<List<YearSummary>> _computeYearsInIsolate(
+  List<SongMetadata> songs,
+) {
+  return Isolate.run(() => _buildYearSummaries(songs));
 }
 
 /// 全应用唯一的 songs 表订阅点。
