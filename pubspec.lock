@@ -1425,7 +1425,7 @@ packages:
     description:
       path: "."
       ref: master
-      resolved-ref: "5289d353dd0a6f87d12b53e9401658de85e4f35b"
+      resolved-ref: "89e6c92563e39f23aacf8443dc0c21898f673c53"
       url: "https://github.com/axel10/scoped_file_access"
     source: git
     version: "0.0.1"
@@ -1737,10 +1737,10 @@ packages:
     dependency: transitive
     description:
       name: test_api
-      sha256: "0a10344e901e5b2e63819567951cb6a06673ed6b84f40462188ff5a0c41f371f"
+      sha256: "2a122cbe059f8b610d3a5415f42e255b6c17b1f21eee1d960f31080237fb4f11"
       url: "https://pub.dev"
     source: hosted
-    version: "0.7.14"
+    version: "0.7.12"
   toml:
     dependency: transitive
     description:
@@ -1985,5 +1985,5 @@ packages:
     source: git
     version: "0.0.4"
 sdks:
-  dart: ">=3.13.0-0 <4.0.0"
+  dart: ">=3.12.2 <4.0.0"
   flutter: ">=3.44.0"
