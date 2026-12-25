@@ -1,4 +1,3 @@
-import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../player/library/playlist_service.dart';
 import 'default_cover_art.dart';
@@ -33,8 +32,10 @@ class PlaylistCover extends StatelessWidget {
     final isFavorite = playlist.id == PlaylistService.favoritePlaylistId;
     final hasSongs = playlist.songs.isNotEmpty;
 
-    Widget buildEmptyFavorite(double resolvedSide) {
-      final effectiveIconSize = iconSize ?? (resolvedSide * 0.4).clamp(16.0, 72.0);
+    Widget buildEmptyFavorite() {
+      final iconData =
+          AppIcons.pick(AppIcons.favoriteActive, Icons.favorite_rounded);
+      final iconColor = isDark ? Colors.red.shade300 : Colors.red.shade400;
       return Container(
         decoration: BoxDecoration(
           gradient: LinearGradient(
@@ -52,44 +53,41 @@ class PlaylistCover extends StatelessWidget {
           ),
         ),
         child: Center(
-          child: Icon(
-            AppIcons.pick(AppIcons.favoriteActive, Icons.favorite_rounded),
-            color: isDark ? Colors.red.shade300 : Colors.red.shade400,
-            size: effectiveIconSize,
-          ),
+          child: iconSize != null
+              ? Icon(
+                  iconData,
+                  color: iconColor,
+                  size: iconSize,
+                )
+              : FractionallySizedBox(
+                  widthFactor: 0.4,
+                  heightFactor: 0.4,
+                  child: Align(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(
+                        maxWidth: 72.0,
+                        maxHeight: 72.0,
+                      ),
+                      child: FittedBox(
+                        fit: BoxFit.contain,
+                        child: Icon(
+                          iconData,
+                          color: iconColor,
+                          size: 72.0,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
         ),
       );
     }
 
-    Widget buildEmptyPlaylist(double resolvedSide) {
-      final effectiveIconSize = iconSize ?? (resolvedSide * 0.4).clamp(16.0, 72.0);
-      return Container(
-        color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
-        child: Center(
-          child: DefaultCoverArt(
-            type: CoverArtType.folder,
-            customIcon: AppIcons.pick(AppIcons.queue, Icons.queue_music_rounded),
-            iconSize: effectiveIconSize,
-          ),
-        ),
-      );
-    }
-
-    Widget resolveEmptyContent(Widget Function(double side) builder) {
-      if (iconSize != null) {
-        return builder(size);
-      }
-      return LayoutBuilder(
-        builder: (context, constraints) {
-          final side = (constraints.maxWidth.isFinite && constraints.maxHeight.isFinite)
-              ? math.min(constraints.maxWidth, constraints.maxHeight)
-              : (constraints.maxWidth.isFinite
-                  ? constraints.maxWidth
-                  : (constraints.maxHeight.isFinite
-                      ? constraints.maxHeight
-                      : size));
-          return builder(side);
-        },
+    Widget buildEmptyPlaylist() {
+      return DefaultCoverArt(
+        type: CoverArtType.folder,
+        customIcon: AppIcons.pick(AppIcons.queue, Icons.queue_music_rounded),
+        iconSize: iconSize,
       );
     }
 
@@ -137,7 +135,7 @@ class PlaylistCover extends StatelessWidget {
           ],
         );
       } else {
-        content = resolveEmptyContent(buildEmptyFavorite);
+        content = buildEmptyFavorite();
       }
     } else {
       if (hasSongs) {
@@ -148,7 +146,7 @@ class PlaylistCover extends StatelessWidget {
           height: double.infinity,
         );
       } else {
-        content = resolveEmptyContent(buildEmptyPlaylist);
+        content = buildEmptyPlaylist();
       }
     }
 

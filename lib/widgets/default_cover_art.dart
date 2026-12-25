@@ -1,5 +1,4 @@
 import 'dart:io';
-import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
@@ -137,23 +136,25 @@ class DefaultCoverArt extends StatelessWidget {
               size: iconSize,
               color: iconColor,
             )
-          : LayoutBuilder(
-              builder: (context, constraints) {
-                final side = (constraints.maxWidth.isFinite &&
-                        constraints.maxHeight.isFinite)
-                    ? math.min(constraints.maxWidth, constraints.maxHeight)
-                    : (constraints.maxWidth.isFinite
-                        ? constraints.maxWidth
-                        : (constraints.maxHeight.isFinite
-                            ? constraints.maxHeight
-                            : 48.0));
-                final computedSize = (side * 0.45).clamp(16.0, 56.0);
-                return Icon(
-                  iconData,
-                  size: computedSize,
-                  color: iconColor,
-                );
-              },
+          : FractionallySizedBox(
+              widthFactor: 0.45,
+              heightFactor: 0.45,
+              child: Align(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(
+                    maxWidth: 56.0,
+                    maxHeight: 56.0,
+                  ),
+                  child: FittedBox(
+                    fit: BoxFit.contain,
+                    child: Icon(
+                      iconData,
+                      size: 56.0,
+                      color: iconColor,
+                    ),
+                  ),
+                ),
+              ),
             ),
     );
 

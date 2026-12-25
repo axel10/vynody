@@ -102,4 +102,31 @@ void main() {
     final iconWidget = tester.widget<Icon>(iconFinder);
     expect(iconWidget.size, 32);
   });
+
+  testWidgets('DefaultCoverArt scales icon proportionally and caps at 56', (
+    tester,
+  ) async {
+    Future<Size> pumpWithSize(double width, double height) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Center(
+              child: SizedBox(
+                width: width,
+                height: height,
+                child: const DefaultCoverArt.folder(),
+              ),
+            ),
+          ),
+        ),
+      );
+      return tester.getSize(find.byType(FittedBox));
+    }
+
+    expect(await pumpWithSize(0, 0), Size.zero);
+    expect(await pumpWithSize(40, 40), const Size(18, 18));
+    expect(await pumpWithSize(100, 100), const Size(45, 45));
+    expect(await pumpWithSize(200, 200), const Size(56, 56));
+    expect(await pumpWithSize(100, 60), const Size(27, 27));
+  });
 }

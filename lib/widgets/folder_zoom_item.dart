@@ -66,22 +66,8 @@ class FolderZoomItem extends StatelessWidget {
     final gridMorph = metrics.gridMorph;
 
     final isSystem = folder.path == 'system';
-    final gridIconSize = switch (metrics.tier) {
-      FolderZoomTier.smallGrid => 32.0,
-      FolderZoomTier.mediumGrid => 40.0,
-      FolderZoomTier.largeGrid || _ => 48.0,
-    };
-    final listIconSize = switch (metrics.tier) {
-      FolderZoomTier.minimalList => 0.0,
-      FolderZoomTier.compactList => 22.0,
-      FolderZoomTier.standardList => 28.0,
-      FolderZoomTier.largeList => 38.0,
-      _ => 28.0,
-    };
-    final defaultIconSize = lerpDouble(listIconSize, gridIconSize, gridMorph)!;
     final defaultCoverWidget = DefaultCoverArt.folder(
       isSystem: isSystem,
-      iconSize: defaultIconSize,
     );
 
     Widget coverWidget;
