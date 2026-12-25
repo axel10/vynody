@@ -7,7 +7,6 @@ import 'package:vynody/player/audio/audio_riverpod.dart';
 import 'package:vynody/player/pro/app_channel.dart';
 import 'package:vynody/player/settings/settings_service.dart';
 import 'package:vynody/widgets/lyrics_provider_icon.dart';
-import '../widgets/settings_dropdown_tile.dart';
 
 import 'package:vynody/utils/app_icons.dart';
 class LyricsModelPickerDialog extends ConsumerStatefulWidget {
@@ -157,9 +156,186 @@ class _LyricsModelPickerDialogState
         .toList(growable: false);
   }
 
+  void _onProviderChanged(LyricsAiProvider? provider) {
+    if (provider == null) return;
+    setState(() {
+      _provider = provider;
+      _selection = LyricsAiModelSelection(
+        provider: provider,
+        modelId: '',
+      );
+      _searchQuery = '';
+      _searchController.clear();
+      _statusText = _statusTextByProvider[provider] ?? '';
+    });
+    _fetchModels();
+  }
+
+  Widget _buildPlatformSelector({
+    required BuildContext context,
+    required AppLocalizations l10n,
+    required LyricsAiProvider effectiveProvider,
+    required List<LyricsAiProvider> availableTabs,
+  }) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final isCompact = constraints.maxWidth < 360;
+        if (isCompact) {
+          return DropdownButtonFormField<LyricsAiProvider>(
+            key: ValueKey(effectiveProvider),
+            initialValue: effectiveProvider,
+            isExpanded: true,
+            decoration: InputDecoration(
+              labelText: l10n.platform,
+              isDense: true,
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 12,
+                vertical: 10,
+              ),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+            ),
+            items: availableTabs
+                .map(
+                  (provider) => DropdownMenuItem<LyricsAiProvider>(
+                    value: provider,
+                    child: Row(
+                      children: [
+                        _buildProviderIcon(provider),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            provider.displayName,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                )
+                .toList(growable: false),
+            onChanged: _onProviderChanged,
+          );
+        }
+
+        return Row(
+          children: [
+            Text(
+              l10n.platform,
+              maxLines: 1,
+              softWrap: false,
+              style: theme.textTheme.bodyLarge?.copyWith(
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Align(
+                alignment: Alignment.centerRight,
+                child: PopupMenuButton<LyricsAiProvider>(
+                  onSelected: _onProviderChanged,
+                  borderRadius: BorderRadius.circular(16),
+                  itemBuilder: (context) => availableTabs
+                      .map((provider) {
+                        final isSelected = provider == effectiveProvider;
+                        return PopupMenuItem<LyricsAiProvider>(
+                          value: provider,
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              _buildProviderIcon(provider),
+                              const SizedBox(width: 8),
+                              Flexible(
+                                child: Text(
+                                  provider.displayName,
+                                  style: TextStyle(
+                                    fontWeight: isSelected
+                                        ? FontWeight.w600
+                                        : FontWeight.normal,
+                                    color: isSelected
+                                        ? colorScheme.primary
+                                        : null,
+                                  ),
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                              if (isSelected) ...[
+                                const SizedBox(width: 12),
+                                Icon(
+                                  AppIcons.pick(
+                                    AppIcons.check,
+                                    Icons.check_rounded,
+                                  ),
+                                  size: 18,
+                                  color: colorScheme.primary,
+                                ),
+                              ],
+                            ],
+                          ),
+                        );
+                      })
+                      .toList(growable: false),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 8,
+                    ),
+                    decoration: BoxDecoration(
+                      color: colorScheme.surfaceContainerHigh,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: colorScheme.outlineVariant.withValues(
+                          alpha: 0.5,
+                        ),
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        _buildProviderIcon(effectiveProvider),
+                        const SizedBox(width: 6),
+                        Flexible(
+                          child: Text(
+                            effectiveProvider.displayName,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              color: colorScheme.onSurface,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        Icon(
+                          AppIcons.pick(
+                            AppIcons.arrowsOut,
+                            Icons.unfold_more_rounded,
+                          ),
+                          size: 18,
+                          color: colorScheme.onSurfaceVariant,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final theme = Theme.of(context);
+    final isNarrowScreen = MediaQuery.sizeOf(context).width < 600;
     final settings = ref.watch(settingsServiceProvider);
     final availableProviders = settings.availableLyricsModelProviders;
     final availableTabs = (AppFeatures.aiCustomProviderOnly
@@ -182,6 +358,9 @@ class _LyricsModelPickerDialogState
         : (availableTabs.isNotEmpty ? availableTabs.first : _provider);
 
     return AlertDialog(
+      insetPadding: isNarrowScreen
+          ? const EdgeInsets.symmetric(horizontal: 20, vertical: 24)
+          : const EdgeInsets.symmetric(horizontal: 40, vertical: 24),
       title: Text(
         switch (widget.purpose) {
           LyricsAiModelPurpose.generation => l10n.lyricsGenerationModel,
@@ -195,40 +374,18 @@ class _LyricsModelPickerDialogState
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            if (availableTabs.isEmpty)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 4),
-                child: Text(l10n.fillApiKeyFirstEnablesModels),
-              )
-            else if (!AppFeatures.aiCustomProviderOnly)
-              SettingsDropdownTile<LyricsAiProvider>(
-                title: l10n.platform,
-                value: effectiveProvider,
-                options: availableTabs
-                    .map(
-                      (provider) => SettingsDropdownOption<LyricsAiProvider>(
-                        value: provider,
-                        label: provider.displayName,
-                        leading: _buildProviderIcon(provider),
-                      ),
-                    )
-                    .toList(growable: false),
-                onChanged: (provider) {
-                  if (provider == null) return;
-                  setState(() {
-                    _provider = provider;
-                    _selection = LyricsAiModelSelection(
-                      provider: provider,
-                      modelId: '',
-                    );
-                    _searchQuery = '';
-                    _searchController.clear();
-                    _statusText = _statusTextByProvider[provider] ?? '';
-                  });
-                  _fetchModels();
-                },
+            if (availableTabs.isEmpty) ...[
+              Text(l10n.fillApiKeyFirstEnablesModels),
+              const SizedBox(height: 12),
+            ] else if (!AppFeatures.aiCustomProviderOnly) ...[
+              _buildPlatformSelector(
+                context: context,
+                l10n: l10n,
+                effectiveProvider: effectiveProvider,
+                availableTabs: availableTabs,
               ),
-            const SizedBox(height: 16),
+              const SizedBox(height: 12),
+            ],
             TextField(
               controller: _searchController,
               onChanged: (value) {
@@ -262,47 +419,53 @@ class _LyricsModelPickerDialogState
               ),
             ),
             const SizedBox(height: 12),
-            if (_statusText.isNotEmpty)
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            if (_statusText.isNotEmpty) ...[
+              Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: 12,
+                runSpacing: 8,
                 children: [
-                  Expanded(
-                    child: Text(
-                      _statusText,
-                      style: Theme.of(context).textTheme.bodyMedium,
-                    ),
+                  Text(
+                    _statusText,
+                    style: theme.textTheme.bodyMedium,
                   ),
                   if (_provider != LyricsAiProvider.deepseek &&
                       _provider != LyricsAiProvider.custom)
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        SizedBox(
-                          height: 24,
-                          width: 24,
-                          child: Checkbox(
-                            value: _showRecommendedOnly,
-                            onChanged: (value) {
-                              setState(() {
-                                _showRecommendedOnly = value ?? true;
-                              });
-                            },
-                          ),
+                    InkWell(
+                      borderRadius: BorderRadius.circular(4),
+                      onTap: () {
+                        setState(() {
+                          _showRecommendedOnly = !_showRecommendedOnly;
+                        });
+                      },
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 2),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            SizedBox(
+                              height: 24,
+                              width: 24,
+                              child: Checkbox(
+                                value: _showRecommendedOnly,
+                                onChanged: (value) {
+                                  setState(() {
+                                    _showRecommendedOnly = value ?? true;
+                                  });
+                                },
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Text(l10n.showRecommendedOnly),
+                          ],
                         ),
-                        const SizedBox(width: 8),
-                        GestureDetector(
-                          onTap: () {
-                            setState(() {
-                              _showRecommendedOnly = !_showRecommendedOnly;
-                            });
-                          },
-                          child: Text(l10n.showRecommendedOnly),
-                        ),
-                      ],
+                      ),
                     ),
                 ],
               ),
-            const SizedBox(height: 8),
+              const SizedBox(height: 12),
+            ],
             Flexible(
               child: Container(
                 constraints: const BoxConstraints(maxHeight: 360),
