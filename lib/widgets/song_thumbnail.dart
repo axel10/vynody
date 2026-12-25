@@ -11,6 +11,7 @@ import 'package:vynody/models/music_file.dart';
 import 'package:vynody/models/album_summary.dart';
 import 'package:vynody/player/scanner/scanner_path_utils.dart';
 import 'artwork_fade.dart';
+import 'artwork_reveal_scope.dart';
 import 'default_cover_art.dart';
 
 /// 网格条目封面解码尺寸的**兜底值**（dp）。
@@ -182,6 +183,49 @@ class _SongThumbnailState extends ConsumerState<SongThumbnail> {
   static final Set<String> _failedRemoteUrls = <String>{};
   bool _queryInFlight = false;
 
+  ArtworkRevealCoordinator? _revealCoordinator;
+  ArtworkRevealEntry? _revealEntry;
+  bool _revealAllowed = true;
+  bool _revealFadeActive = false;
+  bool _frameReadyForCurrentSource = false;
+  Object? _currentImageSourceKey;
+
+  void _unregisterRevealEntry() {
+    final entry = _revealEntry;
+    final coordinator = _revealCoordinator;
+    if (entry != null && coordinator != null) {
+      coordinator.unregister(entry);
+    }
+    _revealEntry = null;
+  }
+
+  void _registerRevealEntry(ArtworkRevealCoordinator coordinator) {
+    _unregisterRevealEntry();
+    _revealCoordinator = coordinator;
+    _revealAllowed = false;
+    _revealFadeActive = false;
+    _frameReadyForCurrentSource = false;
+    final entry = ArtworkRevealEntry(
+      resolveRectInScope: () =>
+          mounted ? coordinator.rectForContext(context) : null,
+      onReveal: () {
+        if (!mounted) return;
+        setState(() {
+          _revealAllowed = true;
+          _revealFadeActive = true;
+        });
+      },
+    );
+    _revealEntry = entry;
+    coordinator.register(entry);
+  }
+
+  void _markRevealReady() {
+    if (_revealCoordinator == null || _frameReadyForCurrentSource) return;
+    _frameReadyForCurrentSource = true;
+    _revealEntry?.markReady();
+  }
+
   @override
   void initState() {
     super.initState();
@@ -189,8 +233,25 @@ class _SongThumbnailState extends ConsumerState<SongThumbnail> {
   }
 
   @override
+  void dispose() {
+    _unregisterRevealEntry();
+    super.dispose();
+  }
+
+  @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    final coordinator = ArtworkRevealScope.maybeOf(context);
+    if (!identical(coordinator, _revealCoordinator)) {
+      if (coordinator == null) {
+        _unregisterRevealEntry();
+        _revealCoordinator = null;
+        _revealAllowed = true;
+        _revealFadeActive = false;
+      } else {
+        _registerRevealEntry(coordinator);
+      }
+    }
     if (_isGenerating &&
         !_queryInFlight &&
         _artworkFilePath == null &&
@@ -337,6 +398,10 @@ class _SongThumbnailState extends ConsumerState<SongThumbnail> {
         _remoteArtworkUrl = null;
         _isGenerating = false;
         _needsFadeIn = false;
+        final coordinator = _revealCoordinator;
+        if (coordinator != null) {
+          _registerRevealEntry(coordinator);
+        }
         _checkOrQueryArtwork(fromInitState: true);
       } else {
         final hadCover = _artworkFilePath != null || widget.bytes != null;
@@ -415,6 +480,20 @@ class _SongThumbnailState extends ConsumerState<SongThumbnail> {
     // 首批已有本地缓存的条目挂载即就绪，直接展示无需淡入。
     final bool isPending = _isGenerating && !hasSource;
 
+    final Object? imageSourceKey = isPending
+        ? null
+        : hasBytes
+            ? widget.bytes
+            : hasImage
+                ? imagePath
+                : hasValidRemoteUrl
+                    ? _remoteArtworkUrl
+                    : _fallbackSourceKey;
+    if (imageSourceKey != _currentImageSourceKey) {
+      _currentImageSourceKey = imageSourceKey;
+      _frameReadyForCurrentSource = false;
+    }
+
     final bool shouldFadeIn = _needsFadeIn && !isPending;
 
     final Widget content;
@@ -434,8 +513,11 @@ class _SongThumbnailState extends ConsumerState<SongThumbnail> {
           cacheHeight: targetCacheHeight,
           gaplessPlayback: gaplessPlayback,
           excludeFromSemantics: true,
-          frameBuilder: _holdLastFrame,
-          errorBuilder: (_, _, _) => _fallbackIcon(layoutWidth, layoutHeight, radius),
+          frameBuilder: _revealFrameBuilder,
+          errorBuilder: (_, _, _) {
+            _markRevealReady();
+            return _fallbackIcon(layoutWidth, layoutHeight, radius);
+          },
         ),
       );
     } else if (hasImage) {
@@ -451,7 +533,7 @@ class _SongThumbnailState extends ConsumerState<SongThumbnail> {
           gaplessPlayback: gaplessPlayback,
           filterQuality: FilterQuality.low,
           excludeFromSemantics: true,
-          frameBuilder: _holdLastFrame,
+          frameBuilder: _revealFrameBuilder,
           errorBuilder: (_, _, _) {
             if (_artworkFilePath != null) {
               WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -464,6 +546,8 @@ class _SongThumbnailState extends ConsumerState<SongThumbnail> {
                   _queryArtworkAsync();
                 }
               });
+            } else {
+              _markRevealReady();
             }
             return _fallbackIcon(layoutWidth, layoutHeight, radius);
           },
@@ -481,42 +565,57 @@ class _SongThumbnailState extends ConsumerState<SongThumbnail> {
           gaplessPlayback: gaplessPlayback,
           filterQuality: FilterQuality.low,
           excludeFromSemantics: true,
-          frameBuilder: _holdLastFrame,
+          frameBuilder: _revealFrameBuilder,
           errorBuilder: (_, _, _) {
             if (_remoteArtworkUrl != null) {
               _failedRemoteUrls.add(_remoteArtworkUrl!);
             }
+            _markRevealReady();
             return _fallbackIcon(layoutWidth, layoutHeight, radius);
           },
         ),
       );
     } else {
+      _markRevealReady();
       content = _fallbackIcon(layoutWidth, layoutHeight, radius);
     }
 
+    final bool hasRevealScope = _revealCoordinator != null;
+    final bool isVisible =
+        hasRevealScope ? (!isPending && _revealAllowed) : !isPending;
+    final Duration fadeDuration = hasRevealScope
+        ? ((isVisible && _revealFadeActive)
+            ? kArtworkRevealFadeDuration
+            : Duration.zero)
+        : (shouldFadeIn ? kArtworkFadeInDuration : Duration.zero);
+
     // 由外层这唯一一层 AnimatedOpacity 统一管理淡入：
-    // - 首批已有缓存或同步命中负缓存条目：duration 为 zero，首帧直接展示，不套淡入层；
-    // - 异步解析落定（新生成封面或确认无封面后的默认图标）：以 kArtworkFadeInDuration 平滑淡入；
-    // - 已经展示着封面的重建（列表滚动、播放状态变化）：duration 为 zero，不重复淡入。
+    // - 有 ArtworkRevealScope 时：由协调器按从上到下、从左到右严格排队放行后统一淡入；
+    // - 无 ArtworkRevealScope 时：保持原有行为（命中本地/负缓存首帧直接展示，异步落定后淡入）。
     return AnimatedOpacity(
-      opacity: isPending ? 0.0 : 1.0,
-      duration: shouldFadeIn ? kArtworkFadeInDuration : Duration.zero,
+      opacity: isVisible ? 1.0 : 0.0,
+      duration: fadeDuration,
       curve: Curves.easeOutCubic,
       onEnd: () {
         _needsFadeIn = false;
+        _revealFadeActive = false;
       },
       child: content,
     );
   }
 
-  /// 已经有画面在显示时的 frameBuilder：原样返回，交给 [Image] 按
-  /// gaplessPlayback 决定保留上一帧还是清空。
-  static Widget _holdLastFrame(
+  static const Object _fallbackSourceKey = Object();
+
+  /// 帧到达或同步命中缓存时通知有序揭示协调器就绪；画面本身原样交给 [Image] 管理。
+  Widget _revealFrameBuilder(
     BuildContext context,
     Widget child,
     int? frame,
     bool wasSynchronouslyLoaded,
   ) {
+    if (frame != null || wasSynchronouslyLoaded) {
+      _markRevealReady();
+    }
     return child;
   }
 

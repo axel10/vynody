@@ -13,6 +13,7 @@ import 'package:vynody/player/library/album_library.dart';
 import 'package:vynody/player/audio/audio_riverpod.dart';
 import 'package:vynody/player/audio/playback_source.dart';
 import '../widgets/album_zoom_item.dart';
+import '../widgets/artwork_reveal_scope.dart';
 import '../widgets/folder_layout_utils.dart';
 import '../widgets/folder_zoom_gesture_layer.dart';
 import '../widgets/library_zoom_popover.dart';
@@ -535,34 +536,38 @@ class _AlbumsTabState extends ConsumerState<AlbumsTab>
                                             topPadding: widget.contentTopPadding,
                                             header: toolbar,
                                             bodyBuilder: (context, headerHeight) =>
-                                                CustomScrollView(
+                                                ArtworkRevealScope(
+                                              child: CustomScrollView(
+                                                key: const ValueKey('album_grid_view'),
+                                                controller: _scrollController,
+                                                scrollCacheExtent:
+                                                    const ScrollCacheExtent.viewport(0.4),
+                                                slivers: [
+                                                  SliverToBoxAdapter(
+                                                    child: SizedBox(height: headerHeight),
+                                                  ),
+                                                  ...albumSlivers,
+                                                ],
+                                              ),
+                                            ),
+                                          )
+                                        : ArtworkRevealScope(
+                                            child: CustomScrollView(
                                               key: const ValueKey('album_grid_view'),
                                               controller: _scrollController,
                                               scrollCacheExtent:
                                                   const ScrollCacheExtent.viewport(0.4),
                                               slivers: [
-                                                SliverToBoxAdapter(
-                                                  child: SizedBox(height: headerHeight),
-                                                ),
+                                                if (widget.contentTopPadding > 0)
+                                                  SliverToBoxAdapter(
+                                                    child: SizedBox(
+                                                      height: widget.contentTopPadding,
+                                                    ),
+                                                  ),
+                                                SliverToBoxAdapter(child: toolbar),
                                                 ...albumSlivers,
                                               ],
                                             ),
-                                          )
-                                        : CustomScrollView(
-                                            key: const ValueKey('album_grid_view'),
-                                            controller: _scrollController,
-                                            scrollCacheExtent:
-                                                const ScrollCacheExtent.viewport(0.4),
-                                            slivers: [
-                                              if (widget.contentTopPadding > 0)
-                                                SliverToBoxAdapter(
-                                                  child: SizedBox(
-                                                    height: widget.contentTopPadding,
-                                                  ),
-                                                ),
-                                              SliverToBoxAdapter(child: toolbar),
-                                              ...albumSlivers,
-                                            ],
                                           ),
                                   );
                                 },
