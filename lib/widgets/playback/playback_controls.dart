@@ -182,9 +182,9 @@ class PlaybackControls extends ConsumerWidget {
                 tapTargetSize: MaterialTapTargetSize.shrinkWrap,
               ),
               icon: Icon(
-                AppIcons.pick(AppIcons.moreHorizontal, Icons.more_horiz),
-                size: PlaybackHeroCardUiTuning.topButtonsIconSize * controlsScale,
-                color: Colors.white70,
+                Icons.more_horiz_rounded,
+                size: (PlaybackHeroCardUiTuning.topButtonsIconSize + 2.0) * controlsScale,
+                color: Colors.white.withValues(alpha: 0.9),
               ),
               onPressed: onShowMoreMenu,
             ),

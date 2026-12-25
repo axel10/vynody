@@ -579,7 +579,8 @@ class PlaybackTrackInfo extends ConsumerWidget {
                   PlaybackHeroCardUiTuning.lLyricsTitleButtonHeight *
                       buttonControlsScale;
               final double moreIconSize =
-                  PlaybackHeroCardUiTuning.lLyricsTitleIconSize *
+                  PlaybackHeroCardUiTuning.lLyricsTitleButtonHeight *
+                      (18.0 / 24.0) *
                       buttonControlsScale;
               // 排除按钮热区与图标字形自身的右侧留白，使图标右边缘对齐容器边缘。
               final double moreButtonRightOverflow =
@@ -613,9 +614,9 @@ class PlaybackTrackInfo extends ConsumerWidget {
                           padding: EdgeInsets.zero,
                         ),
                         icon: Icon(
-                          AppIcons.pick(AppIcons.moreHorizontal, Icons.more_horiz),
+                          Icons.more_horiz_rounded,
                           size: moreIconSize,
-                          color: Colors.white70,
+                          color: Colors.white.withValues(alpha: 0.9),
                         ),
                         onSelected: (value) async {
                     final audio = ref.read(audioServiceProvider);
