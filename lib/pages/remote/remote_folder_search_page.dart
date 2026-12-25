@@ -236,11 +236,10 @@ class _RemoteFolderSearchPageState
               return existingDirCache[dir]!;
             }
             final list = await _client.listFiles(dir);
-            // 存入当前会话的缓存
-            ref.read(activeRemoteSessionProvider.notifier).updateWebDavState(
-                  currentPath: dir,
-                  items: list,
-                );
+            // 仅写入目录缓存，避免深搜篡改当前会话的 initialPath
+            ref
+                .read(activeRemoteSessionProvider.notifier)
+                .cacheWebDavDirectory(dir, list);
             return list;
           } catch (_) {
             return const <WebDavFile>[];

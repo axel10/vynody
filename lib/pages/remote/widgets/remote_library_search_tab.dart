@@ -100,6 +100,8 @@ class RemoteLibrarySearchView extends ConsumerWidget {
   final List<Map<String, dynamic>> searchedAlbums;
   final List<Map<String, dynamic>> searchedArtists;
   final bool isSearching;
+  final String? searchError;
+  final VoidCallback? onRetry;
   final double bottomOffset;
 
   /// 整页是否处于多选态（选择集非空）。
@@ -131,6 +133,8 @@ class RemoteLibrarySearchView extends ConsumerWidget {
     required this.searchedAlbums,
     required this.searchedArtists,
     this.isSearching = false,
+    this.searchError,
+    this.onRetry,
     required this.bottomOffset,
     required this.isSelectionMode,
     required this.selectedKeys,
@@ -664,13 +668,44 @@ class RemoteLibrarySearchView extends ConsumerWidget {
                 ? Center(
                     child: isSearching
                         ? const CircularProgressIndicator()
-                        : Text(
-                            searchController.text.trim().isEmpty
-                                ? l10n.typeToSearch
-                                : l10n.noMatchingResults,
-                            style: TextStyle(
-                                color: theme.colorScheme.onSurfaceVariant),
-                          ),
+                        : searchError != null
+                            ? Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    AppIcons.pick(
+                                      AppIcons.warning,
+                                      Icons.error_outline_rounded,
+                                    ),
+                                    size: 40,
+                                    color: theme.colorScheme.error,
+                                  ),
+                                  const SizedBox(height: 12),
+                                  Text(
+                                    searchError!,
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(
+                                      color:
+                                          theme.colorScheme.onSurfaceVariant,
+                                    ),
+                                  ),
+                                  if (onRetry != null) ...[
+                                    const SizedBox(height: 12),
+                                    FilledButton.tonal(
+                                      onPressed: onRetry,
+                                      child: Text(l10n.retry),
+                                    ),
+                                  ],
+                                ],
+                              )
+                            : Text(
+                                searchController.text.trim().isEmpty
+                                    ? l10n.typeToSearch
+                                    : l10n.noMatchingResults,
+                                style: TextStyle(
+                                  color: theme.colorScheme.onSurfaceVariant,
+                                ),
+                              ),
                   )
                 : LayoutBuilder(
                     builder: (context, constraints) {

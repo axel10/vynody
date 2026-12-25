@@ -221,22 +221,34 @@ class RemoteSearchBar extends StatelessWidget {
     final theme = Theme.of(context);
     final hasText = searchQuery.isNotEmpty || controller.text.isNotEmpty;
 
+    final clearButton = hasText
+        ? IconButton(
+            icon: Icon(
+              AppIcons.pick(AppIcons.close, Icons.clear_rounded),
+              size: 16,
+            ),
+            padding: EdgeInsets.zero,
+            constraints: BoxConstraints(
+              minWidth: height,
+              minHeight: height,
+            ),
+            onPressed: onClear,
+          )
+        : null;
+
     Widget? suffix;
-    if (trailing != null) {
-      suffix = trailing;
-    } else if (hasText) {
-      suffix = IconButton(
-        icon: Icon(
-          AppIcons.pick(AppIcons.close, Icons.clear_rounded),
-          size: 16,
-        ),
-        padding: EdgeInsets.zero,
-        constraints: BoxConstraints(
-          minWidth: height,
-          minHeight: height,
-        ),
-        onPressed: onClear,
+    if (trailing != null && clearButton != null) {
+      suffix = Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          trailing!,
+          clearButton,
+        ],
       );
+    } else if (trailing != null) {
+      suffix = trailing;
+    } else {
+      suffix = clearButton;
     }
 
     return SizedBox(

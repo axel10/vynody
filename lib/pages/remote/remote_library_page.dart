@@ -159,6 +159,7 @@ class RemoteLibraryPageState extends ConsumerState<RemoteLibraryPage> {
   Timer? _searchDebounce;
   int _searchRequestId = 0;
   bool _isSearching = false;
+  String? _searchError;
   List<MusicFile> _searchedSongs = [];
   List<Map<String, dynamic>> _searchedAlbums = [];
   List<Map<String, dynamic>> _searchedArtists = [];
@@ -2550,6 +2551,10 @@ class RemoteLibraryPageState extends ConsumerState<RemoteLibraryPage> {
       searchedAlbums: _searchedAlbums,
       searchedArtists: _searchedArtists,
       isSearching: _isSearching,
+      searchError: _searchError,
+      onRetry: _searchController.text.trim().isEmpty
+          ? null
+          : () => _onSearchChanged(_searchController.text),
       bottomOffset: _listBottomOffset,
       // 搜索页整页一套选择集（可混选），与本地搜索页同一套键格式。
       isSelectionMode: _isSearchSelectionMode,
@@ -2789,6 +2794,7 @@ class RemoteLibraryPageState extends ConsumerState<RemoteLibraryPage> {
     if (trimmed.isEmpty) {
       setState(() {
         _isSearching = false;
+        _searchError = null;
         _searchedSongs = [];
         _searchedAlbums = [];
         _searchedArtists = [];
@@ -2807,6 +2813,7 @@ class RemoteLibraryPageState extends ConsumerState<RemoteLibraryPage> {
 
     setState(() {
       _isSearching = true;
+      _searchError = null;
     });
 
     _searchDebounce = Timer(const Duration(milliseconds: 400), () async {
@@ -2828,13 +2835,14 @@ class RemoteLibraryPageState extends ConsumerState<RemoteLibraryPage> {
           _searchedAlbums = albums;
           _searchedArtists = artists;
           _isSearching = false;
+          _searchError = null;
         });
 
         final activeSession = ref.read(activeRemoteSessionProvider);
         if (activeSession != null &&
             activeSession.server.id == widget.server.id) {
           ref.read(activeRemoteSessionProvider.notifier).updateNavidromeSearch(
-                query: query,
+                query: trimmed,
                 songs: songs,
                 albums: albums,
                 artists: artists,
@@ -2843,7 +2851,11 @@ class RemoteLibraryPageState extends ConsumerState<RemoteLibraryPage> {
       } catch (e) {
         if (mounted && requestId == _searchRequestId) {
           setState(() {
+            _searchedSongs = const [];
+            _searchedAlbums = const [];
+            _searchedArtists = const [];
             _isSearching = false;
+            _searchError = AppLocalizations.of(context)!.requestFailedCheckNetwork;
           });
         }
       }

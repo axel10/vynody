@@ -1380,11 +1380,14 @@ class MetadataDriftDatabase extends _$MetadataDriftDatabase {
     return rows.map(_songFromQueryRow).toList();
   }
 
+  static String _escapeLikePattern(String input) =>
+      input.replaceAll(r'\', r'\\').replaceAll('%', r'\%').replaceAll('_', r'\_');
+
   Future<List<SongMetadata>> searchSongs(
     String query, {
     String? folderPath,
   }) async {
-    final pattern = '%$query%';
+    final pattern = '%${_escapeLikePattern(query)}%';
     if (folderPath != null && folderPath.isNotEmpty) {
       final normalizedFolder = _normalizePath(folderPath);
       if (normalizedFolder == 'system') {
@@ -1393,7 +1396,7 @@ class MetadataDriftDatabase extends _$MetadataDriftDatabase {
           SELECT *
           FROM songs
           WHERE (sourceFlags & ?) != 0
-            AND (title LIKE ? OR artist LIKE ? OR album LIKE ? OR path LIKE ?)
+            AND (title LIKE ? ESCAPE '\\' OR artist LIKE ? ESCAPE '\\' OR album LIKE ? ESCAPE '\\' OR path LIKE ? ESCAPE '\\')
             AND deletedAt IS NULL
           ORDER BY LOWER(path) ASC
           ''',
@@ -1419,7 +1422,7 @@ class MetadataDriftDatabase extends _$MetadataDriftDatabase {
           FROM songs
           WHERE (sourceFlags & ?) != 0
             AND (path = ? OR path LIKE ? OR path = ? OR path LIKE ?)
-            AND (title LIKE ? OR artist LIKE ? OR album LIKE ? OR path LIKE ?)
+            AND (title LIKE ? ESCAPE '\\' OR artist LIKE ? ESCAPE '\\' OR album LIKE ? ESCAPE '\\' OR path LIKE ? ESCAPE '\\')
             AND deletedAt IS NULL
           ORDER BY LOWER(path) ASC
           ''',
@@ -1447,7 +1450,7 @@ class MetadataDriftDatabase extends _$MetadataDriftDatabase {
           SELECT *
           FROM songs
           WHERE (path = ? OR path LIKE ?)
-            AND (title LIKE ? OR artist LIKE ? OR album LIKE ? OR path LIKE ?)
+            AND (title LIKE ? ESCAPE '\\' OR artist LIKE ? ESCAPE '\\' OR album LIKE ? ESCAPE '\\' OR path LIKE ? ESCAPE '\\')
             AND deletedAt IS NULL
           ORDER BY LOWER(path) ASC
           ''',
@@ -1469,7 +1472,7 @@ class MetadataDriftDatabase extends _$MetadataDriftDatabase {
       '''
       SELECT *
       FROM songs
-      WHERE (title LIKE ? OR artist LIKE ? OR album LIKE ? OR path LIKE ?)
+      WHERE (title LIKE ? ESCAPE '\\' OR artist LIKE ? ESCAPE '\\' OR album LIKE ? ESCAPE '\\' OR path LIKE ? ESCAPE '\\')
         AND deletedAt IS NULL
       ORDER BY LOWER(path) ASC
       ''',
@@ -1487,12 +1490,12 @@ class MetadataDriftDatabase extends _$MetadataDriftDatabase {
   Future<List<String>> searchFolderPaths(String query) async {
     final trimmed = query.trim();
     if (trimmed.isEmpty) return const [];
-    final pattern = '%$trimmed%';
+    final pattern = '%${_escapeLikePattern(trimmed)}%';
     final rows = await customSelect(
       '''
       SELECT DISTINCT path
       FROM songs
-      WHERE path LIKE ?
+      WHERE path LIKE ? ESCAPE '\\'
         AND deletedAt IS NULL
       ORDER BY LOWER(path) ASC
       ''',

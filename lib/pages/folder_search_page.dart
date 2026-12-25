@@ -149,24 +149,25 @@ class _FolderSearchPageState extends ConsumerState<FolderSearchPage>
 
     try {
       if (targetFolder != null) {
-        // 子目录模式：同时拉取当前目录下的歌曲、全局歌曲与文件夹
-        final currentSongsFuture = scanner.searchSongs(
-          query,
-          folderPath: targetFolder.path,
-        );
+        // 子目录模式：单次全量查询后在内存按当前目录分组，避免重复执行两次全表 LIKE 查询
         final allSongsFuture = scanner.searchSongs(query);
         final allFoldersFuture = scanner.searchFolders(query);
 
-        final currentSongs = await currentSongsFuture;
         final allSongs = await allSongsFuture;
         final allFolders = await allFoldersFuture;
 
         if (!mounted || query != _query) return;
 
         final targetPath = targetFolder.path;
-        final globalSongs = allSongs
-            .where((s) => !ScannerPathUtils.pathContains(targetPath, s.path))
-            .toList(growable: false);
+        final currentSongs = <MusicFile>[];
+        final globalSongs = <MusicFile>[];
+        for (final song in allSongs) {
+          if (ScannerPathUtils.pathContains(targetPath, song.path)) {
+            currentSongs.add(song);
+          } else {
+            globalSongs.add(song);
+          }
+        }
 
         final curFolders = allFolders
             .where((f) =>

@@ -75,6 +75,8 @@ class _LibrarySearchPageState extends ConsumerState<LibrarySearchPage>
 
   String _query = '';
   bool _isSearching = false;
+  bool _hasSearchError = false;
+  bool _hasMoreSongs = false;
 
   List<MusicFile> _songs = const [];
 
@@ -113,7 +115,10 @@ class _LibrarySearchPageState extends ConsumerState<LibrarySearchPage>
       _clearResults();
       return;
     }
-    setState(() => _isSearching = true);
+    setState(() {
+      _isSearching = true;
+      _hasSearchError = false;
+    });
     _debounce = Timer(_debounceDuration, () => _runSearch(query));
   }
 
@@ -124,6 +129,7 @@ class _LibrarySearchPageState extends ConsumerState<LibrarySearchPage>
     setState(() {
       _query = '';
       _isSearching = false;
+      _hasSearchError = false;
     });
     _clearResults();
   }
@@ -132,18 +138,33 @@ class _LibrarySearchPageState extends ConsumerState<LibrarySearchPage>
     setState(() {
       _songs = const [];
       _isSearching = false;
+      _hasSearchError = false;
+      _hasMoreSongs = false;
     });
   }
 
   Future<void> _runSearch(String query) async {
-    final songs = await ref.read(scannerServiceProvider).searchSongs(query);
-    // 迟到的结果不能覆盖：用户可能已经继续输入，此时按旧词回填会显示错列表。
-    if (!mounted || _query != query) return;
+    try {
+      final songs = await ref.read(scannerServiceProvider).searchSongs(query);
+      // 迟到的结果不能覆盖：用户可能已经继续输入，此时按旧词回填会显示错列表。
+      if (!mounted || _query != query) return;
 
-    setState(() {
-      _songs = songs.take(_songLimit).toList(growable: false);
-      _isSearching = false;
-    });
+      setState(() {
+        _hasMoreSongs = songs.length > _songLimit;
+        _songs = songs.take(_songLimit).toList(growable: false);
+        _isSearching = false;
+        _hasSearchError = false;
+      });
+    } catch (error) {
+      debugPrint('[LibrarySearch] search failed: $error');
+      if (!mounted || _query != query) return;
+      setState(() {
+        _songs = const [];
+        _hasMoreSongs = false;
+        _isSearching = false;
+        _hasSearchError = true;
+      });
+    }
   }
 
   /// 点击 / 长按 / 右键「多选」共用的入口。
@@ -224,24 +245,34 @@ class _LibrarySearchPageState extends ConsumerState<LibrarySearchPage>
     // 专辑 / 艺术家 / 歌单都是内存里的 summary 列表，直接在构建时按当前词筛：
     // 这三类数据是异步流，防抖到期的那一刻可能还没加载完，若在搜索回调里快照
     // 一次，数据到达后分组会一直空着。分类页同样是每次构建重筛。
-    final albums = _query.isEmpty
+    final allMatchedAlbums = _query.isEmpty
         ? const <AlbumSummary>[]
         : filterAlbums(
             ref.watch(albumLibraryProvider).value ?? const [],
             _query,
-          ).take(_entityLimit).toList(growable: false);
-    final artists = _query.isEmpty
+          );
+    final hasMoreAlbums = allMatchedAlbums.length > _entityLimit;
+    final albums = allMatchedAlbums.take(_entityLimit).toList(growable: false);
+
+    final allMatchedArtists = _query.isEmpty
         ? const <ArtistSummary>[]
         : filterArtists(
             ref.watch(artistLibraryProvider).value ?? const [],
             _query,
-          ).take(_entityLimit).toList(growable: false);
-    final playlists = _query.isEmpty
+          );
+    final hasMoreArtists = allMatchedArtists.length > _entityLimit;
+    final artists =
+        allMatchedArtists.take(_entityLimit).toList(growable: false);
+
+    final allMatchedPlaylists = _query.isEmpty
         ? const <Playlist>[]
         : filterPlaylists(
             ref.watch(playlistServiceProvider).playlists,
             _query,
-          ).take(_entityLimit).toList(growable: false);
+          );
+    final hasMorePlaylists = allMatchedPlaylists.length > _entityLimit;
+    final playlists =
+        allMatchedPlaylists.take(_entityLimit).toList(growable: false);
 
     // 页面视觉顺序的扁平条目序列：艺术家 → 歌单 → 专辑 → 歌曲。
     // Shift 连选、全选、展开成歌曲都按这一份算，所以跨段连选天然成立。
@@ -320,6 +351,8 @@ class _LibrarySearchPageState extends ConsumerState<LibrarySearchPage>
                                       ? l10n.typeToSearch
                                       : _isSearching
                                       ? l10n.searching
+                                      : _hasSearchError
+                                      ? l10n.requestFailedCheckNetwork
                                       : l10n.noMatchingResults,
                                   style: TextStyle(
                                     color: theme.colorScheme.onSurfaceVariant,
@@ -338,7 +371,7 @@ class _LibrarySearchPageState extends ConsumerState<LibrarySearchPage>
                                     if (artists.isNotEmpty) ...[
                                       SliverToBoxAdapter(
                                         child: _sectionHeader(
-                                          '${l10n.artists} (${artists.length})',
+                                          '${l10n.artists} (${artists.length}${hasMoreArtists ? '+' : ''})',
                                         ),
                                       ),
                                       SliverList(
@@ -359,7 +392,7 @@ class _LibrarySearchPageState extends ConsumerState<LibrarySearchPage>
                                     if (playlists.isNotEmpty) ...[
                                       SliverToBoxAdapter(
                                         child: _sectionHeader(
-                                          '${l10n.playlists} (${playlists.length})',
+                                          '${l10n.playlists} (${playlists.length}${hasMorePlaylists ? '+' : ''})',
                                         ),
                                       ),
                                       SliverList(
@@ -380,7 +413,7 @@ class _LibrarySearchPageState extends ConsumerState<LibrarySearchPage>
                                     if (albums.isNotEmpty) ...[
                                       SliverToBoxAdapter(
                                         child: _sectionHeader(
-                                          '${l10n.albums} (${albums.length})',
+                                          '${l10n.albums} (${albums.length}${hasMoreAlbums ? '+' : ''})',
                                         ),
                                       ),
                                       _albumGridSliver(
@@ -398,7 +431,7 @@ class _LibrarySearchPageState extends ConsumerState<LibrarySearchPage>
                                     if (_songs.isNotEmpty) ...[
                                       SliverToBoxAdapter(
                                         child: _sectionHeader(
-                                          '${l10n.songs} (${_songs.length})',
+                                          '${l10n.songs} (${_songs.length}${_hasMoreSongs ? '+' : ''})',
                                         ),
                                       ),
                                       SliverList(

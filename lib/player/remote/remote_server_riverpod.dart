@@ -412,6 +412,15 @@ class ActiveRemoteSessionNotifier extends Notifier<ActiveRemoteSession?> {
     }
   }
 
+  /// 仅将远程目录列表写入缓存，不改动当前会话的 [ActiveRemoteSession.initialPath]。
+  void cacheWebDavDirectory(String path, List<WebDavFile> items) {
+    if (state == null) return;
+    final newDirCache =
+        Map<String, List<WebDavFile>>.from(state!.webDavDirectoryCache);
+    newDirCache[path] = items;
+    state = state!.copyWith(webDavDirectoryCache: newDirCache);
+  }
+
   void updateNavidromeAlbums(
     List<Map<String, dynamic>> albums, {
     String? sortType,

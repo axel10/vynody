@@ -1551,36 +1551,61 @@ class JellyfinClient {
 
     final session = await authenticate();
 
+    Object? firstError;
+    int failureCount = 0;
+
+    Future<Map<String, dynamic>> runRequest(
+      Future<Map<String, dynamic>> future,
+    ) async {
+      try {
+        return await future;
+      } catch (e) {
+        failureCount++;
+        firstError ??= e;
+        return const <String, dynamic>{};
+      }
+    }
+
     final results = await Future.wait([
-      _get(
-        '/Artists',
-        {
-          'userId': session.userId,
-          'SearchTerm': trimmed,
-          'Limit': artistCount,
-          'Fields': 'ItemCounts',
-        },
-      ).catchError((_) => <String, dynamic>{}),
-      _get(
-        '/Users/${session.userId}/Items',
-        {
-          'SearchTerm': trimmed,
-          'IncludeItemTypes': 'MusicAlbum',
-          'Recursive': true,
-          'Limit': albumCount,
-          'Fields': _albumFields,
-        },
-      ).catchError((_) => <String, dynamic>{}),
-      _get(
-        '/Users/${session.userId}/Items',
-        {
-          'SearchTerm': trimmed,
-          'IncludeItemTypes': 'Audio',
-          'Recursive': true,
-          'Limit': songCount,
-        },
-      ).catchError((_) => <String, dynamic>{}),
+      runRequest(
+        _get(
+          '/Artists',
+          {
+            'userId': session.userId,
+            'SearchTerm': trimmed,
+            'Limit': artistCount,
+            'Fields': 'ItemCounts',
+          },
+        ),
+      ),
+      runRequest(
+        _get(
+          '/Users/${session.userId}/Items',
+          {
+            'SearchTerm': trimmed,
+            'IncludeItemTypes': 'MusicAlbum',
+            'Recursive': true,
+            'Limit': albumCount,
+            'Fields': _albumFields,
+          },
+        ),
+      ),
+      runRequest(
+        _get(
+          '/Users/${session.userId}/Items',
+          {
+            'SearchTerm': trimmed,
+            'IncludeItemTypes': 'Audio',
+            'Recursive': true,
+            'Limit': songCount,
+          },
+        ),
+      ),
     ]);
+
+    if (failureCount == results.length && firstError != null) {
+      throw firstError!;
+    }
 
     final artistItems = results[0]['Items'] as List? ?? [];
     final albumItems = results[1]['Items'] as List? ?? [];
