@@ -92,10 +92,6 @@ class _PlaybackPageState extends ConsumerState<PlaybackPage> {
   Timer? _lyricsTransitionResetTimer;
 
   void _resetLyricsTransitionAnimation() {
-    final flightController = _flightController;
-    Future.microtask(() {
-      flightController.setSuppressCoverFlight(false);
-    });
     _lyricsTransitionResetTimer?.cancel();
     _lyricsTransitionResetTimer = null;
     _animateLyricsTransition = false;
@@ -438,10 +434,6 @@ class _PlaybackPageState extends ConsumerState<PlaybackPage> {
     }
     setState(() {
       _animateLyricsTransition = true;
-    });
-    final flightController = _flightController;
-    Future.microtask(() {
-      flightController.setSuppressCoverFlight(false);
     });
     _lyricsTransitionResetTimer?.cancel();
     _lyricsTransitionResetTimer = Timer(
