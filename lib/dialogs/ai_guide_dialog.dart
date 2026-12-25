@@ -518,6 +518,10 @@ Future<bool> _ensureCustomProviderAndModel(
       initialBaseUrl: settings.customProviderBaseUrl,
       initialApiKey: settings.customProviderApiKey,
       initialName: settings.customProviderName,
+      initialProtocolOverride: settings.customProviderProtocol,
+      initialOpenAiAudioFormat: settings.customProviderOpenAiAudioFormat,
+      initialGeminiAudioUploadMode:
+          settings.customProviderGeminiAudioUploadMode,
     );
     if (config == null) {
       return false;
@@ -525,6 +529,10 @@ Future<bool> _ensureCustomProviderAndModel(
     settings.customProviderBaseUrl = config.baseUrl;
     settings.customProviderApiKey = config.apiKey;
     settings.customProviderName = config.name;
+    settings.customProviderProtocol = config.protocolOverride;
+    settings.customProviderOpenAiAudioFormat = config.openAiAudioFormat;
+    settings.customProviderGeminiAudioUploadMode =
+        config.geminiAudioUploadMode;
     if (config.apiKey.trim().isEmpty || config.baseUrl.trim().isEmpty) {
       return false;
     }
@@ -635,6 +643,10 @@ Future<bool> _showLyricsApiKeyWizard(
       initialBaseUrl: settings.customProviderBaseUrl,
       initialApiKey: settings.customProviderApiKey,
       initialName: settings.customProviderName,
+      initialProtocolOverride: settings.customProviderProtocol,
+      initialOpenAiAudioFormat: settings.customProviderOpenAiAudioFormat,
+      initialGeminiAudioUploadMode:
+          settings.customProviderGeminiAudioUploadMode,
     );
     if (config == null) {
       return false;
@@ -642,6 +654,10 @@ Future<bool> _showLyricsApiKeyWizard(
     settings.customProviderBaseUrl = config.baseUrl;
     settings.customProviderApiKey = config.apiKey;
     settings.customProviderName = config.name;
+    settings.customProviderProtocol = config.protocolOverride;
+    settings.customProviderOpenAiAudioFormat = config.openAiAudioFormat;
+    settings.customProviderGeminiAudioUploadMode =
+        config.geminiAudioUploadMode;
     return config.apiKey.trim().isNotEmpty &&
         config.baseUrl.trim().isNotEmpty;
   }

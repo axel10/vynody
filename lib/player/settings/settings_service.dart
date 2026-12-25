@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:vynody/utils/secure_storage.dart';
 
+import 'package:vynody/player/ai/custom_ai_protocol.dart';
 import 'package:vynody/player/audio/equalizer_presets.dart';
 import 'package:vynody/player/audio/spatial_audio_mode.dart';
 import 'package:vynody/player/pro/app_channel.dart';
@@ -703,6 +704,12 @@ class SettingsService extends ChangeNotifier {
   static const String customProviderBaseUrlStorageKey =
       'custom_provider_base_url';
   static const String customProviderNameStorageKey = 'custom_provider_name';
+  static const String customProviderProtocolStorageKey =
+      'custom_provider_protocol';
+  static const String customProviderOpenAiAudioFormatStorageKey =
+      'custom_provider_openai_audio_format';
+  static const String customProviderGeminiAudioUploadModeStorageKey =
+      'custom_provider_gemini_audio_upload_mode';
   static const String _keyLastFmScrobblingEnabled =
       'lastfm_scrobbling_enabled';
   static const String _keyLastFmScrobbleRemote = 'lastfm_scrobble_remote';
@@ -2287,6 +2294,28 @@ class SettingsService extends ChangeNotifier {
     },
   );
 
+  late final _customProviderProtocolProperty = SettingProperty<String>(
+    key: customProviderProtocolStorageKey,
+    defaultValue: CustomAiProtocolOverride.auto.storageValue,
+    prefs: _prefs,
+    onChanged: notifyListeners,
+  );
+
+  late final _customProviderOpenAiAudioFormatProperty = SettingProperty<String>(
+    key: customProviderOpenAiAudioFormatStorageKey,
+    defaultValue: CustomOpenAiAudioFormat.file.storageValue,
+    prefs: _prefs,
+    onChanged: notifyListeners,
+  );
+
+  late final _customProviderGeminiAudioUploadModeProperty =
+      SettingProperty<String>(
+        key: customProviderGeminiAudioUploadModeStorageKey,
+        defaultValue: CustomGeminiAudioUploadMode.inlineData.storageValue,
+        prefs: _prefs,
+        onChanged: notifyListeners,
+      );
+
   late final _playingIndicatorAnimationProperty = SettingProperty<bool>(
     key: _keyPlayingIndicatorAnimation,
     defaultValue: _defaultAmbientMotionEnabled,
@@ -3449,6 +3478,30 @@ class SettingsService extends ChangeNotifier {
   String get customProviderName => _customProviderNameProperty.value;
   set customProviderName(String value) {
     _customProviderNameProperty.value = value;
+  }
+
+  CustomAiProtocolOverride get customProviderProtocol =>
+      CustomAiProtocolOverride.fromStorage(
+        _customProviderProtocolProperty.value,
+      );
+  set customProviderProtocol(CustomAiProtocolOverride value) {
+    _customProviderProtocolProperty.value = value.storageValue;
+  }
+
+  CustomOpenAiAudioFormat get customProviderOpenAiAudioFormat =>
+      CustomOpenAiAudioFormat.fromStorage(
+        _customProviderOpenAiAudioFormatProperty.value,
+      );
+  set customProviderOpenAiAudioFormat(CustomOpenAiAudioFormat value) {
+    _customProviderOpenAiAudioFormatProperty.value = value.storageValue;
+  }
+
+  CustomGeminiAudioUploadMode get customProviderGeminiAudioUploadMode =>
+      CustomGeminiAudioUploadMode.fromStorage(
+        _customProviderGeminiAudioUploadModeProperty.value,
+      );
+  set customProviderGeminiAudioUploadMode(CustomGeminiAudioUploadMode value) {
+    _customProviderGeminiAudioUploadModeProperty.value = value.storageValue;
   }
 
   bool _isModelSelectionNotSet(LyricsAiModelSelection selection) {

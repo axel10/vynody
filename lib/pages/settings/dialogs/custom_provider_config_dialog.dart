@@ -10,11 +10,17 @@ final class CustomProviderConfig {
     required this.baseUrl,
     required this.apiKey,
     required this.name,
+    this.protocolOverride = CustomAiProtocolOverride.auto,
+    this.openAiAudioFormat = CustomOpenAiAudioFormat.file,
+    this.geminiAudioUploadMode = CustomGeminiAudioUploadMode.inlineData,
   });
 
   final String baseUrl;
   final String apiKey;
   final String name;
+  final CustomAiProtocolOverride protocolOverride;
+  final CustomOpenAiAudioFormat openAiAudioFormat;
+  final CustomGeminiAudioUploadMode geminiAudioUploadMode;
 }
 
 Future<CustomProviderConfig?> showCustomProviderDialog(
@@ -22,6 +28,12 @@ Future<CustomProviderConfig?> showCustomProviderDialog(
   required String initialBaseUrl,
   required String initialApiKey,
   required String initialName,
+  CustomAiProtocolOverride initialProtocolOverride =
+      CustomAiProtocolOverride.auto,
+  CustomOpenAiAudioFormat initialOpenAiAudioFormat =
+      CustomOpenAiAudioFormat.file,
+  CustomGeminiAudioUploadMode initialGeminiAudioUploadMode =
+      CustomGeminiAudioUploadMode.inlineData,
 }) async {
   return showDialog<CustomProviderConfig>(
     context: context,
@@ -30,6 +42,9 @@ Future<CustomProviderConfig?> showCustomProviderDialog(
         initialBaseUrl: initialBaseUrl,
         initialApiKey: initialApiKey,
         initialName: initialName,
+        initialProtocolOverride: initialProtocolOverride,
+        initialOpenAiAudioFormat: initialOpenAiAudioFormat,
+        initialGeminiAudioUploadMode: initialGeminiAudioUploadMode,
       );
     },
   );
@@ -41,11 +56,17 @@ class CustomProviderConfigDialog extends StatefulWidget {
     required this.initialBaseUrl,
     required this.initialApiKey,
     required this.initialName,
+    this.initialProtocolOverride = CustomAiProtocolOverride.auto,
+    this.initialOpenAiAudioFormat = CustomOpenAiAudioFormat.file,
+    this.initialGeminiAudioUploadMode = CustomGeminiAudioUploadMode.inlineData,
   });
 
   final String initialBaseUrl;
   final String initialApiKey;
   final String initialName;
+  final CustomAiProtocolOverride initialProtocolOverride;
+  final CustomOpenAiAudioFormat initialOpenAiAudioFormat;
+  final CustomGeminiAudioUploadMode initialGeminiAudioUploadMode;
 
   @override
   State<CustomProviderConfigDialog> createState() =>
@@ -57,6 +78,9 @@ class _CustomProviderConfigDialogState
   late final TextEditingController _baseUrlController;
   late final TextEditingController _apiKeyController;
   late final TextEditingController _nameController;
+  late CustomAiProtocolOverride _protocolOverride;
+  late CustomOpenAiAudioFormat _openAiAudioFormat;
+  late CustomGeminiAudioUploadMode _geminiAudioUploadMode;
   bool _obscureApiKey = true;
   bool _isTesting = false;
   String _statusText = '';
@@ -74,6 +98,9 @@ class _CustomProviderConfigDialogState
     _nameController = TextEditingController(
       text: widget.initialName,
     );
+    _protocolOverride = widget.initialProtocolOverride;
+    _openAiAudioFormat = widget.initialOpenAiAudioFormat;
+    _geminiAudioUploadMode = widget.initialGeminiAudioUploadMode;
   }
 
   @override
@@ -103,7 +130,10 @@ class _CustomProviderConfigDialogState
     });
 
     try {
-      final protocol = resolveCustomAiProtocol(baseUrl);
+      final protocol = resolveCustomAiProtocol(
+        baseUrl,
+        protocolOverride: _protocolOverride,
+      );
       if (protocol == CustomAiProtocol.googleAiStudio) {
         final response = await Dio().get(
           CustomAiEndpoints.googleModelsUrl(baseUrl),
@@ -181,27 +211,6 @@ class _CustomProviderConfigDialogState
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    if (!AppFeatures.aiCustomProviderOnly)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 16),
-                        child: Row(
-                          children: [
-                            Icon(AppIcons.pick(AppIcons.info, Icons.info_outline_rounded),
-                                size: 18,
-                                color: Theme.of(context).hintColor),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: Text(
-                                l10n.customProviderOnlyTranslation,
-                                style: Theme.of(context)
-                                    .textTheme
-                                    .bodySmall
-                                    ?.copyWith(color: Theme.of(context).hintColor),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
                     if (!AppFeatures.aiCustomProviderOnly) ...[
                       TextField(
                         controller: _nameController,
@@ -248,6 +257,106 @@ class _CustomProviderConfigDialogState
                             });
                           },
                         ),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    Theme(
+                      data: Theme.of(context).copyWith(
+                        dividerColor: Colors.transparent,
+                      ),
+                      child: ExpansionTile(
+                        tilePadding: EdgeInsets.zero,
+                        childrenPadding: const EdgeInsets.only(top: 8),
+                        title: Text(
+                          l10n.advancedSettings,
+                          style: Theme.of(context).textTheme.titleSmall,
+                        ),
+                        children: [
+                          DropdownButtonFormField<CustomAiProtocolOverride>(
+                            initialValue: _protocolOverride,
+                            decoration: InputDecoration(
+                              labelText: l10n.apiProtocol,
+                              border: const OutlineInputBorder(),
+                            ),
+                            items: [
+                              DropdownMenuItem(
+                                value: CustomAiProtocolOverride.auto,
+                                child: Text(l10n.protocolAutoDetect),
+                              ),
+                              DropdownMenuItem(
+                                value:
+                                    CustomAiProtocolOverride.openAiCompatible,
+                                child: Text(l10n.protocolOpenAiCompatible),
+                              ),
+                              DropdownMenuItem(
+                                value: CustomAiProtocolOverride.googleAiStudio,
+                                child: Text(l10n.protocolGeminiNative),
+                              ),
+                            ],
+                            onChanged: (value) {
+                              if (value == null) return;
+                              setState(() {
+                                _protocolOverride = value;
+                              });
+                            },
+                          ),
+                          if (_protocolOverride !=
+                              CustomAiProtocolOverride.googleAiStudio) ...[
+                            const SizedBox(height: 12),
+                            DropdownButtonFormField<CustomOpenAiAudioFormat>(
+                              initialValue: _openAiAudioFormat,
+                              decoration: InputDecoration(
+                                labelText: l10n.openAiAudioFormat,
+                                border: const OutlineInputBorder(),
+                              ),
+                              items: [
+                                DropdownMenuItem(
+                                  value: CustomOpenAiAudioFormat.file,
+                                  child: Text(l10n.openAiAudioFormatFile),
+                                ),
+                                DropdownMenuItem(
+                                  value: CustomOpenAiAudioFormat.inputAudio,
+                                  child: Text(l10n.openAiAudioFormatInputAudio),
+                                ),
+                              ],
+                              onChanged: (value) {
+                                if (value == null) return;
+                                setState(() {
+                                  _openAiAudioFormat = value;
+                                });
+                              },
+                            ),
+                          ],
+                          if (_protocolOverride !=
+                              CustomAiProtocolOverride.openAiCompatible) ...[
+                            const SizedBox(height: 12),
+                            DropdownButtonFormField<
+                                CustomGeminiAudioUploadMode>(
+                              initialValue: _geminiAudioUploadMode,
+                              decoration: InputDecoration(
+                                labelText: l10n.geminiAudioUploadMode,
+                                border: const OutlineInputBorder(),
+                              ),
+                              items: [
+                                DropdownMenuItem(
+                                  value:
+                                      CustomGeminiAudioUploadMode.inlineData,
+                                  child: Text(l10n.geminiAudioUploadInline),
+                                ),
+                                DropdownMenuItem(
+                                  value: CustomGeminiAudioUploadMode.filesApi,
+                                  child: Text(l10n.geminiAudioUploadFilesApi),
+                                ),
+                              ],
+                              onChanged: (value) {
+                                if (value == null) return;
+                                setState(() {
+                                  _geminiAudioUploadMode = value;
+                                });
+                              },
+                            ),
+                          ],
+                        ],
                       ),
                     ),
                   ],
@@ -370,6 +479,9 @@ class _CustomProviderConfigDialogState
                 name: AppFeatures.aiCustomProviderOnly
                     ? ''
                     : _nameController.text.trim(),
+                protocolOverride: _protocolOverride,
+                openAiAudioFormat: _openAiAudioFormat,
+                geminiAudioUploadMode: _geminiAudioUploadMode,
               ),
             );
           },

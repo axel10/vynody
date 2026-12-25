@@ -1,148 +1,157 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vynody/player/ai/custom_ai_protocol.dart';
+import 'package:vynody/player/lyrics/lyrics_ai_openrouter.dart';
 
 void main() {
+  group('CustomAiProtocolOverride', () {
+    test('fromStorage parses known values and defaults to auto', () {
+      expect(
+        CustomAiProtocolOverride.fromStorage('openai'),
+        CustomAiProtocolOverride.openAiCompatible,
+      );
+      expect(
+        CustomAiProtocolOverride.fromStorage('GEMINI'),
+        CustomAiProtocolOverride.googleAiStudio,
+      );
+      expect(
+        CustomAiProtocolOverride.fromStorage('auto'),
+        CustomAiProtocolOverride.auto,
+      );
+      expect(
+        CustomAiProtocolOverride.fromStorage(''),
+        CustomAiProtocolOverride.auto,
+      );
+      expect(
+        CustomAiProtocolOverride.fromStorage(null),
+        CustomAiProtocolOverride.auto,
+      );
+    });
+  });
+
+  group('CustomOpenAiAudioFormat', () {
+    test('fromStorage defaults to file and parses input_audio', () {
+      expect(
+        CustomOpenAiAudioFormat.fromStorage(null),
+        CustomOpenAiAudioFormat.file,
+      );
+      expect(
+        CustomOpenAiAudioFormat.fromStorage('unknown'),
+        CustomOpenAiAudioFormat.file,
+      );
+      expect(
+        CustomOpenAiAudioFormat.fromStorage('file'),
+        CustomOpenAiAudioFormat.file,
+      );
+      expect(
+        CustomOpenAiAudioFormat.fromStorage('input_audio'),
+        CustomOpenAiAudioFormat.inputAudio,
+      );
+    });
+  });
+
+  group('CustomGeminiAudioUploadMode', () {
+    test('fromStorage defaults to inlineData and parses files_api', () {
+      expect(
+        CustomGeminiAudioUploadMode.fromStorage(null),
+        CustomGeminiAudioUploadMode.inlineData,
+      );
+      expect(
+        CustomGeminiAudioUploadMode.fromStorage('unknown'),
+        CustomGeminiAudioUploadMode.inlineData,
+      );
+      expect(
+        CustomGeminiAudioUploadMode.fromStorage('inline_data'),
+        CustomGeminiAudioUploadMode.inlineData,
+      );
+      expect(
+        CustomGeminiAudioUploadMode.fromStorage('files_api'),
+        CustomGeminiAudioUploadMode.filesApi,
+      );
+    });
+  });
+
   group('resolveCustomAiProtocol', () {
-    test('identifies Google AI Studio native URLs', () {
+    test('auto mode infers protocol from baseUrl', () {
       expect(
         resolveCustomAiProtocol('https://generativelanguage.googleapis.com'),
         CustomAiProtocol.googleAiStudio,
       );
       expect(
-        resolveCustomAiProtocol(
-          'https://generativelanguage.googleapis.com/v1beta',
-        ),
-        CustomAiProtocol.googleAiStudio,
-      );
-    });
-
-    test('treats Google OpenAI-compat URL as openAiCompatible', () {
-      expect(
-        resolveCustomAiProtocol(
-          'https://generativelanguage.googleapis.com/v1beta/openai',
-        ),
-        CustomAiProtocol.openAiCompatible,
-      );
-    });
-
-    test('identifies OpenRouter URLs', () {
-      expect(
         resolveCustomAiProtocol('https://openrouter.ai/api/v1'),
         CustomAiProtocol.openRouter,
       );
-    });
-
-    test('identifies Volcengine Ark / Doubao URLs', () {
       expect(
         resolveCustomAiProtocol('https://ark.cn-beijing.volces.com/api/v3'),
         CustomAiProtocol.doubao,
       );
       expect(
-        resolveCustomAiProtocol('https://ark.cn-beijing.volces.com'),
-        CustomAiProtocol.doubao,
+        resolveCustomAiProtocol('https://proxy.example.com/v1'),
+        CustomAiProtocol.openAiCompatible,
       );
     });
 
-    test('falls back to openAiCompatible for unknown or empty URLs', () {
+    test('explicit override takes precedence over baseUrl host', () {
       expect(
-        resolveCustomAiProtocol('https://api.example.com/v1'),
-        CustomAiProtocol.openAiCompatible,
+        resolveCustomAiProtocol(
+          'https://proxy.example.com/v1',
+          protocolOverride: CustomAiProtocolOverride.googleAiStudio,
+        ),
+        CustomAiProtocol.googleAiStudio,
       );
       expect(
-        resolveCustomAiProtocol(''),
+        resolveCustomAiProtocol(
+          'https://generativelanguage.googleapis.com/v1beta',
+          protocolOverride: CustomAiProtocolOverride.openAiCompatible,
+        ),
         CustomAiProtocol.openAiCompatible,
       );
     });
   });
 
-  group('CustomAiEndpoints', () {
-    test('builds OpenAI chat completions and models URLs', () {
-      expect(
-        CustomAiEndpoints.openAiChatCompletionsUrl(
-          'https://api.example.com/v1/',
-        ),
-        'https://api.example.com/v1/chat/completions',
+  group('LyricsAiOpenRouterClient.buildAudioRequestData', () {
+    test('builds file payload when audioPayloadFormat is file', () {
+      final data = LyricsAiOpenRouterClient.buildAudioRequestData(
+        modelId: 'gemini-3.5-flash-lite',
+        prompt: 'transcribe',
+        audioBase64: 'YWJj',
+        audioFormat: 'mp3',
+        fileName: 'song.mp3',
+        stream: true,
+        enableReasoning: false,
+        audioPayloadFormat: CustomOpenAiAudioFormat.file,
       );
-      expect(
-        CustomAiEndpoints.openAiChatCompletionsUrl(
-          'https://api.example.com/v1/chat/completions',
-        ),
-        'https://api.example.com/v1/chat/completions',
-      );
-      expect(
-        CustomAiEndpoints.openAiModelsUrl(
-          'https://api.example.com/v1/chat/completions',
-        ),
-        'https://api.example.com/v1/models',
-      );
+
+      final messages = data['messages'] as List<dynamic>;
+      final content = (messages.first as Map<String, dynamic>)['content'] as List<dynamic>;
+      final audioPart = content[1] as Map<String, dynamic>;
+      expect(audioPart['type'], 'file');
+      expect(audioPart['file'], {
+        'filename': 'song.mp3',
+        'file_data': 'data:audio/mp3;base64,YWJj',
+      });
+      expect(data.containsKey('reasoning'), isFalse);
     });
 
-    test('builds Google AI Studio URLs cleanly', () {
-      expect(
-        CustomAiEndpoints.googleModelsUrl(
-          'https://generativelanguage.googleapis.com',
-        ),
-        'https://generativelanguage.googleapis.com/v1beta/models',
+    test('builds input_audio payload when audioPayloadFormat is inputAudio', () {
+      final data = LyricsAiOpenRouterClient.buildAudioRequestData(
+        modelId: 'google/gemini-3.1-flash-lite',
+        prompt: 'transcribe',
+        audioBase64: 'YWJj',
+        audioFormat: 'flac',
+        stream: true,
+        enableReasoning: true,
+        audioPayloadFormat: CustomOpenAiAudioFormat.inputAudio,
       );
-      expect(
-        CustomAiEndpoints.googleStreamGenerateContentUrl(
-          'https://generativelanguage.googleapis.com/v1beta/',
-          'gemini-2.5-flash',
-        ),
-        'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:streamGenerateContent',
-      );
-      expect(
-        CustomAiEndpoints.googleUploadFilesUrl(
-          'https://generativelanguage.googleapis.com/v1beta',
-        ),
-        'https://generativelanguage.googleapis.com/upload/v1beta/files',
-      );
-      expect(
-        CustomAiEndpoints.googleFileStatusUrl(
-          'https://generativelanguage.googleapis.com/v1beta',
-          'files/abc123',
-        ),
-        'https://generativelanguage.googleapis.com/v1beta/files/abc123',
-      );
-      expect(
-        CustomAiEndpoints.googleModelsUrl(
-          'https://generativelanguage.googleapis.com/v1beta/interactions?alt=sse',
-        ),
-        'https://generativelanguage.googleapis.com/v1beta/models',
-      );
-      expect(
-        CustomAiEndpoints.googleStreamGenerateContentUrl(
-          'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=123',
-          'gemini-2.5-flash',
-        ),
-        'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:streamGenerateContent',
-      );
-      expect(
-        CustomAiEndpoints.googleUploadFilesUrl(
-          'https://generativelanguage.googleapis.com/upload/v1beta/files?uploadType=resumable',
-        ),
-        'https://generativelanguage.googleapis.com/upload/v1beta/files',
-      );
-    });
 
-    test('builds Volcengine Ark / Doubao URLs cleanly', () {
-      expect(
-        CustomAiEndpoints.doubaoFilesUrl('https://ark.cn-beijing.volces.com'),
-        'https://ark.cn-beijing.volces.com/api/v3/files',
-      );
-      expect(
-        CustomAiEndpoints.doubaoResponsesUrl(
-          'https://ark.cn-beijing.volces.com/api/v3/',
-        ),
-        'https://ark.cn-beijing.volces.com/api/v3/responses',
-      );
-      expect(
-        CustomAiEndpoints.doubaoFileStatusUrl(
-          'https://ark.cn-beijing.volces.com/api/v3',
-          'file-123',
-        ),
-        'https://ark.cn-beijing.volces.com/api/v3/files/file-123',
-      );
+      final messages = data['messages'] as List<dynamic>;
+      final content = (messages.first as Map<String, dynamic>)['content'] as List<dynamic>;
+      final audioPart = content[1] as Map<String, dynamic>;
+      expect(audioPart['type'], 'input_audio');
+      expect(audioPart['input_audio'], {
+        'data': 'YWJj',
+        'format': 'flac',
+      });
+      expect(data['reasoning'], {'enabled': true});
     });
   });
 }

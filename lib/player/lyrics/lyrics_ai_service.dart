@@ -55,6 +55,10 @@ final class LyricsAiRuntimeConfig {
     required this.customProviderApiKey,
     required this.customProviderBaseUrl,
     required this.customProviderName,
+    this.customProviderProtocol = CustomAiProtocolOverride.auto,
+    this.customProviderOpenAiAudioFormat = CustomOpenAiAudioFormat.file,
+    this.customProviderGeminiAudioUploadMode =
+        CustomGeminiAudioUploadMode.inlineData,
   });
 
   final LyricsAiModelSelection generationPrimaryModel;
@@ -70,6 +74,9 @@ final class LyricsAiRuntimeConfig {
   final String customProviderApiKey;
   final String customProviderBaseUrl;
   final String customProviderName;
+  final CustomAiProtocolOverride customProviderProtocol;
+  final CustomOpenAiAudioFormat customProviderOpenAiAudioFormat;
+  final CustomGeminiAudioUploadMode customProviderGeminiAudioUploadMode;
 
   String apiKeyForProvider(LyricsAiProvider provider) {
     return switch (provider) {
@@ -321,7 +328,10 @@ class LyricsAiService {
           cancelToken: cancelToken,
         ),
         LyricsAiProvider.custom =>
-          resolveCustomAiProtocol(_config.customProviderBaseUrl) ==
+          resolveCustomAiProtocol(
+                    _config.customProviderBaseUrl,
+                    protocolOverride: _config.customProviderProtocol,
+                  ) ==
                   CustomAiProtocol.googleAiStudio
               ? _translateWithGoogleAiStudio(
                 apiKey: apiKey,
@@ -755,6 +765,7 @@ class LyricsAiService {
     required String prompt,
     required bool preserveTimestamps,
     bool preserveKaraokeLineStructure = false,
+    bool useInlineData = false,
     String? originalLyrics,
     void Function(String? modelLabel)? onModelLabelChanged,
     Future<LyricsGenerationResult> Function(String apiKey)?
@@ -766,6 +777,37 @@ class LyricsAiService {
   }) async {
     final filePath = file.path;
     try {
+      if (useInlineData) {
+        onStageChanged?.call('requesting');
+        onUploadProgress?.call(1.0);
+        final fileBytes = await ScopedFileAccess.readBytes(filePath);
+        final fileName = p.basename(filePath);
+        final generationOutcome = await _generateWithUploadedFileUri(
+          apiKey: apiKey,
+          baseUrl: baseUrl,
+          fileUri: '',
+          inlineAudioBase64: base64Encode(fileBytes),
+          filePath: filePath,
+          fileName: fileName,
+          mimeType: mimeType,
+          modelId: modelId,
+          primaryModelId: primaryModelId,
+          fallbackModelId: fallbackModelId,
+          prompt: prompt,
+          preserveTimestamps: preserveTimestamps,
+          preserveKaraokeLineStructure: preserveKaraokeLineStructure,
+          onModelLabelChanged: onModelLabelChanged,
+          onStageChanged: onStageChanged,
+          onProgress: onProgress,
+          cancelToken: cancelToken,
+        );
+        return _normalizeGenerationResult(
+          generationOutcome.result,
+          preserveKaraokeLineStructure: preserveKaraokeLineStructure,
+          originalLyrics: originalLyrics,
+        );
+      }
+
       onStageChanged?.call('uploading');
       // 先把本地文件上传到 Gemini 文件服务，后续生成请求只引用文件 URI。
       // 这样模型可以直接读取整份输入，而不是只靠 prompt 猜测。
@@ -885,6 +927,7 @@ class LyricsAiService {
     required String prompt,
     required bool preserveTimestamps,
     bool preserveKaraokeLineStructure = false,
+    bool useInlineData = false,
     String? originalLyrics,
     void Function(double progress)? onUploadProgress,
     void Function(String stage)? onStageChanged,
@@ -903,6 +946,7 @@ class LyricsAiService {
       prompt: prompt,
       preserveTimestamps: preserveTimestamps,
       preserveKaraokeLineStructure: preserveKaraokeLineStructure,
+      useInlineData: useInlineData,
       originalLyrics: originalLyrics,
       openRouterFallbackGenerator: null,
       onUploadProgress: onUploadProgress,
@@ -932,7 +976,14 @@ class LyricsAiService {
     if (baseUrl.isEmpty) {
       return LyricsGenerationResult.failure(_l10n().customProviderNoBaseUrl);
     }
-    return switch (resolveCustomAiProtocol(baseUrl)) {
+    final protocol = resolveCustomAiProtocol(
+      baseUrl,
+      protocolOverride: _config.customProviderProtocol,
+    );
+    final useGeminiInlineData =
+        _config.customProviderGeminiAudioUploadMode ==
+        CustomGeminiAudioUploadMode.inlineData;
+    return switch (protocol) {
       CustomAiProtocol.googleAiStudio => _generateWithGoogleAiStudio(
         file: file,
         apiKey: apiKey,
@@ -940,6 +991,7 @@ class LyricsAiService {
         modelId: modelId,
         prompt: prompt,
         preserveTimestamps: true,
+        useInlineData: useGeminiInlineData,
         onStageChanged: onStageChanged,
         onUploadProgress: onUploadProgress,
         onProgress: onProgress,
@@ -960,6 +1012,7 @@ class LyricsAiService {
         apiKey: apiKey,
         baseUrl: baseUrl,
         enableReasoning: true,
+        audioPayloadFormat: CustomOpenAiAudioFormat.inputAudio,
         modelId: modelId,
         filePath: file.path,
         songTitle: songTitle,
@@ -972,6 +1025,7 @@ class LyricsAiService {
         apiKey: apiKey,
         baseUrl: baseUrl,
         enableReasoning: false,
+        audioPayloadFormat: _config.customProviderOpenAiAudioFormat,
         modelId: modelId,
         filePath: file.path,
         songTitle: songTitle,
@@ -998,7 +1052,14 @@ class LyricsAiService {
     if (baseUrl.isEmpty) {
       return LyricsGenerationResult.failure(_l10n().customProviderNoBaseUrl);
     }
-    return switch (resolveCustomAiProtocol(baseUrl)) {
+    final protocol = resolveCustomAiProtocol(
+      baseUrl,
+      protocolOverride: _config.customProviderProtocol,
+    );
+    final useGeminiInlineData =
+        _config.customProviderGeminiAudioUploadMode ==
+        CustomGeminiAudioUploadMode.inlineData;
+    return switch (protocol) {
       CustomAiProtocol.googleAiStudio => _generateWithGoogleAiStudio(
         file: file,
         apiKey: apiKey,
@@ -1006,6 +1067,7 @@ class LyricsAiService {
         modelId: modelId,
         prompt: prompt,
         preserveTimestamps: true,
+        useInlineData: useGeminiInlineData,
         onStageChanged: onStageChanged,
         onUploadProgress: onUploadProgress,
         onProgress: onProgress,
@@ -1026,6 +1088,7 @@ class LyricsAiService {
         apiKey: apiKey,
         baseUrl: baseUrl,
         enableReasoning: true,
+        audioPayloadFormat: CustomOpenAiAudioFormat.inputAudio,
         modelId: modelId,
         filePath: file.path,
         lyrics: lyrics,
@@ -1039,6 +1102,7 @@ class LyricsAiService {
           apiKey: apiKey,
           baseUrl: baseUrl,
           enableReasoning: false,
+          audioPayloadFormat: _config.customProviderOpenAiAudioFormat,
           modelId: modelId,
           filePath: file.path,
           lyrics: lyrics,
@@ -1065,7 +1129,14 @@ class LyricsAiService {
     if (baseUrl.isEmpty) {
       return LyricsGenerationResult.failure(_l10n().customProviderNoBaseUrl);
     }
-    return switch (resolveCustomAiProtocol(baseUrl)) {
+    final protocol = resolveCustomAiProtocol(
+      baseUrl,
+      protocolOverride: _config.customProviderProtocol,
+    );
+    final useGeminiInlineData =
+        _config.customProviderGeminiAudioUploadMode ==
+        CustomGeminiAudioUploadMode.inlineData;
+    return switch (protocol) {
       CustomAiProtocol.googleAiStudio => _generateWithGoogleAiStudio(
         file: file,
         apiKey: apiKey,
@@ -1074,6 +1145,7 @@ class LyricsAiService {
         prompt: prompt,
         preserveTimestamps: true,
         preserveKaraokeLineStructure: true,
+        useInlineData: useGeminiInlineData,
         originalLyrics: lyrics,
         onStageChanged: onStageChanged,
         onUploadProgress: onUploadProgress,
@@ -1096,6 +1168,7 @@ class LyricsAiService {
           apiKey: apiKey,
           baseUrl: baseUrl,
           enableReasoning: true,
+          audioPayloadFormat: CustomOpenAiAudioFormat.inputAudio,
           modelId: modelId,
           filePath: file.path,
           lyrics: lyrics,
@@ -1109,6 +1182,7 @@ class LyricsAiService {
           apiKey: apiKey,
           baseUrl: baseUrl,
           enableReasoning: false,
+          audioPayloadFormat: _config.customProviderOpenAiAudioFormat,
           modelId: modelId,
           filePath: file.path,
           lyrics: lyrics,
@@ -1639,6 +1713,7 @@ class LyricsAiService {
     required String apiKey,
     String? baseUrl,
     required String fileUri,
+    String? inlineAudioBase64,
     required String filePath,
     required String fileName,
     required String mimeType,
@@ -1670,15 +1745,23 @@ class LyricsAiService {
             type: DioExceptionType.cancel,
           );
         }
+        final audioPart = inlineAudioBase64 != null
+            ? {
+                'inline_data': {
+                  'mime_type': mimeType,
+                  'data': inlineAudioBase64,
+                },
+              }
+            : {
+                'file_data': {'mime_type': mimeType, 'file_uri': fileUri},
+              };
         final requestData = {
           'contents': [
             {
               'role': 'user',
               'parts': [
                 {'text': prompt},
-                {
-                  'file_data': {'mime_type': mimeType, 'file_uri': fileUri},
-                },
+                audioPart,
               ],
             },
           ],

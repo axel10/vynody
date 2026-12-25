@@ -40,6 +40,11 @@ final lyricsAiRuntimeConfigProvider = Provider<LyricsAiRuntimeConfig>((ref) {
         customProviderApiKey: settings.customProviderApiKey,
         customProviderBaseUrl: settings.customProviderBaseUrl,
         customProviderName: settings.customProviderName,
+        customProviderProtocol: settings.customProviderProtocol,
+        customProviderOpenAiAudioFormat:
+            settings.customProviderOpenAiAudioFormat,
+        customProviderGeminiAudioUploadMode:
+            settings.customProviderGeminiAudioUploadMode,
       ),
     ),
   );

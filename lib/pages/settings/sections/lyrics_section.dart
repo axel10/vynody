@@ -1116,7 +1116,9 @@ class LyricsSection extends ConsumerWidget {
                     ? (settings.customProviderApiKey.trim().isEmpty
                         ? l10n.apiKeyMissingStatus
                         : l10n.apiKeySavedStatus)
-                    : '${settings.customProviderApiKey.trim().isEmpty ? l10n.apiKeyMissingStatus : l10n.apiKeySavedStatus}  ·  ${l10n.onlyForLyricTranslation}',
+                    : (settings.customProviderApiKey.trim().isEmpty
+                        ? l10n.apiKeyMissingStatus
+                        : l10n.apiKeySavedStatus),
               ),
               trailing: FilledButton.tonal(
                 onPressed: () async {
@@ -1125,6 +1127,11 @@ class LyricsSection extends ConsumerWidget {
                     initialBaseUrl: settings.customProviderBaseUrl,
                     initialApiKey: settings.customProviderApiKey,
                     initialName: settings.customProviderName,
+                    initialProtocolOverride: settings.customProviderProtocol,
+                    initialOpenAiAudioFormat:
+                        settings.customProviderOpenAiAudioFormat,
+                    initialGeminiAudioUploadMode:
+                        settings.customProviderGeminiAudioUploadMode,
                   );
                   if (result == null) {
                     return;
@@ -1132,6 +1139,11 @@ class LyricsSection extends ConsumerWidget {
                   settings.customProviderBaseUrl = result.baseUrl;
                   settings.customProviderApiKey = result.apiKey;
                   settings.customProviderName = result.name;
+                  settings.customProviderProtocol = result.protocolOverride;
+                  settings.customProviderOpenAiAudioFormat =
+                      result.openAiAudioFormat;
+                  settings.customProviderGeminiAudioUploadMode =
+                      result.geminiAudioUploadMode;
                   if (!context.mounted) return;
                   AppSnackBar.show(
                     context,

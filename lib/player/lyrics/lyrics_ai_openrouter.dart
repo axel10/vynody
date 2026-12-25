@@ -51,6 +51,8 @@ class LyricsAiOpenRouterClient {
     required String modelId,
     String? baseUrl,
     bool enableReasoning = true,
+    CustomOpenAiAudioFormat audioPayloadFormat =
+        CustomOpenAiAudioFormat.inputAudio,
     String? songTitle,
     void Function(double progress)? onUploadProgress,
     void Function(String stage)? onStageChanged,
@@ -73,13 +75,15 @@ class LyricsAiOpenRouterClient {
       onStageChanged?.call('requesting');
       onUploadProgress?.call(1.0);
       final audioFormat = _audioFormatForFilePath(filePath);
-      final requestData = _buildAudioRequestData(
+      final requestData = buildAudioRequestData(
         modelId: modelId,
         prompt: prompt,
         audioBase64: base64Encode(fileBytes),
         audioFormat: audioFormat,
+        fileName: p.basename(filePath),
         stream: true,
         enableReasoning: enableReasoning,
+        audioPayloadFormat: audioPayloadFormat,
       );
       _logRequest(
         action: 'generate_lyrics',
@@ -160,6 +164,8 @@ class LyricsAiOpenRouterClient {
     required String modelId,
     String? baseUrl,
     bool enableReasoning = true,
+    CustomOpenAiAudioFormat audioPayloadFormat =
+        CustomOpenAiAudioFormat.inputAudio,
     void Function(double progress)? onUploadProgress,
     void Function(String stage)? onStageChanged,
     void Function(String partialText, bool isFinal)? onProgress,
@@ -192,13 +198,15 @@ class LyricsAiOpenRouterClient {
       onUploadProgress?.call(1.0);
       final audioFormat = _audioFormatForFilePath(filePath);
       final requestData = {
-        ..._buildAudioRequestData(
+        ...buildAudioRequestData(
           modelId: modelId,
           prompt: prompt,
           audioBase64: base64Encode(fileBytes),
           audioFormat: audioFormat,
+          fileName: p.basename(filePath),
           stream: true,
           enableReasoning: enableReasoning,
+          audioPayloadFormat: audioPayloadFormat,
         ),
       };
       _logRequest(
@@ -283,6 +291,8 @@ class LyricsAiOpenRouterClient {
     required String modelId,
     String? baseUrl,
     bool enableReasoning = true,
+    CustomOpenAiAudioFormat audioPayloadFormat =
+        CustomOpenAiAudioFormat.inputAudio,
     void Function(double progress)? onUploadProgress,
     void Function(String stage)? onStageChanged,
     void Function(String partialText, bool isFinal)? onProgress,
@@ -315,13 +325,15 @@ class LyricsAiOpenRouterClient {
       onUploadProgress?.call(1.0);
       final audioFormat = _audioFormatForFilePath(filePath);
       final requestData = {
-        ..._buildAudioRequestData(
+        ...buildAudioRequestData(
           modelId: modelId,
           prompt: prompt,
           audioBase64: base64Encode(fileBytes),
           audioFormat: audioFormat,
+          fileName: p.basename(filePath),
           stream: true,
           enableReasoning: enableReasoning,
+          audioPayloadFormat: audioPayloadFormat,
         ),
       };
       _logRequest(
@@ -406,14 +418,34 @@ class LyricsAiOpenRouterClient {
     }
   }
 
-  Map<String, dynamic> _buildAudioRequestData({
+  @visibleForTesting
+  static Map<String, dynamic> buildAudioRequestData({
     required String modelId,
     required String prompt,
     required String audioBase64,
     required String audioFormat,
+    String? fileName,
     required bool stream,
     bool enableReasoning = true,
+    CustomOpenAiAudioFormat audioPayloadFormat =
+        CustomOpenAiAudioFormat.inputAudio,
   }) {
+    final audioPart = switch (audioPayloadFormat) {
+      CustomOpenAiAudioFormat.file => {
+        'type': 'file',
+        'file': {
+          'filename': (fileName != null && fileName.trim().isNotEmpty)
+              ? fileName.trim()
+              : 'audio.$audioFormat',
+          'file_data':
+              'data:${_audioMimeTypeForFormat(audioFormat)};base64,$audioBase64',
+        },
+      },
+      CustomOpenAiAudioFormat.inputAudio => {
+        'type': 'input_audio',
+        'input_audio': {'data': audioBase64, 'format': audioFormat},
+      },
+    };
     return {
       'model': modelId,
       'messages': [
@@ -421,15 +453,27 @@ class LyricsAiOpenRouterClient {
           'role': 'user',
           'content': [
             {'type': 'text', 'text': prompt},
-            {
-              'type': 'input_audio',
-              'input_audio': {'data': audioBase64, 'format': audioFormat},
-            },
+            audioPart,
           ],
         },
       ],
       'stream': stream,
       if (enableReasoning) 'reasoning': {'enabled': true},
+    };
+  }
+
+  static String _audioMimeTypeForFormat(String format) {
+    return switch (format.toLowerCase()) {
+      'mp3' => 'audio/mp3',
+      'm4a' || 'mp4' => 'audio/mp4',
+      'flac' => 'audio/flac',
+      'wav' => 'audio/wav',
+      'aac' => 'audio/aac',
+      'ogg' => 'audio/ogg',
+      'opus' => 'audio/opus',
+      'aiff' => 'audio/aiff',
+      'webm' => 'audio/webm',
+      _ => 'application/octet-stream',
     };
   }
 

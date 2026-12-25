@@ -9,8 +9,74 @@ enum CustomAiProtocol {
   openAiCompatible,
 }
 
-/// Resolves the underlying wire protocol from a custom API [baseUrl].
-CustomAiProtocol resolveCustomAiProtocol(String baseUrl) {
+/// User-configurable wire protocol override for a custom API provider.
+enum CustomAiProtocolOverride {
+  auto('auto'),
+  openAiCompatible('openai'),
+  googleAiStudio('gemini');
+
+  const CustomAiProtocolOverride(this.storageValue);
+
+  final String storageValue;
+
+  static CustomAiProtocolOverride fromStorage(String? value) {
+    return switch (value?.trim().toLowerCase()) {
+      'openai' => CustomAiProtocolOverride.openAiCompatible,
+      'gemini' => CustomAiProtocolOverride.googleAiStudio,
+      _ => CustomAiProtocolOverride.auto,
+    };
+  }
+}
+
+/// How audio bytes are attached when calling an OpenAI-compatible chat endpoint.
+enum CustomOpenAiAudioFormat {
+  file('file'),
+  inputAudio('input_audio');
+
+  const CustomOpenAiAudioFormat(this.storageValue);
+
+  final String storageValue;
+
+  static CustomOpenAiAudioFormat fromStorage(String? value) {
+    return switch (value?.trim().toLowerCase()) {
+      'input_audio' => CustomOpenAiAudioFormat.inputAudio,
+      _ => CustomOpenAiAudioFormat.file,
+    };
+  }
+}
+
+/// How audio bytes are sent when calling a Gemini-compatible native endpoint.
+enum CustomGeminiAudioUploadMode {
+  inlineData('inline_data'),
+  filesApi('files_api');
+
+  const CustomGeminiAudioUploadMode(this.storageValue);
+
+  final String storageValue;
+
+  static CustomGeminiAudioUploadMode fromStorage(String? value) {
+    return switch (value?.trim().toLowerCase()) {
+      'files_api' => CustomGeminiAudioUploadMode.filesApi,
+      _ => CustomGeminiAudioUploadMode.inlineData,
+    };
+  }
+}
+
+/// Resolves the underlying wire protocol from a custom API [baseUrl] and
+/// optional user [protocolOverride].
+CustomAiProtocol resolveCustomAiProtocol(
+  String baseUrl, {
+  CustomAiProtocolOverride protocolOverride = CustomAiProtocolOverride.auto,
+}) {
+  switch (protocolOverride) {
+    case CustomAiProtocolOverride.openAiCompatible:
+      return CustomAiProtocol.openAiCompatible;
+    case CustomAiProtocolOverride.googleAiStudio:
+      return CustomAiProtocol.googleAiStudio;
+    case CustomAiProtocolOverride.auto:
+      break;
+  }
+
   final trimmed = baseUrl.trim();
   if (trimmed.isEmpty) {
     return CustomAiProtocol.openAiCompatible;

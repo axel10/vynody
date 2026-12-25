@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:vynody/l10n/app_localizations.dart';
+import 'package:vynody/player/ai/custom_ai_protocol.dart';
 import 'package:vynody/player/ai/lyrics_model_catalog_service.dart';
 import 'package:vynody/player/audio/audio_riverpod.dart';
 import 'package:vynody/player/pro/app_channel.dart';
@@ -93,6 +94,9 @@ class _LyricsModelPickerDialogState
             baseUrl: targetProvider == LyricsAiProvider.custom
                 ? settings.customProviderBaseUrl
                 : '',
+            protocolOverride: targetProvider == LyricsAiProvider.custom
+                ? settings.customProviderProtocol
+                : CustomAiProtocolOverride.auto,
           );
       if (!mounted) {
         return;

@@ -70,6 +70,7 @@ class LyricsModelCatalogService {
     required LyricsAiModelPurpose purpose,
     String apiKey = '',
     String baseUrl = '',
+    CustomAiProtocolOverride protocolOverride = CustomAiProtocolOverride.auto,
   }) async {
     return switch (provider) {
       LyricsAiProvider.googleAiStudio => _fetchGoogleAiStudioModels(
@@ -89,6 +90,7 @@ class LyricsModelCatalogService {
         purpose: purpose,
         apiKey: apiKey,
         baseUrl: baseUrl,
+        protocolOverride: protocolOverride,
       ),
     };
   }
@@ -217,6 +219,7 @@ class LyricsModelCatalogService {
     required LyricsAiModelPurpose purpose,
     required String apiKey,
     required String baseUrl,
+    CustomAiProtocolOverride protocolOverride = CustomAiProtocolOverride.auto,
   }) async {
     final normalizedKey = apiKey.trim();
     final normalizedUrl = baseUrl.trim();
@@ -228,7 +231,10 @@ class LyricsModelCatalogService {
     }
 
     try {
-      final protocol = resolveCustomAiProtocol(normalizedUrl);
+      final protocol = resolveCustomAiProtocol(
+        normalizedUrl,
+        protocolOverride: protocolOverride,
+      );
       if (protocol == CustomAiProtocol.googleAiStudio) {
         final response = await _client.get(
           CustomAiEndpoints.googleModelsUrl(normalizedUrl),

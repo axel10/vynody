@@ -2937,6 +2937,40 @@ class AppLocalizationsEn extends AppLocalizations {
   String get savedCustomProviderConfig => 'Saved custom provider configuration';
 
   @override
+  String get advancedSettings => 'Advanced Settings';
+
+  @override
+  String get apiProtocol => 'API Protocol';
+
+  @override
+  String get protocolAutoDetect => 'Auto Detect';
+
+  @override
+  String get protocolOpenAiCompatible => 'OpenAI Compatible';
+
+  @override
+  String get protocolGeminiNative => 'Gemini Native';
+
+  @override
+  String get openAiAudioFormat => 'OpenAI Audio Upload Format';
+
+  @override
+  String get openAiAudioFormatFile => 'file field (Recommended)';
+
+  @override
+  String get openAiAudioFormatInputAudio => 'input_audio field (Standard)';
+
+  @override
+  String get geminiAudioUploadMode => 'Gemini Audio Upload Mode';
+
+  @override
+  String get geminiAudioUploadInline => 'Inline Base64 (Proxy Compatible)';
+
+  @override
+  String get geminiAudioUploadFilesApi =>
+      'Files API (Recommended for Official)';
+
+  @override
   String get noMatchingFoldersOrSongs => 'No matching folders or songs found';
 
   @override

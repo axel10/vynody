@@ -2796,6 +2796,39 @@ class AppLocalizationsZh extends AppLocalizations {
   String get savedCustomProviderConfig => '已保存自定义供应商配置';
 
   @override
+  String get advancedSettings => '高级设置';
+
+  @override
+  String get apiProtocol => '接口协议';
+
+  @override
+  String get protocolAutoDetect => '自动检测';
+
+  @override
+  String get protocolOpenAiCompatible => 'OpenAI 兼容';
+
+  @override
+  String get protocolGeminiNative => 'Gemini 原生';
+
+  @override
+  String get openAiAudioFormat => 'OpenAI 音频上传格式';
+
+  @override
+  String get openAiAudioFormatFile => 'file 字段（推荐，兼容性更好）';
+
+  @override
+  String get openAiAudioFormatInputAudio => 'input_audio 字段（标准）';
+
+  @override
+  String get geminiAudioUploadMode => 'Gemini 音频上传方式';
+
+  @override
+  String get geminiAudioUploadInline => '内联 Base64（兼容中转站）';
+
+  @override
+  String get geminiAudioUploadFilesApi => 'Files API（官方推荐）';
+
+  @override
   String get noMatchingFoldersOrSongs => '未找到匹配的文件夹或歌曲';
 
   @override
@@ -9426,6 +9459,39 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get savedCustomProviderConfig => '已儲存自訂供應商設定';
+
+  @override
+  String get advancedSettings => '進階設定';
+
+  @override
+  String get apiProtocol => '介面協定';
+
+  @override
+  String get protocolAutoDetect => '自動偵測';
+
+  @override
+  String get protocolOpenAiCompatible => 'OpenAI 相容';
+
+  @override
+  String get protocolGeminiNative => 'Gemini 原生';
+
+  @override
+  String get openAiAudioFormat => 'OpenAI 音訊上傳格式';
+
+  @override
+  String get openAiAudioFormatFile => 'file 欄位（推薦，相容性較佳）';
+
+  @override
+  String get openAiAudioFormatInputAudio => 'input_audio 欄位（標準）';
+
+  @override
+  String get geminiAudioUploadMode => 'Gemini 音訊上傳方式';
+
+  @override
+  String get geminiAudioUploadInline => '內嵌 Base64（相容中轉站）';
+
+  @override
+  String get geminiAudioUploadFilesApi => 'Files API（官方推薦）';
 
   @override
   String get noMatchingFoldersOrSongs => '找不到符合的資料夾或歌曲';

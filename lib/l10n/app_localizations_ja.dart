@@ -2842,6 +2842,39 @@ class AppLocalizationsJa extends AppLocalizations {
   String get savedCustomProviderConfig => 'カスタムプロバイダ設定を保存しました';
 
   @override
+  String get advancedSettings => '高级设置';
+
+  @override
+  String get apiProtocol => '接口协议';
+
+  @override
+  String get protocolAutoDetect => '自动检测';
+
+  @override
+  String get protocolOpenAiCompatible => 'OpenAI 兼容';
+
+  @override
+  String get protocolGeminiNative => 'Gemini 原生';
+
+  @override
+  String get openAiAudioFormat => 'OpenAI 音频上传格式';
+
+  @override
+  String get openAiAudioFormatFile => 'file 字段（推荐，兼容性更好）';
+
+  @override
+  String get openAiAudioFormatInputAudio => 'input_audio 字段（标准）';
+
+  @override
+  String get geminiAudioUploadMode => 'Gemini 音频上传方式';
+
+  @override
+  String get geminiAudioUploadInline => '内联 Base64（兼容中转站）';
+
+  @override
+  String get geminiAudioUploadFilesApi => 'Files API（官方推荐）';
+
+  @override
   String get noMatchingFoldersOrSongs => '一致するフォルダまたは曲が見つかりません';
 
   @override
