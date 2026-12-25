@@ -18,6 +18,7 @@ import 'remote_library_common_widgets.dart';
 import 'remote_library_toolbar_widgets.dart';
 
 import 'package:vynody/utils/app_icons.dart';
+import 'package:vynody/widgets/artwork_reveal_scope.dart';
 class RemoteLibrarySearchToolbar extends StatelessWidget {
   final TextEditingController searchController;
   final ValueChanged<String> onSearchChanged;
@@ -713,7 +714,8 @@ class RemoteLibrarySearchView extends ConsumerWidget {
 
                       return Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 16),
-                        child: CustomScrollView(
+                        child: ArtworkRevealScope(
+child: CustomScrollView(
                           slivers: [
                             const SliverPadding(
                               padding: EdgeInsets.only(top: 4),
@@ -783,6 +785,7 @@ class RemoteLibrarySearchView extends ConsumerWidget {
                             ),
                           ],
                         ),
+),
                       );
                     },
                   ),

@@ -34,6 +34,7 @@ import 'library_zoom_popover.dart';
 import 'playback_ui_tuning.dart';
 import 'section_type_toggle.dart';
 import 'song_zoom_item.dart';
+import 'package:vynody/widgets/artwork_reveal_scope.dart';
 
 /// 洞察页统一列表（最近播放 / 最多播放 / 最近添加 / 已评分共用）。
 ///
@@ -682,7 +683,8 @@ class _LibraryInsightListState extends ConsumerState<LibraryInsightList>
                 scope: currentScope,
                 child: isPortrait
                     ? wrapRefresh(
-                        CustomScrollView(
+                        ArtworkRevealScope(
+child: CustomScrollView(
                           controller: _scrollController,
                           physics: const AlwaysScrollableScrollPhysics(
                             parent: BouncingScrollPhysics(),
@@ -701,13 +703,15 @@ class _LibraryInsightListState extends ConsumerState<LibraryInsightList>
                             ...bodySlivers,
                           ],
                         ),
+),
                         edgeOffset: widget.contentTopPadding,
                       )
                     : FrostedOverlayHeaderStack(
                         topPadding: widget.contentTopPadding,
                         header: headerWidget,
                         bodyBuilder: (context, headerHeight) => wrapRefresh(
-                          CustomScrollView(
+                          ArtworkRevealScope(
+child: CustomScrollView(
                             controller: _scrollController,
                             physics: const AlwaysScrollableScrollPhysics(
                               parent: BouncingScrollPhysics(),
@@ -719,6 +723,7 @@ class _LibraryInsightListState extends ConsumerState<LibraryInsightList>
                               ...bodySlivers,
                             ],
                           ),
+),
                           edgeOffset: headerHeight,
                         ),
                       ),

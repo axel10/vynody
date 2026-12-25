@@ -51,6 +51,7 @@ import '../../widgets/folder_header_nav_bar.dart';
 import '../../widgets/folder_scan_widgets.dart';
 import '../../widgets/auto_hide_header.dart';
 import '../../widgets/folder_floating_action_button.dart';
+import 'package:vynody/widgets/artwork_reveal_scope.dart';
 
 /// 同一页里两段网格各自的身份（与 `SliverAnimatedZoomGridDelegate.section` 对齐）。
 ///
@@ -1538,7 +1539,8 @@ class _RemoteFolderBrowserPageState
       } else {
         mainContent = RefreshIndicator(
           onRefresh: () => _loadDirectory(_currentPath, forceRefresh: true),
-          child: CustomScrollView(
+          child: ArtworkRevealScope(
+child: CustomScrollView(
             key: ValueKey<String>(
                 'webdav-browser-${widget.server.id}-$_currentPath'),
             controller: _scrollController,
@@ -1665,6 +1667,7 @@ class _RemoteFolderBrowserPageState
               ),
             ],
           ),
+),
         );
       }
 

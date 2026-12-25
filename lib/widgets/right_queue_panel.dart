@@ -29,6 +29,7 @@ import 'package:vynody/widgets/queue_song_tile.dart';
 import 'package:vynody/widgets/sidebar_resize_handle.dart';
 import 'package:vynody/utils/drop_data_utils.dart';
 import 'package:vynody/utils/layout_constants.dart';
+import 'package:vynody/widgets/artwork_reveal_scope.dart';
 
 class RightQueuePanel extends ConsumerStatefulWidget {
   const RightQueuePanel({super.key});
@@ -1013,7 +1014,8 @@ class _RightQueuePanelState extends ConsumerState<RightQueuePanel> {
     final isSelecting = _isSelectionMode || _selectedIndices.isNotEmpty;
     _queueReorderController.syncLength(queue.length);
 
-    return ReorderableListView.builder(
+    return ArtworkRevealScope(
+child: ReorderableListView.builder(
       scrollController: _scrollController,
       buildDefaultDragHandles: false,
       itemCount: queue.length,
@@ -1079,7 +1081,8 @@ class _RightQueuePanelState extends ConsumerState<RightQueuePanel> {
           onRemove: () => audioService.removeFromPlaylist(index),
         );
       },
-    );
+    ),
+);
   }
 
   Widget _buildPlaylistsView(
@@ -1477,7 +1480,8 @@ class _RightQueuePanelState extends ConsumerState<RightQueuePanel> {
   ) {
     _playlistSongReorderController.syncLength(playlist.songs.length);
 
-    return ReorderableListView.builder(
+    return ArtworkRevealScope(
+child: ReorderableListView.builder(
       scrollController: _playlistScrollController,
       buildDefaultDragHandles: false,
       itemCount: playlist.songs.length,
@@ -1531,7 +1535,8 @@ class _RightQueuePanelState extends ConsumerState<RightQueuePanel> {
               playlistService.removeSongsFromPlaylist(playlist.id, [index]),
         );
       },
-    );
+    ),
+);
   }
 
   void _handlePlaylistSongRightClick(

@@ -25,6 +25,7 @@ import '../widgets/library_selection_back_guard.dart';
 import '../widgets/library_selection_panel.dart';
 import '../widgets/library_selection_scope.dart';
 import '../widgets/playback_ui_tuning.dart';
+import 'package:vynody/widgets/artwork_reveal_scope.dart';
 
 /// 本地目录独立搜索页。
 ///
@@ -496,7 +497,8 @@ class _FolderSearchPageState extends ConsumerState<FolderSearchPage>
                                       zoomScale: snapFolderZoomScale(zoomScale),
                                       width: crossAxisExtent,
                                       controller: _scrollController,
-                                      child: CustomScrollView(
+                                      child: ArtworkRevealScope(
+child: CustomScrollView(
                                           controller: _scrollController,
                                           slivers: [
                                             const SliverPadding(
@@ -771,6 +773,7 @@ class _FolderSearchPageState extends ConsumerState<FolderSearchPage>
                                             ),
                                           ],
                                         ),
+),
                                     ),
                                   );
                                 },

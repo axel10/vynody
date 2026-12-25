@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show ScrollCacheExtent;
 
+import 'artwork_reveal_scope.dart';
 import 'frosted_header_bar.dart';
 
 /// 自适应头部固定滚动组件。
@@ -63,12 +64,14 @@ class AdaptivePinnedHeaderScrollView extends StatelessWidget {
 
     if (effectiveLandscape) {
       if (header == null) {
-        Widget scrollArea = CustomScrollView(
-          key: scrollViewKey,
-          controller: controller,
-          physics: physics,
-          scrollCacheExtent: scrollCacheExtent,
-          slivers: slivers,
+        Widget scrollArea = ArtworkRevealScope(
+          child: CustomScrollView(
+            key: scrollViewKey,
+            controller: controller,
+            physics: physics,
+            scrollCacheExtent: scrollCacheExtent,
+            slivers: slivers,
+          ),
         );
 
         if (onRefresh != null) {
@@ -95,15 +98,17 @@ class AdaptivePinnedHeaderScrollView extends StatelessWidget {
         topPadding: topPadding,
         header: effectiveHeader,
         bodyBuilder: (context, headerHeight) {
-          Widget scrollArea = CustomScrollView(
-            key: scrollViewKey,
-            controller: controller,
-            physics: physics,
-            scrollCacheExtent: scrollCacheExtent,
-            slivers: [
-              SliverToBoxAdapter(child: SizedBox(height: headerHeight)),
-              ...slivers,
-            ],
+          Widget scrollArea = ArtworkRevealScope(
+            child: CustomScrollView(
+              key: scrollViewKey,
+              controller: controller,
+              physics: physics,
+              scrollCacheExtent: scrollCacheExtent,
+              slivers: [
+                SliverToBoxAdapter(child: SizedBox(height: headerHeight)),
+                ...slivers,
+              ],
+            ),
           );
 
           if (onRefresh != null) {
@@ -134,12 +139,14 @@ class AdaptivePinnedHeaderScrollView extends StatelessWidget {
         ...slivers,
       ];
 
-      Widget scrollArea = CustomScrollView(
-        key: scrollViewKey,
-        controller: controller,
-        physics: physics,
-        scrollCacheExtent: scrollCacheExtent,
-        slivers: fullSlivers,
+      Widget scrollArea = ArtworkRevealScope(
+        child: CustomScrollView(
+          key: scrollViewKey,
+          controller: controller,
+          physics: physics,
+          scrollCacheExtent: scrollCacheExtent,
+          slivers: fullSlivers,
+        ),
       );
 
       if (onRefresh != null) {

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/widgets.dart';
+import 'package:vynody/player/metadata/thumbnail_scheduler.dart';
 
 /// 相邻两张缩略图依次放行的默认间隔。
 const Duration kArtworkRevealStaggerInterval = Duration(milliseconds: 22);
@@ -114,6 +115,27 @@ class ArtworkRevealCoordinator {
     } catch (_) {
       return null;
     }
+  }
+
+  /// 计算 [childContext] 的动态解码优先级（数值越小优先级越高）。
+  ///
+  /// - 视口内条目：按行分桶 + 横向坐标递增，严格从上到下、从左到右；
+  /// - 视口外条目（如 `cacheExtent` 预构建区域）：低于视口内，高于默认与后台扫描；
+  /// - 未挂载/未布局条目：返回 [ThumbnailScheduler.defaultPriority]。
+  double decodePriorityForContext(BuildContext childContext) {
+    final scopeRect = _currentScopeRect();
+    final entryRect = rectForContext(childContext);
+    if (scopeRect == null || entryRect == null) {
+      return ThumbnailScheduler.defaultPriority;
+    }
+    if (entryRect.overlaps(scopeRect)) {
+      final rowBucket = (entryRect.top / rowTolerance).floor();
+      return rowBucket * 10000.0 + entryRect.left;
+    }
+    final dist = entryRect.bottom < scopeRect.top
+        ? (scopeRect.top - entryRect.bottom)
+        : (entryRect.top - scopeRect.bottom);
+    return 10000000.0 + dist.clamp(0.0, 1000000.0);
   }
 
   /// 注册一个缩略图条目。
@@ -361,6 +383,15 @@ class ArtworkRevealScope extends StatefulWidget {
         ?.coordinator;
   }
 
+  /// 让子树（如详情页 FLIP 槽位封面）绕过外层 [ArtworkRevealScope]，避免转场闪烁。
+  static Widget bypass({Key? key, required Widget child}) {
+    return _ArtworkRevealInherited(
+      key: key,
+      coordinator: null,
+      child: child,
+    );
+  }
+
   @override
   State<ArtworkRevealScope> createState() => _ArtworkRevealScopeState();
 }
@@ -416,11 +447,12 @@ class _ArtworkRevealScopeState extends State<ArtworkRevealScope> {
 
 class _ArtworkRevealInherited extends InheritedWidget {
   const _ArtworkRevealInherited({
+    super.key,
     required this.coordinator,
     required super.child,
   });
 
-  final ArtworkRevealCoordinator coordinator;
+  final ArtworkRevealCoordinator? coordinator;
 
   @override
   bool updateShouldNotify(_ArtworkRevealInherited oldWidget) {

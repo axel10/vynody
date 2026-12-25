@@ -14,6 +14,7 @@ import 'package:vynody/player/pro/pro_models.dart';
 import 'package:vynody/widgets/desktop_window_title_bar.dart';
 import 'package:vynody/utils/app_icons.dart';
 import 'package:vynody/widgets/playing_equalizer_icon.dart';
+import 'package:vynody/widgets/artwork_reveal_scope.dart';
 
 
 class RemoteControlPage extends ConsumerStatefulWidget {
@@ -1031,7 +1032,8 @@ class _RemoteControlPageState extends ConsumerState<RemoteControlPage>
                     ],
                   ),
                 )
-              : ReorderableListView.builder(
+              : ArtworkRevealScope(
+child: ReorderableListView.builder(
                   scrollController: _queueScrollController,
                   buildDefaultDragHandles: false,
                   itemCount: queue.length,
@@ -1083,6 +1085,7 @@ class _RemoteControlPageState extends ConsumerState<RemoteControlPage>
                     );
                   },
                 ),
+),
         ),
       ],
     );

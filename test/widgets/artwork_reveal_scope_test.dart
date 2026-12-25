@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:vynody/player/metadata/thumbnail_scheduler.dart';
 import 'package:vynody/widgets/artwork_reveal_scope.dart';
 
 class _RevealTestProbe extends StatefulWidget {
@@ -426,6 +427,86 @@ void main() {
       now = now.add(kArtworkRevealFadeDuration);
       await tester.pump(kArtworkRevealFadeDuration);
       expect(revealedOrder, [0, 1, 2, 3, 4, 5]);
+    });
+
+    testWidgets('ArtworkRevealScope.bypass 使子树拿不到协调器', (tester) async {
+      ArtworkRevealCoordinator? insideScope;
+      ArtworkRevealCoordinator? insideBypass;
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: ArtworkRevealScope(
+            child: Column(
+              children: [
+                Builder(
+                  builder: (context) {
+                    insideScope = ArtworkRevealScope.maybeOf(context);
+                    return const SizedBox.shrink();
+                  },
+                ),
+                ArtworkRevealScope.bypass(
+                  child: Builder(
+                    builder: (context) {
+                      insideBypass = ArtworkRevealScope.maybeOf(context);
+                      return const SizedBox.shrink();
+                    },
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+
+      expect(insideScope, isNotNull);
+      expect(insideBypass, isNull);
+    });
+
+    testWidgets('decodePriorityForContext 视口内按从上到下从左到右递增且小于视口外与默认值', (tester) async {
+      final contexts = <int, BuildContext>{};
+      ArtworkRevealCoordinator? coordinator;
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SizedBox(
+              width: 200,
+              height: 150,
+              child: ArtworkRevealScope(
+                child: GridView.builder(
+                  cacheExtent: 200,
+                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: 2,
+                    childAspectRatio: 1,
+                  ),
+                  itemCount: 6,
+                  itemBuilder: (context, index) => Builder(
+                    builder: (childContext) {
+                      coordinator ??= ArtworkRevealScope.maybeOf(childContext);
+                      contexts[index] = childContext;
+                      return const SizedBox.expand();
+                    },
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.pump();
+
+      final p0 = coordinator!.decodePriorityForContext(contexts[0]!);
+      final p1 = coordinator!.decodePriorityForContext(contexts[1]!);
+      final p2 = coordinator!.decodePriorityForContext(contexts[2]!);
+      final p3 = coordinator!.decodePriorityForContext(contexts[3]!);
+      final pOffscreen = coordinator!.decodePriorityForContext(contexts[4]!);
+
+      expect(p0, lessThan(p1));
+      expect(p1, lessThan(p2));
+      expect(p2, lessThan(p3));
+      expect(p3, lessThan(pOffscreen));
+      expect(pOffscreen, lessThan(ThumbnailScheduler.defaultPriority));
     });
   });
 }

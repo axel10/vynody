@@ -33,6 +33,7 @@ import '../widgets/drag/drag_cover.dart';
 import '../widgets/drag/drag_payload.dart';
 import '../widgets/drag/drag_preview_card.dart';
 import 'main_layout_riverpod.dart';
+import 'package:vynody/widgets/artwork_reveal_scope.dart';
 
 /// 播放列表详情页（第二级页面）
 class PlaylistDetailPage extends ConsumerStatefulWidget {
@@ -515,7 +516,8 @@ class _PlaylistDetailPageState extends ConsumerState<PlaylistDetailPage>
                   constraints: const BoxConstraints(
                     maxWidth: kFolderPageMaxWidth,
                   ),
-                  child: CustomScrollView(
+                  child: ArtworkRevealScope(
+child: CustomScrollView(
                     controller: _scrollController,
                     physics: const AlwaysScrollableScrollPhysics(
                       parent: BouncingScrollPhysics(),
@@ -552,6 +554,7 @@ class _PlaylistDetailPageState extends ConsumerState<PlaylistDetailPage>
                       buildSongSlivers(metrics, contentWidth),
                     ],
                   ),
+),
                 ),
               );
             },

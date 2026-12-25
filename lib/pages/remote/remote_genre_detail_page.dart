@@ -26,6 +26,7 @@ import '../../widgets/app_top_nav_bar.dart';
 import '../../utils/layout_constants.dart';
 
 import 'package:vynody/utils/app_icons.dart';
+import 'package:vynody/widgets/artwork_reveal_scope.dart';
 /// 远程流派详情页：竖屏时由流派列表 push 进入。
 class RemoteGenreDetailPage extends ConsumerStatefulWidget {
   final RemoteServer server;
@@ -450,7 +451,8 @@ class RemoteGenreDetailContentState
           final hPad = constraints.maxWidth >= 700 ? 24.0 : 16.0;
           final available = constraints.maxWidth - hPad * 2;
 
-          return CustomScrollView(
+          return ArtworkRevealScope(
+child: CustomScrollView(
             physics: const AlwaysScrollableScrollPhysics(
               parent: BouncingScrollPhysics(),
             ),
@@ -498,7 +500,8 @@ class RemoteGenreDetailContentState
               else
                 ..._buildAlbumSectionSlivers(context, visibleAlbums),
             ],
-          );
+          ),
+);
         },
       ),
     );

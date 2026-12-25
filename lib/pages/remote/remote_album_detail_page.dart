@@ -33,6 +33,7 @@ import 'widgets/remote_library_common_widgets.dart';
 import 'widgets/remote_song_selection_panel.dart';
 
 import 'package:vynody/utils/app_icons.dart';
+import 'package:vynody/widgets/artwork_reveal_scope.dart';
 class RemoteAlbumDetailPage extends ConsumerStatefulWidget {
   final RemoteServer server;
   final String password;
@@ -777,7 +778,8 @@ class _RemoteAlbumDetailPageState
 
     final Widget scrollBody = RefreshIndicator(
       onRefresh: () => _loadAlbumDetails(forceRefresh: true),
-      child: CustomScrollView(
+      child: ArtworkRevealScope(
+child: CustomScrollView(
         controller: _scrollController,
         physics: const AlwaysScrollableScrollPhysics(
           parent: BouncingScrollPhysics(),
@@ -853,6 +855,7 @@ class _RemoteAlbumDetailPageState
                           SliverToBoxAdapter(child: SizedBox(height: bottomOffset)),
                         ],
                       ),
+),
                     );
 
     Widget buildBody() {

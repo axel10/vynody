@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show ProviderListenable;
 import '../utils/alphabet_index_utils.dart';
+import 'artwork_reveal_scope.dart';
 import 'frosted_header_bar.dart';
 import 'library_selection_scope.dart';
 import 'playback_ui_tuning.dart';
@@ -475,99 +476,101 @@ class _MasterDetailScaffoldState<T>
                                             behavior:
                                                 ScrollConfiguration.of(context)
                                                     .copyWith(scrollbars: false),
-                                            child: CustomScrollView(
-                                              controller:
-                                                  _effectiveScrollController,
-                                              physics: widget.onRefresh != null
-                                                  ? const AlwaysScrollableScrollPhysics()
-                                                  : null,
-                                              slivers: [
-                                                SliverPadding(
-                                                  padding: EdgeInsets.fromLTRB(
-                                                    8,
-                                                    8,
-                                                    8 + _masterScrollbarReserve,
-                                                    bottomPadding,
-                                                  ),
-                                                  sliver: SliverList(
-                                                    delegate:
-                                                        SliverChildBuilderDelegate(
-                                                      (context, index) {
-                                                        final item =
-                                                            items[index];
-                                                        final isSelected =
-                                                            widget.itemKey(
-                                                                    item) ==
-                                                                _effectiveSelectedKey;
-                                                        void handleTap() =>
-                                                            _handleMasterTap(
-                                                                item,
-                                                                index,
-                                                                true);
-
-                                                        final itemWidget =
-                                                            widget
-                                                                .masterItemBuilder(
-                                                          context,
-                                                          item,
-                                                          index,
-                                                          isSelected,
-                                                          true,
-                                                          handleTap,
-                                                        );
-
-                                                        return Padding(
-                                                          key: ValueKey(
+                                            child: ArtworkRevealScope(
+                                              child: CustomScrollView(
+                                                controller:
+                                                    _effectiveScrollController,
+                                                physics: widget.onRefresh != null
+                                                    ? const AlwaysScrollableScrollPhysics()
+                                                    : null,
+                                                slivers: [
+                                                  SliverPadding(
+                                                    padding: EdgeInsets.fromLTRB(
+                                                      8,
+                                                      8,
+                                                      8 + _masterScrollbarReserve,
+                                                      bottomPadding,
+                                                    ),
+                                                    sliver: SliverList(
+                                                      delegate:
+                                                          SliverChildBuilderDelegate(
+                                                        (context, index) {
+                                                          final item =
+                                                              items[index];
+                                                          final isSelected =
                                                               widget.itemKey(
-                                                                  item)),
-                                                          padding:
-                                                              const EdgeInsets
-                                                                  .only(
-                                                                  bottom: 2),
-                                                          child: widget
-                                                                  .wrapWithInkWell
-                                                              ? InkWell(
-                                                                  onTap:
-                                                                      handleTap,
-                                                                  onLongPress: widget
-                                                                              .onItemLongPress !=
-                                                                          null
-                                                                      ? () => widget
-                                                                              .onItemLongPress!(
-                                                                          item,
-                                                                          index)
-                                                                      : null,
-                                                                  child:
-                                                                      itemWidget,
-                                                                )
-                                                              : itemWidget,
-                                                        );
-                                                      },
-                                                      childCount: items.length,
+                                                                      item) ==
+                                                                  _effectiveSelectedKey;
+                                                          void handleTap() =>
+                                                              _handleMasterTap(
+                                                                  item,
+                                                                  index,
+                                                                  true);
+
+                                                          final itemWidget =
+                                                              widget
+                                                                  .masterItemBuilder(
+                                                            context,
+                                                            item,
+                                                            index,
+                                                            isSelected,
+                                                            true,
+                                                            handleTap,
+                                                          );
+
+                                                          return Padding(
+                                                            key: ValueKey(
+                                                                widget.itemKey(
+                                                                    item)),
+                                                            padding:
+                                                                const EdgeInsets
+                                                                    .only(
+                                                                    bottom: 2),
+                                                            child: widget
+                                                                    .wrapWithInkWell
+                                                                ? InkWell(
+                                                                    onTap:
+                                                                        handleTap,
+                                                                    onLongPress: widget
+                                                                                .onItemLongPress !=
+                                                                            null
+                                                                        ? () => widget
+                                                                                .onItemLongPress!(
+                                                                            item,
+                                                                            index)
+                                                                        : null,
+                                                                    child:
+                                                                        itemWidget,
+                                                                  )
+                                                                : itemWidget,
+                                                          );
+                                                        },
+                                                        childCount: items.length,
+                                                      ),
                                                     ),
                                                   ),
-                                                ),
-                                                SliverLayoutBuilder(
-                                                  builder: (
-                                                    context,
-                                                    sliverConstraints,
-                                                  ) {
-                                                    final shortfall =
-                                                        sliverConstraints
-                                                                .viewportMainAxisExtent -
-                                                            sliverConstraints
-                                                                .precedingScrollExtent;
-                                                    final extraHeight =
-                                                        shortfall >= 0
-                                                            ? shortfall + 1.0
-                                                            : 0.0;
-                                                    return SliverToBoxAdapter(
-                                                      child: SizedBox(
-                                                          height: extraHeight),
-                                                    );
-                                                  },
-                                                ),
-                                              ],
+                                                  SliverLayoutBuilder(
+                                                    builder: (
+                                                      context,
+                                                      sliverConstraints,
+                                                    ) {
+                                                      final shortfall =
+                                                          sliverConstraints
+                                                                  .viewportMainAxisExtent -
+                                                              sliverConstraints
+                                                                  .precedingScrollExtent;
+                                                      final extraHeight =
+                                                          shortfall >= 0
+                                                              ? shortfall + 1.0
+                                                              : 0.0;
+                                                      return SliverToBoxAdapter(
+                                                        child: SizedBox(
+                                                            height: extraHeight),
+                                                      );
+                                                    },
+                                                  ),
+                                                ],
+                                              ),
                                             ),
                                           ),
                                         );
@@ -623,12 +626,13 @@ class _MasterDetailScaffoldState<T>
           );
           portraitBottomOffset = bottomOffset;
 
-          Widget portraitScrollView = CustomScrollView(
-            controller: _effectiveScrollController,
-            physics: widget.onRefresh != null
-                ? const AlwaysScrollableScrollPhysics()
-                : null,
-            slivers: [
+          Widget portraitScrollView = ArtworkRevealScope(
+            child: CustomScrollView(
+              controller: _effectiveScrollController,
+              physics: widget.onRefresh != null
+                  ? const AlwaysScrollableScrollPhysics()
+                  : null,
+              slivers: [
                 if (widget.contentTopPadding > 0)
                   SliverToBoxAdapter(
                     child: SizedBox(height: widget.contentTopPadding),
@@ -695,7 +699,8 @@ class _MasterDetailScaffoldState<T>
                     ),
                   ),
               ],
-            );
+            ),
+          );
           if (widget.onRefresh != null) {
             portraitScrollView = RefreshIndicator(
               onRefresh: widget.onRefresh!,

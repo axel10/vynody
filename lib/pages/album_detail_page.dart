@@ -27,6 +27,7 @@ import '../widgets/app_circular_back_button.dart';
 import '../utils/app_icons.dart';
 import '../utils/app_log.dart';
 import 'main_layout_riverpod.dart';
+import 'package:vynody/widgets/artwork_reveal_scope.dart';
 
 /// 供 FLIP 转场关联源封面与详情页封面的统一标识。
 String albumCoverFlipTag(String albumId) => 'album_cover:$albumId';
@@ -663,7 +664,8 @@ class _AlbumDetailPageState extends ConsumerState<AlbumDetailPage>
       );
     }
 
-    final Widget scrollBody = CustomScrollView(
+    final Widget scrollBody = ArtworkRevealScope(
+child: CustomScrollView(
       controller: _scrollController,
       physics: const AlwaysScrollableScrollPhysics(
         parent: BouncingScrollPhysics(),
@@ -722,7 +724,8 @@ class _AlbumDetailPageState extends ConsumerState<AlbumDetailPage>
           ),
         ),
       ],
-    );
+    ),
+);
 
     final Widget shortLandscapeBody = Row(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -816,7 +819,8 @@ class _AlbumDetailPageState extends ConsumerState<AlbumDetailPage>
             bottom: false,
             left: false,
             right: true,
-            child: CustomScrollView(
+            child: ArtworkRevealScope(
+child: CustomScrollView(
               controller: _scrollController,
               physics: const AlwaysScrollableScrollPhysics(
                 parent: BouncingScrollPhysics(),
@@ -841,6 +845,7 @@ class _AlbumDetailPageState extends ConsumerState<AlbumDetailPage>
                 ),
               ],
             ),
+),
           ),
         ),
       ],

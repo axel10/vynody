@@ -36,6 +36,7 @@ import '../widgets/playback_ui_tuning.dart';
 import '../widgets/auto_hide_header.dart';
 import '../widgets/folder_floating_action_button.dart';
 import '../widgets/folder_scan_widgets.dart';
+import 'package:vynody/widgets/artwork_reveal_scope.dart';
 
 /// 同一页里两段网格各自的身份（与 `SliverAnimatedZoomGridDelegate.section` 对齐）。
 ///
@@ -539,7 +540,8 @@ class _FolderDetailViewState extends ConsumerState<FolderDetailView> {
             child: RefreshIndicator(
                 edgeOffset: headerHeight,
                 onRefresh: _handleRefresh,
-                child: CustomScrollView(
+                child: ArtworkRevealScope(
+child: CustomScrollView(
         key: ValueKey<String>('folder-detail-${folder.path}'),
         controller: _localScrollController,
         physics: const AlwaysScrollableScrollPhysics(
@@ -796,6 +798,7 @@ class _FolderDetailViewState extends ConsumerState<FolderDetailView> {
         ),
       ],
       ),
+),
               ),
           ),
         );

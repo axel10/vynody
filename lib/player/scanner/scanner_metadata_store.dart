@@ -208,7 +208,10 @@ class ScannerMetadataStore {
     // 名额与浏览侧（ArtworkResolver）共用，见 ThumbnailScheduler 的说明：
     // 两侧各自计数时，扫描中浏览专辑页会叠成两份并发。
     final remote = ThumbnailScheduler.isRemote(path);
-    await ThumbnailScheduler.instance.acquire(remote: remote);
+    await ThumbnailScheduler.instance.acquire(
+      remote: remote,
+      priority: ThumbnailScheduler.backgroundPriority,
+    );
 
     try {
       final stopwatch = Stopwatch()..start();

@@ -40,6 +40,7 @@ import '../../widgets/drag/drag_preview_card.dart';
 import '../../utils/drop_data_utils.dart';
 
 import 'package:vynody/utils/app_icons.dart';
+import 'package:vynody/widgets/artwork_reveal_scope.dart';
 /// Standalone Full-Page for Remote Playlist Detail
 class RemotePlaylistDetailPage extends ConsumerWidget {
   final RemoteServer server;
@@ -1352,7 +1353,8 @@ class _RemotePlaylistDetailContentState
                     constraints: const BoxConstraints(
                       maxWidth: kFolderPageMaxWidth,
                     ),
-                    child: CustomScrollView(
+                    child: ArtworkRevealScope(
+child: CustomScrollView(
                       controller: _scrollController,
                       physics: const AlwaysScrollableScrollPhysics(
                         parent: BouncingScrollPhysics(),
@@ -1657,6 +1659,7 @@ class _RemotePlaylistDetailContentState
                           ),
                       ],
                     ),
+),
                   ),
                 );
               },

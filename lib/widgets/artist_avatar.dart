@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import 'artwork_fade.dart';
+import 'artwork_reveal_scope.dart';
 
 /// Apple Music 风格的艺术家麦克风矢量图标
 class ArtistMicIcon extends StatelessWidget {
@@ -114,7 +115,7 @@ class _ArtistMicPainter extends CustomPainter {
 }
 
 /// Apple Music 风格的艺术家圆形头像，支持本地文件/网络图片并自动降级为矢量麦克风
-class ArtistAvatar extends StatelessWidget {
+class ArtistAvatar extends StatefulWidget {
   const ArtistAvatar({
     super.key,
     required this.diameter,
@@ -131,48 +132,165 @@ class ArtistAvatar extends StatelessWidget {
   final Color? iconColor;
 
   @override
-  Widget build(BuildContext context) {
-    final validPath = imagePath != null &&
-        imagePath!.trim().isNotEmpty &&
-        File(imagePath!).existsSync();
+  State<ArtistAvatar> createState() => _ArtistAvatarState();
+}
 
+class _ArtistAvatarState extends State<ArtistAvatar> {
+  ArtworkRevealCoordinator? _revealCoordinator;
+  ArtworkRevealEntry? _revealEntry;
+  bool _revealAllowed = true;
+  bool _revealFadeActive = false;
+  bool _revealMarkedReady = false;
+
+  void _unregisterRevealEntry() {
+    final entry = _revealEntry;
+    final coordinator = _revealCoordinator;
+    if (entry != null && coordinator != null) {
+      coordinator.unregister(entry);
+    }
+    _revealEntry = null;
+  }
+
+  void _registerRevealEntry(ArtworkRevealCoordinator coordinator) {
+    _unregisterRevealEntry();
+    _revealCoordinator = coordinator;
+    _revealAllowed = false;
+    _revealFadeActive = false;
+    _revealMarkedReady = false;
+    final entry = ArtworkRevealEntry(
+      resolveRectInScope: () =>
+          mounted ? coordinator.rectForContext(context) : null,
+      onReveal: () {
+        if (!mounted) return;
+        setState(() {
+          _revealAllowed = true;
+          _revealFadeActive = true;
+        });
+      },
+    );
+    _revealEntry = entry;
+    coordinator.register(entry);
+  }
+
+  void _markRevealReady() {
+    if (_revealCoordinator == null || _revealMarkedReady) return;
+    _revealMarkedReady = true;
+    _revealEntry?.markReady();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final coordinator = ArtworkRevealScope.maybeOf(context);
+    if (!identical(coordinator, _revealCoordinator)) {
+      if (coordinator == null) {
+        _unregisterRevealEntry();
+        _revealCoordinator = null;
+        _revealAllowed = true;
+        _revealFadeActive = false;
+        _revealMarkedReady = false;
+      } else {
+        _registerRevealEntry(coordinator);
+      }
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant ArtistAvatar oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.imagePath != widget.imagePath ||
+        oldWidget.imageUrl != widget.imageUrl) {
+      final coordinator = _revealCoordinator;
+      if (coordinator != null) {
+        _registerRevealEntry(coordinator);
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _unregisterRevealEntry();
+    super.dispose();
+  }
+
+  Widget _wrapRevealOpacity(Widget child) {
+    return AnimatedOpacity(
+      opacity: _revealAllowed ? 1.0 : 0.0,
+      duration: (_revealAllowed && _revealFadeActive)
+          ? kArtworkRevealFadeDuration
+          : Duration.zero,
+      curve: Curves.easeOutCubic,
+      onEnd: () {
+        _revealFadeActive = false;
+      },
+      child: child,
+    );
+  }
+
+  Widget _revealFrameBuilder(
+    BuildContext context,
+    Widget child,
+    int? frame,
+    bool wasSynchronouslyLoaded,
+  ) {
+    if (frame != null || wasSynchronouslyLoaded) {
+      _markRevealReady();
+    }
+    return child;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final hasRevealScope = _revealCoordinator != null;
+    final validPath = widget.imagePath != null &&
+        widget.imagePath!.trim().isNotEmpty &&
+        File(widget.imagePath!).existsSync();
+
+    final Widget content;
     if (validPath) {
-      return ClipOval(
+      content = ClipOval(
         child: Image.file(
-          File(imagePath!),
-          width: diameter,
-          height: diameter,
+          File(widget.imagePath!),
+          width: widget.diameter,
+          height: widget.diameter,
           fit: BoxFit.cover,
           // 与 SongThumbnail 同一套淡入：解码出首帧前不绘制，首帧到达后淡入。
-          frameBuilder: artworkFadeInFrameBuilder,
-          errorBuilder: (context, error, stackTrace) =>
-              _buildPlaceholder(context),
+          frameBuilder:
+              hasRevealScope ? _revealFrameBuilder : artworkFadeInFrameBuilder,
+          errorBuilder: (context, error, stackTrace) {
+            if (hasRevealScope) _markRevealReady();
+            return _buildPlaceholder(context);
+          },
         ),
       );
-    }
-
-    if (imageUrl != null && imageUrl!.trim().isNotEmpty) {
-      return ClipOval(
+    } else if (widget.imageUrl != null && widget.imageUrl!.trim().isNotEmpty) {
+      content = ClipOval(
         child: Image.network(
-          imageUrl!,
-          width: diameter,
-          height: diameter,
+          widget.imageUrl!,
+          width: widget.diameter,
+          height: widget.diameter,
           fit: BoxFit.cover,
-          frameBuilder: artworkFadeInFrameBuilder,
-          errorBuilder: (context, error, stackTrace) =>
-              _buildPlaceholder(context),
+          frameBuilder:
+              hasRevealScope ? _revealFrameBuilder : artworkFadeInFrameBuilder,
+          errorBuilder: (context, error, stackTrace) {
+            if (hasRevealScope) _markRevealReady();
+            return _buildPlaceholder(context);
+          },
         ),
       );
+    } else {
+      if (hasRevealScope) _markRevealReady();
+      content = _buildPlaceholder(context);
     }
 
-    return _buildPlaceholder(context);
+    return hasRevealScope ? _wrapRevealOpacity(content) : content;
   }
 
   Widget _buildPlaceholder(BuildContext context) {
     return ArtistPlaceholder(
-      size: diameter,
-      backgroundColor: backgroundColor,
-      iconColor: iconColor,
+      size: widget.diameter,
+      backgroundColor: widget.backgroundColor,
+      iconColor: widget.iconColor,
     );
   }
 }

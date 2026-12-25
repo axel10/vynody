@@ -342,9 +342,14 @@ class ArtworkResolver {
     String? artworkPath,
     RemoteMediaResolver? remoteResolver,
     void Function(String generatedPath)? onThumbnailGenerated,
+    double Function()? priorityResolver,
+    ThumbnailCancellationToken? cancelToken,
   }) {
     if (debugResolveForThumbnailOverride != null) {
       return debugResolveForThumbnailOverride!(path);
+    }
+    if (cancelToken?.isCancelled ?? false) {
+      return Future<String?>.value();
     }
     final resolvedSongPath = ScannerPathUtils.resolveIosSandboxPath(path);
 
@@ -366,6 +371,8 @@ class ArtworkResolver {
     return _thumbnailGate.run(
       '$resolvedSongPath|$signature',
       remote: isRemote,
+      priorityResolver: priorityResolver,
+      cancelToken: cancelToken,
       task: () async {
         final result = await _resolveThumbnailSlow(
           path: path,
@@ -659,43 +666,145 @@ class _NegativeArtworkEntry {
 /// 名额来自 [ThumbnailScheduler]，与扫描侧共用同一组槽位 —— 这样「扫描中浏览
 /// 专辑页」不会再叠成 5 路并发。类内只保留**按路径+签名合并同一请求**的单飞逻辑，
 /// 保证同一张卡被多处同时渲染时不会起两个 isolate。
+class _ThumbnailGateCaller {
+  _ThumbnailGateCaller({
+    required this.completer,
+    this.priorityResolver,
+    this.cancelToken,
+  });
+
+  final Completer<String?> completer;
+  final double Function()? priorityResolver;
+  final ThumbnailCancellationToken? cancelToken;
+  ThumbnailCancelCallback? cancelListener;
+}
+
+class _InFlightThumbnailJob {
+  _InFlightThumbnailJob({required this.key});
+
+  final String key;
+  final List<_ThumbnailGateCaller> callers = <_ThumbnailGateCaller>[];
+  final ThumbnailCancellationToken jobToken = ThumbnailCancellationToken();
+  bool finished = false;
+
+  double resolveHighestPriority() {
+    var best = double.infinity;
+    for (final caller in callers) {
+      if (caller.completer.isCompleted ||
+          (caller.cancelToken?.isCancelled ?? false)) {
+        continue;
+      }
+      final p = caller.priorityResolver?.call() ??
+          ThumbnailScheduler.defaultPriority;
+      if (p < best) {
+        best = p;
+      }
+    }
+    return best.isFinite ? best : ThumbnailScheduler.defaultPriority;
+  }
+}
+
 class _ThumbnailGate {
-  final Map<String, Future<String?>> _inFlight = <String, Future<String?>>{};
+  final Map<String, _InFlightThumbnailJob> _inFlight =
+      <String, _InFlightThumbnailJob>{};
 
   Future<String?> run(
     String key, {
     required bool remote,
     required Future<String?> Function() task,
+    double Function()? priorityResolver,
+    ThumbnailCancellationToken? cancelToken,
   }) {
-    final existing = _inFlight[key];
-    if (existing != null) return existing;
+    if (cancelToken?.isCancelled ?? false) {
+      return Future<String?>.value();
+    }
+
+    var job = _inFlight[key];
+    final isNew = job == null;
+    if (job == null) {
+      job = _InFlightThumbnailJob(key: key);
+      _inFlight[key] = job;
+    }
 
     final completer = Completer<String?>();
-    _inFlight[key] = completer.future;
-    unawaited(_execute(key, remote, task, completer));
+    final caller = _ThumbnailGateCaller(
+      completer: completer,
+      priorityResolver: priorityResolver,
+      cancelToken: cancelToken,
+    );
+    job.callers.add(caller);
+
+    if (cancelToken != null) {
+      final activeJob = job;
+      void listener() {
+        if (activeJob.finished) return;
+        activeJob.callers.remove(caller);
+        if (!caller.completer.isCompleted) {
+          caller.completer.complete(null);
+        }
+        if (activeJob.callers.isEmpty) {
+          activeJob.jobToken.cancel();
+        }
+      }
+      caller.cancelListener = listener;
+      cancelToken.addListener(listener);
+    }
+
+    if (isNew) {
+      unawaited(_execute(job, remote, task));
+    }
     return completer.future;
   }
 
   Future<void> _execute(
-    String key,
+    _InFlightThumbnailJob job,
     bool remote,
     Future<String?> Function() task,
-    Completer<String?> completer,
   ) async {
     try {
       final result = await ThumbnailScheduler.instance.run(
         remote: remote,
         task: task,
+        priorityResolver: job.resolveHighestPriority,
+        cancelToken: job.jobToken,
       );
-      if (!completer.isCompleted) completer.complete(result);
+      job.finished = true;
+      for (final caller in List<_ThumbnailGateCaller>.of(job.callers)) {
+        _detachCallerListener(caller);
+        if (!caller.completer.isCompleted) {
+          caller.completer.complete(result);
+        }
+      }
+    } on ThumbnailCancelledException {
+      job.finished = true;
+      for (final caller in List<_ThumbnailGateCaller>.of(job.callers)) {
+        _detachCallerListener(caller);
+        if (!caller.completer.isCompleted) {
+          caller.completer.complete(null);
+        }
+      }
     } catch (error, stackTrace) {
-      if (!completer.isCompleted) {
-        completer.completeError(error, stackTrace);
+      job.finished = true;
+      for (final caller in List<_ThumbnailGateCaller>.of(job.callers)) {
+        _detachCallerListener(caller);
+        if (!caller.completer.isCompleted) {
+          caller.completer.completeError(error, stackTrace);
+        }
       }
     } finally {
-      if (identical(_inFlight[key], completer.future)) {
-        _inFlight.remove(key);
+      job.finished = true;
+      job.callers.clear();
+      if (identical(_inFlight[job.key], job)) {
+        _inFlight.remove(job.key);
       }
+    }
+  }
+
+  void _detachCallerListener(_ThumbnailGateCaller caller) {
+    final listener = caller.cancelListener;
+    if (listener != null && caller.cancelToken != null) {
+      caller.cancelToken!.removeListener(listener);
+      caller.cancelListener = null;
     }
   }
 }

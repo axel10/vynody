@@ -24,6 +24,7 @@ import 'package:vynody/utils/queue_sort_utils.dart';
 import 'package:vynody/utils/list_reorder_utils.dart';
 import 'package:vynody/player/platform/standalone_queue_window_manager.dart';
 import '../widgets/playback_ui_tuning.dart';
+import 'package:vynody/widgets/artwork_reveal_scope.dart';
 
 
 // 队列页面
@@ -478,7 +479,8 @@ class _QueuePageState extends ConsumerState<QueuePage>
                     child: Stack(
                       children: [
                         Positioned.fill(
-                          child: ReorderableListView.builder(
+                          child: ArtworkRevealScope(
+child: ReorderableListView.builder(
                           scrollController: _scrollController,
                           buildDefaultDragHandles: false,
                           cacheExtent: 1000.0,
@@ -719,6 +721,7 @@ class _QueuePageState extends ConsumerState<QueuePage>
                           );
                         },
                         ),
+),
                       ),
                     ],
                   ),

@@ -35,6 +35,7 @@ import 'artist_detail_page.dart';
 import 'playlist_detail_page.dart';
 
 import 'package:vynody/utils/app_icons.dart';
+import 'package:vynody/widgets/artwork_reveal_scope.dart';
 /// 本地媒体库的全局搜索页。
 ///
 /// 与各分类页头里的过滤框并存：分类页是「在这一类里筛」，本页是「先找到东西，
@@ -363,7 +364,8 @@ class _LibrarySearchPageState extends ConsumerState<LibrarySearchPage>
                                 padding: EdgeInsets.symmetric(
                                   horizontal: horizontalPadding,
                                 ),
-                                child: CustomScrollView(
+                                child: ArtworkRevealScope(
+child: CustomScrollView(
                                   slivers: [
                                     const SliverPadding(
                                       padding: EdgeInsets.only(top: 4),
@@ -455,6 +457,7 @@ class _LibrarySearchPageState extends ConsumerState<LibrarySearchPage>
                                     ),
                                   ],
                                 ),
+),
                               ),
                       ),
                     ],

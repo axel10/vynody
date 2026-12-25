@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'artwork_reveal_scope.dart';
 import 'cover_flip_route.dart';
 import 'playback/playback_cover_flight.dart';
 
@@ -29,7 +30,11 @@ class CoverFlipSlot {
       key: slotKey,
       width: size,
       height: size,
-      child: hidden ? null : KeyedSubtree(key: contentKey, child: cover),
+      child: hidden
+          ? null
+          : ArtworkRevealScope.bypass(
+              child: KeyedSubtree(key: contentKey, child: cover),
+            ),
     );
   }
 }

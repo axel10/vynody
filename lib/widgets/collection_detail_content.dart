@@ -17,6 +17,7 @@ import 'package:vynody/utils/app_log.dart';
 import 'album_context_menu.dart';
 import 'album_sections.dart';
 import 'album_zoom_item.dart';
+import 'artwork_reveal_scope.dart';
 import 'collection_detail_header.dart';
 import 'detail_content_scaffold.dart';
 import 'draggable_album_item.dart';
@@ -398,7 +399,8 @@ class _CollectionDetailContentState extends ConsumerState<CollectionDetailConten
       builder: (context, constraints) {
         final contentWidth = math.min(constraints.maxWidth, kFolderPageMaxWidth);
 
-        final scrollView = CustomScrollView(
+        final scrollView = ArtworkRevealScope(
+          child: CustomScrollView(
           controller: widget.scrollController,
           physics: const AlwaysScrollableScrollPhysics(
             parent: BouncingScrollPhysics(),
@@ -526,6 +528,7 @@ class _CollectionDetailContentState extends ConsumerState<CollectionDetailConten
               ),
             ),
           ],
+          ),
         );
 
         final scrollContent = isPortrait

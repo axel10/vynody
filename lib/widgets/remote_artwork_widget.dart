@@ -19,6 +19,7 @@ import '../player/remote/clients/subsonic_client.dart';
 import '../player/remote/clients/jellyfin_client.dart';
 import 'artist_avatar.dart';
 import 'artwork_fade.dart';
+import 'artwork_reveal_scope.dart';
 
 import 'package:vynody/utils/app_icons.dart';
 /// 一次解析得到的封面源信息。
@@ -360,10 +361,76 @@ class _RemoteArtworkWidgetState extends State<RemoteArtworkWidget> {
   /// 非 null 表示这张封面在进程内已成功显示过 → 首帧不淡入、不画默认图标。
   String? _displayedKey;
 
+  ArtworkRevealCoordinator? _revealCoordinator;
+  ArtworkRevealEntry? _revealEntry;
+  bool _revealAllowed = true;
+  bool _revealFadeActive = false;
+  bool _revealMarkedReady = false;
+  String? _registeredRevealKey;
+
+  void _unregisterRevealEntry() {
+    final entry = _revealEntry;
+    final coordinator = _revealCoordinator;
+    if (entry != null && coordinator != null) {
+      coordinator.unregister(entry);
+    }
+    _revealEntry = null;
+    _registeredRevealKey = null;
+  }
+
+  void _registerRevealEntry(
+    ArtworkRevealCoordinator coordinator,
+    String? revealKey,
+  ) {
+    _unregisterRevealEntry();
+    _revealCoordinator = coordinator;
+    _registeredRevealKey = revealKey;
+    _revealAllowed = false;
+    _revealFadeActive = false;
+    _revealMarkedReady = false;
+    final entry = ArtworkRevealEntry(
+      resolveRectInScope: () =>
+          mounted ? coordinator.rectForContext(context) : null,
+      onReveal: () {
+        if (!mounted) return;
+        setState(() {
+          _revealAllowed = true;
+          _revealFadeActive = true;
+        });
+      },
+    );
+    _revealEntry = entry;
+    coordinator.register(entry);
+  }
+
+  void _markRevealReady() {
+    if (_revealCoordinator == null || _revealMarkedReady) return;
+    _revealMarkedReady = true;
+    _revealEntry?.markReady();
+  }
+
   @override
   void initState() {
     super.initState();
     _syncDisplayedKey();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final coordinator = ArtworkRevealScope.maybeOf(context);
+    final revealKey = _resolveSource()?.diskKey;
+    if (!identical(coordinator, _revealCoordinator)) {
+      if (coordinator == null) {
+        _unregisterRevealEntry();
+        _revealCoordinator = null;
+        _revealAllowed = true;
+        _revealFadeActive = false;
+        _revealMarkedReady = false;
+      } else {
+        _registerRevealEntry(coordinator, revealKey);
+      }
+    }
   }
 
   @override
@@ -374,7 +441,18 @@ class _RemoteArtworkWidgetState extends State<RemoteArtworkWidget> {
         oldWidget.size != widget.size) {
       _renderedImageUrl = null;
       _syncDisplayedKey();
+      final coordinator = _revealCoordinator;
+      final newKey = _resolveSource()?.diskKey;
+      if (coordinator != null && newKey != _registeredRevealKey) {
+        _registerRevealEntry(coordinator, newKey);
+      }
     }
+  }
+
+  @override
+  void dispose() {
+    _unregisterRevealEntry();
+    super.dispose();
   }
 
   void _syncDisplayedKey() {
@@ -423,9 +501,15 @@ class _RemoteArtworkWidgetState extends State<RemoteArtworkWidget> {
     final h = widget.height ?? widget.size;
     final radius = widget.borderRadius ?? BorderRadius.circular(8);
 
+    final hasRevealScope = _revealCoordinator != null;
     final source = _resolveSource();
     if (source == null) {
-      return _buildFallback(context, w, h, radius, showIcon: true);
+      final fallback = _buildFallback(context, w, h, radius, showIcon: true);
+      if (hasRevealScope) {
+        _markRevealReady();
+        return _wrapRevealOpacity(fallback);
+      }
+      return fallback;
     }
 
     final keepLastFrame = _renderedImageUrl == source.url;
@@ -433,7 +517,13 @@ class _RemoteArtworkWidgetState extends State<RemoteArtworkWidget> {
 
     final skipFadeIn = _displayedKey == source.diskKey;
     if (RemoteArtworkWidget._inCooldown(source.diskKey)) {
-      return _buildFallback(context, w, h, radius, showIcon: !skipFadeIn);
+      final fallback =
+          _buildFallback(context, w, h, radius, showIcon: !skipFadeIn);
+      if (hasRevealScope) {
+        _markRevealReady();
+        return _wrapRevealOpacity(fallback);
+      }
+      return fallback;
     }
 
     final provider = _CachingRemoteImage(
@@ -442,7 +532,7 @@ class _RemoteArtworkWidgetState extends State<RemoteArtworkWidget> {
       ignoreSsl: widget.server?.ignoreSsl ?? false,
     );
 
-    return ClipRRect(
+    final content = ClipRRect(
       borderRadius: radius,
       child: _withFallbackUnderlay(
         context: context,
@@ -451,7 +541,7 @@ class _RemoteArtworkWidgetState extends State<RemoteArtworkWidget> {
         radius: radius,
         // 已显示过的封面不再把默认图标垫在底下：即便 imageCache 偶发
         // 未命中、解码晚一帧，也不会出现「先变回图标再冒出图片」。
-        showFallback: !skipFadeIn,
+        showFallback: !hasRevealScope && !skipFadeIn,
         // 默认 `Image` 构造不带 cacheWidth/cacheHeight（只有 Image.network
         // 等命名构造才会内部包 ResizeImage），这里显式包一层：provider key
         // 与解码尺寸都收敛到稳定档位，滚动回收后 imageCache 才能命中。
@@ -464,6 +554,12 @@ class _RemoteArtworkWidgetState extends State<RemoteArtworkWidget> {
           frameBuilder: (context, child, frame, wasSynchronouslyLoaded) {
             if (wasSynchronouslyLoaded || frame != null) {
               RemoteArtworkWidget._markDisplayed(source.diskKey);
+              if (hasRevealScope) {
+                _markRevealReady();
+              }
+            }
+            if (hasRevealScope) {
+              return child;
             }
             if (skipFadeIn) {
               // 包装层常驻：仍返回 AnimatedOpacity，只是 duration 归零。
@@ -487,10 +583,30 @@ class _RemoteArtworkWidgetState extends State<RemoteArtworkWidget> {
             unawaited(Future<void>.microtask(
               () => RemoteArtworkWidget._evictImageCache(provider, source.tier),
             ));
+            if (hasRevealScope) {
+              _markRevealReady();
+              return _buildFallback(context, w, h, radius, showIcon: true);
+            }
             return const SizedBox.shrink();
           },
         ),
       ),
+    );
+
+    return hasRevealScope ? _wrapRevealOpacity(content) : content;
+  }
+
+  Widget _wrapRevealOpacity(Widget child) {
+    return AnimatedOpacity(
+      opacity: _revealAllowed ? 1.0 : 0.0,
+      duration: (_revealAllowed && _revealFadeActive)
+          ? kArtworkRevealFadeDuration
+          : Duration.zero,
+      curve: Curves.easeOutCubic,
+      onEnd: () {
+        _revealFadeActive = false;
+      },
+      child: child,
     );
   }
 

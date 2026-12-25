@@ -10,6 +10,7 @@ import '../../widgets/library_toolbar_buttons.dart';
 import '../../widgets/playback_ui_tuning.dart';
 import '../../widgets/remote_artwork_widget.dart';
 import '../../widgets/section_type_toggle.dart';
+import 'package:vynody/widgets/artwork_reveal_scope.dart';
 
 /// 桌面横屏下专辑/歌单封面缩放系数（与本地媒体库保持一致）
 const double kDashboardDesktopCoverScale = 1.9;
@@ -135,7 +136,8 @@ class RemoteLibraryDashboardView extends StatelessWidget {
 
           return RefreshIndicator(
             onRefresh: onRefresh,
-            child: CustomScrollView(
+            child: ArtworkRevealScope(
+child: CustomScrollView(
               physics: const AlwaysScrollableScrollPhysics(
                 parent: BouncingScrollPhysics(),
               ),
@@ -310,6 +312,7 @@ class RemoteLibraryDashboardView extends StatelessWidget {
               ),
             ],
           ),
+),
         );
       },
     ),

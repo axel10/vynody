@@ -26,6 +26,7 @@ import '../../widgets/playback_ui_tuning.dart';
 import 'widgets/webdav_content_slivers.dart';
 
 import 'package:vynody/utils/app_icons.dart';
+import 'package:vynody/widgets/artwork_reveal_scope.dart';
 /// 远程目录独立搜索页。
 ///
 /// 具备两阶段搜索能力：
@@ -470,7 +471,8 @@ class _RemoteFolderSearchPageState
                                 zoomScale: snapFolderZoomScale(zoomScale),
                                 width: crossAxisExtent,
                                 controller: _scrollController,
-                                child: CustomScrollView(
+                                child: ArtworkRevealScope(
+child: CustomScrollView(
                                     controller: _scrollController,
                                     slivers: [
                                       const SliverPadding(
@@ -639,6 +641,7 @@ class _RemoteFolderSearchPageState
                                       ),
                                     ],
                                   ),
+),
                               ),
                             );
                           },

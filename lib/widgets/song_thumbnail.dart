@@ -7,6 +7,7 @@ import 'package:vynody/player/remote/proxy/remote_media_resolver.dart';
 import 'package:vynody/player/remote/remote_service_providers.dart';
 import 'package:vynody/player/metadata/metadata_database.dart';
 import 'package:vynody/player/metadata/artwork_resolver.dart';
+import 'package:vynody/player/metadata/thumbnail_scheduler.dart';
 import 'package:vynody/models/music_file.dart';
 import 'package:vynody/models/album_summary.dart';
 import 'package:vynody/player/scanner/scanner_path_utils.dart';
@@ -182,6 +183,7 @@ class _SongThumbnailState extends ConsumerState<SongThumbnail> {
 
   static final Set<String> _failedRemoteUrls = <String>{};
   bool _queryInFlight = false;
+  ThumbnailCancellationToken? _queryCancelToken;
 
   ArtworkRevealCoordinator? _revealCoordinator;
   ArtworkRevealEntry? _revealEntry;
@@ -234,6 +236,8 @@ class _SongThumbnailState extends ConsumerState<SongThumbnail> {
 
   @override
   void dispose() {
+    _queryCancelToken?.cancel();
+    _queryCancelToken = null;
     _unregisterRevealEntry();
     super.dispose();
   }
@@ -330,11 +334,16 @@ class _SongThumbnailState extends ConsumerState<SongThumbnail> {
     if (_queryInFlight) return;
     _queryInFlight = true;
     final String targetPath = widget.path;
+    final token = ThumbnailCancellationToken();
+    _queryCancelToken?.cancel();
+    _queryCancelToken = token;
+    final coordinator = _revealCoordinator;
     try {
       RemoteMediaResolver? remoteResolver;
       if (RemoteMediaResolver.isRemoteUri(targetPath)) {
         remoteResolver = await ref.read(remoteMediaResolverProvider.future);
       }
+      if (token.isCancelled || !mounted || widget.path != targetPath) return;
       final scanner = ref.read(scannerServiceProvider);
       final result = await ArtworkResolver.resolveForThumbnail(
         path: targetPath,
@@ -343,11 +352,17 @@ class _SongThumbnailState extends ConsumerState<SongThumbnail> {
             widget.thumbnailPath ?? scanner.metadataMap[targetPath]?.thumbnailPath,
         artworkPath: widget.artworkPath,
         remoteResolver: remoteResolver,
+        cancelToken: token,
+        priorityResolver: coordinator != null
+            ? () => mounted
+                ? coordinator.decodePriorityForContext(context)
+                : ThumbnailScheduler.defaultPriority
+            : null,
         onThumbnailGenerated: (newThumb) {
           scanner.updateSongThumbnailPath(targetPath, newThumb);
         },
       );
-      if (!mounted || widget.path != targetPath) return;
+      if (token.isCancelled || !mounted || widget.path != targetPath) return;
       if (result != null && result.isNotEmpty) {
         if (result.startsWith('http://') || result.startsWith('https://')) {
           setState(() {
@@ -368,13 +383,16 @@ class _SongThumbnailState extends ConsumerState<SongThumbnail> {
         });
       }
     } catch (_) {
-      if (mounted && widget.path == targetPath) {
+      if (!token.isCancelled && mounted && widget.path == targetPath) {
         setState(() {
           _isGenerating = false;
           _needsFadeIn = true;
         });
       }
     } finally {
+      if (identical(_queryCancelToken, token)) {
+        _queryCancelToken = null;
+      }
       _queryInFlight = false;
     }
   }
@@ -394,6 +412,9 @@ class _SongThumbnailState extends ConsumerState<SongThumbnail> {
         oldWidget.thumbnailPath != widget.thumbnailPath) {
       final isSameSong = oldWidget.path == widget.path;
       if (!isSameSong) {
+        _queryCancelToken?.cancel();
+        _queryCancelToken = null;
+        _queryInFlight = false;
         _artworkFilePath = null;
         _remoteArtworkUrl = null;
         _isGenerating = false;

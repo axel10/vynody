@@ -42,6 +42,7 @@ import 'year_detail_page.dart';
 import '../widgets/playback_ui_tuning.dart';
 import '../widgets/section_type_toggle.dart';
 import '../widgets/carousel_scroll_wrapper.dart';
+import 'package:vynody/widgets/artwork_reveal_scope.dart';
 
 // ===========================================================================
 // 媒体库首页封面缩放系数配置（可在此自由修改数值调节大小）
@@ -91,7 +92,8 @@ class LibraryDashboardView extends ConsumerWidget {
           final isWide = constraints.maxWidth >= 780;
           final horizontalPadding = isWide ? 32.0 : 16.0;
 
-          return CustomScrollView(
+          return ArtworkRevealScope(
+child: CustomScrollView(
             physics: const BouncingScrollPhysics(),
             slivers: [
               // 1. 顶部大标题与曲库统计
@@ -271,7 +273,8 @@ class LibraryDashboardView extends ConsumerWidget {
                 ),
               ),
             ],
-          );
+          ),
+);
         },
       ),
     );
