@@ -461,7 +461,22 @@ class RemoteDownloadNotifier extends Notifier<List<RemoteDownloadTask>> {
           created: false,
         );
       }
-      return (task: existing, created: false);
+      if (existing.status == RemoteDownloadStatus.completed) {
+        final existingStat = await _statLocalFile(targetPath);
+        if (existingStat != null) {
+          return (task: existing, created: false);
+        }
+        if (existing.targetPath == targetPath) {
+          retryTask(taskId);
+          return (
+            task: state.firstWhere((t) => t.id == taskId),
+            created: false,
+          );
+        }
+        state = state.where((t) => t.id != taskId).toList();
+      } else {
+        return (task: existing, created: false);
+      }
     }
 
     final downloadUrl = source.buildDownloadUrl(trackId);
@@ -567,15 +582,23 @@ class RemoteDownloadNotifier extends Notifier<List<RemoteDownloadTask>> {
     if (existingIndex >= 0) {
       final existing = state[existingIndex];
       if (existing.status == RemoteDownloadStatus.completed) {
-        return existing;
-      }
-      if (existing.status == RemoteDownloadStatus.failed ||
+        final existingStat = await _statLocalFile(targetPath);
+        if (existingStat != null) {
+          return existing;
+        }
+        if (existing.targetPath == targetPath) {
+          retryTask(taskId);
+          return state.firstWhere((t) => t.id == taskId);
+        }
+        state = state.where((t) => t.id != taskId).toList();
+      } else if (existing.status == RemoteDownloadStatus.failed ||
           existing.status == RemoteDownloadStatus.cancelled ||
           existing.status == RemoteDownloadStatus.paused) {
         retryTask(taskId);
         return state.firstWhere((t) => t.id == taskId);
+      } else {
+        return existing;
       }
-      return existing;
     }
 
     // Check if target file already exists locally
@@ -682,15 +705,23 @@ class RemoteDownloadNotifier extends Notifier<List<RemoteDownloadTask>> {
     if (existingIndex >= 0) {
       final existing = state[existingIndex];
       if (existing.status == RemoteDownloadStatus.completed) {
-        return existing;
-      }
-      if (existing.status == RemoteDownloadStatus.failed ||
+        final existingStat = await _statLocalFile(targetPath);
+        if (existingStat != null) {
+          return existing;
+        }
+        if (existing.targetPath == targetPath) {
+          retryTask(taskId);
+          return state.firstWhere((t) => t.id == taskId);
+        }
+        state = state.where((t) => t.id != taskId).toList();
+      } else if (existing.status == RemoteDownloadStatus.failed ||
           existing.status == RemoteDownloadStatus.cancelled ||
           existing.status == RemoteDownloadStatus.paused) {
         retryTask(taskId);
         return state.firstWhere((t) => t.id == taskId);
+      } else {
+        return existing;
       }
-      return existing;
     }
 
     final existingStat = await _statLocalFile(targetPath);
