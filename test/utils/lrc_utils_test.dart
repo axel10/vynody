@@ -657,5 +657,76 @@ Third line of song
       );
     });
   });
+
+  group('shiftLyricsTimestamps and shiftLyricLines', () {
+    test('shifts standard LRC timestamps positively and preserves metadata', () {
+      const raw = '[ar:Artist]\n[00:01.00]First line\n[00:05.50]Second line';
+      expect(
+        LrcUtils.shiftLyricsTimestamps(raw, const Duration(milliseconds: 1500)),
+        '[ar:Artist]\n[00:02.50]First line\n[00:07.00]Second line',
+      );
+    });
+
+    test('clamps negative shifted timestamps to zero', () {
+      const raw = '[00:01.00]First line\n[00:05.00]Second line';
+      expect(
+        LrcUtils.shiftLyricsTimestamps(
+          raw,
+          const Duration(milliseconds: -2500),
+        ),
+        '[00:00.00]First line\n[00:02.50]Second line',
+      );
+    });
+
+    test('shifts word-by-word Enhanced LRC timestamps preserving brackets', () {
+      const raw = '[00:01.00]我<00:01.20>爱<00:01.50>你';
+      expect(
+        LrcUtils.shiftLyricsTimestamps(raw, const Duration(milliseconds: 500)),
+        '[00:01.50]我<00:01.70>爱<00:02.00>你',
+      );
+    });
+
+    test('returns original string when offset is zero', () {
+      const raw = '[00:01.00]Hello';
+      expect(LrcUtils.shiftLyricsTimestamps(raw, Duration.zero), raw);
+    });
+
+    test('shifts LyricLine and LyricWord timestamps', () {
+      final lines = [
+        LyricLine(
+          timestamp: const Duration(milliseconds: 1000),
+          text: 'ab',
+          isTimed: true,
+          words: [
+            const LyricWord(
+              timestamp: Duration(milliseconds: 1000),
+              durationMs: 200,
+              text: 'a',
+            ),
+            const LyricWord(
+              timestamp: Duration(milliseconds: 1200),
+              durationMs: 300,
+              text: 'b',
+            ),
+          ],
+        ),
+        const LyricLine(
+          timestamp: Duration.zero,
+          text: 'untimed',
+          isTimed: false,
+        ),
+      ];
+
+      final shifted = LrcUtils.shiftLyricLines(
+        lines,
+        const Duration(milliseconds: -1100),
+      );
+      expect(shifted[0].timestamp, Duration.zero);
+      expect(shifted[0].words![0].timestamp, Duration.zero);
+      expect(shifted[0].words![1].timestamp, const Duration(milliseconds: 100));
+      expect(shifted[1].isTimed, isFalse);
+      expect(shifted[1].timestamp, Duration.zero);
+    });
+  });
 }
 

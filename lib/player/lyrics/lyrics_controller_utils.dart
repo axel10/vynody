@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:vynody/dialogs/timeline_adjustment_dialog.dart'
+    show kTimelineOffsetHardLimitSeconds;
 import 'package:vynody/models/lyric_line.dart';
 import 'package:vynody/models/music_file.dart';
 import 'package:vynody/models/music_lyric.dart';
@@ -363,6 +365,67 @@ class LyricsControllerSupport {
 
     _context.bumpRevision();
     await saveLyricsCacheForSong(updatedSong);
+  }
+
+  /// 将当前时间轴偏移写入歌词时间戳，并将偏移量重置为 0，同时记录到歌词时间线。
+  Future<bool> applyTimelineOffsetToLyricsForCurrentSong(
+    Duration timelineOffset,
+  ) async {
+    final song = _context.currentMusic();
+    if (song == null) return false;
+
+    final lyrics = song.lyrics;
+    if (lyrics == null || !lyrics.isSynced || lyrics.syncedLines.isEmpty) {
+      return false;
+    }
+
+    final normalizedOffset = normalizeTimelineOffset(timelineOffset);
+    if (normalizedOffset == Duration.zero) return false;
+
+    final previousOffsetMillis = lyrics.timelineOffset.inMilliseconds;
+    final previousLyrics = lyrics.plainText.trim().isNotEmpty
+        ? lyrics.plainText
+        : lyricsTextWithTimestamps(lyrics);
+
+    final shiftedLines = LrcUtils.shiftLyricLines(
+      lyrics.syncedLines,
+      normalizedOffset,
+    );
+    final shiftedText = LrcUtils.shiftLyricsTimestamps(
+      previousLyrics,
+      normalizedOffset,
+    );
+
+    final updatedLyrics = lyrics.copyWith(
+      id: LyricsIdUtils.fromLyricsText(shiftedText),
+      syncedLines: shiftedLines,
+      plainText: shiftedText,
+      timelineOffset: Duration.zero,
+    );
+    final updatedSong = replaceCurrentSongIfPath(
+      song.path,
+      (currentSong) => currentSong.copyWith(lyrics: updatedLyrics),
+    );
+    if (updatedSong == null) return false;
+
+    _context.setCurrentLyricsLines(updatedLyrics.syncedLines);
+    _context.setCurrentLyricsText(updatedLyrics.plainText);
+    _context.bumpRevision();
+    _context.bumpLyricsLayoutRevision();
+    await saveLyricsCacheForSong(updatedSong);
+
+    final offsetMs = normalizedOffset.inMilliseconds;
+    final offsetText = '${offsetMs >= 0 ? "+" : ""}${offsetMs}ms';
+    await LyricsTimelineService.instance.recordSnapshot(
+      cacheKey: song.path,
+      actionType: LyricsTimelineActionType.timelineAdjust,
+      description: 'Apply offset $offsetText',
+      lyrics: shiftedText,
+      timelineOffsetMillis: 0,
+      previousLyrics: previousLyrics,
+      previousOffsetMillis: previousOffsetMillis,
+    );
+    return true;
   }
 
   Future<void> fillLyricsForCurrentSong(
@@ -786,7 +849,11 @@ class LyricsControllerSupport {
   }
 
   Duration normalizeTimelineOffset(Duration timelineOffset) {
-    final clampedMillis = timelineOffset.inMilliseconds.clamp(-30000, 30000);
+    final limitMillis = (kTimelineOffsetHardLimitSeconds * 1000).round();
+    final clampedMillis = timelineOffset.inMilliseconds.clamp(
+      -limitMillis,
+      limitMillis,
+    );
     final snappedMillis = ((clampedMillis / 100).round() * 100).toInt();
     return Duration(milliseconds: snappedMillis);
   }

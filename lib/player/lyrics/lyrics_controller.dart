@@ -581,6 +581,12 @@ class LyricsController extends Notifier<LyricsControllerState> {
     );
   }
 
+  Future<bool> applyTimelineOffsetToLyricsForCurrentSong(
+    Duration timelineOffset,
+  ) {
+    return _support.applyTimelineOffsetToLyricsForCurrentSong(timelineOffset);
+  }
+
   Future<void> fillLyricsForCurrentSong(
     String lyricsText, {
     LyricsCacheSource source = LyricsCacheSource.manualAdjust,

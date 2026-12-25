@@ -137,4 +137,55 @@ void main() {
 
     await tester.pumpWidget(const SizedBox());
   });
+
+  testWidgets('点击保存到歌词会触发回调并将滑块重置为 0', (tester) async {
+    Duration? appliedOffset;
+    double? lastPreview;
+
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('zh'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        theme: ThemeData(brightness: Brightness.dark),
+        home: Builder(
+          builder: (context) => Scaffold(
+            body: Center(
+              child: ElevatedButton(
+                onPressed: () {
+                  showTimelineAdjustmentDialog(
+                    context,
+                    initialTimelineOffsetSeconds: 2.5,
+                    onPreviewChanged: (value) => lastPreview = value,
+                    onCommit: (_) async {},
+                    onApplyToLyrics: (offset) async {
+                      appliedOffset = offset;
+                    },
+                  );
+                },
+                child: const Text('open'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+
+    final saveButton = find.widgetWithText(TextButton, '保存到歌词');
+    expect(saveButton, findsOneWidget);
+    expect(tester.widget<TextButton>(saveButton).onPressed, isNotNull);
+
+    await tester.tap(saveButton);
+    await tester.pumpAndSettle();
+
+    expect(appliedOffset, const Duration(milliseconds: 2500));
+    expect(lastPreview, 0.0);
+    expect(tester.widget<Slider>(find.byType(Slider)).value, 0.0);
+    expect(tester.widget<TextButton>(saveButton).onPressed, isNull);
+
+    await tester.pumpWidget(const SizedBox());
+  });
 }

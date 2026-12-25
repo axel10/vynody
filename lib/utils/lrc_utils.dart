@@ -1035,6 +1035,92 @@ class LrcUtils {
     return formatLyrics(lines, includeWordTimestamps: false);
   }
 
+  /// 将单个时间戳按 [offset] 平移，并钳制到不小于 [Duration.zero]。
+  static Duration shiftTimestamp(Duration timestamp, Duration offset) {
+    final shiftedMs = timestamp.inMilliseconds + offset.inMilliseconds;
+    return Duration(milliseconds: shiftedMs < 0 ? 0 : shiftedMs);
+  }
+
+  /// 将歌词行列表中的所有行级与逐字时间戳按 [offset] 平移。
+  static List<LyricLine> shiftLyricLines(
+    List<LyricLine> lines,
+    Duration offset,
+  ) {
+    if (offset == Duration.zero || lines.isEmpty) return lines;
+    return lines.map((line) {
+      if (!line.isTimed) return line;
+      final shiftedWords = line.words
+          ?.map(
+            (word) => word.copyWith(
+              timestamp: shiftTimestamp(word.timestamp, offset),
+            ),
+          )
+          .toList(growable: false);
+      return line.copyWith(
+        timestamp: shiftTimestamp(line.timestamp, offset),
+        words: shiftedWords,
+      );
+    }).toList(growable: false);
+  }
+
+  /// 将 LRC 文本中的所有时间标签按 [offset] 平移，保留元信息、文本、
+  /// 逐字时间标签与译文行结构。
+  static String shiftLyricsTimestamps(String lyrics, Duration offset) {
+    if (offset == Duration.zero || lyrics.isEmpty) return lyrics;
+
+    if (_awlrcTagPattern.hasMatch(lyrics)) {
+      return lyrics.replaceAllMapped(_awlrcTagPattern, (match) {
+        final rawPairs = match.group(1)!.split(',');
+        final shiftedPairs = <String>[];
+        for (final pair in rawPairs) {
+          final sep = pair.indexOf(':');
+          if (sep <= 0) {
+            shiftedPairs.add(pair);
+            continue;
+          }
+          final key = pair.substring(0, sep);
+          final value = pair.substring(sep + 1);
+          try {
+            final decoded = utf8.decode(base64.decode(value));
+            final shifted = key == 'awlrc'
+                ? _shiftLxWordLyricsTimestamps(decoded, offset)
+                : _shiftPlainLrcTimestamps(decoded, offset);
+            shiftedPairs.add('$key:${base64.encode(utf8.encode(shifted))}');
+          } on FormatException {
+            shiftedPairs.add(pair);
+          }
+        }
+        return '[awlrc:${shiftedPairs.join(',')}]';
+      });
+    }
+
+    return _shiftPlainLrcTimestamps(lyrics, offset);
+  }
+
+  static String _shiftPlainLrcTimestamps(String lyrics, Duration offset) {
+    return lyrics.replaceAllMapped(_timestampLinePattern, (match) {
+      final token = match.group(0)!;
+      final open = token[0];
+      final close = token[token.length - 1];
+      final parsed = parseTimestampToken(token);
+      if (parsed == null) return token;
+      return '$open${formatLrcTimestamp(shiftTimestamp(parsed, offset))}$close';
+    });
+  }
+
+  static String _shiftLxWordLyricsTimestamps(String lyrics, Duration offset) {
+    return lyrics
+        .split('\n')
+        .map((line) {
+          return line.replaceFirstMapped(_lxLineStartPattern, (match) {
+            final parsed = parseTimestampToken(match.group(1)!);
+            if (parsed == null) return match.group(0)!;
+            return '[${formatLrcTimestamp(shiftTimestamp(parsed, offset))}]';
+          });
+        })
+        .join('\n');
+  }
+
   /// 将可能包含逐字时间戳（Enhanced LRC、LX 格式或 awlrc）的歌词文本转换为逐行同步歌词文本。
   static String stripWordTimestamps(String? lyrics) {
     if (lyrics == null || lyrics.trim().isEmpty) return '';

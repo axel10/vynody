@@ -1842,6 +1842,15 @@ class _LyricsPanelState extends rpod.ConsumerState<LyricsPanel> {
       onCommit: (timelineOffset) async {
         await commitOffset(timelineOffset.inMilliseconds / 1000.0);
       },
+      onApplyToLyrics: (timelineOffset) async {
+        final applied = await _lyricsControllerActions
+            .applyTimelineOffsetToLyricsForCurrentSong(timelineOffset);
+        if (!applied || !mounted) return;
+        setState(() {
+          _timelineOffsetSeconds = 0.0;
+        });
+        showToast(AppLocalizations.of(context)!.timelineAppliedToLyrics);
+      },
     );
   }
 

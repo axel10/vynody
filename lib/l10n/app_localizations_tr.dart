@@ -1371,6 +1371,12 @@ class AppLocalizationsTr extends AppLocalizations {
   String get timelineMaxRangeLabel => 'Maks. aralık (sn)';
 
   @override
+  String get timelineApplyToLyrics => '保存到歌词';
+
+  @override
+  String get timelineAppliedToLyrics => '已将偏移写入歌词并重置为 0';
+
+  @override
   String get enterAcoustidApiKeyTitle => 'AcoustID API Anahtarını Girin';
 
   @override

@@ -33,6 +33,7 @@ Future<void> showTimelineAdjustmentDialog(
   required double initialTimelineOffsetSeconds,
   required void Function(double timelineOffsetSeconds) onPreviewChanged,
   required Future<void> Function(Duration timelineOffset) onCommit,
+  Future<void> Function(Duration timelineOffset)? onApplyToLyrics,
 }) {
   return showDialog<void>(
     context: context,
@@ -40,6 +41,7 @@ Future<void> showTimelineAdjustmentDialog(
       initialTimelineOffsetSeconds: initialTimelineOffsetSeconds,
       onPreviewChanged: onPreviewChanged,
       onCommit: onCommit,
+      onApplyToLyrics: onApplyToLyrics,
     ),
   );
 }
@@ -52,11 +54,13 @@ class _TimelineAdjustmentDialog extends StatefulWidget {
     required this.initialTimelineOffsetSeconds,
     required this.onPreviewChanged,
     required this.onCommit,
+    this.onApplyToLyrics,
   });
 
   final double initialTimelineOffsetSeconds;
   final void Function(double timelineOffsetSeconds) onPreviewChanged;
   final Future<void> Function(Duration timelineOffset) onCommit;
+  final Future<void> Function(Duration timelineOffset)? onApplyToLyrics;
 
   @override
   State<_TimelineAdjustmentDialog> createState() =>
@@ -66,6 +70,7 @@ class _TimelineAdjustmentDialog extends StatefulWidget {
 class _TimelineAdjustmentDialogState extends State<_TimelineAdjustmentDialog> {
   late double _maxRangeSeconds;
   late double _value;
+  bool _isApplying = false;
   late final TextEditingController _rangeController;
   final FocusNode _rangeFocusNode = FocusNode();
 
@@ -142,6 +147,31 @@ class _TimelineAdjustmentDialogState extends State<_TimelineAdjustmentDialog> {
     await widget.onCommit(Duration(milliseconds: (snapped * 1000).round()));
   }
 
+  Future<void> _applyToLyrics() async {
+    final callback = widget.onApplyToLyrics;
+    if (!mounted || callback == null || _isApplying) return;
+    final snapped = _clampToRange(normalizeTimelineOffsetSeconds(_value));
+    if (snapped == 0) return;
+
+    setState(() {
+      _isApplying = true;
+    });
+    try {
+      await callback(Duration(milliseconds: (snapped * 1000).round()));
+      if (!mounted) return;
+      setState(() {
+        _value = 0;
+      });
+      widget.onPreviewChanged(0);
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isApplying = false;
+        });
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -214,10 +244,12 @@ class _TimelineAdjustmentDialogState extends State<_TimelineAdjustmentDialog> {
         ),
       ),
       actions: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Flexible(
+            Align(
+              alignment: Alignment.centerLeft,
               child: SizedBox(
                 width: 150,
                 child: TextField(
@@ -248,22 +280,36 @@ class _TimelineAdjustmentDialogState extends State<_TimelineAdjustmentDialog> {
                 ),
               ),
             ),
-            Row(
-              mainAxisSize: MainAxisSize.min,
+            const SizedBox(height: 8),
+            Wrap(
+              alignment: WrapAlignment.end,
+              spacing: 4,
+              runSpacing: 4,
               children: [
                 TextButton(
-                  onPressed: value == 0
+                  onPressed: value == 0 || _isApplying
                       ? null
                       : () {
                           unawaited(_commit(0));
                         },
                   child: Text(l10n.reset),
                 ),
+                if (widget.onApplyToLyrics != null)
+                  TextButton(
+                    onPressed: value == 0 || _isApplying
+                        ? null
+                        : () {
+                            unawaited(_applyToLyrics());
+                          },
+                    child: Text(l10n.timelineApplyToLyrics),
+                  ),
                 TextButton(
-                  onPressed: () {
-                    _applyRangeInput();
-                    Navigator.of(context).pop();
-                  },
+                  onPressed: _isApplying
+                      ? null
+                      : () {
+                          _applyRangeInput();
+                          Navigator.of(context).pop();
+                        },
                   child: Text(l10n.close),
                 ),
               ],

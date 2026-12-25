@@ -1371,6 +1371,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get timelineMaxRangeLabel => 'Max range (s)';
 
   @override
+  String get timelineApplyToLyrics => 'Save to lyrics';
+
+  @override
+  String get timelineAppliedToLyrics =>
+      'Offset written to lyrics and reset to 0';
+
+  @override
   String get enterAcoustidApiKeyTitle => 'Enter AcoustID API Key';
 
   @override
