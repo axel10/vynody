@@ -200,4 +200,71 @@ void main() {
       await tester.pump(const Duration(seconds: 1));
     },
   );
+
+  testWidgets(
+    'PlaybackHeroCard keeps LyricsPanel isTransitioning true throughout transition without flipping',
+    (tester) async {
+      final testAudio = _TestAudioService();
+      final container = ProviderContainer(
+        overrides: [
+          audioServiceProvider.overrideWith((ref) => testAudio),
+          audioServiceStateProvider.overrideWith(() => testAudio),
+          settingsServiceProvider.overrideWith((ref) => settings),
+          isLowMidEndDeviceProvider.overrideWithValue(false),
+          audioSnapshotProvider.overrideWith(
+            (ref) => _createTestSnapshot(isLyricsActive: false),
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      await tester.binding.setSurfaceSize(const Size(400, 800));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      Widget buildApp(bool isLyricsMode) => UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
+            body: PlaybackHeroCard(
+              isMini: false,
+              isLandscape: false,
+              isLyricsMode: isLyricsMode,
+              animateLyricsTransition: true,
+            ),
+          ),
+        ),
+      );
+
+      await tester.pumpWidget(buildApp(false));
+      await tester.pump(const Duration(milliseconds: 100));
+
+      // Trigger transition into lyrics mode
+      await tester.pumpWidget(buildApp(true));
+
+      final samples = <bool>[];
+      // Sample mid-transition frames; once true, it must never flip back to false
+      // before the transition ends.
+      for (var i = 0; i < 8; i++) {
+        await tester.pump(const Duration(milliseconds: 20));
+        final panel = tester.widget<LyricsPanel>(find.byType(LyricsPanel));
+        samples.add(panel.isTransitioning);
+      }
+
+      final firstTrueIndex = samples.indexOf(true);
+      expect(firstTrueIndex, isNot(-1));
+      expect(
+        samples.sublist(firstTrueIndex).every((value) => value),
+        isTrue,
+        reason: 'isTransitioning must not ping-pong during transition: $samples',
+      );
+
+      // Finish transition
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pump();
+      final finalPanel = tester.widget<LyricsPanel>(find.byType(LyricsPanel));
+      expect(finalPanel.isTransitioning, isFalse);
+    },
+  );
 }

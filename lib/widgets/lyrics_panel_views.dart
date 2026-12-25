@@ -341,8 +341,10 @@ class _LyricsPanelTimedLyricsViewState
                             children: List.generate(effectiveEntries.length, (
                               index,
                             ) {
+                              final bool optimizeTransition =
+                                  widget.isTransitioning && widget.isLowMidEnd;
                               final bool isFar =
-                                  widget.isTransitioning &&
+                                  optimizeTransition &&
                                   (widget.hasTimedLyrics
                                       ? (index - widget.activeIndex).abs() > 8
                                       : index > 15);
@@ -693,7 +695,7 @@ class _LyricsPanelTimedLyricsViewState
                                   !isActive &&
                                   !isHovered &&
                                   isVisibleInViewport &&
-                                  !widget.isTransitioning;
+                                  !optimizeTransition;
                               final double targetBlur;
                               if (shouldBlur) {
                                 final int diff = index - widget.activeIndex;

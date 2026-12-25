@@ -107,4 +107,78 @@ void main() {
       reason: '模糊值归零时不能重建行内子树，否则译文淡入会重播',
     );
   });
+
+  testWidgets('转场优化仅在中低端设备上裁剪远端行并关闭模糊', (tester) async {
+    const int lineCount = 15;
+    final lines = List<LyricLine>.generate(
+      lineCount,
+      (i) => LyricLine(
+        timestamp: Duration(seconds: i * 3),
+        text: 'line $i',
+        isTimed: true,
+      ),
+    );
+    final lyrics = MusicLyric(syncedLines: lines);
+
+    final scrollController = ScrollController();
+    addTearDown(scrollController.dispose);
+
+    Widget host({required bool isTransitioning, required bool isLowMidEnd}) {
+      return MaterialApp(
+        home: Scaffold(
+          body: SizedBox(
+            width: 400,
+            height: 600,
+            child: LyricsPanelTimedLyricsView(
+              lyrics: lyrics,
+              effectiveTranslationLanguage: 'zh-cn',
+              displayLines: lines,
+              lineHeights: List<double>.filled(lineCount, 60),
+              hasTimedLyrics: true,
+              activeIndex: 0,
+              lyricsFontScale: 1.0,
+              lyricsFontFamily: '',
+              latinFontFamily: '',
+              cjkFontFamily: '',
+              showTranslation: false,
+              showWordByWord: false,
+              textColor: Colors.white,
+              secondaryTextColor: Colors.white70,
+              scrollController: scrollController,
+              scrollBehavior: const MaterialScrollBehavior(),
+              onContextMenu: (_) {},
+              bottomSpacerHeight: 120,
+              bottomTabBarHeight: 0,
+              bottomReserveBase: 120,
+              bottomReserveDelta: 0,
+              isFocusMode: true,
+              scrollDelta: 0,
+              scrollTriggerTime: 0,
+              isEnteringFocusMode: false,
+              firstVisibleIndex: 0,
+              isSmallWin: false,
+              maxWidth: 400,
+              isGenerating: false,
+              isTranslating: false,
+              isTranslationAppearing: false,
+              isTransitioning: isTransitioning,
+              isLowMidEnd: isLowMidEnd,
+            ),
+          ),
+        ),
+      );
+    }
+
+    // 非中低端设备转场中：不裁剪远端行
+    await tester.pumpWidget(host(isTransitioning: true, isLowMidEnd: false));
+    await tester.pump();
+    expect(find.byKey(const ValueKey('lyric_placeholder_12')), findsNothing);
+    expect(find.byKey(const ValueKey('lyric_active_12')), findsOneWidget);
+
+    // 中低端设备转场中：裁剪远端行
+    await tester.pumpWidget(host(isTransitioning: true, isLowMidEnd: true));
+    await tester.pump();
+    expect(find.byKey(const ValueKey('lyric_placeholder_12')), findsOneWidget);
+    expect(find.byKey(const ValueKey('lyric_active_12')), findsNothing);
+  });
 }

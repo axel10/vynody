@@ -766,15 +766,6 @@ class _PlaybackHeroCardState extends ConsumerState<PlaybackHeroCard>
                                   child: RepaintBoundary(
                                     child: Consumer(
                                       builder: (context, ref, childWidget) {
-                                        if (isTransitioningNotifier.value !=
-                                            optimize) {
-                                          WidgetsBinding.instance
-                                              .addPostFrameCallback((_) {
-                                                if (!mounted) return;
-                                                isTransitioningNotifier.value =
-                                                    optimize;
-                                              });
-                                        }
                                         final bool isOffstage =
                                             tLyrics == 0.0 &&
                                             !effectiveIsLyricsMode;
