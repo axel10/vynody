@@ -104,17 +104,14 @@ class AlbumZoomItem extends StatelessWidget {
         ? theme.colorScheme.primary
         : theme.colorScheme.onSurface;
     final l10n = AppLocalizations.of(context)!;
-    final isGridTarget = metrics.isGridTarget;
     final isPortrait = metrics.isPortrait;
 
-    final titleStyle = (!isGridTarget
-            ? (theme.textTheme.bodyLarge ?? const TextStyle())
-            : ((isPortrait
-                        ? theme.textTheme.titleSmall
-                        : theme.textTheme.titleMedium) ??
-                    const TextStyle())
-                .copyWith(fontWeight: FontWeight.w600))
+    final titleStyle = ((isPortrait
+                ? theme.textTheme.titleSmall
+                : theme.textTheme.titleMedium) ??
+            const TextStyle())
         .copyWith(
+      fontWeight: FontWeight.w600,
       color: titleColor,
       fontSize: metrics.renderTitleFontSize,
       height: 1.25,
@@ -191,7 +188,6 @@ class AlbumZoomItem extends StatelessWidget {
       trailing: trailing,
       trailingWidth: trailingWidth,
       titleColor: titleColor,
-      listTitleFontWeight: FontWeight.normal,
       isSelected: isSelected,
       isSelectionMode: isSelectionMode,
       selectionOffset: selectionOffset,

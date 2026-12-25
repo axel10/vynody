@@ -150,7 +150,6 @@ class RemotePlaylistZoomItem extends StatelessWidget {
       titleText: title,
       subtitleText: subtitleText ?? l10n.songCount(songCount),
       titleColor: titleColor,
-      listTitleFontWeight: FontWeight.normal,
       isSelected: isSelected,
       isSelectionMode: isSelectionMode,
       selectionOffset: selectionOffset,

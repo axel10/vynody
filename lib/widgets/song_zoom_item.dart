@@ -249,18 +249,14 @@ class SongZoomItem extends ConsumerWidget {
             ? theme.colorScheme.primary.withValues(alpha: 0.6)
             : theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.7);
 
-    final titleStyle = (!isGridTarget
-            ? (theme.textTheme.bodyLarge ?? const TextStyle()).copyWith(
-                fontWeight: isCurrent && !isMissing
-                    ? FontWeight.bold
-                    : FontWeight.normal,
-              )
-            : ((isPortrait
-                        ? theme.textTheme.titleSmall
-                        : theme.textTheme.titleMedium) ??
-                    const TextStyle())
-                .copyWith(fontWeight: FontWeight.w600))
+    final titleStyle = ((isPortrait
+                ? theme.textTheme.titleSmall
+                : theme.textTheme.titleMedium) ??
+            const TextStyle())
         .copyWith(
+      fontWeight: !isGridTarget && isCurrent && !isMissing
+          ? FontWeight.bold
+          : FontWeight.w600,
       color: titleColor,
       fontSize: titleSize,
       height: 1.25,

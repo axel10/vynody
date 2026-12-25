@@ -109,7 +109,6 @@ class PlaylistZoomItem extends StatelessWidget {
       trailing: trailing,
       trailingWidth: trailingWidth,
       titleColor: titleColor,
-      listTitleFontWeight: FontWeight.normal,
       isSelected: isSelected,
       isSelectionMode: isSelectionMode,
       selectionOffset: selectionOffset,

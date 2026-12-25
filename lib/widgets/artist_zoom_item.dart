@@ -206,7 +206,7 @@ class _ArtistZoomItemState extends ConsumerState<ArtistZoomItem> {
       gridAlignment: Alignment.topCenter,
       gridCrossAxisAlignment: CrossAxisAlignment.center,
       titleColor: titleColor,
-      listTitleFontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+      listTitleFontWeight: isSelected ? FontWeight.w700 : FontWeight.w600,
       listTitleFontSize: 13.5,
       isSelected: isSelected,
       isSelectionMode: widget.isSelectionMode,

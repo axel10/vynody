@@ -657,7 +657,7 @@ class RemoteLibraryArtistZoomItem extends ConsumerWidget {
       gridCrossAxisAlignment: CrossAxisAlignment.center,
       titleColor: titleColor,
       listTitleFontWeight:
-          isMultiSelected ? FontWeight.w700 : FontWeight.w500,
+          isMultiSelected ? FontWeight.w700 : FontWeight.w600,
       listTitleFontSize: 13.5,
       isSelected: isMultiSelected,
       isSelectionMode: isSelectionMode,

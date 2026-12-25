@@ -1313,7 +1313,6 @@ class _RemoteAlbumZoomItemState extends State<_RemoteAlbumZoomItem> {
       titleText: albumTitle,
       subtitleText: subtitle,
       titleColor: theme.colorScheme.onSurface,
-      listTitleFontWeight: FontWeight.normal,
       isSelected: false,
       isSelectionMode: false,
       selectionOffset: 0.0,

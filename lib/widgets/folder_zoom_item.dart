@@ -176,7 +176,6 @@ class FolderZoomItem extends StatelessWidget {
       titleText: customTitle ?? folder.name,
       subtitleText: subtitle ?? l10n.songsCountFormat(songsCount),
       titleColor: titleColor,
-      listTitleFontWeight: FontWeight.normal,
       isSelected: isSelected,
       isSelectionMode: isSelectionMode,
       selectionOffset: selectionOffset,

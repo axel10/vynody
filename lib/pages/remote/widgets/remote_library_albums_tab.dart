@@ -550,14 +550,12 @@ class _RemoteLibraryAlbumCardState
         ? theme.colorScheme.primary
         : theme.colorScheme.onSurface;
 
-    final titleStyle = (!isGridTarget
-            ? (theme.textTheme.bodyLarge ?? const TextStyle())
-            : ((isPortrait
-                        ? theme.textTheme.titleSmall
-                        : theme.textTheme.titleMedium) ??
-                    const TextStyle())
-                .copyWith(fontWeight: FontWeight.w600))
+    final titleStyle = ((isPortrait
+                ? theme.textTheme.titleSmall
+                : theme.textTheme.titleMedium) ??
+            const TextStyle())
         .copyWith(
+      fontWeight: FontWeight.w600,
       color: titleColor,
       fontSize: metrics.renderTitleFontSize,
       height: 1.25,
@@ -620,7 +618,6 @@ class _RemoteLibraryAlbumCardState
         infoStyle: infoStyle,
       ),
       titleColor: titleColor,
-      listTitleFontWeight: FontWeight.normal,
       isSelected: widget.isSelected,
       isSelectionMode: widget.isSelectionMode,
       selectionOffset: selectionOffset,
