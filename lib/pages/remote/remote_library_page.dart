@@ -1654,6 +1654,7 @@ class RemoteLibraryPageState extends ConsumerState<RemoteLibraryPage> {
         return;
       }
       final newParsedSongs = <MusicFile>[];
+      final seenSongIds = <String>{};
       final newStarred = <String>{};
       final newArtistIds = <String, String>{};
       for (final raw in rawSongs) {
@@ -1663,9 +1664,12 @@ class RemoteLibraryPageState extends ConsumerState<RemoteLibraryPage> {
         if (artistId.isNotEmpty) {
           newArtistIds[song.path] = artistId;
         }
-        if (raw['starred'] != null) {
-          final id = raw['id']?.toString() ?? song.id.toString();
-          newStarred.add(id);
+        final id = raw['id']?.toString() ?? song.id.toString();
+        if (id.isNotEmpty) {
+          seenSongIds.add(id);
+          if (raw['starred'] != null) {
+            newStarred.add(id);
+          }
         }
       }
 
@@ -1677,7 +1681,10 @@ class RemoteLibraryPageState extends ConsumerState<RemoteLibraryPage> {
       );
       final hasMore = rawSongs.length >= pageSize;
       final songsChanged = !_isSongListEqual(_songs, nextSongs);
-      final starredChanged = !_setEquals(_starredSongIds, newStarred);
+      final updatedStarred = Set<String>.from(_starredSongIds)
+        ..removeAll(seenSongIds)
+        ..addAll(newStarred);
+      final starredChanged = !_setEquals(_starredSongIds, updatedStarred);
       _artistIdBySongPath.addAll(newArtistIds);
 
       if (songsChanged || starredChanged || _hasMoreSongs != hasMore) {
@@ -1685,15 +1692,20 @@ class RemoteLibraryPageState extends ConsumerState<RemoteLibraryPage> {
           _songs = nextSongs;
           _songOffset = nextSongs.length;
           _hasMoreSongs = hasMore;
-          _starredSongIds.addAll(newStarred);
+          _starredSongIds
+            ..clear()
+            ..addAll(updatedStarred);
         });
 
-        ref.read(activeRemoteSessionProvider.notifier).updateNavidromeSongs(
-              songs: _songs,
-              starredSongIds: _starredSongIds,
-              hasMore: _hasMoreSongs,
-              songOffset: _songOffset,
-            );
+        final curSession = ref.read(activeRemoteSessionProvider);
+        if (curSession == null || curSession.server.id == requestServerId) {
+          ref.read(activeRemoteSessionProvider.notifier).updateNavidromeSongs(
+                songs: _songs,
+                starredSongIds: Set<String>.from(_starredSongIds),
+                hasMore: _hasMoreSongs,
+                songOffset: _songOffset,
+              );
+        }
       }
 
       unawaited(MetadataDatabase().saveRemoteLibraryCache(
@@ -1701,11 +1713,6 @@ class RemoteLibraryPageState extends ConsumerState<RemoteLibraryPage> {
         category: 'songs',
         dataJson: jsonEncode(rawSongs),
         count: rawSongs.length,
-      ));
-      unawaited(MetadataDatabase().saveRemoteLibraryCache(
-        serverId: requestServerId,
-        category: 'songs_starred',
-        dataJson: jsonEncode(newStarred.toList()),
       ));
       _fetchStarredSongs();
     } catch (_) {
@@ -1831,6 +1838,7 @@ class RemoteLibraryPageState extends ConsumerState<RemoteLibraryPage> {
       );
 
       final newParsedSongs = <MusicFile>[];
+      final seenSongIds = <String>{};
       final newStarred = <String>{};
       final newArtistIds = <String, String>{};
       for (final raw in rawSongs) {
@@ -1840,9 +1848,12 @@ class RemoteLibraryPageState extends ConsumerState<RemoteLibraryPage> {
         if (artistId.isNotEmpty) {
           newArtistIds[song.path] = artistId;
         }
-        if (raw['starred'] != null) {
-          final id = raw['id']?.toString() ?? song.id.toString();
-          newStarred.add(id);
+        final id = raw['id']?.toString() ?? song.id.toString();
+        if (id.isNotEmpty) {
+          seenSongIds.add(id);
+          if (raw['starred'] != null) {
+            newStarred.add(id);
+          }
         }
       }
 
@@ -1882,7 +1893,9 @@ class RemoteLibraryPageState extends ConsumerState<RemoteLibraryPage> {
           _songOffset = newParsedSongs.length;
           _isLoadingSongs = false;
         }
-        _starredSongIds.addAll(newStarred);
+        _starredSongIds
+          ..removeAll(seenSongIds)
+          ..addAll(newStarred);
         _hasMoreSongs = hasMore;
         _connectionError = null;
       });
@@ -1898,11 +1911,6 @@ class RemoteLibraryPageState extends ConsumerState<RemoteLibraryPage> {
           category: 'songs',
           dataJson: jsonEncode(rawSongs),
           count: rawSongs.length,
-        ));
-        unawaited(MetadataDatabase().saveRemoteLibraryCache(
-          serverId: requestServerId,
-          category: 'songs_starred',
-          dataJson: jsonEncode(_starredSongIds.toList()),
         ));
         if (hasMore) {
           _scheduleBackgroundSongLoad();
@@ -1952,25 +1960,34 @@ class RemoteLibraryPageState extends ConsumerState<RemoteLibraryPage> {
   }
 
   Future<void> _fetchStarredSongs() async {
+    final requestServerId = widget.server.id;
+    final requestClient = _client;
     try {
-      final starredList = await _client.getStarredSongs();
+      final starredList = await requestClient.getStarredSongs();
+      if (!mounted || widget.server.id != requestServerId) return;
       final ids = starredList
           .map((e) => e['id']?.toString() ?? '')
           .where((id) => id.isNotEmpty)
           .toSet();
-      if (mounted && ids.isNotEmpty) {
+      final changed = !_setEquals(_starredSongIds, ids);
+      if (changed) {
         setState(() {
-          _starredSongIds.addAll(ids);
+          _starredSongIds
+            ..clear()
+            ..addAll(ids);
         });
-        ref.read(activeRemoteSessionProvider.notifier).updateNavidromeSongs(
-              starredSongIds: _starredSongIds,
-            );
-        unawaited(MetadataDatabase().saveRemoteLibraryCache(
-          serverId: widget.server.id,
-          category: 'songs_starred',
-          dataJson: jsonEncode(_starredSongIds.toList()),
-        ));
       }
+      final curSession = ref.read(activeRemoteSessionProvider);
+      if (curSession == null || curSession.server.id == requestServerId) {
+        ref.read(activeRemoteSessionProvider.notifier).updateNavidromeSongs(
+              starredSongIds: Set<String>.from(ids),
+            );
+      }
+      unawaited(MetadataDatabase().saveRemoteLibraryCache(
+        serverId: requestServerId,
+        category: 'songs_starred',
+        dataJson: jsonEncode(ids.toList()),
+      ));
     } catch (_) {}
   }
 
@@ -2117,6 +2134,7 @@ class RemoteLibraryPageState extends ConsumerState<RemoteLibraryPage> {
     try {
       final list = await _client.getPlaylists();
       if (!mounted || widget.server.id != requestServerId) return;
+      unawaited(_fetchStarredSongs());
       setState(() {
         _playlists = list;
         _isLoadingPlaylists = false;

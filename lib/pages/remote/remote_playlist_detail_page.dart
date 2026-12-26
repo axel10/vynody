@@ -486,6 +486,18 @@ class _RemotePlaylistDetailContentState
                   songCount: parsedTracks.length,
                   duration: totalDur,
                 );
+            ref
+                .read(activeRemoteSessionProvider.notifier)
+                .updateNavidromeSongs(
+                  starredSongIds: Set<String>.from(starred),
+                );
+            unawaited(
+              MetadataDatabase().saveRemoteLibraryCache(
+                serverId: widget.server.id,
+                category: 'songs_starred',
+                dataJson: jsonEncode(starred.toList()),
+              ),
+            );
           }
         });
         return;
@@ -666,6 +678,18 @@ class _RemotePlaylistDetailContentState
                   songCount: parsedTracks.length,
                   duration: totalDur,
                 );
+            ref
+                .read(activeRemoteSessionProvider.notifier)
+                .updateNavidromeSongs(
+                  starredSongIds: Set<String>.from(starred),
+                );
+            unawaited(
+              MetadataDatabase().saveRemoteLibraryCache(
+                serverId: widget.server.id,
+                category: 'songs_starred',
+                dataJson: jsonEncode(starred.toList()),
+              ),
+            );
           }
           widget.onPlaylistModified?.call();
         }
@@ -1096,7 +1120,7 @@ class _RemotePlaylistDetailContentState
       );
     } else {
       final coverId = widget.coverArtId ?? _playlistData?['coverArt'] as String?;
-      final count = _tracks.isNotEmpty ? _tracks.length : (widget.songCount ?? 0);
+      final count = _tracks.length;
       final totalDuration =
           _playlistData?['duration'] as int? ?? widget.duration ?? 0;
       final comment = _playlistData?['comment'] as String?;
