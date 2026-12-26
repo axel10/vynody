@@ -385,10 +385,18 @@ class _RemoteArtworkWidgetState extends State<RemoteArtworkWidget> {
     _unregisterRevealEntry();
     _revealCoordinator = coordinator;
     _registeredRevealKey = revealKey;
+    final scopedKey = revealKey != null ? 'remote:$revealKey' : null;
+    if (coordinator.isKeyRevealed(scopedKey)) {
+      _revealAllowed = true;
+      _revealFadeActive = false;
+      _revealMarkedReady = true;
+      return;
+    }
     _revealAllowed = false;
     _revealFadeActive = false;
     _revealMarkedReady = false;
     final entry = ArtworkRevealEntry(
+      revealKey: scopedKey,
       resolveRectInScope: () =>
           mounted ? coordinator.rectForContext(context) : null,
       onReveal: () {

@@ -204,10 +204,18 @@ class _SongThumbnailState extends ConsumerState<SongThumbnail> {
   void _registerRevealEntry(ArtworkRevealCoordinator coordinator) {
     _unregisterRevealEntry();
     _revealCoordinator = coordinator;
+    final scopedKey = widget.path.isNotEmpty ? 'song:${widget.path}' : null;
+    if (coordinator.isKeyRevealed(scopedKey)) {
+      _revealAllowed = true;
+      _revealFadeActive = false;
+      _frameReadyForCurrentSource = true;
+      return;
+    }
     _revealAllowed = false;
     _revealFadeActive = false;
     _frameReadyForCurrentSource = false;
     final entry = ArtworkRevealEntry(
+      revealKey: scopedKey,
       resolveRectInScope: () =>
           mounted ? coordinator.rectForContext(context) : null,
       onReveal: () {

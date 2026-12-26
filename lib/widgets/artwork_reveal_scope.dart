@@ -29,6 +29,7 @@ class ArtworkRevealEntry {
   ArtworkRevealEntry({
     required this.resolveRectInScope,
     required this.onReveal,
+    this.revealKey,
   });
 
   /// 返回当前条目相对于所属 [ArtworkRevealScope] 视口容器的矩形。
@@ -38,6 +39,12 @@ class ArtworkRevealEntry {
 
   /// 当协调器按顺序放行本条目时调用（始终异步触发，不会在 build 中同步调用）。
   final VoidCallback onReveal;
+
+  /// 可选的稳定身份标识（如封面 `diskKey`、歌曲路径、头像 URL）。
+  ///
+  /// 传入后，协调器会在当前作用域内记住已放行过的 key；列表/网格条目
+  /// 滚出视口被回收再滚回来时，命中记录即可直接显示，不再重播淡入。
+  final String? revealKey;
 
   bool isReady = false;
   bool isRevealed = false;
@@ -84,6 +91,7 @@ class ArtworkRevealCoordinator {
   final DateTime Function() _now;
 
   final Set<ArtworkRevealEntry> _entries = <ArtworkRevealEntry>{};
+  final Set<String> _revealedKeys = <String>{};
 
   Timer? _pumpTimer;
   Timer? _settleTimer;
@@ -98,6 +106,17 @@ class ArtworkRevealCoordinator {
 
   /// 当前已注册条目数量。
   int get entryCount => _entries.length;
+
+  /// 当前作用域内是否已经放行过 [key]。
+  bool isKeyRevealed(String? key) => key != null && _revealedKeys.contains(key);
+
+  void _markEntryRevealed(ArtworkRevealEntry entry) {
+    entry.isRevealed = true;
+    final key = entry.revealKey;
+    if (key != null) {
+      _revealedKeys.add(key);
+    }
+  }
 
   /// 计算 [childContext] 相对于所属 Scope 容器 `RenderBox` 的矩形。
   Rect? rectForContext(BuildContext childContext) {
@@ -141,6 +160,11 @@ class ArtworkRevealCoordinator {
   /// 注册一个缩略图条目。
   void register(ArtworkRevealEntry entry) {
     if (_disposed) return;
+    if (isKeyRevealed(entry.revealKey)) {
+      entry.isReady = true;
+      entry.isRevealed = true;
+      return;
+    }
     entry._disposed = false;
     entry._coordinator = this;
     _entries.add(entry);
@@ -171,7 +195,7 @@ class ArtworkRevealCoordinator {
             return;
           }
           if (_isEntryInViewport(entry)) {
-            entry.isRevealed = true;
+            _markEntryRevealed(entry);
             entry.onReveal();
           }
         });
@@ -314,7 +338,7 @@ class ArtworkRevealCoordinator {
     for (final item in visible) {
       final head = item.entry;
       if (head.isReady) {
-        head.isRevealed = true;
+        _markEntryRevealed(head);
         _lastRevealAt = currentTime;
         head.onReveal();
         final hasMore = visible.any(
@@ -352,6 +376,7 @@ class ArtworkRevealCoordinator {
       entry._coordinator = null;
     }
     _entries.clear();
+    _revealedKeys.clear();
   }
 }
 

@@ -151,13 +151,33 @@ class _ArtistAvatarState extends State<ArtistAvatar> {
     _revealEntry = null;
   }
 
+  String? _revealKey() {
+    final path = widget.imagePath?.trim();
+    if (path != null && path.isNotEmpty) {
+      return 'artist_file:$path';
+    }
+    final url = widget.imageUrl?.trim();
+    if (url != null && url.isNotEmpty) {
+      return 'artist_url:$url';
+    }
+    return null;
+  }
+
   void _registerRevealEntry(ArtworkRevealCoordinator coordinator) {
     _unregisterRevealEntry();
     _revealCoordinator = coordinator;
+    final scopedKey = _revealKey();
+    if (coordinator.isKeyRevealed(scopedKey)) {
+      _revealAllowed = true;
+      _revealFadeActive = false;
+      _revealMarkedReady = true;
+      return;
+    }
     _revealAllowed = false;
     _revealFadeActive = false;
     _revealMarkedReady = false;
     final entry = ArtworkRevealEntry(
+      revealKey: scopedKey,
       resolveRectInScope: () =>
           mounted ? coordinator.rectForContext(context) : null,
       onReveal: () {

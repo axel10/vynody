@@ -508,5 +508,57 @@ void main() {
       expect(p3, lessThan(pOffscreen));
       expect(pOffscreen, lessThan(ThumbnailScheduler.defaultPriority));
     });
+
+    testWidgets('相同 revealKey 放行注销后再次注册不再排队或重复触发 onReveal', (tester) async {
+      var now = DateTime(2026, 1, 1, 0, 0, 0);
+      final revealed = <String>[];
+      final coordinator = ArtworkRevealCoordinator(
+        staggerInterval: const Duration(milliseconds: 22),
+        headReadyTimeout: const Duration(milliseconds: 140),
+        resolveScopeRect: () => const Rect.fromLTWH(0, 0, 400, 600),
+        now: () => now,
+      );
+      addTearDown(coordinator.dispose);
+
+      final first = ArtworkRevealEntry(
+        revealKey: 'album:1',
+        resolveRectInScope: () => const Rect.fromLTWH(0, 0, 100, 100),
+        onReveal: () => revealed.add('first'),
+      );
+      coordinator.register(first);
+      first.markReady();
+
+      await tester.pump();
+      expect(revealed, ['first']);
+      expect(coordinator.isKeyRevealed('album:1'), isTrue);
+
+      // 模拟条目滚出视口被 dispose
+      coordinator.unregister(first);
+
+      // 模拟滚回视口创建全新 entry
+      final recycled = ArtworkRevealEntry(
+        revealKey: 'album:1',
+        resolveRectInScope: () => const Rect.fromLTWH(0, 0, 100, 100),
+        onReveal: () => revealed.add('recycled'),
+      );
+      coordinator.register(recycled);
+      expect(recycled.isRevealed, isTrue);
+      expect(recycled.isReady, isTrue);
+      expect(coordinator.entryCount, 0);
+
+      // 另一张未揭示过的新条目仍正常排队放行
+      final other = ArtworkRevealEntry(
+        revealKey: 'album:2',
+        resolveRectInScope: () => const Rect.fromLTWH(120, 0, 100, 100),
+        onReveal: () => revealed.add('other'),
+      );
+      coordinator.register(other);
+      other.markReady();
+
+      now = now.add(const Duration(milliseconds: 22));
+      await tester.pump(const Duration(milliseconds: 22));
+      expect(revealed, ['first', 'other']);
+      expect(coordinator.isKeyRevealed('album:2'), isTrue);
+    });
   });
 }
