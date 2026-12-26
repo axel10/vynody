@@ -298,6 +298,75 @@ void main() {
       final chromaHsv = HSVColor.fromColor(sample.mostChromaticColor!);
       expect(chromaHsv.saturation, greaterThan(0.7));
     });
+
+    test('samples top-left region luminance accurately for light and dark covers', () {
+      const int w = 64;
+      const int h = 64;
+
+      // Pure white cover -> high topLeftLuminance
+      final whiteRgba = Uint8List(w * h * 4);
+      for (int i = 0; i < w * h * 4; i++) {
+        whiteRgba[i] = 255;
+      }
+      final whiteSample = BlendedArtworkEdgeSampler.sampleFromRgbaBytes(
+        rgba: whiteRgba,
+        width: w,
+        height: h,
+      );
+      expect(
+        whiteSample.topLeftLuminance,
+        greaterThanOrEqualTo(kBlendedArtworkLightForegroundLuminanceThreshold),
+      );
+      expect(whiteSample.topLeftLuminance, closeTo(1.0, 0.001));
+
+      // Pure black cover -> low topLeftLuminance
+      final blackRgba = Uint8List(w * h * 4);
+      for (int i = 0; i < w * h; i++) {
+        blackRgba[i * 4 + 3] = 255;
+      }
+      final blackSample = BlendedArtworkEdgeSampler.sampleFromRgbaBytes(
+        rgba: blackRgba,
+        width: w,
+        height: h,
+      );
+      expect(
+        blackSample.topLeftLuminance,
+        lessThan(kBlendedArtworkLightForegroundLuminanceThreshold),
+      );
+      expect(blackSample.topLeftLuminance, closeTo(0.0, 0.001));
+
+      // Dark cover with bright white top-left corner -> triggers light-background threshold
+      final brightCornerRgba = Uint8List.fromList(blackRgba);
+      for (int y = 0; y < 16; y++) {
+        for (int x = 0; x < 15; x++) {
+          final offset = (y * w + x) * 4;
+          brightCornerRgba[offset] = 250;
+          brightCornerRgba[offset + 1] = 250;
+          brightCornerRgba[offset + 2] = 250;
+        }
+      }
+      final cornerSample = BlendedArtworkEdgeSampler.sampleFromRgbaBytes(
+        rgba: brightCornerRgba,
+        width: w,
+        height: h,
+      );
+      expect(
+        cornerSample.topLeftLuminance,
+        greaterThanOrEqualTo(kBlendedArtworkLightForegroundLuminanceThreshold),
+      );
+      expect(cornerSample.rightEdgeColor.computeLuminance(), lessThan(0.01));
+      expect(cornerSample.bottomEdgeColor.computeLuminance(), lessThan(0.01));
+
+      // perceivedLuminance helper consistency
+      expect(
+        BlendedArtworkEdgeSampler.perceivedLuminance(Colors.white),
+        closeTo(1.0, 0.001),
+      );
+      expect(
+        BlendedArtworkEdgeSampler.perceivedLuminance(Colors.black),
+        closeTo(0.0, 0.001),
+      );
+    });
   });
 
   group('PlaybackHeroCard blended cover behavior', () {

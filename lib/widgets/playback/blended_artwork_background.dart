@@ -63,6 +63,9 @@ bool isBlendedArtworkLayoutEligible({
   return (longSide / shortSide) >= kMinBlendedArtworkAspectRatio;
 }
 
+/// 融合封面左上角判定为“高亮背景（返回按钮需切换深色前景）”的感知亮度阈值。
+const double kBlendedArtworkLightForegroundLuminanceThreshold = 0.62;
+
 /// 封面边缘采样结果。
 @immutable
 class BlendedArtworkEdgeSample {
@@ -70,11 +73,15 @@ class BlendedArtworkEdgeSample {
     required this.rightEdgeColor,
     required this.bottomEdgeColor,
     this.mostChromaticColor,
+    this.topLeftLuminance = 0.0,
   });
 
   final Color rightEdgeColor;
   final Color bottomEdgeColor;
   final Color? mostChromaticColor;
+
+  /// 左上角区域（返回按钮覆盖带）的平均感知亮度，范围 `[0.0, 1.0]`。
+  final double topLeftLuminance;
 }
 
 /// 融合封面双色近远端氛围调色盘。
@@ -431,6 +438,25 @@ class BlendedArtworkEdgeSampler {
       }
     }
 
+    final int topLeftXEnd = (width * 0.22).ceil().clamp(1, width);
+    final int topLeftYEnd = (height * 0.24).ceil().clamp(1, height);
+    double topLeftLumSum = 0.0;
+    int topLeftCount = 0;
+    for (int y = 0; y < topLeftYEnd; y++) {
+      for (int x = 0; x < topLeftXEnd; x++) {
+        final int offset = (y * width + x) * 4;
+        if (offset + 3 >= rgba.length) continue;
+        topLeftLumSum += _relativeLuminance(
+          rgba[offset],
+          rgba[offset + 1],
+          rgba[offset + 2],
+        );
+        topLeftCount++;
+      }
+    }
+    final double topLeftLuminance =
+        topLeftCount > 0 ? topLeftLumSum / topLeftCount : 0.0;
+
     final Color rightEdge = _robustMeanColor(rightPixels);
     final Color bottomEdge = _robustMeanColor(bottomPixels);
     final Color? mostChromatic = _extractMostChromaticColor(rgba, width, height);
@@ -439,7 +465,17 @@ class BlendedArtworkEdgeSampler {
       rightEdgeColor: rightEdge,
       bottomEdgeColor: bottomEdge,
       mostChromaticColor: mostChromatic,
+      topLeftLuminance: topLeftLuminance,
     );
+  }
+
+  /// 计算颜色的 Rec.709 感知亮度，范围 `[0.0, 1.0]`，与采样器像素亮度口径一致。
+  static double perceivedLuminance(Color color) {
+    final int argb = color.toARGB32();
+    final int r = (argb >> 16) & 0xFF;
+    final int g = (argb >> 8) & 0xFF;
+    final int b = argb & 0xFF;
+    return _relativeLuminance(r, g, b);
   }
 
   static double _relativeLuminance(int r, int g, int b) {
@@ -558,6 +594,7 @@ class BlendedArtworkBackground extends ConsumerStatefulWidget {
     required this.showLandscapeLeftScrim,
     this.cachedBytes,
     this.artworkPath,
+    this.onTopLeftBrightnessChanged,
   });
 
   final String songKey;
@@ -567,6 +604,9 @@ class BlendedArtworkBackground extends ConsumerStatefulWidget {
   final bool showLandscapeLeftScrim;
   final Uint8List? cachedBytes;
   final String? artworkPath;
+
+  /// 当左上角区域（返回按钮下方）是否处于高亮背景的状态变化时触发。
+  final ValueChanged<bool>? onTopLeftBrightnessChanged;
 
   @override
   ConsumerState<BlendedArtworkBackground> createState() =>
@@ -579,6 +619,17 @@ class _BlendedArtworkBackgroundState
   String? _activeSampleKey;
   Uint8List? _fingerprintSource;
   String? _fingerprintValue;
+  bool? _lastReportedTopLeftBright;
+
+  void _reportTopLeftBrightness(bool isBright) {
+    final callback = widget.onTopLeftBrightnessChanged;
+    if (callback == null || _lastReportedTopLeftBright == isBright) return;
+    _lastReportedTopLeftBright = isBright;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      widget.onTopLeftBrightnessChanged?.call(isBright);
+    });
+  }
 
   @override
   void initState() {
@@ -703,6 +754,21 @@ class _BlendedArtworkBackgroundState
     // 竖屏歌词模式（方案 B）：贴边封面与柔焦层平滑淡出为双色氛围底色。
     final double artworkLayerOpacity =
         (!widget.isLandscape && widget.isLyricsMode) ? 0.0 : 1.0;
+
+    final double effectiveTopLeftLuminance;
+    if (!hasCover) {
+      effectiveTopLeftLuminance = 0.0;
+    } else if (artworkLayerOpacity == 0.0) {
+      effectiveTopLeftLuminance = BlendedArtworkEdgeSampler.perceivedLuminance(
+        targetPalette.seamColor,
+      );
+    } else {
+      effectiveTopLeftLuminance = _edgeSample?.topLeftLuminance ?? 0.0;
+    }
+    _reportTopLeftBrightness(
+      effectiveTopLeftLuminance >=
+          kBlendedArtworkLightForegroundLuminanceThreshold,
+    );
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -898,8 +964,8 @@ class _BlendedArtworkBackgroundState
                             end: Alignment.topCenter,
                             stops: const [0.0, 0.55, 1.0],
                             colors: [
-                              Colors.black.withValues(alpha: 0.42),
-                              Colors.black.withValues(alpha: 0.20),
+                              Colors.black.withValues(alpha: 0.68),
+                              Colors.black.withValues(alpha: 0.38),
                               Colors.transparent,
                             ],
                           ),
