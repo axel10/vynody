@@ -814,6 +814,10 @@ class SettingsService extends ChangeNotifier {
   /// v1 是纯色块流体渐变，本身偏亮且缺少明暗层次，默认压一层 0.15 的暗色层
   /// 托住前景文字；v2 用网格地形自带明暗，默认不压（0.0）。
   static const double defaultPlaybackMeshGradientNormalOpacity = 0.15;
+  /// 「动态流变 v2」（mesh_flow 实现）的歌词模式暗色层不透明度默认值。
+  static const double defaultPlaybackMeshBackgroundLyricsOpacity = 0.1;
+  /// 「动态流变」（mesh_gradient 实现）的歌词模式暗色层不透明度默认值。
+  static const double defaultPlaybackMeshGradientLyricsOpacity = 0.25;
   static const bool defaultPlaybackMeshBackgroundAutoDarkLayer = false;
   static const double defaultPlaybackBlurredArtworkBlurSigma = 30.0;
   static const double defaultPlaybackCustomImageBlurSigma = 0.0;
@@ -888,6 +892,10 @@ class SettingsService extends ChangeNotifier {
       'playback_mesh_background_normal_opacity';
   static const String _keyPlaybackMeshGradientNormalOpacity =
       'playback_mesh_gradient_normal_opacity';
+  static const String _keyPlaybackMeshBackgroundLyricsOpacity =
+      'playback_mesh_background_lyrics_opacity';
+  static const String _keyPlaybackMeshGradientLyricsOpacity =
+      'playback_mesh_gradient_lyrics_opacity';
   static const String _keyPlaybackMeshBackgroundAutoDarkLayer =
       'playback_mesh_background_auto_dark_layer';
   static const String _keyPortraitFrequencyGroups =
@@ -2555,6 +2563,22 @@ class SettingsService extends ChangeNotifier {
       SettingProperty<double>(
         key: _keyPlaybackMeshGradientNormalOpacity,
         defaultValue: defaultPlaybackMeshGradientNormalOpacity,
+        prefs: _prefs,
+        onChanged: notifyListeners,
+      );
+
+  late final _playbackMeshBackgroundLyricsOpacityProperty =
+      SettingProperty<double>(
+        key: _keyPlaybackMeshBackgroundLyricsOpacity,
+        defaultValue: defaultPlaybackMeshBackgroundLyricsOpacity,
+        prefs: _prefs,
+        onChanged: notifyListeners,
+      );
+
+  late final _playbackMeshGradientLyricsOpacityProperty =
+      SettingProperty<double>(
+        key: _keyPlaybackMeshGradientLyricsOpacity,
+        defaultValue: defaultPlaybackMeshGradientLyricsOpacity,
         prefs: _prefs,
         onChanged: notifyListeners,
       );
@@ -4249,6 +4273,18 @@ class SettingsService extends ChangeNotifier {
   set playbackMeshGradientNormalOpacity(double value) =>
       _playbackMeshGradientNormalOpacityProperty.value = value;
 
+  /// 「动态流变 v2」（mesh_flow 实现）的歌词模式暗色层不透明度。
+  double get playbackMeshBackgroundLyricsOpacity =>
+      _playbackMeshBackgroundLyricsOpacityProperty.value;
+  set playbackMeshBackgroundLyricsOpacity(double value) =>
+      _playbackMeshBackgroundLyricsOpacityProperty.value = value;
+
+  /// 「动态流变」（mesh_gradient 实现）的歌词模式暗色层不透明度。
+  double get playbackMeshGradientLyricsOpacity =>
+      _playbackMeshGradientLyricsOpacityProperty.value;
+  set playbackMeshGradientLyricsOpacity(double value) =>
+      _playbackMeshGradientLyricsOpacityProperty.value = value;
+
   bool get playbackMeshBackgroundAutoDarkLayer =>
       _playbackMeshBackgroundAutoDarkLayerProperty.value;
   set playbackMeshBackgroundAutoDarkLayer(bool value) =>
@@ -4934,6 +4970,8 @@ class SettingsService extends ChangeNotifier {
     _playbackMeshBackgroundEdgeStyleProperty.reset();
     _playbackMeshBackgroundNormalOpacityProperty.reset();
     _playbackMeshGradientNormalOpacityProperty.reset();
+    _playbackMeshBackgroundLyricsOpacityProperty.reset();
+    _playbackMeshGradientLyricsOpacityProperty.reset();
     _playbackMeshBackgroundAutoDarkLayerProperty.reset();
     _playbackBackgroundColorProperty.reset();
     _playbackRadialGradientEnabledProperty.reset();

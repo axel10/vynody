@@ -1217,6 +1217,205 @@ class _StaggeredAppleLyricsScrollWrapperState
   }
 }
 
+@immutable
+class WordKaraokeMetrics {
+  const WordKaraokeMetrics({
+    required this.colorProgress,
+    required this.liftOffset,
+  });
+
+  final double colorProgress;
+  final double liftOffset;
+}
+
+@visibleForTesting
+WordKaraokeMetrics computeWordKaraokeMetrics({
+  required int currentMs,
+  required int startMs,
+  required int durationMs,
+  required double fontSize,
+  double settleFactor = 1.0,
+}) {
+  final double maxLift = (fontSize *
+          PlaybackPageUiTuning.appleLyricsWordLiftFactor)
+      .clamp(
+        PlaybackPageUiTuning.appleLyricsWordLiftMin,
+        PlaybackPageUiTuning.appleLyricsWordLiftMax,
+      )
+      .toDouble();
+
+  if (currentMs < startMs) {
+    return const WordKaraokeMetrics(colorProgress: 0.0, liftOffset: 0.0);
+  }
+
+  final double colorProgress;
+  if (durationMs <= 0 || currentMs >= startMs + durationMs) {
+    colorProgress = 1.0;
+  } else {
+    colorProgress = ((currentMs - startMs) / durationMs).clamp(0.0, 1.0);
+  }
+
+  final int liftDurationMs = math.max(
+    PlaybackPageUiTuning.appleLyricsWordLiftMinDurationMs,
+    durationMs,
+  );
+  final double rawLiftT = ((currentMs - startMs) / liftDurationMs).clamp(
+    0.0,
+    1.0,
+  );
+  final double liftOffset =
+      Curves.easeInOutSine.transform(rawLiftT) * maxLift * settleFactor;
+
+  return WordKaraokeMetrics(
+    colorProgress: colorProgress,
+    liftOffset: liftOffset,
+  );
+}
+
+List<LyricWord> _normalizeWords(List<LyricWord> words) {
+  final validWords = <LyricWord>[];
+  for (int i = 0; i < words.length; i++) {
+    final w = words[i];
+    if (w.text.trim().isEmpty) continue;
+    if (validWords.isEmpty) {
+      validWords.add(w.copyWith(text: w.text.trimLeft()));
+    } else if (w.text.startsWith(RegExp(r'^\s+'))) {
+      final last = validWords.removeLast();
+      final lastText = last.text.endsWith(' ') ? last.text : '${last.text} ';
+      validWords.add(last.copyWith(text: lastText));
+      validWords.add(w.copyWith(text: w.text.trimLeft()));
+    } else {
+      validWords.add(w);
+    }
+  }
+  return validWords;
+}
+
+class _WordLineSlice {
+  const _WordLineSlice({
+    required this.text,
+    required this.rect,
+    required this.paintOffset,
+    required this.isRtl,
+    required this.fractionStart,
+    required this.fractionEnd,
+    required this.whitePainter,
+    required this.activePainter,
+    required this.inactivePainter,
+    required this.imageBounds,
+    required this.image,
+  });
+
+  final String text;
+  final Rect rect;
+  final Offset paintOffset;
+  final bool isRtl;
+  final double fractionStart;
+  final double fractionEnd;
+  final TextPainter whitePainter;
+  final TextPainter activePainter;
+  final TextPainter inactivePainter;
+  final Rect imageBounds;
+  final ui.Image? image;
+
+  void dispose() {
+    image?.dispose();
+    whitePainter.dispose();
+    activePainter.dispose();
+    inactivePainter.dispose();
+  }
+}
+
+class _WordSegment {
+  const _WordSegment({
+    required this.startMs,
+    required this.durationMs,
+    required this.slices,
+  });
+
+  final int startMs;
+  final int durationMs;
+  final List<_WordLineSlice> slices;
+
+  void dispose() {
+    for (final slice in slices) {
+      slice.dispose();
+    }
+  }
+}
+
+class _WordLyricsLayoutCache {
+  const _WordLyricsLayoutCache({
+    required this.fullText,
+    required this.whiteStyle,
+    required this.activeColor,
+    required this.inactiveColor,
+    required this.maxWidth,
+    required this.textDirection,
+    required this.textAlign,
+    required this.textScaler,
+    required this.locale,
+    required this.devicePixelRatio,
+    required this.size,
+    required this.segments,
+  });
+
+  final String fullText;
+  final TextStyle whiteStyle;
+  final Color activeColor;
+  final Color inactiveColor;
+  final double maxWidth;
+  final TextDirection textDirection;
+  final TextAlign textAlign;
+  final TextScaler textScaler;
+  final Locale? locale;
+  final double devicePixelRatio;
+  final Size size;
+  final List<_WordSegment> segments;
+
+  bool matches({
+    required String fullText,
+    required TextStyle whiteStyle,
+    required Color activeColor,
+    required Color inactiveColor,
+    required double maxWidth,
+    required TextDirection textDirection,
+    required TextAlign textAlign,
+    required TextScaler textScaler,
+    required Locale? locale,
+    required double devicePixelRatio,
+  }) {
+    return this.fullText == fullText &&
+        this.whiteStyle == whiteStyle &&
+        this.activeColor == activeColor &&
+        this.inactiveColor == inactiveColor &&
+        this.maxWidth == maxWidth &&
+        this.textDirection == textDirection &&
+        this.textAlign == textAlign &&
+        this.textScaler == textScaler &&
+        this.locale == locale &&
+        this.devicePixelRatio == devicePixelRatio;
+  }
+
+  void dispose() {
+    for (final segment in segments) {
+      segment.dispose();
+    }
+  }
+}
+
+class _PendingSliceGroup {
+  _PendingSliceGroup({
+    required this.text,
+    required this.rect,
+    required this.isRtl,
+  });
+
+  String text;
+  Rect rect;
+  bool isRtl;
+}
+
 class WordWordLyricsWidget extends ConsumerStatefulWidget {
   const WordWordLyricsWidget({
     super.key,
@@ -1243,8 +1442,9 @@ class WordWordLyricsWidget extends ConsumerStatefulWidget {
 }
 
 class _WordWordLyricsWidgetState extends ConsumerState<WordWordLyricsWidget>
-    with SingleTickerProviderStateMixin, WidgetsBindingObserver {
+    with TickerProviderStateMixin, WidgetsBindingObserver {
   late final Ticker _ticker;
+  late final AnimationController _settleController;
 
   Duration _basePosition = Duration.zero;
   DateTime _baseWallClock = DateTime.now();
@@ -1252,6 +1452,9 @@ class _WordWordLyricsWidgetState extends ConsumerState<WordWordLyricsWidget>
   bool _isPlaying = false;
   bool _isBackgroundSuspended = false;
   bool _isInitialized = false;
+  bool _isSettling = false;
+  int _lastRenderedMs = 0;
+  _WordLyricsLayoutCache? _layoutCache;
 
   /// 最近一次播放速度。纠偏时需要按它换算「本该渲染到的位置」。
   double _speed = 1.0;
@@ -1366,6 +1569,18 @@ class _WordWordLyricsWidgetState extends ConsumerState<WordWordLyricsWidget>
         setState(() {});
       }
     });
+    _settleController = AnimationController(
+      vsync: this,
+      duration: const Duration(
+        milliseconds: PlaybackPageUiTuning.appleLyricsWordSettleDurationMs,
+      ),
+    )..addStatusListener((status) {
+        if (status == AnimationStatus.completed && _isSettling && mounted) {
+          setState(() {
+            _isSettling = false;
+          });
+        }
+      });
   }
 
   void _updateTickerState() {
@@ -1404,18 +1619,38 @@ class _WordWordLyricsWidgetState extends ConsumerState<WordWordLyricsWidget>
     }
   }
 
-
   @override
   void didUpdateWidget(covariant WordWordLyricsWidget oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.isActive != widget.isActive) {
       if (widget.isActive) {
+        if (_isSettling) {
+          _isSettling = false;
+          _settleController.stop();
+        }
         _syncBaseline();
       } else {
+        final normalized = _normalizeWords(widget.words);
+        final firstStartMs = normalized.isEmpty
+            ? null
+            : normalized.first.timestamp.inMilliseconds;
+        if (oldWidget.words == widget.words &&
+            firstStartMs != null &&
+            _lastRenderedMs > firstStartMs) {
+          _isSettling = true;
+          _settleController.forward(from: 0.0);
+        } else {
+          _isSettling = false;
+          _settleController.stop();
+        }
         _isInitialized = false;
       }
       _updateTickerState();
     } else if (widget.isActive && oldWidget.words != widget.words) {
+      if (_isSettling) {
+        _isSettling = false;
+        _settleController.stop();
+      }
       _syncBaseline();
     }
   }
@@ -1423,27 +1658,329 @@ class _WordWordLyricsWidgetState extends ConsumerState<WordWordLyricsWidget>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _layoutCache?.dispose();
+    _layoutCache = null;
+    _settleController.dispose();
     _ticker.dispose();
     super.dispose();
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final validWords = <LyricWord>[];
-    for (int i = 0; i < widget.words.length; i++) {
-      final w = widget.words[i];
-      if (w.text.trim().isEmpty) continue;
-      if (validWords.isEmpty) {
-        validWords.add(w.copyWith(text: w.text.trimLeft()));
-      } else if (w.text.startsWith(RegExp(r'^\s+'))) {
-        final last = validWords.removeLast();
-        final lastText = last.text.endsWith(' ') ? last.text : '${last.text} ';
-        validWords.add(last.copyWith(text: lastText));
-        validWords.add(w.copyWith(text: w.text.trimLeft()));
-      } else {
-        validWords.add(w);
+  _WordLyricsLayoutCache _ensureLayoutCache({
+    required BuildContext context,
+    required List<LyricWord> validWords,
+    required String fullText,
+  }) {
+    final whiteStyle = widget.lineStyle.copyWith(color: Colors.white);
+    final activeColor = widget.activeColor;
+    final inactiveColor = widget.inactiveColor;
+    final rawMaxWidth = widget.layoutMaxWidth ?? double.infinity;
+    final maxWidth =
+        rawMaxWidth.isFinite && rawMaxWidth > 0 ? rawMaxWidth : double.infinity;
+    final textDirection = Directionality.of(context);
+    final textAlign = widget.isLeftAligned ? TextAlign.left : TextAlign.center;
+    final textScaler = MediaQuery.textScalerOf(context);
+    final locale = Localizations.maybeLocaleOf(context);
+    final devicePixelRatio =
+        MediaQuery.devicePixelRatioOf(context).clamp(1.0, 4.0);
+
+    final existing = _layoutCache;
+    if (existing != null &&
+        existing.matches(
+          fullText: fullText,
+          whiteStyle: whiteStyle,
+          activeColor: activeColor,
+          inactiveColor: inactiveColor,
+          maxWidth: maxWidth,
+          textDirection: textDirection,
+          textAlign: textAlign,
+          textScaler: textScaler,
+          locale: locale,
+          devicePixelRatio: devicePixelRatio,
+        )) {
+      return existing;
+    }
+
+    existing?.dispose();
+
+    final activeStyle = widget.lineStyle.copyWith(color: activeColor);
+    final inactiveStyle = widget.lineStyle.copyWith(color: inactiveColor);
+
+    final linePainter = TextPainter(
+      text: TextSpan(text: fullText, style: whiteStyle),
+      textDirection: textDirection,
+      textAlign: textAlign,
+      textScaler: textScaler,
+      locale: locale,
+    )..layout(maxWidth: maxWidth);
+
+    final lineMetrics = linePainter.computeLineMetrics();
+    final segments = <_WordSegment>[];
+    int charOffset = 0;
+
+    TextPainter createSlicePainter(String text, TextStyle style) {
+      return TextPainter(
+        text: TextSpan(text: text, style: style),
+        textDirection: textDirection,
+        textScaler: textScaler,
+        locale: locale,
+      )..layout();
+    }
+
+    (Rect, ui.Image?) rasterizeSliceImage({
+      required Rect rect,
+      required Offset paintOffset,
+      required TextPainter whitePainter,
+    }) {
+      final painterBounds = Rect.fromLTWH(
+        paintOffset.dx,
+        paintOffset.dy,
+        whitePainter.width,
+        whitePainter.height,
+      );
+      final imageBounds = rect.expandToInclude(painterBounds).inflate(4.0);
+      final pixelW =
+          (imageBounds.width * devicePixelRatio).ceil().clamp(1, 4096);
+      final pixelH =
+          (imageBounds.height * devicePixelRatio).ceil().clamp(1, 4096);
+      final recorder = ui.PictureRecorder();
+      final canvas = Canvas(recorder);
+      canvas.scale(devicePixelRatio, devicePixelRatio);
+      canvas.translate(-imageBounds.left, -imageBounds.top);
+      whitePainter.paint(canvas, paintOffset);
+      final picture = recorder.endRecording();
+      try {
+        final image = picture.toImageSync(pixelW, pixelH);
+        return (imageBounds, image);
+      } catch (_) {
+        return (imageBounds, null);
+      } finally {
+        picture.dispose();
       }
     }
+
+    Offset computePaintOffset(Rect rect, TextPainter whitePainter) {
+      if (lineMetrics.isEmpty) {
+        return Offset(rect.left, rect.top);
+      }
+      final double sliceCenterY = rect.center.dy;
+      ui.LineMetrics bestLine = lineMetrics.first;
+      double bestDist = double.infinity;
+      for (final lm in lineMetrics) {
+        final double lineCenterY = lm.baseline - lm.ascent + lm.height / 2;
+        final double dist = (lineCenterY - sliceCenterY).abs();
+        if (dist < bestDist) {
+          bestDist = dist;
+          bestLine = lm;
+        }
+      }
+      final double actualBaseline = whitePainter.computeDistanceToActualBaseline(
+        TextBaseline.alphabetic,
+      );
+      return Offset(rect.left, bestLine.baseline - actualBaseline);
+    }
+
+    for (final word in validWords) {
+      final wordText = word.text;
+      final wordLen = wordText.length;
+      final boxes = linePainter.getBoxesForSelection(
+        TextSelection(
+          baseOffset: charOffset,
+          extentOffset: charOffset + wordLen,
+        ),
+      );
+
+      final slices = <_WordLineSlice>[];
+      if (boxes.length == 1) {
+        final box = boxes.first;
+        final rect = Rect.fromLTRB(box.left, box.top, box.right, box.bottom);
+        final whitePainter = createSlicePainter(wordText, whiteStyle);
+        final activePainter = createSlicePainter(wordText, activeStyle);
+        final inactivePainter = createSlicePainter(wordText, inactiveStyle);
+        final paintOffset = computePaintOffset(rect, whitePainter);
+        final (imageBounds, image) = rasterizeSliceImage(
+          rect: rect,
+          paintOffset: paintOffset,
+          whitePainter: whitePainter,
+        );
+        slices.add(
+          _WordLineSlice(
+            text: wordText,
+            rect: rect,
+            paintOffset: paintOffset,
+            isRtl: box.direction == TextDirection.rtl,
+            fractionStart: 0.0,
+            fractionEnd: 1.0,
+            whitePainter: whitePainter,
+            activePainter: activePainter,
+            inactivePainter: inactivePainter,
+            imageBounds: imageBounds,
+            image: image,
+          ),
+        );
+      } else if (boxes.length > 1) {
+        final groups = <_PendingSliceGroup>[];
+        int c = charOffset;
+        final end = charOffset + wordLen;
+        while (c < end) {
+          int nextC = c + 1;
+          final codeUnit = fullText.codeUnitAt(c);
+          if (codeUnit >= 0xD800 && codeUnit <= 0xDBFF && nextC < end) {
+            nextC = c + 2;
+          }
+          final charText = fullText.substring(c, nextC);
+          final charBoxes = linePainter.getBoxesForSelection(
+            TextSelection(baseOffset: c, extentOffset: nextC),
+          );
+          if (charBoxes.isEmpty) {
+            if (groups.isNotEmpty) {
+              groups.last.text += charText;
+            }
+          } else {
+            double left = charBoxes.first.left;
+            double top = charBoxes.first.top;
+            double right = charBoxes.first.right;
+            double bottom = charBoxes.first.bottom;
+            bool isRtl = charBoxes.first.direction == TextDirection.rtl;
+            for (int b = 1; b < charBoxes.length; b++) {
+              final cb = charBoxes[b];
+              left = math.min(left, cb.left);
+              top = math.min(top, cb.top);
+              right = math.max(right, cb.right);
+              bottom = math.max(bottom, cb.bottom);
+            }
+            final charRect = Rect.fromLTRB(left, top, right, bottom);
+            if (groups.isNotEmpty &&
+                (charRect.top - groups.last.rect.top).abs() < 1.0) {
+              final last = groups.last;
+              last.text += charText;
+              last.rect = Rect.fromLTRB(
+                math.min(last.rect.left, charRect.left),
+                math.min(last.rect.top, charRect.top),
+                math.max(last.rect.right, charRect.right),
+                math.max(last.rect.bottom, charRect.bottom),
+              );
+            } else {
+              groups.add(
+                _PendingSliceGroup(
+                  text: charText,
+                  rect: charRect,
+                  isRtl: isRtl,
+                ),
+              );
+            }
+          }
+          c = nextC;
+        }
+
+        final totalWidth = groups.fold<double>(
+          0.0,
+          (sum, g) => sum + g.rect.width,
+        );
+        double accWidth = 0.0;
+        for (final group in groups) {
+          final double fStart = totalWidth > 0.0 ? accWidth / totalWidth : 0.0;
+          accWidth += group.rect.width;
+          final double fEnd = totalWidth > 0.0 ? accWidth / totalWidth : 1.0;
+          final whitePainter = createSlicePainter(group.text, whiteStyle);
+          final activePainter = createSlicePainter(group.text, activeStyle);
+          final inactivePainter = createSlicePainter(group.text, inactiveStyle);
+          final paintOffset = computePaintOffset(group.rect, whitePainter);
+          final (imageBounds, image) = rasterizeSliceImage(
+            rect: group.rect,
+            paintOffset: paintOffset,
+            whitePainter: whitePainter,
+          );
+          slices.add(
+            _WordLineSlice(
+              text: group.text,
+              rect: group.rect,
+              paintOffset: paintOffset,
+              isRtl: group.isRtl,
+              fractionStart: fStart,
+              fractionEnd: fEnd,
+              whitePainter: whitePainter,
+              activePainter: activePainter,
+              inactivePainter: inactivePainter,
+              imageBounds: imageBounds,
+              image: image,
+            ),
+          );
+        }
+      }
+
+      segments.add(
+        _WordSegment(
+          startMs: word.timestamp.inMilliseconds,
+          durationMs: word.durationMs,
+          slices: slices,
+        ),
+      );
+      charOffset += wordLen;
+    }
+
+    final size = linePainter.size;
+    linePainter.dispose();
+
+    final cache = _WordLyricsLayoutCache(
+      fullText: fullText,
+      whiteStyle: whiteStyle,
+      activeColor: activeColor,
+      inactiveColor: inactiveColor,
+      maxWidth: maxWidth,
+      textDirection: textDirection,
+      textAlign: textAlign,
+      textScaler: textScaler,
+      locale: locale,
+      devicePixelRatio: devicePixelRatio,
+      size: size,
+      segments: segments,
+    );
+    _layoutCache = cache;
+    return cache;
+  }
+
+  Widget _buildKaraokePaint({
+    required _WordLyricsLayoutCache cache,
+    required int currentMs,
+    required double fontSize,
+    required double settleFactor,
+    Color? overrideActiveColor,
+  }) {
+    final softEdgePx =
+        (fontSize * PlaybackPageUiTuning.appleLyricsWordSoftEdgeFactor)
+            .clamp(
+              PlaybackPageUiTuning.appleLyricsWordSoftEdgeMin,
+              PlaybackPageUiTuning.appleLyricsWordSoftEdgeMax,
+            )
+            .toDouble();
+    final metrics = [
+      for (final seg in cache.segments)
+        computeWordKaraokeMetrics(
+          currentMs: currentMs,
+          startMs: seg.startMs,
+          durationMs: seg.durationMs,
+          fontSize: fontSize,
+          settleFactor: settleFactor,
+        ),
+    ];
+    return ExcludeSemantics(
+      child: CustomPaint(
+        size: cache.size,
+        painter: _WordKaraokePainter(
+          segments: cache.segments,
+          metrics: metrics,
+          activeColor: widget.activeColor,
+          inactiveColor: widget.inactiveColor,
+          overrideActiveColor: overrideActiveColor,
+          softEdgePx: softEdgePx,
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final validWords = _normalizeWords(widget.words);
 
     if (validWords.isEmpty) {
       return Text(
@@ -1462,7 +1999,34 @@ class _WordWordLyricsWidgetState extends ConsumerState<WordWordLyricsWidget>
     );
 
     if (!widget.isActive) {
-      return ExcludeSemantics(child: inactiveChild);
+      if (!_isSettling) {
+        return ExcludeSemantics(child: inactiveChild);
+      }
+      final cache = _ensureLayoutCache(
+        context: context,
+        validWords: validWords,
+        fullText: fullText,
+      );
+      final fontSize = widget.lineStyle.fontSize ?? 20.0;
+      return AnimatedBuilder(
+        animation: _settleController,
+        builder: (context, _) {
+          final easedT = Curves.easeOutCubic.transform(_settleController.value);
+          final settleFactor = 1.0 - easedT;
+          final settlingColor = Color.lerp(
+            widget.activeColor,
+            widget.inactiveColor,
+            easedT,
+          )!;
+          return _buildKaraokePaint(
+            cache: cache,
+            currentMs: _lastRenderedMs,
+            fontSize: fontSize,
+            settleFactor: settleFactor,
+            overrideActiveColor: settlingColor,
+          );
+        },
+      );
     }
 
     final isPlaying = ref.watch(audioIsPlayingProvider);
@@ -1504,174 +2068,261 @@ class _WordWordLyricsWidgetState extends ConsumerState<WordWordLyricsWidget>
     final timelineOffsetMs =
         currentMusic?.lyrics?.timelineOffset.inMilliseconds ?? 0;
     final currentMs = currentPosition.inMilliseconds - timelineOffsetMs;
+    _lastRenderedMs = currentMs;
 
     // 记下这一刻渲染到的位置，供同一行的后继 State 续接。
     _rememberRendered(currentPosition, DateTime.now());
 
-    final activeChild = Text(
-      fullText,
-      style: widget.lineStyle.copyWith(color: widget.activeColor),
-      textAlign: widget.isLeftAligned ? TextAlign.left : TextAlign.center,
+    final bool anyStarted = validWords.any(
+      (word) => currentMs >= word.timestamp.inMilliseconds,
     );
-
-    final maxWidth = widget.layoutMaxWidth ?? double.infinity;
-    final textPainter = TextPainter(
-      text: TextSpan(text: fullText, style: widget.lineStyle),
-      textDirection: Directionality.of(context),
-      textAlign: widget.isLeftAligned ? TextAlign.left : TextAlign.center,
-      textScaler: MediaQuery.textScalerOf(context),
-      locale: Localizations.maybeLocaleOf(context),
-    )..layout(maxWidth: maxWidth.isFinite && maxWidth > 0 ? maxWidth : double.infinity);
-
-    final path = Path();
-    int charOffset = 0;
-    bool allCompleted = true;
-    bool anyStarted = false;
-
-    for (final word in validWords) {
-      final wordLen = word.text.length;
-      final startMs = word.timestamp.inMilliseconds;
-      final durationMs = word.durationMs;
-
-      double progress = 0.0;
-      if (currentMs >= startMs + durationMs) {
-        progress = 1.0;
-      } else if (currentMs >= startMs && durationMs > 0) {
-        progress = (currentMs - startMs) / durationMs;
-      }
-
-      if (progress < 1.0) {
-        allCompleted = false;
-      }
-      if (progress > 0.0) {
-        anyStarted = true;
-        final boxes = textPainter.getBoxesForSelection(
-          TextSelection(
-            baseOffset: charOffset,
-            extentOffset: charOffset + wordLen,
-          ),
-        );
-
-        if (progress >= 1.0) {
-          for (final box in boxes) {
-            path.addRect(Rect.fromLTRB(box.left, box.top, box.right, box.bottom));
-          }
-        } else {
-          final p = progress.clamp(0.0, 1.0);
-          if (boxes.length == 1) {
-            final box = boxes.first;
-            final isRtl = box.direction == TextDirection.rtl;
-            final clipWidth = (box.right - box.left) * p;
-            final rect = isRtl
-                ? Rect.fromLTRB(box.right - clipWidth, box.top, box.right, box.bottom)
-                : Rect.fromLTRB(box.left, box.top, box.left + clipWidth, box.bottom);
-            path.addRect(rect);
-          } else if (boxes.isNotEmpty) {
-            final totalW = boxes.fold<double>(0.0, (sum, b) => sum + (b.right - b.left));
-            double remainingClip = totalW * p;
-            for (final box in boxes) {
-              final w = box.right - box.left;
-              final isRtl = box.direction == TextDirection.rtl;
-              if (remainingClip >= w) {
-                path.addRect(Rect.fromLTRB(box.left, box.top, box.right, box.bottom));
-                remainingClip -= w;
-              } else if (remainingClip > 0) {
-                final rect = isRtl
-                    ? Rect.fromLTRB(box.right - remainingClip, box.top, box.right, box.bottom)
-                    : Rect.fromLTRB(box.left, box.top, box.left + remainingClip, box.bottom);
-                path.addRect(rect);
-                remainingClip = 0;
-              }
-            }
-          }
-        }
-      }
-
-      charOffset += wordLen;
-    }
-
-    textPainter.dispose();
-
     if (!anyStarted) {
       return ExcludeSemantics(child: inactiveChild);
     }
 
-    if (allCompleted) {
-      return ExcludeSemantics(child: activeChild);
-    }
+    final cache = _ensureLayoutCache(
+      context: context,
+      validWords: validWords,
+      fullText: fullText,
+    );
+    final fontSize = widget.lineStyle.fontSize ?? 20.0;
 
-    return ExcludeSemantics(
-      child: Stack(
-        alignment: widget.isLeftAligned ? Alignment.centerLeft : Alignment.center,
-        children: [
-          inactiveChild,
-          ClipPath(
-            clipper: _KaraokeProgressClipper(path),
-            child: activeChild,
-          ),
-        ],
-      ),
+    return _buildKaraokePaint(
+      cache: cache,
+      currentMs: currentMs,
+      fontSize: fontSize,
+      settleFactor: 1.0,
     );
   }
 }
 
-class _KaraokeProgressClipper extends CustomClipper<Path> {
-  final Path path;
-
-  const _KaraokeProgressClipper(this.path);
-
-  @override
-  Path getClip(Size size) => path;
-
-  @override
-  bool shouldReclip(covariant _KaraokeProgressClipper oldClipper) => true;
-}
-
-
-class WordHighlightText extends StatelessWidget {
-  const WordHighlightText({
-    super.key,
-    required this.text,
-    required this.progress,
-    required this.style,
+class _WordKaraokePainter extends CustomPainter {
+  const _WordKaraokePainter({
+    required this.segments,
+    required this.metrics,
     required this.activeColor,
     required this.inactiveColor,
+    required this.softEdgePx,
+    this.overrideActiveColor,
   });
 
-  final String text;
-  final double progress;
-  final TextStyle style;
+  final List<_WordSegment> segments;
+  final List<WordKaraokeMetrics> metrics;
   final Color activeColor;
   final Color inactiveColor;
+  final Color? overrideActiveColor;
+  final double softEdgePx;
 
   @override
-  Widget build(BuildContext context) {
-    if (progress <= 0.0) {
-      return Text(text, style: style.copyWith(color: inactiveColor));
-    }
-    if (progress >= 1.0) {
-      return Text(text, style: style.copyWith(color: activeColor));
-    }
+  void paint(Canvas canvas, Size size) {
+    final effectiveActiveColor = overrideActiveColor ?? activeColor;
+    for (int i = 0; i < segments.length; i++) {
+      final segment = segments[i];
+      final wordMetrics = metrics[i];
+      final colorProgress = wordMetrics.colorProgress;
+      final liftOffset = wordMetrics.liftOffset;
 
-    // Smooth transition from left to right with a soft edge.
-    // Map progress so that the soft edge fully clears the text boundary from 0.0 to 1.0.
-    const double softEdge = 0.15;
-    final double center = -softEdge + progress * (1.0 + 2 * softEdge);
-    final double start = (center - softEdge / 2).clamp(0.0, 1.0);
-    final double end = (center + softEdge / 2).clamp(0.0, 1.0);
+      for (final slice in segment.slices) {
+        final double span = slice.fractionEnd - slice.fractionStart;
+        final double sliceProgress;
+        if (colorProgress <= slice.fractionStart) {
+          sliceProgress = 0.0;
+        } else if (colorProgress >= slice.fractionEnd || span <= 0.0) {
+          sliceProgress = 1.0;
+        } else {
+          sliceProgress =
+              ((colorProgress - slice.fractionStart) / span).clamp(0.0, 1.0);
+        }
 
-    return ShaderMask(
-      blendMode: BlendMode.srcIn,
-      shaderCallback: (bounds) {
-        return LinearGradient(
-          colors: [activeColor, activeColor, inactiveColor, inactiveColor],
-          stops: [0.0, start, end, 1.0],
-          begin: Alignment.centerLeft,
-          end: Alignment.centerRight,
-        ).createShader(bounds);
-      },
-      child: Text(text, style: style.copyWith(color: Colors.white)),
-    );
+        final image = slice.image;
+        if (image != null) {
+          final srcRect = Rect.fromLTWH(
+            0.0,
+            0.0,
+            image.width.toDouble(),
+            image.height.toDouble(),
+          );
+          final dstRect = slice.imageBounds.shift(Offset(0.0, -liftOffset));
+          if (sliceProgress <= 0.0) {
+            canvas.drawImageRect(
+              image,
+              srcRect,
+              dstRect,
+              ui.Paint()
+                ..filterQuality = ui.FilterQuality.medium
+                ..colorFilter = ui.ColorFilter.mode(
+                  inactiveColor,
+                  ui.BlendMode.srcIn,
+                ),
+            );
+          } else if (sliceProgress >= 1.0) {
+            canvas.drawImageRect(
+              image,
+              srcRect,
+              dstRect,
+              ui.Paint()
+                ..filterQuality = ui.FilterQuality.medium
+                ..colorFilter = ui.ColorFilter.mode(
+                  effectiveActiveColor,
+                  ui.BlendMode.srcIn,
+                ),
+            );
+          } else {
+            final rect = slice.rect.shift(Offset(0.0, -liftOffset));
+            final width = rect.width;
+            if (width <= 0.0) {
+              canvas.drawImageRect(
+                image,
+                srcRect,
+                dstRect,
+                ui.Paint()
+                  ..filterQuality = ui.FilterQuality.medium
+                  ..colorFilter = ui.ColorFilter.mode(
+                    effectiveActiveColor,
+                    ui.BlendMode.srcIn,
+                  ),
+              );
+            } else {
+              canvas.saveLayer(dstRect, ui.Paint());
+              canvas.drawImageRect(
+                image,
+                srcRect,
+                dstRect,
+                ui.Paint()..filterQuality = ui.FilterQuality.medium,
+              );
+              final double edge = math.min(softEdgePx, math.max(1.0, width));
+              final double startX = slice.isRtl ? rect.right : rect.left;
+              final double sweepSpan = width + edge;
+              final double front = sliceProgress * sweepSpan;
+              final double gradStart = (front - edge) / width;
+              final double gradEnd = front / width;
+              final Offset p0;
+              final Offset p1;
+              if (slice.isRtl) {
+                p0 = Offset(startX - gradStart * width, rect.center.dy);
+                p1 = Offset(startX - gradEnd * width, rect.center.dy);
+              } else {
+                p0 = Offset(startX + gradStart * width, rect.center.dy);
+                p1 = Offset(startX + gradEnd * width, rect.center.dy);
+              }
+              final shader = ui.Gradient.linear(
+                p0,
+                p1,
+                [effectiveActiveColor, inactiveColor],
+                const [0.0, 1.0],
+                ui.TileMode.clamp,
+              );
+              canvas.drawRect(
+                dstRect,
+                ui.Paint()
+                  ..blendMode = ui.BlendMode.srcIn
+                  ..shader = shader,
+              );
+              canvas.restore();
+            }
+          }
+          continue;
+        }
+
+        canvas.save();
+        if (liftOffset != 0.0) {
+          canvas.translate(0.0, -liftOffset);
+        }
+
+        if (sliceProgress <= 0.0) {
+          slice.inactivePainter.paint(canvas, slice.paintOffset);
+        } else if (sliceProgress >= 1.0) {
+          if (overrideActiveColor == null) {
+            slice.activePainter.paint(canvas, slice.paintOffset);
+          } else {
+            canvas.saveLayer(
+              slice.rect.inflate(4.0),
+              ui.Paint()
+                ..colorFilter = ui.ColorFilter.mode(
+                  effectiveActiveColor,
+                  ui.BlendMode.srcIn,
+                ),
+            );
+            slice.whitePainter.paint(canvas, slice.paintOffset);
+            canvas.restore();
+          }
+        } else {
+          final rect = slice.rect;
+          final width = rect.width;
+          if (width <= 0.0) {
+            if (overrideActiveColor == null) {
+              slice.activePainter.paint(canvas, slice.paintOffset);
+            } else {
+              canvas.saveLayer(
+                rect.inflate(4.0),
+                ui.Paint()
+                  ..colorFilter = ui.ColorFilter.mode(
+                    effectiveActiveColor,
+                    ui.BlendMode.srcIn,
+                  ),
+              );
+              slice.whitePainter.paint(canvas, slice.paintOffset);
+              canvas.restore();
+            }
+          } else {
+            final layerRect = rect.inflate(4.0);
+            canvas.saveLayer(layerRect, ui.Paint());
+            slice.whitePainter.paint(canvas, slice.paintOffset);
+            final double edge = math.min(softEdgePx, math.max(1.0, width));
+            final double startX = slice.isRtl ? rect.right : rect.left;
+            final double sweepSpan = width + edge;
+            final double front = sliceProgress * sweepSpan;
+            final double gradStart = (front - edge) / width;
+            final double gradEnd = front / width;
+            final Offset p0;
+            final Offset p1;
+            if (slice.isRtl) {
+              p0 = Offset(startX - gradStart * width, rect.center.dy);
+              p1 = Offset(startX - gradEnd * width, rect.center.dy);
+            } else {
+              p0 = Offset(startX + gradStart * width, rect.center.dy);
+              p1 = Offset(startX + gradEnd * width, rect.center.dy);
+            }
+            final shader = ui.Gradient.linear(
+              p0,
+              p1,
+              [effectiveActiveColor, inactiveColor],
+              const [0.0, 1.0],
+              ui.TileMode.clamp,
+            );
+            canvas.drawRect(
+              layerRect,
+              ui.Paint()
+                ..blendMode = ui.BlendMode.srcIn
+                ..shader = shader,
+            );
+            canvas.restore();
+          }
+        }
+
+        canvas.restore();
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _WordKaraokePainter oldDelegate) {
+    if (!identical(oldDelegate.segments, segments) ||
+        oldDelegate.activeColor != activeColor ||
+        oldDelegate.inactiveColor != inactiveColor ||
+        oldDelegate.overrideActiveColor != overrideActiveColor ||
+        oldDelegate.softEdgePx != softEdgePx ||
+        oldDelegate.metrics.length != metrics.length) {
+      return true;
+    }
+    for (int i = 0; i < metrics.length; i++) {
+      final a = oldDelegate.metrics[i];
+      final b = metrics[i];
+      if (a.colorProgress != b.colorProgress || a.liftOffset != b.liftOffset) {
+        return true;
+      }
+    }
+    return false;
   }
 }
 

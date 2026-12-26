@@ -1086,6 +1086,24 @@ class VisualizerOptionsDialog extends ConsumerWidget {
                       ),
                     ),
                   ),
+                  const SizedBox(height: 12),
+                  _buildOptionSlider(
+                    context,
+                    label: l10n.lyricsOpacity,
+                    value: isMeshGradientBackground
+                        ? settings.playbackMeshGradientLyricsOpacity
+                        : settings.playbackMeshBackgroundLyricsOpacity,
+                    min: 0.0,
+                    max: 1.0,
+                    onChanged: (val) {
+                      if (isMeshGradientBackground) {
+                        settings.playbackMeshGradientLyricsOpacity = val;
+                      } else {
+                        settings.playbackMeshBackgroundLyricsOpacity = val;
+                      }
+                      setDialogState(() {});
+                    },
+                  ),
                 ],
                 if (isSolidColorBackground)
                   _buildSolidColorControls(context, settings, setDialogState),

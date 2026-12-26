@@ -80,6 +80,16 @@ class PlaybackPageUiTuning {
   static const double appleLyricsMinBlurSigma = 0.4; // 苹果样式歌词最小模糊强度
   static const double appleLyricsMaxBlurSigma = 4.5; // 苹果样式歌词最大模糊强度
 
+  // 苹果样式逐字歌词微上抬与软边扫光参数
+  static const double appleLyricsWordLiftFactor = 0.08; // 按字号比例计算上抬幅度
+  static const double appleLyricsWordLiftMin = 1.5;
+  static const double appleLyricsWordLiftMax = 2.8;
+  static const int appleLyricsWordLiftMinDurationMs = 800;
+  static const int appleLyricsWordSettleDurationMs = 300; // 切行时平滑回落时长，与外层 AnimatedDefaultTextStyle 同步
+  static const double appleLyricsWordSoftEdgeFactor = 0.65; // 软边宽度系数（乘以 fontSize）
+  static const double appleLyricsWordSoftEdgeMin = 8.0;
+  static const double appleLyricsWordSoftEdgeMax = 20.0;
+
 
   // 歌词自适应字体大小配置参数
   static const double lyricsMinFontScale = 1.3;

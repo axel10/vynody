@@ -2053,6 +2053,10 @@ class _PlaybackPageState extends ConsumerState<PlaybackPage> {
     double opacity = SettingsService.defaultPlaybackBackgroundLyricsOpacity;
     if (backgroundType == kPlaybackBackgroundBlendedArtwork) {
       opacity = 0.0;
+    } else if (backgroundType == 1) {
+      opacity = settings.playbackMeshGradientLyricsOpacity;
+    } else if (backgroundType == 4) {
+      opacity = settings.playbackMeshBackgroundLyricsOpacity;
     } else if (backgroundType == 0 || backgroundType == 2 || backgroundType == 3) {
       opacity = settings.playbackBackgroundLyricsOpacity;
     }

@@ -64,6 +64,8 @@ void main() {
       // Default values
       expect(settings.playbackMeshBackgroundNormalOpacity, 0.0);
       expect(settings.playbackMeshGradientNormalOpacity, 0.15);
+      expect(settings.playbackMeshBackgroundLyricsOpacity, 0.1);
+      expect(settings.playbackMeshGradientLyricsOpacity, 0.25);
       expect(settings.playbackMeshBackgroundSpeed, 0.4);
       expect(settings.playbackMeshGradientSpeed, 0.4);
       expect(settings.playbackMeshBackgroundAutoDarkLayer, false);
@@ -71,11 +73,15 @@ void main() {
       // Updates
       settings.playbackMeshBackgroundNormalOpacity = 0.45;
       settings.playbackMeshGradientNormalOpacity = 0.30;
+      settings.playbackMeshBackgroundLyricsOpacity = 0.25;
+      settings.playbackMeshGradientLyricsOpacity = 0.35;
       settings.playbackMeshBackgroundSpeed = 0.8;
       settings.playbackMeshBackgroundAutoDarkLayer = true;
 
       expect(settings.playbackMeshBackgroundNormalOpacity, 0.45);
       expect(settings.playbackMeshGradientNormalOpacity, 0.30);
+      expect(settings.playbackMeshBackgroundLyricsOpacity, 0.25);
+      expect(settings.playbackMeshGradientLyricsOpacity, 0.35);
       expect(settings.playbackMeshBackgroundSpeed, 0.8);
       expect(settings.playbackMeshBackgroundAutoDarkLayer, true);
 
@@ -83,6 +89,8 @@ void main() {
       settings.resetVisualizerAppearance();
       expect(settings.playbackMeshBackgroundNormalOpacity, 0.0);
       expect(settings.playbackMeshGradientNormalOpacity, 0.15);
+      expect(settings.playbackMeshBackgroundLyricsOpacity, 0.1);
+      expect(settings.playbackMeshGradientLyricsOpacity, 0.25);
       expect(settings.playbackMeshBackgroundSpeed, 0.4);
       expect(settings.playbackMeshBackgroundAutoDarkLayer, false);
     });
