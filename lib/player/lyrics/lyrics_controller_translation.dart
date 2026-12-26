@@ -386,20 +386,6 @@ class LyricsTranslationCoordinator {
         return null;
       }
 
-      if (latestTranslatedLines.any((line) => line.trim().isNotEmpty) ||
-          latestTranslatedText.trim().isNotEmpty) {
-        try {
-          debugPrint('[LyricsTranslation] Saving partial translation on error...');
-          await _saveTranslatedLyricsToDatabase(
-            songPath: request.songPath,
-            cacheKey: request.cacheKey,
-            languageCode: request.languageCode,
-          );
-        } catch (dbError) {
-          debugPrint('[LyricsTranslation] Failed to save partial translation on error: $dbError');
-        }
-      }
-
       if (cancelToken.isCancelled || errorMessage == 'cancelled') {
         debugPrint('[LyricsTranslation] Translation request cancelled');
         return null;
@@ -408,18 +394,6 @@ class LyricsTranslationCoordinator {
       return errorMessage;
     } catch (e) {
       debugPrint('[LyricsTranslation] Translation request threw exception: $e');
-      if (latestTranslatedLines.any((line) => line.trim().isNotEmpty) ||
-          latestTranslatedText.trim().isNotEmpty) {
-        try {
-          await _saveTranslatedLyricsToDatabase(
-            songPath: request.songPath,
-            cacheKey: request.cacheKey,
-            languageCode: request.languageCode,
-          );
-        } catch (dbError) {
-          debugPrint('[LyricsTranslation] Failed to save partial translation on error: $dbError');
-        }
-      }
       if (cancelToken.isCancelled || (e is DioException && CancelToken.isCancel(e))) {
         debugPrint('[LyricsTranslation] lyrics translation cancelled by user.');
         return null;
@@ -628,13 +602,6 @@ class LyricsTranslationCoordinator {
     _context.bumpRevision();
     if (bumpLayoutRevision) {
       _context.bumpLyricsLayoutRevision();
-    }
-    if (cacheKey != null) {
-      unawaited(_saveTranslatedLyricsToDatabase(
-        songPath: songPath,
-        cacheKey: cacheKey,
-        languageCode: languageCode,
-      ));
     }
   }
 

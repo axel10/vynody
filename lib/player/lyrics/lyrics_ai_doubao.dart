@@ -191,11 +191,9 @@ class LyricsAiDoubaoClient {
       );
     }
 
-    final normalizedTitle = songTitle?.trim();
-    final titleHint = normalizedTitle == null || normalizedTitle.isEmpty
-        ? ''
-        : '这首歌的标题是《$normalizedTitle》。';
-    final prompt = '$titleHint输出这首歌的带标准lrc时间轴的歌词，只输出歌词不输出其他内容';
+    final prompt = LyricsAiPromptBuilder.buildGenerateLyricsPrompt(
+      songTitle: songTitle,
+    );
 
     _PreparedUploadAudio? preparedUpload;
     try {

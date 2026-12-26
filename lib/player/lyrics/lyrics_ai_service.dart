@@ -318,6 +318,9 @@ class LyricsAiService {
 
     String? lastError;
     for (final candidate in candidates) {
+      if (cancelToken?.isCancelled == true) {
+        return 'cancelled';
+      }
       final apiKey = _config.apiKeyForSelection(candidate).trim();
       if (apiKey.isEmpty) {
         lastError = _missingApiKeyMessage(
@@ -466,6 +469,12 @@ class LyricsAiService {
       ];
       String? lastError;
       for (final candidate in candidates) {
+        if (cancelToken?.isCancelled == true) {
+          throw DioException(
+            requestOptions: RequestOptions(path: filePath),
+            type: DioExceptionType.cancel,
+          );
+        }
         final apiKey = _config.apiKeyForSelection(candidate).trim();
         if (apiKey.isEmpty) {
           lastError = _missingApiKeyMessage(
@@ -594,6 +603,12 @@ class LyricsAiService {
 
       String? lastError;
       for (final candidate in candidates) {
+        if (cancelToken?.isCancelled == true) {
+          throw DioException(
+            requestOptions: RequestOptions(path: filePath),
+            type: DioExceptionType.cancel,
+          );
+        }
         final apiKey = _config.apiKeyForSelection(candidate).trim();
         if (apiKey.isEmpty) {
           lastError = _missingApiKeyMessage(
@@ -731,6 +746,12 @@ class LyricsAiService {
 
       String? lastError;
       for (final candidate in candidates) {
+        if (cancelToken?.isCancelled == true) {
+          throw DioException(
+            requestOptions: RequestOptions(path: filePath),
+            type: DioExceptionType.cancel,
+          );
+        }
         final apiKey = _config.apiKeyForSelection(candidate).trim();
         if (apiKey.isEmpty) {
           lastError = _missingApiKeyMessage(
@@ -947,6 +968,7 @@ class LyricsAiService {
       return _normalizeGenerationResult(
         generationOutcome.result,
         preserveKaraokeLineStructure: preserveKaraokeLineStructure,
+        originalLyrics: originalLyrics,
       );
     } catch (e) {
       if (e is DioException && CancelToken.isCancel(e)) {
@@ -1792,7 +1814,8 @@ class LyricsAiService {
     bool lastFailureShouldUseGoogleFlakyMessage = false;
     final modelCandidates = <String>[
       modelId,
-      if (modelId == primaryModelId) fallbackModelId,
+      if (modelId == primaryModelId && fallbackModelId.trim().isNotEmpty)
+        fallbackModelId.trim(),
     ];
 
     for (final effectiveModelId in modelCandidates) {
@@ -1921,11 +1944,8 @@ class LyricsAiService {
             emitProgress(force: true);
           }
 
-          final generatedText = _streamParser.extractText(
-            generatedBuffer.toString(),
-          );
           final cleanedText = LrcUtils.cleanGeneratedLyricsText(
-            generatedText ?? generatedBuffer.toString(),
+            generatedBuffer.toString(),
           );
           final finalText = preserveTimestamps
               ? cleanedText
@@ -1995,6 +2015,7 @@ class LyricsAiService {
 
           final statusCode = e.response?.statusCode;
           if (effectiveModelId == primaryModelId &&
+              fallbackModelId.trim().isNotEmpty &&
               _shouldUseFallbackModel(statusCode)) {
             // 这里只切换模型并重试同一个 fileUri，不会重新上传文件。
             shouldTryNextModel = true;
@@ -2007,7 +2028,8 @@ class LyricsAiService {
             break;
           }
 
-          if (effectiveModelId == fallbackModelId) {
+          if (fallbackModelId.trim().isNotEmpty &&
+              effectiveModelId == fallbackModelId) {
             final specialMessage = _fallbackFailureMessageForStatus(statusCode);
             if (specialMessage != null) {
               return _LyricsGenerationOutcome(

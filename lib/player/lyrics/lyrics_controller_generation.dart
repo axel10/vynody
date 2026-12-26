@@ -177,6 +177,9 @@ class LyricsGenerationCoordinator {
       case 'requesting':
         return _l10n().requestingModelResponse;
       case 'generating':
+        if (currentStatus == _l10n().convertingToKaraoke) {
+          return currentStatus;
+        }
         return _l10n().generatingTaskKind(taskKind);
       case 'retrying':
         return _l10n().retryingTaskKindGeneration(taskKind);
@@ -292,8 +295,6 @@ class LyricsGenerationCoordinator {
       statusLabel: statusLabel,
       modelLabel: modelLabel,
     );
-    String? lastProgressText;
-    List<LyricLine> lastSyncedLines = const [];
 
     try {
       final result = await invoke(
@@ -329,7 +330,6 @@ class LyricsGenerationCoordinator {
 
           final progressText = partialText.trim();
           if (progressText.isEmpty) return;
-          lastProgressText = progressText;
 
           if (!publishProgressively) {
             return;
@@ -343,15 +343,7 @@ class LyricsGenerationCoordinator {
                 translationProvider?.call() ??
                 const <String, MusicLyricTranslation>{},
           );
-          lastSyncedLines = progressLyrics.syncedLines;
           _publishGeneratedLyrics(session, song: song, lyrics: progressLyrics);
-          unawaited(_saveGeneratedLyricsToDatabase(
-            song: song,
-            generatedLyrics: progressLyrics.plainText,
-            syncedLines: progressLyrics.syncedLines,
-            source: databaseSource,
-            recordTimeline: false,
-          ));
         },
       );
 
@@ -360,34 +352,12 @@ class LyricsGenerationCoordinator {
       }
 
       if (cancelToken.isCancelled) {
-        if (publishProgressively &&
-            lastProgressText != null &&
-            lastProgressText!.isNotEmpty) {
-          await _saveGeneratedLyricsToDatabase(
-            song: song,
-            generatedLyrics: lastProgressText!,
-            syncedLines: lastSyncedLines,
-            source: databaseSource,
-            recordTimeline: false,
-          );
-        }
         return null;
       }
 
       if (!result.isSuccess ||
           result.text == null ||
           result.text!.trim().isEmpty) {
-        if (publishProgressively &&
-            lastProgressText != null &&
-            lastProgressText!.isNotEmpty) {
-          await _saveGeneratedLyricsToDatabase(
-            song: song,
-            generatedLyrics: lastProgressText!,
-            syncedLines: lastSyncedLines,
-            source: databaseSource,
-            recordTimeline: false,
-          );
-        }
         return result.errorMessage ?? _l10n().generationFailed;
       }
 
@@ -409,25 +379,6 @@ class LyricsGenerationCoordinator {
         recordTimeline: true,
       );
       return null;
-    } catch (e) {
-      if (publishProgressively &&
-          lastProgressText != null &&
-          lastProgressText!.isNotEmpty) {
-        try {
-          await _saveGeneratedLyricsToDatabase(
-            song: song,
-            generatedLyrics: lastProgressText!,
-            syncedLines: lastSyncedLines,
-            source: databaseSource,
-            recordTimeline: false,
-          );
-        } catch (dbError) {
-          debugPrint(
-            '[LyricsController] Failed to save partial progress on error: $dbError',
-          );
-        }
-      }
-      rethrow;
     } finally {
       _finalizeLyricsGeneration(session);
     }

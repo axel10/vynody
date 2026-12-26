@@ -124,11 +124,8 @@ class LyricsAiOpenRouterClient {
         },
       );
 
-      final generatedText = _streamParser.extractText(
-        generatedBuffer.toString(),
-      );
       final cleanedText = LrcUtils.cleanGeneratedLyricsText(
-        generatedText ?? generatedBuffer.toString(),
+        generatedBuffer.toString(),
       );
       final normalizedText = LrcUtils.normalizeGeneratedLyricsText(cleanedText);
       if (sawRefusalLikeText || _looksLikeRefusalResponse(normalizedText)) {
@@ -147,6 +144,9 @@ class LyricsAiOpenRouterClient {
       onProgress?.call(normalizedText, true);
       return LyricsGenerationResult.success(normalizedText);
     } catch (e) {
+      if (e is DioException && CancelToken.isCancel(e)) {
+        rethrow;
+      }
       return LyricsGenerationResult.failure(
         _formatGenerationErrorMessage(
           e,
@@ -249,11 +249,8 @@ class LyricsAiOpenRouterClient {
         },
       );
 
-      final generatedText = _streamParser.extractText(
-        generatedBuffer.toString(),
-      );
       final cleanedText = LrcUtils.cleanGeneratedLyricsText(
-        generatedText ?? generatedBuffer.toString(),
+        generatedBuffer.toString(),
       );
       final normalizedText = LrcUtils.normalizeGeneratedLyricsText(cleanedText);
       if (sawRefusalLikeText || _looksLikeRefusalResponse(normalizedText)) {
@@ -274,6 +271,9 @@ class LyricsAiOpenRouterClient {
       onProgress?.call(normalizedText, true);
       return LyricsGenerationResult.success(normalizedText);
     } catch (e) {
+      if (e is DioException && CancelToken.isCancel(e)) {
+        rethrow;
+      }
       return LyricsGenerationResult.failure(
         _formatGenerationErrorMessage(
           e,
@@ -379,11 +379,8 @@ class LyricsAiOpenRouterClient {
         },
       );
 
-      final generatedText = _streamParser.extractText(
-        generatedBuffer.toString(),
-      );
       final cleanedText = LrcUtils.cleanGeneratedLyricsText(
-        generatedText ?? generatedBuffer.toString(),
+        generatedBuffer.toString(),
       );
       final normalizedText = LrcUtils.normalizeGeneratedLyricsText(
         cleanedText,
@@ -408,6 +405,9 @@ class LyricsAiOpenRouterClient {
       onProgress?.call(normalizedText, true);
       return LyricsGenerationResult.success(normalizedText);
     } catch (e) {
+      if (e is DioException && CancelToken.isCancel(e)) {
+        rethrow;
+      }
       return LyricsGenerationResult.failure(
         _formatGenerationErrorMessage(
           e,
@@ -658,6 +658,15 @@ class LyricsAiOpenRouterClient {
     }
   }
 
+  static final RegExp _http401Pattern = RegExp(
+    r'(?:status(?:\s+code)?|http|code|error)\s*[:=]?\s*401\b|\b401\s+unauthorized\b',
+    caseSensitive: false,
+  );
+  static final RegExp _http403Pattern = RegExp(
+    r'(?:status(?:\s+code)?|http|code|error)\s*[:=]?\s*403\b|\b403\s+forbidden\b',
+    caseSensitive: false,
+  );
+
   static bool isOpenRouter401Unauthorized(Object error) {
     if (error is DioException) {
       if (error.response?.statusCode == 401) {
@@ -678,12 +687,12 @@ class LyricsAiOpenRouterClient {
         }
       }
       final message = error.message;
-      if (message != null && message.contains('401')) {
+      if (message != null && _http401Pattern.hasMatch(message)) {
         return true;
       }
     }
     final text = error.toString();
-    return text.contains('401');
+    return _http401Pattern.hasMatch(text);
   }
 
   static bool isOpenRouter403Forbidden(Object error) {
@@ -706,12 +715,12 @@ class LyricsAiOpenRouterClient {
         }
       }
       final message = error.message;
-      if (message != null && message.contains('403')) {
+      if (message != null && _http403Pattern.hasMatch(message)) {
         return true;
       }
     }
     final text = error.toString();
-    return text.contains('403');
+    return _http403Pattern.hasMatch(text);
   }
 
   String _formatGenerationErrorMessage(

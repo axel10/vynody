@@ -45,6 +45,8 @@ void main() {
     test('isOpenRouter403Forbidden detects 403 in error string', () {
       expect(LyricsAiOpenRouterClient.isOpenRouter403Forbidden('HTTP status 403 Forbidden'), isTrue);
       expect(LyricsAiOpenRouterClient.isOpenRouter403Forbidden('Some other error 500'), isFalse);
+      expect(LyricsAiOpenRouterClient.isOpenRouter403Forbidden('Request failed id=14032'), isFalse);
+      expect(LyricsAiOpenRouterClient.isOpenRouter403Forbidden('Socket port 4030 unreachable'), isFalse);
     });
   });
 
@@ -88,6 +90,8 @@ void main() {
     test('isOpenRouter401Unauthorized detects 401 in error string', () {
       expect(LyricsAiOpenRouterClient.isOpenRouter401Unauthorized('HTTP status 401 Unauthorized'), isTrue);
       expect(LyricsAiOpenRouterClient.isOpenRouter401Unauthorized('Some other error 500'), isFalse);
+      expect(LyricsAiOpenRouterClient.isOpenRouter401Unauthorized('Request failed id=94015'), isFalse);
+      expect(LyricsAiOpenRouterClient.isOpenRouter401Unauthorized('Timeout after 4010ms'), isFalse);
     });
   });
 }
