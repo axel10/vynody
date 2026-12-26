@@ -1,23 +1,23 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-23T12:23:36Z",
+  "updatedAt": "2026-12-26T12:49:26Z",
   "channels": {
     "stable": {
       "android": {
-        "version": "3.11.8",
-        "url": "https://github.com/axel10/vynody/releases/tag/3.11.8"
+        "version": "3.12.0",
+        "url": "https://github.com/axel10/vynody/releases/tag/3.12.0"
       },
       "windows": {
-        "version": "3.11.8",
-        "url": "https://github.com/axel10/vynody/releases/tag/3.11.8"
+        "version": "3.12.0",
+        "url": "https://github.com/axel10/vynody/releases/tag/3.12.0"
       },
       "macos": {
-        "version": "3.11.8",
-        "url": "https://github.com/axel10/vynody/releases/tag/3.11.8"
+        "version": "3.12.0",
+        "url": "https://github.com/axel10/vynody/releases/tag/3.12.0"
       },
       "linux": {
-        "version": "3.11.8",
-        "url": "https://github.com/axel10/vynody/releases/tag/3.11.8"
+        "version": "3.12.0",
+        "url": "https://github.com/axel10/vynody/releases/tag/3.12.0"
       }
     },
     "beta": {}
