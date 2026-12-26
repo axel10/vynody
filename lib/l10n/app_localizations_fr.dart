@@ -686,7 +686,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get blendedArtworkRequirementHint =>
-      'Actif en plein écran ou fenêtre agrandie sur des écrans 16:10 ou plus larges. Revient automatiquement à la pochette floutée dans les autres formats.';
+      'Actif dans les fenêtres larges en mode paysage sur ordinateur, ou en plein écran non scindé sur les écrans mobiles larges. Revient automatiquement à la pochette floutée dans les autres formats.';
 
   @override
   String get presetColors => 'Couleurs prédéfinies';

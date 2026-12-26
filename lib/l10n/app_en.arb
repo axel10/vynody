@@ -229,7 +229,7 @@
   "solidColor": "Solid Color",
   "customImage": "Custom Image",
   "blendedArtwork": "Blended Artwork",
-  "blendedArtworkRequirementHint": "Active in fullscreen or maximized windows on displays with an aspect ratio of 16:10 or wider. Automatically falls back to blurred artwork otherwise.",
+  "blendedArtworkRequirementHint": "Active in wide landscape windows on desktop, or fullscreen non-split wide displays on mobile. Automatically falls back to blurred artwork otherwise.",
   "presetColors": "Preset Colors",
   "customColor": "Custom Color",
   "uploadImage": "Select Image",

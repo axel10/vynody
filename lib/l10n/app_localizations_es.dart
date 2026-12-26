@@ -686,7 +686,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get blendedArtworkRequirementHint =>
-      'Activo en pantalla completa o ventana maximizada en pantallas de 16:10 o más anchas. En otros tamaños revierte automáticamente a la portada difuminada.';
+      'Activo en ventanas apaisadas amplias en escritorio o en pantalla completa sin dividir en dispositivos móviles panorámicos. En otros tamaños revierte automáticamente a la portada difuminada.';
 
   @override
   String get presetColors => 'Colores preestablecidos';

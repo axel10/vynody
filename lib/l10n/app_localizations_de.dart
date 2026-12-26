@@ -685,7 +685,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get blendedArtworkRequirementHint =>
-      'Aktiv im Vollbild- oder maximierten Modus auf Bildschirmen mit mindestens 16:10 Seitenverhältnis. Andernfalls wird automatisch auf das unscharfe Cover zurückgefallen.';
+      'Aktiv in breiten Querformatfenstern auf dem Desktop sowie im ungeteilten Vollbild auf breiten Mobilbildschirmen. Andernfalls wird automatisch auf das unscharfe Cover zurückgefallen.';
 
   @override
   String get presetColors => 'Voreingestellte Farben';

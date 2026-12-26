@@ -41,7 +41,7 @@ enum ProFeature {
   /// Custom photo and wallpaper playback background
   customImageBackground,
 
-  /// Full-bleed blended artwork playback background for wide maximized/fullscreen displays
+  /// Full-bleed blended artwork playback background for wide displays/windows
   blendedArtworkBackground,
 
   /// Windows WASAPI Exclusive Mode & Bit-Perfect audio output

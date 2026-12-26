@@ -293,7 +293,7 @@
   "solidColor": "Düz Renk",
   "customImage": "Özel Resim",
   "blendedArtwork": "Harmanlanmış Kapak",
-  "blendedArtworkRequirementHint": "16:10 veya daha geniş ekranlarda tam ekran veya ekranı kaplamış pencerelerde etkindir. Diğer pencere modlarında otomatik olarak bulanık kapağa döner.",
+  "blendedArtworkRequirementHint": "Masaüstünde geniş yatay pencerelerde, mobilde ise bölünmemiş tam ekran geniş ekranlarda etkindir. Diğer pencere modlarında otomatik olarak bulanık kapağa döner.",
   "presetColors": "Önceden Tanımlı Renkler",
   "customColor": "Özel Renk",
   "uploadImage": "Resim Seç",

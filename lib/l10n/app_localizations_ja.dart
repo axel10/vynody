@@ -669,7 +669,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get blendedArtworkRequirementHint =>
-      'フルスクリーンまたは最大化ウィンドウ（画面比率 16:10 以上）で有効になります。それ以外の場合はぼかしアートワークに自動的に戻ります。';
+      'デスクトップでは横長のワイドウィンドウ、モバイルでは分割表示以外のワイド画面フルスクリーン時に有効になります。それ以外の場合はぼかしアートワークに自動的に戻ります。';
 
   @override
   String get presetColors => 'プリセット色';

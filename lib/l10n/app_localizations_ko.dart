@@ -670,7 +670,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get blendedArtworkRequirementHint =>
-      '화면 비율이 16:10 이상인 전체 화면 또는 최대화 창에서 적용되며, 그 외 환경에서는 흐린 아트워크 배경으로 자동 전환됩니다.';
+      '데스크톱에서는 가로 비율이 넓은 창에서, 모바일에서는 분할 화면이 아닌 와이드 전체 화면에서 적용됩니다. 그 외 환경에서는 흐린 아트워크 배경으로 자동 전환됩니다.';
 
   @override
   String get presetColors => '프리셋 색상';

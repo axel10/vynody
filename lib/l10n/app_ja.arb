@@ -221,7 +221,7 @@
   "solidColor": "単色",
   "customImage": "カスタム画像",
   "blendedArtwork": "ブレンドアートワーク",
-  "blendedArtworkRequirementHint": "フルスクリーンまたは最大化ウィンドウ（画面比率 16:10 以上）で有効になります。それ以外の場合はぼかしアートワークに自動的に戻ります。",
+  "blendedArtworkRequirementHint": "デスクトップでは横長のワイドウィンドウ、モバイルでは分割表示以外のワイド画面フルスクリーン時に有効になります。それ以外の場合はぼかしアートワークに自動的に戻ります。",
   "presetColors": "プリセット色",
   "customColor": "カスタム色",
   "uploadImage": "画像を選択",

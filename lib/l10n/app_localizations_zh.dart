@@ -666,7 +666,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get blendedArtworkRequirementHint =>
-      '在全屏或窗口最大化且屏幕比例不低于 16:10 时生效，其余窗口形态下自动回退为模糊封面。';
+      '在桌面端横置宽屏窗口或移动端全屏非分屏的宽比例屏幕上生效，其余窗口形态下自动回退为模糊封面。';
 
   @override
   String get presetColors => '预设颜色';
@@ -7374,7 +7374,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get blendedArtworkRequirementHint =>
-      '在全螢幕或視窗最大化且螢幕比例不低於 16:10 時生效，其餘視窗形態下自動回退為模糊封面。';
+      '在桌面端橫置寬螢幕視窗或行動端全螢幕非分割畫面的寬比例螢幕上生效，其餘視窗形態下自動回退為模糊封面。';
 
   @override
   String get presetColors => '預設顏色';

@@ -18,42 +18,49 @@ import 'package:vynody/widgets/playback_ui_tuning.dart';
 /// 播放页背景类型：大屏融合封面（Apple Music TV 风格）。
 const int kPlaybackBackgroundBlendedArtwork = 5;
 
-/// 融合封面生效的最小参考长宽比（1.53 可完整兼容带刘海菜单栏的 MacBook 13"/14"/15"/16"
-/// 物理长宽比 1.538~1.547 及 16:10 / 16:9 / 21:9 显示器，同时拦截 4:3 方屏）。
+/// 移动端融合封面生效的最小参考长宽比（1.53 可完整兼容宽屏手机，同时拦截 4:3 平板）。
 const double kMinBlendedArtworkAspectRatio = 1.53;
 
-/// 桌面端窗口自身的最小横向宽高比兜底阈值。
+/// 桌面端融合封面生效的最小横向视口宽高比阈值（扣除右侧队列抽屉后）。
+/// 1.45 可兼容带侧边 Dock 的 MacBook 非全屏最大化窗口及 3:2 横窗，同时拦截 4:3 及更窄窗口。
 const double kMinBlendedArtworkWindowAspectRatio = 1.45;
+
+/// 计算播放页的实际可见视口尺寸。
+/// 桌面端展开右侧播放队列抽屉且非小窗模式时，需从整窗宽度中扣除抽屉宽度。
+Size resolvePlaybackEffectiveViewportSize({
+  required Size windowSize,
+  required bool isDesktop,
+  required bool isSmallWindow,
+  required bool isRightQueueDrawerOpen,
+  required double rightQueueDrawerWidth,
+}) {
+  if (!isDesktop || isSmallWindow || !isRightQueueDrawerOpen) {
+    return windowSize;
+  }
+  return Size(
+    math.max(0.0, windowSize.width - rightQueueDrawerWidth),
+    windowSize.height,
+  );
+}
 
 /// 判定当前窗口/屏幕形态是否允许启用「融合封面」布局。
 ///
 /// - 小窗模式或无效尺寸一律返回 `false`；
-/// - 桌面端要求处于最大化或全屏、窗口为横向，参考显示器比例 `>= 1.53` 且窗口比例 `>= 1.45`；
+/// - 桌面端不限制是否最大化/全屏或显示器物理比例，仅要求实际可见视口为横向且比例 `>= 1.45`；
 /// - 移动端要求非分屏/悬浮窗全屏状态，且当前方向长短边之比 `>= 1.53`。
 bool isBlendedArtworkLayoutEligible({
   required bool isDesktop,
   required bool isSmallWindow,
-  required bool isWindowMaximized,
-  required bool isWindowFullScreen,
   required bool isMobileWindowedMode,
   required Size viewportSize,
-  Size? displaySize,
 }) {
   if (isSmallWindow) return false;
   if (viewportSize.width <= 0 || viewportSize.height <= 0) return false;
 
   if (isDesktop) {
-    if (!isWindowMaximized && !isWindowFullScreen) return false;
     if (viewportSize.width <= viewportSize.height) return false;
-
-    final Size refSize =
-        (displaySize != null && displaySize.width > 0 && displaySize.height > 0)
-        ? displaySize
-        : viewportSize;
-    final double refAspect = refSize.width / refSize.height;
-    final double winAspect = viewportSize.width / viewportSize.height;
-    return refAspect >= kMinBlendedArtworkAspectRatio &&
-        winAspect >= kMinBlendedArtworkWindowAspectRatio;
+    return (viewportSize.width / viewportSize.height) >=
+        kMinBlendedArtworkWindowAspectRatio;
   }
 
   if (isMobileWindowedMode) return false;

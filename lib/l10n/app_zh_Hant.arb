@@ -204,7 +204,7 @@
   "solidColor": "純色",
   "customImage": "自訂圖片",
   "blendedArtwork": "融合封面",
-  "blendedArtworkRequirementHint": "在全螢幕或視窗最大化且螢幕比例不低於 16:10 時生效，其餘視窗形態下自動回退為模糊封面。",
+  "blendedArtworkRequirementHint": "在桌面端橫置寬螢幕視窗或行動端全螢幕非分割畫面的寬比例螢幕上生效，其餘視窗形態下自動回退為模糊封面。",
   "presetColors": "預設顏色",
   "customColor": "自訂顏色",
   "uploadImage": "選擇圖片",

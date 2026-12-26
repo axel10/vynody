@@ -680,7 +680,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get blendedArtworkRequirementHint =>
-      '16:10 veya daha geniş ekranlarda tam ekran veya ekranı kaplamış pencerelerde etkindir. Diğer pencere modlarında otomatik olarak bulanık kapağa döner.';
+      'Masaüstünde geniş yatay pencerelerde, mobilde ise bölünmemiş tam ekran geniş ekranlarda etkindir. Diğer pencere modlarında otomatik olarak bulanık kapağa döner.';
 
   @override
   String get presetColors => 'Önceden Tanımlı Renkler';

@@ -45,6 +45,7 @@ import '../widgets/mini_queue_view.dart';
 import '../widgets/mini_lyrics_view.dart';
 import 'package:vynody/player/pro/pro_models.dart';
 import 'package:vynody/player/pro/pro_license_service.dart';
+import '../player/platform/right_queue_drawer_controller.dart';
 import 'main_layout_riverpod.dart';
 import 'main_layout.dart' show navigateToMainTab;
 import '../widgets/app_tooltip.dart';
@@ -1169,8 +1170,6 @@ class _PlaybackPageState extends ConsumerState<PlaybackPage> {
     final isTransitioning = ref.watch(audioIsTransitioningProvider);
     final shouldDrawVisualizer = isVisualizerEnabled && !isTransitioning;
     final backgroundType = ref.watch(effectivePlaybackBackgroundTypeProvider);
-    final isWindowMaximized = ref.watch(isWindowMaximizedProvider);
-    final isWindowFullScreen = ref.watch(isWindowFullScreenProvider);
 
     return Listener(
       onPointerDown: (event) {
@@ -1181,15 +1180,12 @@ class _PlaybackPageState extends ConsumerState<PlaybackPage> {
       child: Builder(
         builder: (context) {
           final size = MediaQuery.sizeOf(context);
-          // 这里原来是 OrientationBuilder，而它内部就是 LayoutBuilder：
-          // 布局构建器会把整棵页面子树的重建推迟到 layout 阶段，任何页面级
-          // setState 都要在布局期再全量重建一遍，是拖动卡顿的放大器。
-          // 本页恒为 Scaffold body，约束等于窗口尺寸，直接按窗口尺寸判定方向；
-          // 保留 Builder 只是为了不改动下面这一大段闭包的缩进。
-          final orientation = size.width > size.height
-              ? Orientation.landscape
-              : Orientation.portrait;
-          final l10n = AppLocalizations.of(context)!;
+          final targetPlatform = Theme.of(context).platform;
+          final isDesktop = targetPlatform == TargetPlatform.windows ||
+              targetPlatform == TargetPlatform.macOS ||
+              targetPlatform == TargetPlatform.linux;
+          final isMobile = targetPlatform == TargetPlatform.android ||
+              targetPlatform == TargetPlatform.iOS;
           // 这里原来又 ref.watch 了一次 settingsServiceProvider，与 build 顶部
           // 那次重复；订阅同一 provider 只会有一份依赖，删掉避免误以为有两处。
           final bool isSmallWin = PlaybackPageUiTuning.isSmallWindow(
@@ -1197,6 +1193,29 @@ class _PlaybackPageState extends ConsumerState<PlaybackPage> {
             isWaveformEnabled: isEffectiveWaveform,
             isSmallWindowMode: settings.isSmallWindowMode,
           );
+          final bool isRightDrawerOpen =
+              isDesktop && !isSmallWin && ref.watch(rightQueueDrawerProvider);
+          final double rightDrawerWidth = isRightDrawerOpen
+              ? ref.watch(rightQueueDrawerWidthProvider)
+              : 0.0;
+          final Size effectiveViewportSize =
+              resolvePlaybackEffectiveViewportSize(
+                windowSize: size,
+                isDesktop: isDesktop,
+                isSmallWindow: isSmallWin,
+                isRightQueueDrawerOpen: isRightDrawerOpen,
+                rightQueueDrawerWidth: rightDrawerWidth,
+              );
+          // 这里原来是 OrientationBuilder，而它内部就是 LayoutBuilder：
+          // 布局构建器会把整棵页面子树的重建推迟到 layout 阶段，任何页面级
+          // setState 都要在布局期再全量重建一遍，是拖动卡顿的放大器。
+          // 桌面端展开右侧队列抽屉时扣除抽屉宽度，确保方向判定与 main_layout.dart 一致；
+          // 保留 Builder 只是为了不改动下面这一大段闭包的缩进。
+          final orientation =
+              effectiveViewportSize.width > effectiveViewportSize.height
+              ? Orientation.landscape
+              : Orientation.portrait;
+          final l10n = AppLocalizations.of(context)!;
           _flushLyricsTranslationsAfterSmallWindowExit(isSmallWin);
           final isLandscape =
               !isSmallWin && (orientation == Orientation.landscape);
@@ -1236,12 +1255,6 @@ class _PlaybackPageState extends ConsumerState<PlaybackPage> {
               isSmallWin &&
               smallWindowPanelMode != SmallWindowBottomPanelMode.collapsed;
 
-          final targetPlatform = Theme.of(context).platform;
-          final isDesktop = targetPlatform == TargetPlatform.windows ||
-              targetPlatform == TargetPlatform.macOS ||
-              targetPlatform == TargetPlatform.linux;
-          final isMobile = targetPlatform == TargetPlatform.android ||
-              targetPlatform == TargetPlatform.iOS;
           final isTablet = size.shortestSide >=
               AppOrientationManager.tabletShortestSideBreakpoint;
           final isMobilePhone = isMobile && !isTablet;
@@ -1250,11 +1263,8 @@ class _PlaybackPageState extends ConsumerState<PlaybackPage> {
           final bool isBlendedCoverEligible = isBlendedArtworkLayoutEligible(
             isDesktop: isDesktop,
             isSmallWindow: isSmallWin,
-            isWindowMaximized: isWindowMaximized,
-            isWindowFullScreen: isWindowFullScreen,
             isMobileWindowedMode: isMobileWindowedMode,
-            viewportSize: size,
-            displaySize: logicalDisplaySizeOf(context),
+            viewportSize: effectiveViewportSize,
           );
           final int resolvedBackgroundType =
               (backgroundType == kPlaybackBackgroundBlendedArtwork &&

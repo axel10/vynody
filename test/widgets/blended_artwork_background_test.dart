@@ -69,82 +69,55 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   group('isBlendedArtworkLayoutEligible', () {
-    test('desktop allows maximized/fullscreen on 16:10, 16:9 and MacBook notch displays', () {
-      // Standard 16:9 maximized
-      expect(
-        isBlendedArtworkLayoutEligible(
-          isDesktop: true,
-          isSmallWindow: false,
-          isWindowMaximized: true,
-          isWindowFullScreen: false,
-          isMobileWindowedMode: false,
-          viewportSize: const Size(1920, 1040),
-          displaySize: const Size(1920, 1080),
-        ),
-        isTrue,
-      );
-      // Standard 16:10 fullscreen
-      expect(
-        isBlendedArtworkLayoutEligible(
-          isDesktop: true,
-          isSmallWindow: false,
-          isWindowMaximized: false,
-          isWindowFullScreen: true,
-          isMobileWindowedMode: false,
-          viewportSize: const Size(1680, 1050),
-          displaySize: const Size(1680, 1050),
-        ),
-        isTrue,
-      );
-      // MacBook Pro 14" notch display (3024x1964 => 1.5397)
-      expect(
-        isBlendedArtworkLayoutEligible(
-          isDesktop: true,
-          isSmallWindow: false,
-          isWindowMaximized: true,
-          isWindowFullScreen: false,
-          isMobileWindowedMode: false,
-          viewportSize: const Size(1512, 945),
-          displaySize: const Size(1512, 982),
-        ),
-        isTrue,
-      );
+    test('desktop allows wide landscape windows regardless of maximized state', () {
+      // Floating / non-maximized wide landscape windows
+      final allowedSizes = <Size>[
+        const Size(1280, 720), // 16:9 (~1.78)
+        const Size(1440, 900), // 16:10 (1.60)
+        const Size(1512, 945), // MacBook Pro 14" (1.60)
+        const Size(1442, 957), // MacBook with side Dock (~1.51)
+        const Size(1050, 700), // 3:2 (1.50)
+        const Size(1450, 1000), // exact 1.45 boundary
+      ];
+      for (final size in allowedSizes) {
+        expect(
+          isBlendedArtworkLayoutEligible(
+            isDesktop: true,
+            isSmallWindow: false,
+            isMobileWindowedMode: false,
+            viewportSize: size,
+          ),
+          isTrue,
+          reason: 'Expected $size (ratio ${size.width / size.height}) to be eligible',
+        );
+      }
     });
 
-    test('desktop rejects floating window, small window mode, and 4:3 displays', () {
-      expect(
-        isBlendedArtworkLayoutEligible(
-          isDesktop: true,
-          isSmallWindow: false,
-          isWindowMaximized: false,
-          isWindowFullScreen: false,
-          isMobileWindowedMode: false,
-          viewportSize: const Size(1280, 720),
-          displaySize: const Size(1920, 1080),
-        ),
-        isFalse,
-      );
+    test('desktop rejects narrow, square, portrait, and small window mode', () {
+      final rejectedSizes = <Size>[
+        const Size(1024, 768), // 4:3 (~1.33)
+        const Size(1440, 1000), // 1.44 (just below threshold)
+        const Size(800, 800), // square
+        const Size(600, 900), // portrait
+      ];
+      for (final size in rejectedSizes) {
+        expect(
+          isBlendedArtworkLayoutEligible(
+            isDesktop: true,
+            isSmallWindow: false,
+            isMobileWindowedMode: false,
+            viewportSize: size,
+          ),
+          isFalse,
+          reason: 'Expected $size to be rejected',
+        );
+      }
       expect(
         isBlendedArtworkLayoutEligible(
           isDesktop: true,
           isSmallWindow: true,
-          isWindowMaximized: true,
-          isWindowFullScreen: true,
           isMobileWindowedMode: false,
           viewportSize: const Size(1920, 1080),
-          displaySize: const Size(1920, 1080),
-        ),
-        isFalse,
-      );
-      expect(
-        isBlendedArtworkLayoutEligible(
-          isDesktop: true,
-          isSmallWindow: false,
-          isWindowMaximized: true,
-          isWindowFullScreen: false,
-          isMobileWindowedMode: false,
-          viewportSize: const Size(1024, 768),
-          displaySize: const Size(1024, 768),
         ),
         isFalse,
       );
@@ -156,8 +129,6 @@ void main() {
         isBlendedArtworkLayoutEligible(
           isDesktop: false,
           isSmallWindow: false,
-          isWindowMaximized: false,
-          isWindowFullScreen: false,
           isMobileWindowedMode: false,
           viewportSize: const Size(390, 844),
         ),
@@ -168,8 +139,6 @@ void main() {
         isBlendedArtworkLayoutEligible(
           isDesktop: false,
           isSmallWindow: false,
-          isWindowMaximized: false,
-          isWindowFullScreen: false,
           isMobileWindowedMode: false,
           viewportSize: const Size(844, 390),
         ),
@@ -180,8 +149,6 @@ void main() {
         isBlendedArtworkLayoutEligible(
           isDesktop: false,
           isSmallWindow: false,
-          isWindowMaximized: false,
-          isWindowFullScreen: false,
           isMobileWindowedMode: false,
           viewportSize: const Size(1024, 768),
         ),
@@ -192,10 +159,102 @@ void main() {
         isBlendedArtworkLayoutEligible(
           isDesktop: false,
           isSmallWindow: false,
-          isWindowMaximized: false,
-          isWindowFullScreen: false,
           isMobileWindowedMode: true,
           viewportSize: const Size(390, 844),
+        ),
+        isFalse,
+      );
+    });
+  });
+
+  group('resolvePlaybackEffectiveViewportSize', () {
+    test('deducts right queue drawer width on desktop when open', () {
+      final narrowEffective = resolvePlaybackEffectiveViewportSize(
+        windowSize: const Size(1280, 800),
+        isDesktop: true,
+        isSmallWindow: false,
+        isRightQueueDrawerOpen: true,
+        rightQueueDrawerWidth: 340,
+      );
+      expect(narrowEffective, const Size(940, 800));
+      expect(
+        isBlendedArtworkLayoutEligible(
+          isDesktop: true,
+          isSmallWindow: false,
+          isMobileWindowedMode: false,
+          viewportSize: narrowEffective,
+        ),
+        isFalse,
+      );
+
+      final wideEffective = resolvePlaybackEffectiveViewportSize(
+        windowSize: const Size(1600, 800),
+        isDesktop: true,
+        isSmallWindow: false,
+        isRightQueueDrawerOpen: true,
+        rightQueueDrawerWidth: 340,
+      );
+      expect(wideEffective, const Size(1260, 800));
+      expect(
+        isBlendedArtworkLayoutEligible(
+          isDesktop: true,
+          isSmallWindow: false,
+          isMobileWindowedMode: false,
+          viewportSize: wideEffective,
+        ),
+        isTrue,
+      );
+    });
+
+    test('does not deduct width when drawer is closed, small window mode, or mobile', () {
+      const windowSize = Size(1280, 800);
+      expect(
+        resolvePlaybackEffectiveViewportSize(
+          windowSize: windowSize,
+          isDesktop: true,
+          isSmallWindow: false,
+          isRightQueueDrawerOpen: false,
+          rightQueueDrawerWidth: 340,
+        ),
+        windowSize,
+      );
+      expect(
+        resolvePlaybackEffectiveViewportSize(
+          windowSize: windowSize,
+          isDesktop: true,
+          isSmallWindow: true,
+          isRightQueueDrawerOpen: true,
+          rightQueueDrawerWidth: 340,
+        ),
+        windowSize,
+      );
+      expect(
+        resolvePlaybackEffectiveViewportSize(
+          windowSize: windowSize,
+          isDesktop: false,
+          isSmallWindow: false,
+          isRightQueueDrawerOpen: true,
+          rightQueueDrawerWidth: 340,
+        ),
+        windowSize,
+      );
+    });
+
+    test('clamps effective width to zero when drawer is wider than window', () {
+      final effective = resolvePlaybackEffectiveViewportSize(
+        windowSize: const Size(300, 800),
+        isDesktop: true,
+        isSmallWindow: false,
+        isRightQueueDrawerOpen: true,
+        rightQueueDrawerWidth: 340,
+      );
+      expect(effective, const Size(0, 800));
+      expect(
+        isBlendedArtworkLayoutEligible(
+          isDesktop: true,
+          isSmallWindow: false,
+          isMobileWindowedMode: false,
+          viewportSize: effective,
         ),
         isFalse,
       );

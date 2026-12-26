@@ -680,7 +680,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get blendedArtworkRequirementHint =>
-      'Active in fullscreen or maximized windows on displays with an aspect ratio of 16:10 or wider. Automatically falls back to blurred artwork otherwise.';
+      'Active in wide landscape windows on desktop, or fullscreen non-split wide displays on mobile. Automatically falls back to blurred artwork otherwise.';
 
   @override
   String get presetColors => 'Preset Colors';
