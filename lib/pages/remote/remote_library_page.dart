@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:oktoast/oktoast.dart';
 import '../../player/metadata/metadata_database.dart';
 import '../../models/music_file.dart';
 import '../../player/audio/audio_riverpod.dart';
@@ -135,6 +136,7 @@ class RemoteLibraryPageState extends ConsumerState<RemoteLibraryPage> {
   List<MusicFile> _songs = [];
   final Map<String, String> _artistIdBySongPath = {};
   final Set<String> _starredSongIds = {};
+  final Set<String> _starringSongIds = {};
   String? _songsError;
   final TextEditingController _songSearchController = TextEditingController();
   final FocusNode _songSearchFocusNode = FocusNode();
@@ -928,6 +930,7 @@ class RemoteLibraryPageState extends ConsumerState<RemoteLibraryPage> {
       _starredAlbumIds.clear();
       _starredArtistIds.clear();
       _starredSongIds.clear();
+      _starringSongIds.clear();
       _artistIdBySongPath.clear();
       _selectedArtistId = null;
       _selectedPlaylistId = _starredPlaylistId;
@@ -1908,9 +1911,11 @@ class RemoteLibraryPageState extends ConsumerState<RemoteLibraryPage> {
   Future<void> _toggleSongStar(MusicFile song) async {
     final trackId = RemoteMediaResolver.extractTrackId(song) ??
         (song.id != null && song.id! > 0 ? song.id.toString() : '');
-    if (trackId.isEmpty) return;
+    if (trackId.isEmpty || _starringSongIds.contains(trackId)) return;
 
+    final serverId = widget.server.id;
     final isCurrentlyStarred = _starredSongIds.contains(trackId);
+    _starringSongIds.add(trackId);
     setState(() {
       if (isCurrentlyStarred) {
         _starredSongIds.remove(trackId);
@@ -1923,16 +1928,25 @@ class RemoteLibraryPageState extends ConsumerState<RemoteLibraryPage> {
           starredSongIds: _starredSongIds,
         );
     unawaited(MetadataDatabase().saveRemoteLibraryCache(
-      serverId: widget.server.id,
+      serverId: serverId,
       category: 'songs_starred',
       dataJson: jsonEncode(_starredSongIds.toList()),
     ));
 
-    final success = isCurrentlyStarred
-        ? await _client.unstar(id: trackId)
-        : await _client.star(id: trackId);
+    var success = false;
+    try {
+      success = isCurrentlyStarred
+          ? await _client.unstar(id: trackId)
+          : await _client.star(id: trackId);
+    } catch (_) {
+      success = false;
+    } finally {
+      if (widget.server.id == serverId) {
+        _starringSongIds.remove(trackId);
+      }
+    }
 
-    if (!success && mounted) {
+    if (!success && mounted && widget.server.id == serverId) {
       setState(() {
         if (isCurrentlyStarred) {
           _starredSongIds.add(trackId);
@@ -1944,10 +1958,11 @@ class RemoteLibraryPageState extends ConsumerState<RemoteLibraryPage> {
             starredSongIds: _starredSongIds,
           );
       unawaited(MetadataDatabase().saveRemoteLibraryCache(
-        serverId: widget.server.id,
+        serverId: serverId,
         category: 'songs_starred',
         dataJson: jsonEncode(_starredSongIds.toList()),
       ));
+      showToast(AppLocalizations.of(context)!.starFailed);
     }
   }
 

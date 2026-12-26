@@ -262,6 +262,7 @@ class RemoteArtistDetailContentState
   List<MusicFile> _allSongs = [];
   Map<String, dynamic>? _artistInfo;
   bool _isStarred = false;
+  bool _isTogglingStar = false;
   String _resolvedArtistId = '';
   bool _isRevalidating = false;
 
@@ -308,6 +309,7 @@ class RemoteArtistDetailContentState
         _allSongs = [];
         _artistInfo = null;
         _isStarred = false;
+        _isTogglingStar = false;
         _isLoading = true;
         _error = null;
       });
@@ -1087,44 +1089,66 @@ class RemoteArtistDetailContentState
   Future<void> _toggleStarArtist(AppLocalizations l10n) async {
     final effectiveId =
         _resolvedArtistId.isNotEmpty ? _resolvedArtistId : widget.artistId;
-    if (effectiveId.isEmpty) return;
+    if (effectiveId.isEmpty || _isTogglingStar) return;
+
+    final serverId = widget.server.id;
+    final previousStarred = _isStarred;
+    final nextStarred = !previousStarred;
+
+    _isTogglingStar = true;
+    setState(() => _isStarred = nextStarred);
+    _updateSessionStarredArtist(effectiveId, nextStarred);
+
     final client = RemoteMediaLibraryClient.create(
       server: widget.server,
       password: widget.password,
     );
-    if (_isStarred) {
-      final ok = await client.unstar(artistId: effectiveId);
-      if (ok && mounted) {
-        setState(() => _isStarred = false);
-        final currentStarred = Set<String>.from(
-          ref
-                  .read(activeRemoteSessionProvider)
-                  ?.navidromeStarredArtistIds ??
-              {},
-        );
-        currentStarred.remove(effectiveId);
-        ref
-            .read(activeRemoteSessionProvider.notifier)
-            .updateNavidromeArtists(starredArtistIds: currentStarred);
-        showToast(l10n.unstarredSuccess);
-      }
-    } else {
-      final ok = await client.star(artistId: effectiveId);
-      if (ok && mounted) {
-        setState(() => _isStarred = true);
-        final currentStarred = Set<String>.from(
-          ref
-                  .read(activeRemoteSessionProvider)
-                  ?.navidromeStarredArtistIds ??
-              {},
-        );
-        currentStarred.add(effectiveId);
-        ref
-            .read(activeRemoteSessionProvider.notifier)
-            .updateNavidromeArtists(starredArtistIds: currentStarred);
-        showToast(l10n.starredSuccess);
-      }
+
+    var ok = false;
+    try {
+      ok = previousStarred
+          ? await client.unstar(artistId: effectiveId)
+          : await client.star(artistId: effectiveId);
+    } catch (_) {
+      ok = false;
     }
+
+    final isSameArtist = mounted &&
+        widget.server.id == serverId &&
+        (_resolvedArtistId.isNotEmpty ? _resolvedArtistId : widget.artistId) ==
+            effectiveId;
+    if (isSameArtist) {
+      _isTogglingStar = false;
+    }
+
+    if (!ok) {
+      if (isSameArtist) {
+        setState(() => _isStarred = previousStarred);
+      }
+      if (mounted && widget.server.id == serverId) {
+        _updateSessionStarredArtist(effectiveId, previousStarred);
+        showToast(l10n.starFailed);
+      }
+      return;
+    }
+
+    if (isSameArtist) {
+      showToast(nextStarred ? l10n.starredSuccess : l10n.unstarredSuccess);
+    }
+  }
+
+  void _updateSessionStarredArtist(String artistId, bool isStarred) {
+    final currentStarred = Set<String>.from(
+      ref.read(activeRemoteSessionProvider)?.navidromeStarredArtistIds ?? {},
+    );
+    if (isStarred) {
+      currentStarred.add(artistId);
+    } else {
+      currentStarred.remove(artistId);
+    }
+    ref
+        .read(activeRemoteSessionProvider.notifier)
+        .updateNavidromeArtists(starredArtistIds: currentStarred);
   }
 
   List<Widget> _buildLandscapeAlbumSlivers({

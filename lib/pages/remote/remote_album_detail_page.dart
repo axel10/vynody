@@ -70,6 +70,7 @@ class _RemoteAlbumDetailPageState
   List<MusicFile> _tracks = [];
   final Map<String, String> _artistIdBySongPath = {};
   bool _isStarred = false;
+  bool _isTogglingStar = false;
   late final ScrollController _scrollController;
   final ValueNotifier<bool> _isCoverVisible = ValueNotifier<bool>(true);
   final ValueNotifier<double> _scrollProgress = ValueNotifier<double>(0.0);
@@ -99,6 +100,7 @@ class _RemoteAlbumDetailPageState
         _tracks = [];
         _artistIdBySongPath.clear();
         _isStarred = false;
+        _isTogglingStar = false;
         _isLoading = true;
         _error = null;
         _highlightedSongPath = widget.highlightedSongPath;
@@ -349,6 +351,44 @@ class _RemoteAlbumDetailPageState
     }
   }
 
+  Future<void> _toggleStarAlbum(AppLocalizations l10n) async {
+    final albumId = widget.albumId;
+    if (albumId.isEmpty || _isTogglingStar) return;
+
+    final serverId = widget.server.id;
+    final previousStarred = _isStarred;
+    final nextStarred = !previousStarred;
+
+    _isTogglingStar = true;
+    setState(() => _isStarred = nextStarred);
+
+    final client = RemoteMediaLibraryClient.create(
+      server: widget.server,
+      password: widget.password,
+    );
+
+    var ok = false;
+    try {
+      ok = previousStarred
+          ? await client.unstar(albumId: albumId)
+          : await client.star(albumId: albumId);
+    } catch (_) {
+      ok = false;
+    }
+
+    final isSameAlbum =
+        mounted && widget.server.id == serverId && widget.albumId == albumId;
+    if (!isSameAlbum) return;
+
+    _isTogglingStar = false;
+    if (!ok) {
+      setState(() => _isStarred = previousStarred);
+      showToast(l10n.starFailed);
+      return;
+    }
+    showToast(nextStarred ? l10n.starredSuccess : l10n.unstarredSuccess);
+  }
+
   Future<void> _playAll({bool shuffle = false}) async {
     if (_tracks.isEmpty) return;
     final l10n = AppLocalizations.of(context)!;
@@ -489,26 +529,7 @@ class _RemoteAlbumDetailPageState
         style: outlinedStyle,
       ),
       OutlinedButton.icon(
-        onPressed: () async {
-          final l10n = AppLocalizations.of(context)!;
-          final client = RemoteMediaLibraryClient.create(
-            server: widget.server,
-            password: widget.password,
-          );
-          if (_isStarred) {
-            final ok = await client.unstar(albumId: widget.albumId);
-            if (ok && mounted) {
-              setState(() => _isStarred = false);
-              showToast(l10n.unstarredSuccess);
-            }
-          } else {
-            final ok = await client.star(albumId: widget.albumId);
-            if (ok && mounted) {
-              setState(() => _isStarred = true);
-              showToast(l10n.starredSuccess);
-            }
-          }
-        },
+        onPressed: () => _toggleStarAlbum(AppLocalizations.of(context)!),
         icon: Icon(
           _isStarred ? AppIcons.pick(AppIcons.favoriteActive, Icons.favorite_rounded) : AppIcons.pick(AppIcons.favorite, Icons.favorite_border_rounded),
           size: 18,
