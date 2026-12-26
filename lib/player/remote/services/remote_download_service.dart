@@ -1319,7 +1319,8 @@ class _JellyfinDownloadSource extends _StructuredDownloadSource {
       _StructuredDownloadSource.fallbackTrackId(song);
 
   @override
-  String buildDownloadUrl(String trackId) => _client.buildStreamUrl(trackId);
+  String buildDownloadUrl(String trackId) =>
+      _client.buildStreamUrl(trackId, maxBitRate: 0);
 }
 
 /// 服务端返回 200 但响应体为空（或被反代截断），用于在落盘前中止并给出明确文案。

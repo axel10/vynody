@@ -251,6 +251,7 @@ class RemoteMediaResolver {
     if (idx <= 0) return null;
     final serverId = cacheKey.substring(0, idx);
     var trackIdOrPath = cacheKey.substring(idx + 1);
+    trackIdOrPath = trackIdOrPath.replaceFirst(RegExp(r':br\d+$'), '');
     try {
       trackIdOrPath = Uri.decodeFull(trackIdOrPath);
     } catch (_) {}
@@ -293,7 +294,19 @@ class RemoteMediaResolver {
       return ResolvedAudioUri(uri: remoteUri);
     }
 
-    final cacheKey = '${info.serverId}:${info.trackIdOrPath}';
+    final servers = storage.loadServers();
+    final server = servers.cast<RemoteServer?>().firstWhere(
+      (s) => s?.id == info.serverId,
+      orElse: () => null,
+    );
+
+    final effectiveBitRate = info.type.isMediaLibrary
+        ? (maxBitRate ?? server?.maxBitRate)
+        : null;
+    final cacheKey = (effectiveBitRate != null && effectiveBitRate > 0)
+        ? '${info.serverId}:${info.trackIdOrPath}:br$effectiveBitRate'
+        : '${info.serverId}:${info.trackIdOrPath}';
+
     if (await cacheManager.isTrackCached(cacheKey)) {
       final cachedFile = await cacheManager.getCacheFile(cacheKey);
       if (await cachedFile.exists() && await cachedFile.length() > 0) {
@@ -305,11 +318,9 @@ class RemoteMediaResolver {
       }
     }
 
-    final servers = storage.loadServers();
-    final server = servers.firstWhere(
-      (s) => s.id == info.serverId,
-      orElse: () => throw StateError('Server with ID ${info.serverId} not found'),
-    );
+    if (server == null) {
+      throw StateError('Server with ID ${info.serverId} not found');
+    }
 
     final password = await storage.getPassword(server.id) ?? '';
 
@@ -317,24 +328,24 @@ class RemoteMediaResolver {
       final client = SubsonicClient(server: server, password: password);
       final streamUrl = client.buildStreamUrl(
         info.trackIdOrPath,
-        maxBitRate: maxBitRate ?? server.maxBitRate,
+        maxBitRate: effectiveBitRate,
       );
 
       return ResolvedAudioUri(
         uri: streamUrl,
-        cacheKey: '${server.id}:${info.trackIdOrPath}',
+        cacheKey: cacheKey,
       );
     } else if (info.type.isJellyfinFamily) {
       final client = JellyfinClient(server: server, password: password);
       await client.authenticate();
       final streamUrl = client.buildStreamUrl(
         info.trackIdOrPath,
-        maxBitRate: maxBitRate ?? server.maxBitRate,
+        maxBitRate: effectiveBitRate,
       );
 
       return ResolvedAudioUri(
         uri: streamUrl,
-        cacheKey: '${server.id}:${info.trackIdOrPath}',
+        cacheKey: cacheKey,
       );
     } else if (info.type == RemoteServerType.smb) {
       final parts = parseSmbParts(info.trackIdOrPath);
@@ -346,7 +357,7 @@ class RemoteMediaResolver {
 
       return ResolvedAudioUri(
         uri: streamUrl,
-        cacheKey: '${server.id}:${info.trackIdOrPath}',
+        cacheKey: cacheKey,
       );
     } else {
       final client = WebDavClient(server: server, password: password);
@@ -355,7 +366,7 @@ class RemoteMediaResolver {
       return ResolvedAudioUri(
         uri: streamUrl,
         headers: client.authHeaders,
-        cacheKey: '${server.id}:${info.trackIdOrPath}',
+        cacheKey: cacheKey,
       );
     }
   }

@@ -454,4 +454,38 @@ void main() {
       'subsonic://srv_emby/86',
     );
   });
+
+  test('resolvePlayableSource isolates cacheKey by maxBitRate and strips it in uriFromCacheKey', () async {
+    final transcodedSubsonic = subsonicServer.copyWith(maxBitRate: 128);
+    await storage.saveServers([transcodedSubsonic, webdavServer]);
+
+    final rawSource = await resolver.resolvePlayableSource(
+      'subsonic://subsonic_test/track_123',
+      maxBitRate: 0,
+    );
+    expect(rawSource.cacheKey, 'subsonic_test:track_123');
+    expect(Uri.parse(rawSource.uri).queryParameters['format'], 'raw');
+    expect(
+      Uri.parse(rawSource.uri).queryParameters.containsKey('maxBitRate'),
+      isFalse,
+    );
+
+    final transcodedSource = await resolver.resolvePlayableSource(
+      'subsonic://subsonic_test/track_123',
+    );
+    expect(transcodedSource.cacheKey, 'subsonic_test:track_123:br128');
+    expect(Uri.parse(transcodedSource.uri).queryParameters['maxBitRate'], '128');
+    expect(Uri.parse(transcodedSource.uri).queryParameters['format'], 'mp3');
+
+    expect(
+      RemoteMediaResolver.uriFromCacheKey(
+        'subsonic_test:track_123:br128',
+        storage,
+      ),
+      'subsonic://subsonic_test/track_123',
+    );
+
+    final cleared = transcodedSubsonic.copyWith(clearMaxBitRate: true);
+    expect(cleared.maxBitRate, isNull);
+  });
 }

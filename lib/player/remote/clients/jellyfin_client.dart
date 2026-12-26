@@ -380,7 +380,7 @@ class JellyfinClient {
     final bitRate = maxBitRate ?? server.maxBitRate;
     if (bitRate != null && bitRate > 0) {
       final bps = bitRate * 1000;
-      return '$baseUrl/Audio/$encodedId/stream?static=false&maxStreamingBitrate=$bps$tokenParam';
+      return '$baseUrl/Audio/$encodedId/stream?static=false&maxStreamingBitrate=$bps&audioCodec=mp3&container=mp3$tokenParam';
     }
     return '$baseUrl/Audio/$encodedId/stream?static=true$tokenParam';
   }

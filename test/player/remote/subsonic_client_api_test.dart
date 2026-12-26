@@ -620,5 +620,25 @@ void main() {
 
       expect(await adapter.reportPlayback(trackId: '  '), isFalse);
     });
+
+    test('buildStreamUrl transcodes to mp3 when maxBitRate > 0 and uses raw otherwise',
+        () {
+      final client = SubsonicClient(server: server, password: 'demo');
+      final transcoded = Uri.parse(client.buildStreamUrl('s-1'));
+      expect(transcoded.path, '/rest/stream');
+      expect(transcoded.queryParameters['id'], 's-1');
+      expect(transcoded.queryParameters['maxBitRate'], '320');
+      expect(transcoded.queryParameters['format'], 'mp3');
+
+      final rawOverride = Uri.parse(client.buildStreamUrl('s-1', maxBitRate: 0));
+      expect(rawOverride.queryParameters['format'], 'raw');
+      expect(rawOverride.queryParameters.containsKey('maxBitRate'), isFalse);
+
+      final rawServer = server.copyWith(clearMaxBitRate: true);
+      final rawClient = SubsonicClient(server: rawServer, password: 'demo');
+      final raw = Uri.parse(rawClient.buildStreamUrl('s-1'));
+      expect(raw.queryParameters['format'], 'raw');
+      expect(raw.queryParameters.containsKey('maxBitRate'), isFalse);
+    });
   });
 }

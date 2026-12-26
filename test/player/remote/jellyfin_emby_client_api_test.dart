@@ -76,6 +76,13 @@ void main() {
       expect(jfStream.path, '/Audio/song-1/stream');
       expect(jfStream.queryParameters['static'], 'false');
       expect(jfStream.queryParameters['maxStreamingBitrate'], '320000');
+      expect(jfStream.queryParameters['audioCodec'], 'mp3');
+      expect(jfStream.queryParameters['container'], 'mp3');
+
+      final jfOverrideRaw =
+          Uri.parse(jfClient.buildStreamUrl('song-1', maxBitRate: 0));
+      expect(jfOverrideRaw.queryParameters['static'], 'true');
+      expect(jfOverrideRaw.queryParameters.containsKey('audioCodec'), isFalse);
 
       final jfRawStream = Uri.parse(jfClient.buildRawStreamUrl('song-1'));
       expect(jfRawStream.path, '/Audio/song-1/stream');
@@ -83,6 +90,8 @@ void main() {
 
       final embyStream = Uri.parse(embyClient.buildStreamUrl('song-1'));
       expect(embyStream.path, '/emby/Audio/song-1/stream');
+      expect(embyStream.queryParameters['audioCodec'], 'mp3');
+      expect(embyStream.queryParameters['container'], 'mp3');
 
       final jfCover = Uri.parse(jfClient.buildCoverArtUrl('alb-1', size: 400));
       expect(jfCover.path, '/Items/alb-1/Images/Primary');

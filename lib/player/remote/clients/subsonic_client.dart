@@ -146,6 +146,9 @@ class SubsonicClient {
     final bitRate = maxBitRate ?? server.maxBitRate;
     if (bitRate != null && bitRate > 0) {
       params['maxBitRate'] = bitRate;
+      params['format'] = 'mp3';
+    } else {
+      params['format'] = 'raw';
     }
     return buildUrl('stream', params);
   }
