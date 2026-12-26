@@ -419,4 +419,39 @@ void main() {
       'Legacy Artist',
     );
   });
+
+  test('uriFromCacheKey preserves emby and jellyfin schemes when storage is provided', () async {
+    final embyServer = RemoteServer(
+      id: 'srv_emby',
+      name: 'My Emby',
+      type: RemoteServerType.emby,
+      url: 'http://192.168.50.243:8097',
+      username: 'Administrator',
+      createdAt: DateTime.now(),
+    );
+    final jellyfinServer = RemoteServer(
+      id: 'srv_jf',
+      name: 'My Jellyfin',
+      type: RemoteServerType.jellyfin,
+      url: 'http://192.168.50.243:8096',
+      username: 'user',
+      createdAt: DateTime.now(),
+    );
+    await storage.saveServers([embyServer, jellyfinServer]);
+
+    expect(
+      RemoteMediaResolver.uriFromCacheKey('srv_emby:86', storage),
+      'emby://srv_emby/86',
+    );
+    expect(
+      RemoteMediaResolver.uriFromCacheKey('srv_jf:123', storage),
+      'jellyfin://srv_jf/123',
+    );
+    // Without storage, unknown scheme falls back to subsonic:// (the bug that
+    // previously broke Emby/Jellyfin waveform updates in _handleRemoteTrackCacheReady).
+    expect(
+      RemoteMediaResolver.uriFromCacheKey('srv_emby:86'),
+      'subsonic://srv_emby/86',
+    );
+  });
 }

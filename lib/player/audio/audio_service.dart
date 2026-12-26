@@ -3594,11 +3594,13 @@ class AudioService extends Notifier<AudioSnapshot> {
   }
 
   void _handleRemoteTrackCacheReady(String cacheKey, File file) {
-    final virtualUri = RemoteMediaResolver.uriFromCacheKey(cacheKey);
-    if (virtualUri == null || virtualUri.isEmpty) return;
-
     unawaited(() async {
+      String? virtualUri;
       try {
+        final storage = await ref.read(remoteServerStorageProvider.future);
+        virtualUri = RemoteMediaResolver.uriFromCacheKey(cacheKey, storage);
+        if (virtualUri == null || virtualUri.isEmpty) return;
+
         debugPrint(
           '[AudioService] Remote track cached on disk: $virtualUri (${file.path})',
         );
@@ -3692,7 +3694,7 @@ class AudioService extends Notifier<AudioSnapshot> {
         }
       } catch (e) {
         debugPrint(
-          '[AudioService] Failed to process cached remote metadata for $virtualUri: $e',
+          '[AudioService] Failed to process cached remote metadata for ${virtualUri ?? cacheKey}: $e',
         );
       }
     }());
