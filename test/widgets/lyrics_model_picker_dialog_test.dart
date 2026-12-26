@@ -114,10 +114,13 @@ void main() {
     await openPickerDialog(tester, surfaceSize: const Size(390, 844));
 
     expect(
-      find.byType(DropdownButtonFormField<LyricsAiProvider>),
+      find.byWidgetPredicate((widget) => widget is DropdownButtonFormField),
       findsOneWidget,
     );
-    expect(find.byType(PopupMenuButton<LyricsAiProvider>), findsNothing);
+    expect(
+      find.byWidgetPredicate((widget) => widget is PopupMenuButton),
+      findsNothing,
+    );
     expect(tester.takeException(), isNull);
   });
 
@@ -125,9 +128,12 @@ void main() {
       (tester) async {
     await openPickerDialog(tester, surfaceSize: const Size(900, 800));
 
-    expect(find.byType(PopupMenuButton<LyricsAiProvider>), findsOneWidget);
     expect(
-      find.byType(DropdownButtonFormField<LyricsAiProvider>),
+      find.byWidgetPredicate((widget) => widget is PopupMenuButton),
+      findsOneWidget,
+    );
+    expect(
+      find.byWidgetPredicate((widget) => widget is DropdownButtonFormField),
       findsNothing,
     );
 

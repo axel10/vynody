@@ -1739,8 +1739,8 @@ class JellyfinClient {
 
   /// 拉取歌词，返回四态结论（hit / absent / unsupported / failed）。
   ///
-  /// 支持 Jellyfin 10.9+ 的 `/Audio/{id}/Lyrics`；更早版本该端点不存在，
-  /// 返回 404 时记入能力缓存，后续曲目不再重复请求。
+  /// 支持 Jellyfin 10.9+ 的 `/Audio/{id}/Lyrics`；由于单首曲目无歌词时同样
+  /// 返回 HTTP 404，404 仅视为当前曲目 `absent`，不写入服务端能力缓存。
   Future<MediaServerLyricsResult> fetchLyricsResult(
     String trackId, {
     CancelToken? cancelToken,

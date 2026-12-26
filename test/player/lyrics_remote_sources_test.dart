@@ -484,7 +484,7 @@ void main() {
       expect(result.text, contains('[00:01.00]first'));
     });
 
-    test('404 判为 unsupported 并写入能力缓存', () async {
+    test('404 判为 absent 且不写入能力缓存', () async {
       final server = _server('jf-404', RemoteServerType.jellyfin);
       final client = JellyfinClient(
         server: server,
@@ -493,19 +493,20 @@ void main() {
       );
 
       final result = await client.fetchLyricsResult('abc');
-      expect(result.status, MediaServerLyricsStatus.unsupported);
+      expect(result.status, MediaServerLyricsStatus.absent);
+      expect(result.diagnostic, 'HTTP 404');
       expect(
         MediaServerCapabilityCache.instance.isUnsupported(
           server.id,
           MediaServerCapabilityCache.jellyfinLyricsEndpoint,
         ),
-        isTrue,
+        isFalse,
       );
 
-      // 第二次直接走缓存，不再发请求（返回 unsupported 且 diagnostic 为 cached）
-      final cached = await client.fetchLyricsResult('def');
-      expect(cached.status, MediaServerLyricsStatus.unsupported);
-      expect(cached.diagnostic, 'cached');
+      // 第二次仍正常请求（不被能力缓存短路），依旧返回 absent / HTTP 404
+      final second = await client.fetchLyricsResult('def');
+      expect(second.status, MediaServerLyricsStatus.absent);
+      expect(second.diagnostic, 'HTTP 404');
     });
   });
 }
