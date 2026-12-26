@@ -420,6 +420,8 @@
   "timelineOffsetLater": "延後 {seconds} 秒",
   "timelineOffsetCurrent": "目前偏移：0.0 秒",
   "timelineMaxRangeLabel": "最大範圍（秒）",
+  "timelineApplyToLyrics": "儲存至歌詞",
+  "timelineAppliedToLyrics": "已將偏移寫入歌詞並重設為 0",
   "enterAcoustidApiKeyTitle": "填寫 AcoustID API Key",
   "acoustidApiKeyDescription": "用於音訊指紋辨識。留空後會恢復使用應用程式內建的預設 key。",
   "acoustidApiKeyHint": "貼上你的 AcoustID API Key",

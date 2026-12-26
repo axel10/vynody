@@ -1393,10 +1393,11 @@ class AppLocalizationsDe extends AppLocalizations {
   String get timelineMaxRangeLabel => 'Max. Bereich (s)';
 
   @override
-  String get timelineApplyToLyrics => '保存到歌词';
+  String get timelineApplyToLyrics => 'In Songtext speichern';
 
   @override
-  String get timelineAppliedToLyrics => '已将偏移写入歌词并重置为 0';
+  String get timelineAppliedToLyrics =>
+      'Versatz in den Songtext geschrieben und auf 0 zurückgesetzt';
 
   @override
   String get enterAcoustidApiKeyTitle => 'AcoustID-API-Schlüssel eingeben';
@@ -3013,37 +3014,38 @@ class AppLocalizationsDe extends AppLocalizations {
       'Bitte geben Sie sowohl Basis-URL als auch API-Schlüssel ein.';
 
   @override
-  String get advancedSettings => '高级设置';
+  String get advancedSettings => 'Erweiterte Einstellungen';
 
   @override
-  String get apiProtocol => '接口协议';
+  String get apiProtocol => 'API-Protokoll';
 
   @override
-  String get protocolAutoDetect => '自动检测';
+  String get protocolAutoDetect => 'Automatisch erkennen';
 
   @override
-  String get protocolOpenAiCompatible => 'OpenAI 兼容';
+  String get protocolOpenAiCompatible => 'OpenAI-kompatibel';
 
   @override
-  String get protocolGeminiNative => 'Gemini 原生';
+  String get protocolGeminiNative => 'Gemini nativ';
 
   @override
-  String get openAiAudioFormat => 'OpenAI 音频上传格式';
+  String get openAiAudioFormat => 'OpenAI-Audio-Upload-Format';
 
   @override
-  String get openAiAudioFormatFile => 'file 字段（推荐，兼容性更好）';
+  String get openAiAudioFormatFile =>
+      'file-Feld (Empfohlen, bessere Kompatibilität)';
 
   @override
-  String get openAiAudioFormatInputAudio => 'input_audio 字段（标准）';
+  String get openAiAudioFormatInputAudio => 'input_audio-Feld (Standard)';
 
   @override
-  String get geminiAudioUploadMode => 'Gemini 音频上传方式';
+  String get geminiAudioUploadMode => 'Gemini-Audio-Upload-Modus';
 
   @override
-  String get geminiAudioUploadInline => '内联 Base64（兼容中转站）';
+  String get geminiAudioUploadInline => 'Inline-Base64 (Proxy-kompatibel)';
 
   @override
-  String get geminiAudioUploadFilesApi => 'Files API（官方推荐）';
+  String get geminiAudioUploadFilesApi => 'Files API (Offiziell empfohlen)';
 
   @override
   String get noMatchingFoldersOrSongs =>

@@ -1378,10 +1378,11 @@ class AppLocalizationsTr extends AppLocalizations {
   String get timelineMaxRangeLabel => 'Maks. aralık (sn)';
 
   @override
-  String get timelineApplyToLyrics => '保存到歌词';
+  String get timelineApplyToLyrics => 'Şarkı sözlerine kaydet';
 
   @override
-  String get timelineAppliedToLyrics => '已将偏移写入歌词并重置为 0';
+  String get timelineAppliedToLyrics =>
+      'Kaydırma şarkı sözlerine yazıldı ve 0 olarak sıfırlandı';
 
   @override
   String get enterAcoustidApiKeyTitle => 'AcoustID API Anahtarını Girin';
@@ -2982,37 +2983,38 @@ class AppLocalizationsTr extends AppLocalizations {
       'Lütfen hem Base URL hem de API Anahtarını girin.';
 
   @override
-  String get advancedSettings => '高级设置';
+  String get advancedSettings => 'Gelişmiş Ayarlar';
 
   @override
-  String get apiProtocol => '接口协议';
+  String get apiProtocol => 'API Protokolü';
 
   @override
-  String get protocolAutoDetect => '自动检测';
+  String get protocolAutoDetect => 'Otomatik Algıla';
 
   @override
-  String get protocolOpenAiCompatible => 'OpenAI 兼容';
+  String get protocolOpenAiCompatible => 'OpenAI Uyumlu';
 
   @override
-  String get protocolGeminiNative => 'Gemini 原生';
+  String get protocolGeminiNative => 'Gemini Yerel';
 
   @override
-  String get openAiAudioFormat => 'OpenAI 音频上传格式';
+  String get openAiAudioFormat => 'OpenAI Ses Yükleme Biçimi';
 
   @override
-  String get openAiAudioFormatFile => 'file 字段（推荐，兼容性更好）';
+  String get openAiAudioFormatFile =>
+      'file alanı (Önerilen, daha iyi uyumluluk)';
 
   @override
-  String get openAiAudioFormatInputAudio => 'input_audio 字段（标准）';
+  String get openAiAudioFormatInputAudio => 'input_audio alanı (Standart)';
 
   @override
-  String get geminiAudioUploadMode => 'Gemini 音频上传方式';
+  String get geminiAudioUploadMode => 'Gemini Ses Yükleme Modu';
 
   @override
-  String get geminiAudioUploadInline => '内联 Base64（兼容中转站）';
+  String get geminiAudioUploadInline => 'Satır içi Base64 (Proxy uyumlu)';
 
   @override
-  String get geminiAudioUploadFilesApi => 'Files API（官方推荐）';
+  String get geminiAudioUploadFilesApi => 'Files API (Resmî önerilen)';
 
   @override
   String get noMatchingFoldersOrSongs => 'Eşleşen klasör veya şarkı bulunamadı';

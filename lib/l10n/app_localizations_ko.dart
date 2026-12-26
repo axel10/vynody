@@ -1353,10 +1353,10 @@ class AppLocalizationsKo extends AppLocalizations {
   String get timelineMaxRangeLabel => '최대 범위(초)';
 
   @override
-  String get timelineApplyToLyrics => '保存到歌词';
+  String get timelineApplyToLyrics => '가사에 저장';
 
   @override
-  String get timelineAppliedToLyrics => '已将偏移写入歌词并重置为 0';
+  String get timelineAppliedToLyrics => '오프셋을 가사에 저장하고 0으로 초기화했습니다';
 
   @override
   String get enterAcoustidApiKeyTitle => 'AcoustID API 키 입력';
@@ -2882,37 +2882,37 @@ class AppLocalizationsKo extends AppLocalizations {
   String get enterBaseUrlAndApiKey => 'Base URL과 API 키를 모두 입력해 주세요.';
 
   @override
-  String get advancedSettings => '高级设置';
+  String get advancedSettings => '고급 설정';
 
   @override
-  String get apiProtocol => '接口协议';
+  String get apiProtocol => 'API 프로토콜';
 
   @override
-  String get protocolAutoDetect => '自动检测';
+  String get protocolAutoDetect => '자동 감지';
 
   @override
-  String get protocolOpenAiCompatible => 'OpenAI 兼容';
+  String get protocolOpenAiCompatible => 'OpenAI 호환';
 
   @override
-  String get protocolGeminiNative => 'Gemini 原生';
+  String get protocolGeminiNative => 'Gemini 네이티브';
 
   @override
-  String get openAiAudioFormat => 'OpenAI 音频上传格式';
+  String get openAiAudioFormat => 'OpenAI 오디오 업로드 형식';
 
   @override
-  String get openAiAudioFormatFile => 'file 字段（推荐，兼容性更好）';
+  String get openAiAudioFormatFile => 'file 필드 (권장, 호환성 우수)';
 
   @override
-  String get openAiAudioFormatInputAudio => 'input_audio 字段（标准）';
+  String get openAiAudioFormatInputAudio => 'input_audio 필드 (표준)';
 
   @override
-  String get geminiAudioUploadMode => 'Gemini 音频上传方式';
+  String get geminiAudioUploadMode => 'Gemini 오디오 업로드 방식';
 
   @override
-  String get geminiAudioUploadInline => '内联 Base64（兼容中转站）';
+  String get geminiAudioUploadInline => '인라인 Base64 (프록시 호환)';
 
   @override
-  String get geminiAudioUploadFilesApi => 'Files API（官方推荐）';
+  String get geminiAudioUploadFilesApi => 'Files API (공식 권장)';
 
   @override
   String get noMatchingFoldersOrSongs => '일치하는 폴더 또는 노래가 없습니다';

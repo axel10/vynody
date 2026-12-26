@@ -1348,10 +1348,10 @@ class AppLocalizationsJa extends AppLocalizations {
   String get timelineMaxRangeLabel => '最大範囲（秒）';
 
   @override
-  String get timelineApplyToLyrics => '保存到歌词';
+  String get timelineApplyToLyrics => '歌詞に保存';
 
   @override
-  String get timelineAppliedToLyrics => '已将偏移写入歌词并重置为 0';
+  String get timelineAppliedToLyrics => 'オフセットを歌詞に書き込み、0 にリセットしました';
 
   @override
   String get enterAcoustidApiKeyTitle => 'AcoustID APIキーを入力';
@@ -2878,37 +2878,37 @@ class AppLocalizationsJa extends AppLocalizations {
   String get enterBaseUrlAndApiKey => 'ベース URL と API キーの両方を入力してください。';
 
   @override
-  String get advancedSettings => '高级设置';
+  String get advancedSettings => '詳細設定';
 
   @override
-  String get apiProtocol => '接口协议';
+  String get apiProtocol => 'API プロトコル';
 
   @override
-  String get protocolAutoDetect => '自动检测';
+  String get protocolAutoDetect => '自動検出';
 
   @override
-  String get protocolOpenAiCompatible => 'OpenAI 兼容';
+  String get protocolOpenAiCompatible => 'OpenAI 互換';
 
   @override
-  String get protocolGeminiNative => 'Gemini 原生';
+  String get protocolGeminiNative => 'Gemini ネイティブ';
 
   @override
-  String get openAiAudioFormat => 'OpenAI 音频上传格式';
+  String get openAiAudioFormat => 'OpenAI 音声アップロード形式';
 
   @override
-  String get openAiAudioFormatFile => 'file 字段（推荐，兼容性更好）';
+  String get openAiAudioFormatFile => 'file フィールド（推奨・互換性高）';
 
   @override
-  String get openAiAudioFormatInputAudio => 'input_audio 字段（标准）';
+  String get openAiAudioFormatInputAudio => 'input_audio フィールド（標準）';
 
   @override
-  String get geminiAudioUploadMode => 'Gemini 音频上传方式';
+  String get geminiAudioUploadMode => 'Gemini 音声アップロード方式';
 
   @override
-  String get geminiAudioUploadInline => '内联 Base64（兼容中转站）';
+  String get geminiAudioUploadInline => 'インライン Base64（プロキシ互換）';
 
   @override
-  String get geminiAudioUploadFilesApi => 'Files API（官方推荐）';
+  String get geminiAudioUploadFilesApi => 'Files API（公式推奨）';
 
   @override
   String get noMatchingFoldersOrSongs => '一致するフォルダまたは曲が見つかりません';

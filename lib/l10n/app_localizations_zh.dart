@@ -8046,6 +8046,12 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get timelineMaxRangeLabel => '最大範圍（秒）';
 
   @override
+  String get timelineApplyToLyrics => '儲存至歌詞';
+
+  @override
+  String get timelineAppliedToLyrics => '已將偏移寫入歌詞並重設為 0';
+
+  @override
   String get enterAcoustidApiKeyTitle => '填寫 AcoustID API Key';
 
   @override
