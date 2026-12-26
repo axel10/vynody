@@ -922,6 +922,20 @@
   "savedDoubaoApiKey": "已儲存豆包 API Key",
   "savedDeepseekApiKey": "已儲存 DeepSeek API Key",
   "savedCustomProviderConfig": "已儲存自訂供應商設定",
+  "addCustomProvider": "新增管道",
+  "deleteCustomProviderTitle": "刪除自訂管道",
+  "deleteCustomProviderConfirm": "確定要刪除自訂管道 \"{name}\" 嗎？",
+  "@deleteCustomProviderConfirm": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "deletedCustomProviderConfig": "已刪除自訂管道",
+  "customProviderNameOptionalHint": "選填，留空則使用網域",
+  "noCustomProvidersYet": "尚未新增自訂管道，可點擊右上角新增。",
+  "enterBaseUrlAndApiKey": "請填寫 Base URL 和 API Key。",
   "advancedSettings": "進階設定",
   "apiProtocol": "介面協定",
   "protocolAutoDetect": "自動偵測",

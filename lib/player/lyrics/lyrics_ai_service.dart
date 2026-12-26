@@ -17,6 +17,7 @@ import 'package:vynody/utils/lrc_utils.dart';
 import 'package:vynody/utils/localized_text.dart';
 import 'package:vynody/utils/network_client.dart';
 import 'package:vynody/player/ai/custom_ai_protocol.dart';
+import 'package:vynody/player/ai/custom_ai_provider_profile.dart';
 import 'package:vynody/player/lyrics/lyrics_ai_api_client.dart';
 import 'package:vynody/player/lyrics/lyrics_ai_doubao.dart';
 import 'package:vynody/player/lyrics/lyrics_ai_openrouter.dart';
@@ -52,13 +53,14 @@ final class LyricsAiRuntimeConfig {
     required this.openRouterApiKey,
     required this.doubaoApiKey,
     required this.deepseekApiKey,
-    required this.customProviderApiKey,
-    required this.customProviderBaseUrl,
-    required this.customProviderName,
+    this.customProviderApiKey = '',
+    this.customProviderBaseUrl = '',
+    this.customProviderName = '',
     this.customProviderProtocol = CustomAiProtocolOverride.auto,
     this.customProviderOpenAiAudioFormat = CustomOpenAiAudioFormat.file,
     this.customProviderGeminiAudioUploadMode =
         CustomGeminiAudioUploadMode.inlineData,
+    this.customProviders = const [],
   });
 
   final LyricsAiModelSelection generationPrimaryModel;
@@ -77,6 +79,42 @@ final class LyricsAiRuntimeConfig {
   final CustomAiProtocolOverride customProviderProtocol;
   final CustomOpenAiAudioFormat customProviderOpenAiAudioFormat;
   final CustomGeminiAudioUploadMode customProviderGeminiAudioUploadMode;
+  final List<CustomAiProviderProfile> customProviders;
+
+  CustomAiProviderProfile? resolveCustomProvider(String? customProviderId) {
+    final normalizedId = customProviderId?.trim() ?? '';
+    if (normalizedId.isNotEmpty) {
+      for (final profile in customProviders) {
+        if (profile.id == normalizedId) {
+          return profile;
+        }
+      }
+    }
+    if (customProviders.isNotEmpty) {
+      return customProviders.first;
+    }
+    if (customProviderApiKey.trim().isNotEmpty ||
+        customProviderBaseUrl.trim().isNotEmpty ||
+        customProviderName.trim().isNotEmpty) {
+      return CustomAiProviderProfile(
+        id: CustomAiProviderProfile.legacyId,
+        name: customProviderName,
+        baseUrl: customProviderBaseUrl,
+        apiKey: customProviderApiKey,
+        protocolOverride: customProviderProtocol,
+        openAiAudioFormat: customProviderOpenAiAudioFormat,
+        geminiAudioUploadMode: customProviderGeminiAudioUploadMode,
+      );
+    }
+    return null;
+  }
+
+  String apiKeyForSelection(LyricsAiModelSelection selection) {
+    if (selection.provider == LyricsAiProvider.custom) {
+      return resolveCustomProvider(selection.customProviderId)?.apiKey ?? '';
+    }
+    return apiKeyForProvider(selection.provider);
+  }
 
   String apiKeyForProvider(LyricsAiProvider provider) {
     return switch (provider) {
@@ -84,7 +122,8 @@ final class LyricsAiRuntimeConfig {
       LyricsAiProvider.openRouter => openRouterApiKey,
       LyricsAiProvider.doubao => doubaoApiKey,
       LyricsAiProvider.deepseek => deepseekApiKey,
-      LyricsAiProvider.custom => customProviderApiKey,
+      LyricsAiProvider.custom =>
+        resolveCustomProvider(null)?.apiKey ?? customProviderApiKey,
     };
   }
 
@@ -190,20 +229,24 @@ class LyricsAiService {
       LyricsAiProvider.doubao => _doubaoModelLabel(selection.modelId),
       LyricsAiProvider.openRouter => _openRouterModelLabel(selection.modelId),
       LyricsAiProvider.deepseek => _deepSeekModelLabel(selection.modelId),
-      LyricsAiProvider.custom => _customModelLabel(selection.modelId),
+      LyricsAiProvider.custom => _customModelLabel(selection),
     };
   }
 
   String get customProviderNameDisplay {
-    final config = _config;
-    return config.customProviderName.trim().isEmpty
-        ? (_l10n().custom)
-        : config.customProviderName.trim();
+    final profile = _config.resolveCustomProvider(null);
+    if (profile != null) {
+      return profile.displayName(fallback: _l10n().custom);
+    }
+    return _l10n().custom;
   }
 
-  String _customModelLabel(String modelId) {
-    final name = customProviderNameDisplay;
-    return '$name · ${SettingsService.lyricsModelDisplayName(modelId)}';
+  String _customModelLabel(LyricsAiModelSelection selection) {
+    final profile = _config.resolveCustomProvider(selection.customProviderId);
+    final name = profile != null
+        ? profile.displayName(fallback: _l10n().custom)
+        : customProviderNameDisplay;
+    return '$name · ${SettingsService.lyricsModelDisplayName(selection.modelId)}';
   }
 
   String _providerLabel(LyricsAiProvider provider) {
@@ -267,6 +310,7 @@ class LyricsAiService {
         modelId: modelId?.trim().isNotEmpty == true
             ? modelId!.trim()
             : _translationPrimaryModel.modelId,
+        customProviderId: _translationPrimaryModel.customProviderId,
       ),
       if (_translationFallbackModel.modelId.trim().isNotEmpty)
         _translationFallbackModel,
@@ -274,7 +318,7 @@ class LyricsAiService {
 
     String? lastError;
     for (final candidate in candidates) {
-      final apiKey = _config.apiKeyForProvider(candidate.provider).trim();
+      final apiKey = _config.apiKeyForSelection(candidate).trim();
       if (apiKey.isEmpty) {
         lastError = _missingApiKeyMessage(
           candidate.provider,
@@ -282,6 +326,9 @@ class LyricsAiService {
         );
         continue;
       }
+      final customProfile = candidate.provider == LyricsAiProvider.custom
+          ? _config.resolveCustomProvider(candidate.customProviderId)
+          : null;
       onModelLabelChanged?.call(_modelLabel(candidate));
       onStageChanged?.call('requesting');
       final error = await switch (candidate.provider) {
@@ -328,15 +375,17 @@ class LyricsAiService {
           cancelToken: cancelToken,
         ),
         LyricsAiProvider.custom =>
-          resolveCustomAiProtocol(
-                    _config.customProviderBaseUrl,
-                    protocolOverride: _config.customProviderProtocol,
-                  ) ==
-                  CustomAiProtocol.googleAiStudio
+          customProfile == null || customProfile.baseUrl.trim().isEmpty
+              ? Future<String?>.value(_l10n().customProviderNoBaseUrl)
+              : resolveCustomAiProtocol(
+                      customProfile.baseUrl,
+                      protocolOverride: customProfile.protocolOverride,
+                    ) ==
+                    CustomAiProtocol.googleAiStudio
               ? _translateWithGoogleAiStudio(
                 apiKey: apiKey,
                 modelId: candidate.modelId,
-                baseUrl: _config.customProviderBaseUrl,
+                baseUrl: customProfile.baseUrl,
                 prompt: prompt,
                 sourceLines: sourceLines,
                 blankLineIndexes: blankLineIndexes,
@@ -347,6 +396,7 @@ class LyricsAiService {
               )
               : _translateWithCustomProvider(
                 apiKey: apiKey,
+                profile: customProfile,
                 modelId: candidate.modelId,
                 prompt: prompt,
                 sourceLines: sourceLines,
@@ -409,13 +459,14 @@ class LyricsAiService {
           modelId: modelId?.trim().isNotEmpty == true
               ? modelId!.trim()
               : _generationPrimaryModel.modelId,
+          customProviderId: _generationPrimaryModel.customProviderId,
         ),
         if (_generationFallbackModel.modelId.trim().isNotEmpty)
           _generationFallbackModel,
       ];
       String? lastError;
       for (final candidate in candidates) {
-        final apiKey = _config.apiKeyForProvider(candidate.provider).trim();
+        final apiKey = _config.apiKeyForSelection(candidate).trim();
         if (apiKey.isEmpty) {
           lastError = _missingApiKeyMessage(
             candidate.provider,
@@ -462,6 +513,7 @@ class LyricsAiService {
           ),
           LyricsAiProvider.custom => await _generateWithCustomProvider(
             apiKey: apiKey,
+            profile: _config.resolveCustomProvider(candidate.customProviderId),
             file: activeFile,
             modelId: candidate.modelId,
             prompt: prompt,
@@ -534,6 +586,7 @@ class LyricsAiService {
           modelId: modelId?.trim().isNotEmpty == true
               ? modelId!.trim()
               : _generationPrimaryModel.modelId,
+          customProviderId: _generationPrimaryModel.customProviderId,
         ),
         if (_generationFallbackModel.modelId.trim().isNotEmpty)
           _generationFallbackModel,
@@ -541,7 +594,7 @@ class LyricsAiService {
 
       String? lastError;
       for (final candidate in candidates) {
-        final apiKey = _config.apiKeyForProvider(candidate.provider).trim();
+        final apiKey = _config.apiKeyForSelection(candidate).trim();
         if (apiKey.isEmpty) {
           lastError = _missingApiKeyMessage(
             candidate.provider,
@@ -589,6 +642,7 @@ class LyricsAiService {
           ),
           LyricsAiProvider.custom => await _generateTimelineWithCustomProvider(
             apiKey: apiKey,
+            profile: _config.resolveCustomProvider(candidate.customProviderId),
             file: activeFile,
             modelId: candidate.modelId,
             lyrics: lyrics,
@@ -669,6 +723,7 @@ class LyricsAiService {
           modelId: modelId?.trim().isNotEmpty == true
               ? modelId!.trim()
               : effectivePrimaryModel.modelId,
+          customProviderId: effectivePrimaryModel.customProviderId,
         ),
         if (effectiveFallbackModel.modelId.trim().isNotEmpty)
           effectiveFallbackModel,
@@ -676,7 +731,7 @@ class LyricsAiService {
 
       String? lastError;
       for (final candidate in candidates) {
-        final apiKey = _config.apiKeyForProvider(candidate.provider).trim();
+        final apiKey = _config.apiKeyForSelection(candidate).trim();
         if (apiKey.isEmpty) {
           lastError = _missingApiKeyMessage(
             candidate.provider,
@@ -726,6 +781,7 @@ class LyricsAiService {
           ),
           LyricsAiProvider.custom => await _generateKaraokeWithCustomProvider(
             apiKey: apiKey,
+            profile: _config.resolveCustomProvider(candidate.customProviderId),
             file: activeFile,
             modelId: candidate.modelId,
             lyrics: normalizedLyrics,
@@ -963,6 +1019,7 @@ class LyricsAiService {
 
   Future<LyricsGenerationResult> _generateWithCustomProvider({
     required String apiKey,
+    required CustomAiProviderProfile? profile,
     required File file,
     required String modelId,
     required String prompt,
@@ -972,16 +1029,16 @@ class LyricsAiService {
     void Function(String partialText, bool isFinal)? onProgress,
     CancelToken? cancelToken,
   }) async {
-    final baseUrl = _config.customProviderBaseUrl.trim();
+    final baseUrl = profile?.baseUrl.trim() ?? '';
     if (baseUrl.isEmpty) {
       return LyricsGenerationResult.failure(_l10n().customProviderNoBaseUrl);
     }
     final protocol = resolveCustomAiProtocol(
       baseUrl,
-      protocolOverride: _config.customProviderProtocol,
+      protocolOverride: profile!.protocolOverride,
     );
     final useGeminiInlineData =
-        _config.customProviderGeminiAudioUploadMode ==
+        profile.geminiAudioUploadMode ==
         CustomGeminiAudioUploadMode.inlineData;
     return switch (protocol) {
       CustomAiProtocol.googleAiStudio => _generateWithGoogleAiStudio(
@@ -1025,7 +1082,7 @@ class LyricsAiService {
         apiKey: apiKey,
         baseUrl: baseUrl,
         enableReasoning: false,
-        audioPayloadFormat: _config.customProviderOpenAiAudioFormat,
+        audioPayloadFormat: profile.openAiAudioFormat,
         modelId: modelId,
         filePath: file.path,
         songTitle: songTitle,
@@ -1039,6 +1096,7 @@ class LyricsAiService {
 
   Future<LyricsGenerationResult> _generateTimelineWithCustomProvider({
     required String apiKey,
+    required CustomAiProviderProfile? profile,
     required File file,
     required String modelId,
     required String lyrics,
@@ -1048,16 +1106,16 @@ class LyricsAiService {
     void Function(String partialText, bool isFinal)? onProgress,
     CancelToken? cancelToken,
   }) async {
-    final baseUrl = _config.customProviderBaseUrl.trim();
+    final baseUrl = profile?.baseUrl.trim() ?? '';
     if (baseUrl.isEmpty) {
       return LyricsGenerationResult.failure(_l10n().customProviderNoBaseUrl);
     }
     final protocol = resolveCustomAiProtocol(
       baseUrl,
-      protocolOverride: _config.customProviderProtocol,
+      protocolOverride: profile!.protocolOverride,
     );
     final useGeminiInlineData =
-        _config.customProviderGeminiAudioUploadMode ==
+        profile.geminiAudioUploadMode ==
         CustomGeminiAudioUploadMode.inlineData;
     return switch (protocol) {
       CustomAiProtocol.googleAiStudio => _generateWithGoogleAiStudio(
@@ -1102,7 +1160,7 @@ class LyricsAiService {
           apiKey: apiKey,
           baseUrl: baseUrl,
           enableReasoning: false,
-          audioPayloadFormat: _config.customProviderOpenAiAudioFormat,
+          audioPayloadFormat: profile.openAiAudioFormat,
           modelId: modelId,
           filePath: file.path,
           lyrics: lyrics,
@@ -1116,6 +1174,7 @@ class LyricsAiService {
 
   Future<LyricsGenerationResult> _generateKaraokeWithCustomProvider({
     required String apiKey,
+    required CustomAiProviderProfile? profile,
     required File file,
     required String modelId,
     required String lyrics,
@@ -1125,16 +1184,16 @@ class LyricsAiService {
     void Function(String partialText, bool isFinal)? onProgress,
     CancelToken? cancelToken,
   }) async {
-    final baseUrl = _config.customProviderBaseUrl.trim();
+    final baseUrl = profile?.baseUrl.trim() ?? '';
     if (baseUrl.isEmpty) {
       return LyricsGenerationResult.failure(_l10n().customProviderNoBaseUrl);
     }
     final protocol = resolveCustomAiProtocol(
       baseUrl,
-      protocolOverride: _config.customProviderProtocol,
+      protocolOverride: profile!.protocolOverride,
     );
     final useGeminiInlineData =
-        _config.customProviderGeminiAudioUploadMode ==
+        profile.geminiAudioUploadMode ==
         CustomGeminiAudioUploadMode.inlineData;
     return switch (protocol) {
       CustomAiProtocol.googleAiStudio => _generateWithGoogleAiStudio(
@@ -1182,7 +1241,7 @@ class LyricsAiService {
           apiKey: apiKey,
           baseUrl: baseUrl,
           enableReasoning: false,
-          audioPayloadFormat: _config.customProviderOpenAiAudioFormat,
+          audioPayloadFormat: profile.openAiAudioFormat,
           modelId: modelId,
           filePath: file.path,
           lyrics: lyrics,
@@ -1590,6 +1649,7 @@ class LyricsAiService {
 
   Future<String?> _translateWithCustomProvider({
     required String apiKey,
+    required CustomAiProviderProfile profile,
     required String modelId,
     required String prompt,
     required List<String> sourceLines,
@@ -1600,7 +1660,7 @@ class LyricsAiService {
     onProgress,
     CancelToken? cancelToken,
   }) async {
-    final baseUrl = _config.customProviderBaseUrl.trim();
+    final baseUrl = profile.baseUrl.trim();
     if (baseUrl.isEmpty) {
       return _l10n().customProviderNoBaseUrl;
     }
@@ -1620,7 +1680,7 @@ class LyricsAiService {
         ],
         'stream': true,
       };
-      final providerName = customProviderNameDisplay;
+      final providerName = profile.displayName(fallback: _l10n().custom);
       LyricsAiLogger.logRequest(
         provider: providerName.isNotEmpty ? providerName : 'Custom',
         action: 'translation',

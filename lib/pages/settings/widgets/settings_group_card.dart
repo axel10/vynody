@@ -3,12 +3,14 @@ import 'package:flutter/material.dart';
 class SettingsGroupCard extends StatelessWidget {
   final String title;
   final IconData? icon;
+  final Widget? trailing;
   final List<Widget> children;
 
   const SettingsGroupCard({
     super.key,
     required this.title,
     this.icon,
+    this.trailing,
     required this.children,
   });
 
@@ -32,20 +34,28 @@ class SettingsGroupCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
+            padding: const EdgeInsets.fromLTRB(16, 14, 12, 10),
             child: Row(
               children: [
                 if (icon != null) ...[
                   Icon(icon, size: 20, color: colorScheme.primary),
                   const SizedBox(width: 8),
                 ],
-                Text(
-                  title,
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    color: colorScheme.primary,
-                    fontWeight: FontWeight.bold,
+                Expanded(
+                  child: Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      color: colorScheme.primary,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                 ),
+                if (trailing != null) ...[
+                  const SizedBox(width: 8),
+                  trailing!,
+                ],
               ],
             ),
           ),

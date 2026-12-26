@@ -45,6 +45,7 @@ final lyricsAiRuntimeConfigProvider = Provider<LyricsAiRuntimeConfig>((ref) {
             settings.customProviderOpenAiAudioFormat,
         customProviderGeminiAudioUploadMode:
             settings.customProviderGeminiAudioUploadMode,
+        customProviders: settings.customProviders,
       ),
     ),
   );

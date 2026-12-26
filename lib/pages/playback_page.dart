@@ -80,6 +80,12 @@ class _PlaybackPageState extends ConsumerState<PlaybackPage> {
   /// CustomPainter repaint 驱动。
   final ValueNotifier<double?> _scrubProgressNotifier =
       ValueNotifier<double?>(null);
+
+  /// 融合封面模式下，封面左上角（返回按钮下方）是否为高亮背景。
+  /// 使用 ValueNotifier 局部驱动返回按钮深浅外观切换，避免触发整页重建。
+  final ValueNotifier<bool> _blendedTopLeftIsBrightNotifier =
+      ValueNotifier<bool>(false);
+  String? _activeBlendedSongKey;
   Orientation? _lastOrientation;
   Uint8List? _pendingArtworkBytes;
   String? _pendingArtworkPath;
@@ -226,43 +232,97 @@ class _PlaybackPageState extends ConsumerState<PlaybackPage> {
     );
   }
 
-  Widget _buildPlaybackCollapseButton(BuildContext context) {
-    return AppTooltip(
-      message: AppLocalizations.of(context)?.collapsePlayback ??
-          'Collapse Playback',
-      child: Container(
-        width: 44,
-        height: 44,
-        decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: 0.18),
-          borderRadius: BorderRadius.circular(22),
-          border: Border.all(
-            color: Colors.white.withValues(alpha: 0.25),
-            width: 0.5,
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.10),
-              blurRadius: 6,
-              offset: const Offset(0, 2),
+  Widget _buildPlaybackCollapseButton(
+    BuildContext context, {
+    bool isLightBackground = false,
+  }) {
+    final Color fillColor = isLightBackground
+        ? Colors.black.withValues(alpha: 0.06)
+        : Colors.white.withValues(alpha: 0.18);
+    final Color borderColor = isLightBackground
+        ? Colors.black.withValues(alpha: 0.12)
+        : Colors.white.withValues(alpha: 0.25);
+    final Color shadowColor = isLightBackground
+        ? Colors.black.withValues(alpha: 0.06)
+        : Colors.black.withValues(alpha: 0.10);
+    final Color iconColor = isLightBackground
+        ? Colors.black.withValues(alpha: 0.72)
+        : Colors.white;
+    final Color? hoverColor = isLightBackground
+        ? Colors.black.withValues(alpha: 0.08)
+        : null;
+    final Color? splashColor = isLightBackground
+        ? Colors.black.withValues(alpha: 0.10)
+        : null;
+
+    final Widget buttonBody = SizedBox(
+      width: 44,
+      height: 44,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          if (isLightBackground)
+            Positioned.fill(
+              child: ClipOval(
+                child: BackdropFilter(
+                  filter: ui.ImageFilter.blur(sigmaX: 12, sigmaY: 12),
+                  child: const SizedBox.expand(),
+                ),
+              ),
             ),
-          ],
-        ),
-        child: Material(
-          color: Colors.transparent,
-          child: InkWell(
-            borderRadius: BorderRadius.circular(22),
-            onTap: () => _triggerCollapse(animated: true),
-            child: Center(
-              child: Icon(
-                AppIcons.pick(AppIcons.chevronDown, Icons.keyboard_arrow_down_rounded),
-                color: Colors.white,
-                size: AppIcons.isDesktopPlatform ? 22 : 26,
+          AnimatedContainer(
+            duration: const Duration(milliseconds: 300),
+            curve: Curves.easeInOut,
+            decoration: BoxDecoration(
+              color: fillColor,
+              borderRadius: BorderRadius.circular(22),
+              border: Border.all(
+                color: borderColor,
+                width: 0.5,
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: shadowColor,
+                  blurRadius: 6,
+                  offset: const Offset(0, 2),
+                ),
+              ],
+            ),
+            child: Material(
+              color: Colors.transparent,
+              child: InkWell(
+                borderRadius: BorderRadius.circular(22),
+                hoverColor: hoverColor,
+                splashColor: splashColor,
+                onTap: () => _triggerCollapse(animated: true),
+                child: Center(
+                  child: TweenAnimationBuilder<Color?>(
+                    tween: ColorTween(end: iconColor),
+                    duration: const Duration(milliseconds: 300),
+                    curve: Curves.easeInOut,
+                    builder: (context, animatedColor, _) {
+                      return Icon(
+                        AppIcons.pick(
+                          AppIcons.chevronDown,
+                          Icons.keyboard_arrow_down_rounded,
+                        ),
+                        color: animatedColor ?? iconColor,
+                        size: AppIcons.isDesktopPlatform ? 22 : 26,
+                      );
+                    },
+                  ),
+                ),
               ),
             ),
           ),
-        ),
+        ],
       ),
+    );
+
+    return AppTooltip(
+      message: AppLocalizations.of(context)?.collapsePlayback ??
+          'Collapse Playback',
+      child: buttonBody,
     );
   }
 
@@ -346,6 +406,7 @@ class _PlaybackPageState extends ConsumerState<PlaybackPage> {
     });
     _lyricsTransitionResetTimer?.cancel();
     _scrubProgressNotifier.dispose();
+    _blendedTopLeftIsBrightNotifier.dispose();
     super.dispose();
   }
 
@@ -1739,7 +1800,17 @@ class _PlaybackPageState extends ConsumerState<PlaybackPage> {
                     curve: Curves.easeInOut,
                     child: IgnorePointer(
                       ignoring: !widget.isMouseActive,
-                      child: _buildPlaybackCollapseButton(context),
+                      child: isBlendedCoverActive
+                          ? ValueListenableBuilder<bool>(
+                              valueListenable: _blendedTopLeftIsBrightNotifier,
+                              builder: (context, isLightBg, _) {
+                                return _buildPlaybackCollapseButton(
+                                  context,
+                                  isLightBackground: isLightBg,
+                                );
+                              },
+                            )
+                          : _buildPlaybackCollapseButton(context),
                     ),
                   ),
                 ),
@@ -2099,6 +2170,7 @@ class _PlaybackPageState extends ConsumerState<PlaybackPage> {
             context,
             isSmallWinValue: false,
           );
+          _activeBlendedSongKey = resolved.songKey;
           final effectiveArtworkPath = _pathExists(resolved.artworkPath)
               ? resolved.artworkPath
               : (_pathExists(resolved.thumbnailPath)
@@ -2113,6 +2185,12 @@ class _PlaybackPageState extends ConsumerState<PlaybackPage> {
             showLandscapeLeftScrim: showLandscapeLeftScrim,
             cachedBytes: resolved.cachedBytes,
             artworkPath: effectiveArtworkPath,
+            onTopLeftBrightnessChanged: (isBright) {
+              if (!mounted || _activeBlendedSongKey != resolved.songKey) return;
+              if (_blendedTopLeftIsBrightNotifier.value != isBright) {
+                _blendedTopLeftIsBrightNotifier.value = isBright;
+              }
+            },
           );
           return _SafeBackgroundSwitcher(
             songKey: resolved.songKey,

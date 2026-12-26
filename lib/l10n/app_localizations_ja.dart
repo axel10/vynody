@@ -2855,6 +2855,29 @@ class AppLocalizationsJa extends AppLocalizations {
   String get savedCustomProviderConfig => 'カスタムプロバイダ設定を保存しました';
 
   @override
+  String get addCustomProvider => 'プロバイダを追加';
+
+  @override
+  String get deleteCustomProviderTitle => 'カスタムプロバイダを削除';
+
+  @override
+  String deleteCustomProviderConfirm(String name) {
+    return 'カスタムプロバイダ「$name」を削除しますか？';
+  }
+
+  @override
+  String get deletedCustomProviderConfig => 'カスタムプロバイダを削除しました';
+
+  @override
+  String get customProviderNameOptionalHint => '任意（未入力の場合はドメイン名を使用）';
+
+  @override
+  String get noCustomProvidersYet => 'カスタムプロバイダはまだありません。右上の追加から登録できます。';
+
+  @override
+  String get enterBaseUrlAndApiKey => 'ベース URL と API キーの両方を入力してください。';
+
+  @override
   String get advancedSettings => '高级设置';
 
   @override

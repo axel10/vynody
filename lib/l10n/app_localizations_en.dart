@@ -2951,6 +2951,31 @@ class AppLocalizationsEn extends AppLocalizations {
   String get savedCustomProviderConfig => 'Saved custom provider configuration';
 
   @override
+  String get addCustomProvider => 'Add Provider';
+
+  @override
+  String get deleteCustomProviderTitle => 'Delete Custom Provider';
+
+  @override
+  String deleteCustomProviderConfirm(String name) {
+    return 'Are you sure you want to delete the custom provider \"$name\"?';
+  }
+
+  @override
+  String get deletedCustomProviderConfig => 'Custom provider deleted';
+
+  @override
+  String get customProviderNameOptionalHint =>
+      'Optional; defaults to domain name';
+
+  @override
+  String get noCustomProvidersYet =>
+      'No custom providers yet. Tap Add in the top right.';
+
+  @override
+  String get enterBaseUrlAndApiKey => 'Please enter both Base URL and API Key.';
+
+  @override
   String get advancedSettings => 'Advanced Settings';
 
   @override

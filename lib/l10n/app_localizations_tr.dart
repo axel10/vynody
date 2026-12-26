@@ -2956,6 +2956,32 @@ class AppLocalizationsTr extends AppLocalizations {
       'Özel sağlayıcı yapılandırması kaydedildi';
 
   @override
+  String get addCustomProvider => 'Sağlayıcı Ekle';
+
+  @override
+  String get deleteCustomProviderTitle => 'Özel Sağlayıcıyı Sil';
+
+  @override
+  String deleteCustomProviderConfirm(String name) {
+    return '\"$name\" özel sağlayıcısını silmek istediğinizden emin misiniz?';
+  }
+
+  @override
+  String get deletedCustomProviderConfig => 'Özel sağlayıcı silindi';
+
+  @override
+  String get customProviderNameOptionalHint =>
+      'İsteğe bağlı; boş bırakılırsa alan adı kullanılır';
+
+  @override
+  String get noCustomProvidersYet =>
+      'Henüz özel sağlayıcı eklenmedi. Sağ üstteki Ekle düğmesine dokunun.';
+
+  @override
+  String get enterBaseUrlAndApiKey =>
+      'Lütfen hem Base URL hem de API Anahtarını girin.';
+
+  @override
   String get advancedSettings => '高级设置';
 
   @override

@@ -1051,6 +1051,20 @@
   "savedDoubaoApiKey": "Doubao-API-Schlüssel gespeichert",
   "savedDeepseekApiKey": "DeepSeek-API-Schlüssel gespeichert",
   "savedCustomProviderConfig": "Benutzerdefinierte Anbieterkonfiguration gespeichert",
+  "addCustomProvider": "Anbieter hinzufügen",
+  "deleteCustomProviderTitle": "Benutzerdefinierten Anbieter löschen",
+  "deleteCustomProviderConfirm": "Möchten Sie den benutzerdefinierten Anbieter \"{name}\" wirklich löschen?",
+  "@deleteCustomProviderConfirm": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "deletedCustomProviderConfig": "Benutzerdefinierter Anbieter gelöscht",
+  "customProviderNameOptionalHint": "Optional; verwendet standardmäßig die Domain",
+  "noCustomProvidersYet": "Noch keine benutzerdefinierten Anbieter. Tippen Sie oben rechts auf Hinzufügen.",
+  "enterBaseUrlAndApiKey": "Bitte geben Sie sowohl Basis-URL als auch API-Schlüssel ein.",
   "noMatchingFoldersOrSongs": "Keine passenden Ordner oder Songs gefunden",
   "searching": "Suchen...",
   "listView": "Listenansicht",

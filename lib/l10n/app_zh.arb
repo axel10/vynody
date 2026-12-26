@@ -1708,6 +1708,20 @@
   "savedDoubaoApiKey": "已保存豆包 API Key",
   "savedDeepseekApiKey": "已保存 DeepSeek API Key",
   "savedCustomProviderConfig": "已保存自定义供应商配置",
+  "addCustomProvider": "添加渠道",
+  "deleteCustomProviderTitle": "删除自定义渠道",
+  "deleteCustomProviderConfirm": "确定要删除自定义渠道 \"{name}\" 吗？",
+  "@deleteCustomProviderConfirm": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "deletedCustomProviderConfig": "已删除自定义渠道",
+  "customProviderNameOptionalHint": "选填，留空则使用域名",
+  "noCustomProvidersYet": "尚未添加自定义渠道，可点击右上角添加。",
+  "enterBaseUrlAndApiKey": "请填写 Base URL 和 API Key。",
   "advancedSettings": "高级设置",
   "apiProtocol": "接口协议",
   "protocolAutoDetect": "自动检测",

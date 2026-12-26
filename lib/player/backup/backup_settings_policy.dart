@@ -42,6 +42,8 @@ class BackupSettingsPolicy {
   static const List<String> excludedPrefixes = [
     // AppSecureStorage 的落盘前缀（AI Key、Last.fm session、服务器口令等）
     'app_sec:',
+    // 多自定义渠道 API Key 前缀（双保险）
+    'custom_provider_api_key_',
     // 备份模块自身的配置与历史
     'vynody_backup_',
     // 逐曲歌词源选择（本地播放状态，不随设置迁移）

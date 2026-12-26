@@ -28,32 +28,134 @@ class LyricsModelPickerDialog extends ConsumerStatefulWidget {
       _LyricsModelPickerDialogState();
 }
 
+final class _ModelPickerChannel {
+  const _ModelPickerChannel({
+    required this.provider,
+    this.customProviderId,
+    required this.displayName,
+  });
+
+  final LyricsAiProvider provider;
+  final String? customProviderId;
+  final String displayName;
+
+  @override
+  bool operator ==(Object other) {
+    return identical(this, other) ||
+        other is _ModelPickerChannel &&
+            other.provider == provider &&
+            other.customProviderId == customProviderId;
+  }
+
+  @override
+  int get hashCode => Object.hash(provider, customProviderId);
+}
+
 class _LyricsModelPickerDialogState
     extends ConsumerState<LyricsModelPickerDialog> {
-  late LyricsAiProvider _provider;
+  late _ModelPickerChannel _channel;
   late LyricsAiModelSelection _selection;
   final TextEditingController _searchController = TextEditingController();
-  final Map<LyricsAiProvider, List<LyricsModelInfo>> _modelsByProvider = {};
-  final Map<LyricsAiProvider, String> _statusTextByProvider = {};
-  final Set<LyricsAiProvider> _loadedProviders = {};
-  final Set<LyricsAiProvider> _loadingProviders = {};
+  final Map<_ModelPickerChannel, List<LyricsModelInfo>> _modelsByChannel = {};
+  final Map<_ModelPickerChannel, String> _statusTextByChannel = {};
+  final Set<_ModelPickerChannel> _loadedChannels = {};
+  final Set<_ModelPickerChannel> _loadingChannels = {};
   String _statusText = '';
   String _searchQuery = '';
   bool _showRecommendedOnly = true;
 
-  bool get _isLoading => _loadingProviders.contains(_provider);
+  bool get _isLoading => _loadingChannels.contains(_channel);
 
   Widget _buildProviderIcon(LyricsAiProvider provider) {
     return LyricsProviderIcon(provider: provider, size: 24);
   }
 
+  List<_ModelPickerChannel> _buildAvailableChannels(
+    SettingsService settings,
+    AppLocalizations? l10n,
+  ) {
+    final channels = <_ModelPickerChannel>[];
+    if (!AppFeatures.aiCustomProviderOnly) {
+      final builtIns = [
+        LyricsAiProvider.googleAiStudio,
+        LyricsAiProvider.openRouter,
+        LyricsAiProvider.doubao,
+        if (widget.purpose == LyricsAiModelPurpose.translation)
+          LyricsAiProvider.deepseek,
+      ];
+      for (final provider in builtIns) {
+        if (settings.hasApiKeyForProvider(provider)) {
+          channels.add(
+            _ModelPickerChannel(
+              provider: provider,
+              displayName: provider.displayName,
+            ),
+          );
+        }
+      }
+    }
+    for (final custom in settings.configuredCustomProviders) {
+      channels.add(
+        _ModelPickerChannel(
+          provider: LyricsAiProvider.custom,
+          customProviderId: custom.id,
+          displayName: custom.displayName(fallback: l10n?.custom ?? 'Custom'),
+        ),
+      );
+    }
+    return channels;
+  }
+
+  _ModelPickerChannel _resolveInitialChannel(
+    SettingsService settings,
+    List<_ModelPickerChannel> availableChannels,
+  ) {
+    final initProvider = AppFeatures.aiCustomProviderOnly
+        ? LyricsAiProvider.custom
+        : widget.initialSelection.provider;
+    final initCustomId = widget.initialSelection.customProviderId?.trim();
+    if (initProvider == LyricsAiProvider.custom) {
+      for (final channel in availableChannels) {
+        if (channel.provider == LyricsAiProvider.custom &&
+            (initCustomId == null ||
+                initCustomId.isEmpty ||
+                channel.customProviderId == initCustomId)) {
+          return channel;
+        }
+      }
+    } else {
+      for (final channel in availableChannels) {
+        if (channel.provider == initProvider) {
+          return channel;
+        }
+      }
+    }
+    if (availableChannels.isNotEmpty) {
+      return availableChannels.first;
+    }
+    final fallbackCustom = initProvider == LyricsAiProvider.custom
+        ? settings.resolveCustomProvider(initCustomId)
+        : null;
+    return _ModelPickerChannel(
+      provider: initProvider,
+      customProviderId: fallbackCustom?.id,
+      displayName: fallbackCustom != null
+          ? fallbackCustom.displayName()
+          : initProvider.displayName,
+    );
+  }
+
   @override
   void initState() {
     super.initState();
-    _provider = AppFeatures.aiCustomProviderOnly
-        ? LyricsAiProvider.custom
-        : widget.initialSelection.provider;
-    _selection = widget.initialSelection.copyWith(provider: _provider);
+    final settings = ref.read(settingsServiceProvider);
+    final availableChannels = _buildAvailableChannels(settings, null);
+    _channel = _resolveInitialChannel(settings, availableChannels);
+    _selection = widget.initialSelection.copyWith(
+      provider: _channel.provider,
+      customProviderId: _channel.customProviderId,
+      clearCustomProviderId: _channel.customProviderId == null,
+    );
     _fetchModels();
   }
 
@@ -64,21 +166,24 @@ class _LyricsModelPickerDialogState
   }
 
   Future<void> _fetchModels() async {
-    final targetProvider = _provider;
-    if (_loadedProviders.contains(targetProvider)) {
+    final targetChannel = _channel;
+    if (_loadedChannels.contains(targetChannel)) {
       setState(() {
-        _statusText = _statusTextByProvider[targetProvider] ?? '';
+        _statusText = _statusTextByChannel[targetChannel] ?? '';
       });
       return;
     }
-    if (_loadingProviders.contains(targetProvider)) {
+    if (_loadingChannels.contains(targetChannel)) {
       return;
     }
 
     final settings = ref.read(settingsServiceProvider);
+    final customProfile = targetChannel.provider == LyricsAiProvider.custom
+        ? settings.resolveCustomProvider(targetChannel.customProviderId)
+        : null;
     setState(() {
-      _loadingProviders.add(targetProvider);
-      if (_provider == targetProvider) {
+      _loadingChannels.add(targetChannel);
+      if (_channel == targetChannel) {
         _statusText = '';
       }
     });
@@ -87,26 +192,29 @@ class _LyricsModelPickerDialogState
       final result = await ref
           .read(lyricsModelCatalogServiceProvider)
           .fetchModels(
-            provider: targetProvider,
+            provider: targetChannel.provider,
             purpose: widget.purpose,
-            apiKey: settings.apiKeyForProvider(targetProvider),
-            baseUrl: targetProvider == LyricsAiProvider.custom
-                ? settings.customProviderBaseUrl
+            apiKey: targetChannel.provider == LyricsAiProvider.custom
+                ? (customProfile?.apiKey ?? '')
+                : settings.apiKeyForProvider(targetChannel.provider),
+            baseUrl: targetChannel.provider == LyricsAiProvider.custom
+                ? (customProfile?.baseUrl ?? '')
                 : '',
-            protocolOverride: targetProvider == LyricsAiProvider.custom
-                ? settings.customProviderProtocol
+            protocolOverride: targetChannel.provider == LyricsAiProvider.custom
+                ? (customProfile?.protocolOverride ??
+                    CustomAiProtocolOverride.auto)
                 : CustomAiProtocolOverride.auto,
           );
       if (!mounted) {
         return;
       }
       setState(() {
-        _loadingProviders.remove(targetProvider);
-        _modelsByProvider[targetProvider] = result.models;
-        _statusTextByProvider[targetProvider] = result.message;
-        _loadedProviders.add(targetProvider);
+        _loadingChannels.remove(targetChannel);
+        _modelsByChannel[targetChannel] = result.models;
+        _statusTextByChannel[targetChannel] = result.message;
+        _loadedChannels.add(targetChannel);
 
-        if (_provider == targetProvider) {
+        if (_channel == targetChannel) {
           _statusText = result.message;
           final hasCurrent = result.models.any(
             (item) => item.id == _selection.modelId,
@@ -121,9 +229,9 @@ class _LyricsModelPickerDialogState
         return;
       }
       setState(() {
-        _loadingProviders.remove(targetProvider);
-        _statusTextByProvider[targetProvider] = e.toString();
-        if (_provider == targetProvider) {
+        _loadingChannels.remove(targetChannel);
+        _statusTextByChannel[targetChannel] = e.toString();
+        if (_channel == targetChannel) {
           _statusText = e.toString();
         }
       });
@@ -138,7 +246,7 @@ class _LyricsModelPickerDialogState
   }
 
   List<LyricsModelInfo> get _filteredModels {
-    final models = _modelsByProvider[_provider] ?? const [];
+    final models = _modelsByChannel[_channel] ?? const [];
     final baseModels = _showRecommendedOnly
         ? models.where(_isModelRecommended).toList()
         : models;
@@ -156,17 +264,18 @@ class _LyricsModelPickerDialogState
         .toList(growable: false);
   }
 
-  void _onProviderChanged(LyricsAiProvider? provider) {
-    if (provider == null) return;
+  void _onChannelChanged(_ModelPickerChannel? channel) {
+    if (channel == null) return;
     setState(() {
-      _provider = provider;
+      _channel = channel;
       _selection = LyricsAiModelSelection(
-        provider: provider,
+        provider: channel.provider,
         modelId: '',
+        customProviderId: channel.customProviderId,
       );
       _searchQuery = '';
       _searchController.clear();
-      _statusText = _statusTextByProvider[provider] ?? '';
+      _statusText = _statusTextByChannel[channel] ?? '';
     });
     _fetchModels();
   }
@@ -174,8 +283,8 @@ class _LyricsModelPickerDialogState
   Widget _buildPlatformSelector({
     required BuildContext context,
     required AppLocalizations l10n,
-    required LyricsAiProvider effectiveProvider,
-    required List<LyricsAiProvider> availableTabs,
+    required _ModelPickerChannel effectiveChannel,
+    required List<_ModelPickerChannel> availableChannels,
   }) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
@@ -184,9 +293,9 @@ class _LyricsModelPickerDialogState
       builder: (context, constraints) {
         final isCompact = constraints.maxWidth < 360;
         if (isCompact) {
-          return DropdownButtonFormField<LyricsAiProvider>(
-            key: ValueKey(effectiveProvider),
-            initialValue: effectiveProvider,
+          return DropdownButtonFormField<_ModelPickerChannel>(
+            key: ValueKey(effectiveChannel),
+            initialValue: effectiveChannel,
             isExpanded: true,
             decoration: InputDecoration(
               labelText: l10n.platform,
@@ -199,17 +308,17 @@ class _LyricsModelPickerDialogState
                 borderRadius: BorderRadius.circular(12),
               ),
             ),
-            items: availableTabs
+            items: availableChannels
                 .map(
-                  (provider) => DropdownMenuItem<LyricsAiProvider>(
-                    value: provider,
+                  (channel) => DropdownMenuItem<_ModelPickerChannel>(
+                    value: channel,
                     child: Row(
                       children: [
-                        _buildProviderIcon(provider),
+                        _buildProviderIcon(channel.provider),
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
-                            provider.displayName,
+                            channel.displayName,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                           ),
@@ -219,7 +328,7 @@ class _LyricsModelPickerDialogState
                   ),
                 )
                 .toList(growable: false),
-            onChanged: _onProviderChanged,
+            onChanged: _onChannelChanged,
           );
         }
 
@@ -237,22 +346,22 @@ class _LyricsModelPickerDialogState
             Expanded(
               child: Align(
                 alignment: Alignment.centerRight,
-                child: PopupMenuButton<LyricsAiProvider>(
-                  onSelected: _onProviderChanged,
+                child: PopupMenuButton<_ModelPickerChannel>(
+                  onSelected: _onChannelChanged,
                   borderRadius: BorderRadius.circular(16),
-                  itemBuilder: (context) => availableTabs
-                      .map((provider) {
-                        final isSelected = provider == effectiveProvider;
-                        return PopupMenuItem<LyricsAiProvider>(
-                          value: provider,
+                  itemBuilder: (context) => availableChannels
+                      .map((channel) {
+                        final isSelected = channel == effectiveChannel;
+                        return PopupMenuItem<_ModelPickerChannel>(
+                          value: channel,
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              _buildProviderIcon(provider),
+                              _buildProviderIcon(channel.provider),
                               const SizedBox(width: 8),
                               Flexible(
                                 child: Text(
-                                  provider.displayName,
+                                  channel.displayName,
                                   style: TextStyle(
                                     fontWeight: isSelected
                                         ? FontWeight.w600
@@ -297,11 +406,11 @@ class _LyricsModelPickerDialogState
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        _buildProviderIcon(effectiveProvider),
+                        _buildProviderIcon(effectiveChannel.provider),
                         const SizedBox(width: 6),
                         Flexible(
                           child: Text(
-                            effectiveProvider.displayName,
+                            effectiveChannel.displayName,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: theme.textTheme.bodyMedium?.copyWith(
@@ -337,25 +446,16 @@ class _LyricsModelPickerDialogState
     final theme = Theme.of(context);
     final isNarrowScreen = MediaQuery.sizeOf(context).width < 600;
     final settings = ref.watch(settingsServiceProvider);
-    final availableProviders = settings.availableLyricsModelProviders;
-    final availableTabs = (AppFeatures.aiCustomProviderOnly
-            ? const [LyricsAiProvider.custom]
-            : [
-                LyricsAiProvider.googleAiStudio,
-                LyricsAiProvider.openRouter,
-                LyricsAiProvider.doubao,
-                if (widget.purpose == LyricsAiModelPurpose.translation)
-                  LyricsAiProvider.deepseek,
-                LyricsAiProvider.custom,
-              ])
-        .where(availableProviders.contains)
-        .toList(growable: false);
+    final availableChannels = _buildAvailableChannels(settings, l10n);
     final canSave =
         widget.slot == LyricsAiModelSlot.fallback ||
         _selection.modelId.trim().isNotEmpty;
-    final effectiveProvider = availableTabs.contains(_provider)
-        ? _provider
-        : (availableTabs.isNotEmpty ? availableTabs.first : _provider);
+    final effectiveChannel = availableChannels.contains(_channel)
+        ? _channel
+        : (availableChannels.isNotEmpty ? availableChannels.first : _channel);
+    final showSelector =
+        availableChannels.length > 1 ||
+        (!AppFeatures.aiCustomProviderOnly && availableChannels.isNotEmpty);
 
     return AlertDialog(
       insetPadding: isNarrowScreen
@@ -374,15 +474,15 @@ class _LyricsModelPickerDialogState
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            if (availableTabs.isEmpty) ...[
+            if (availableChannels.isEmpty) ...[
               Text(l10n.fillApiKeyFirstEnablesModels),
               const SizedBox(height: 12),
-            ] else if (!AppFeatures.aiCustomProviderOnly) ...[
+            ] else if (showSelector) ...[
               _buildPlatformSelector(
                 context: context,
                 l10n: l10n,
-                effectiveProvider: effectiveProvider,
-                availableTabs: availableTabs,
+                effectiveChannel: effectiveChannel,
+                availableChannels: availableChannels,
               ),
               const SizedBox(height: 12),
             ],
@@ -430,8 +530,8 @@ class _LyricsModelPickerDialogState
                     _statusText,
                     style: theme.textTheme.bodyMedium,
                   ),
-                  if (_provider != LyricsAiProvider.deepseek &&
-                      _provider != LyricsAiProvider.custom)
+                  if (_channel.provider != LyricsAiProvider.deepseek &&
+                      _channel.provider != LyricsAiProvider.custom)
                     InkWell(
                       borderRadius: BorderRadius.circular(4),
                       onTap: () {
@@ -473,7 +573,7 @@ class _LyricsModelPickerDialogState
                   border: Border.all(color: Theme.of(context).dividerColor),
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: availableTabs.isEmpty
+                child: availableChannels.isEmpty
                     ? Center(
                         child: Padding(
                           padding: const EdgeInsets.all(24),
@@ -488,7 +588,8 @@ class _LyricsModelPickerDialogState
                         ),
                       )
                     : _filteredModels.isEmpty &&
-                          !(effectiveProvider == LyricsAiProvider.custom &&
+                          !(effectiveChannel.provider ==
+                                  LyricsAiProvider.custom &&
                               _searchQuery.trim().isNotEmpty)
                     ? Center(
                         child: Padding(
@@ -508,13 +609,16 @@ class _LyricsModelPickerDialogState
                               onChanged: (value) {
                                 setState(() {
                                   _selection = LyricsAiModelSelection(
-                                    provider: effectiveProvider,
+                                    provider: effectiveChannel.provider,
                                     modelId: value ?? '',
+                                    customProviderId:
+                                        effectiveChannel.customProviderId,
                                   );
                                 });
                               },
                             ),
-                          if (effectiveProvider == LyricsAiProvider.custom &&
+                          if (effectiveChannel.provider ==
+                                  LyricsAiProvider.custom &&
                               _searchQuery.trim().isNotEmpty &&
                               !_filteredModels.any(
                                 (m) => m.id == _searchQuery.trim(),
@@ -527,8 +631,10 @@ class _LyricsModelPickerDialogState
                               onChanged: (value) {
                                 setState(() {
                                   _selection = LyricsAiModelSelection(
-                                    provider: effectiveProvider,
+                                    provider: effectiveChannel.provider,
                                     modelId: value ?? '',
+                                    customProviderId:
+                                        effectiveChannel.customProviderId,
                                   );
                                 });
                               },
@@ -548,8 +654,10 @@ class _LyricsModelPickerDialogState
                               onChanged: (value) {
                                 setState(() {
                                   _selection = LyricsAiModelSelection(
-                                    provider: effectiveProvider,
+                                    provider: effectiveChannel.provider,
                                     modelId: value ?? '',
+                                    customProviderId:
+                                        effectiveChannel.customProviderId,
                                   );
                                 });
                               },

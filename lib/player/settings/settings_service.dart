@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:vynody/utils/secure_storage.dart';
 
 import 'package:vynody/player/ai/custom_ai_protocol.dart';
+import 'package:vynody/player/ai/custom_ai_provider_profile.dart';
 import 'package:vynody/player/audio/equalizer_presets.dart';
 import 'package:vynody/player/audio/spatial_audio_mode.dart';
 import 'package:vynody/player/pro/app_channel.dart';
@@ -197,20 +198,30 @@ extension VisualizerStyleX on VisualizerStyle {
 enum LyricsStyle { apple }
 
 final class LyricsAiModelSelection {
-  const LyricsAiModelSelection({required this.provider, required this.modelId});
+  const LyricsAiModelSelection({
+    required this.provider,
+    required this.modelId,
+    this.customProviderId,
+  });
 
   final LyricsAiProvider provider;
   final String modelId;
+  final String? customProviderId;
 
   bool get isEmpty => modelId.trim().isEmpty;
 
   LyricsAiModelSelection copyWith({
     LyricsAiProvider? provider,
     String? modelId,
+    String? customProviderId,
+    bool clearCustomProviderId = false,
   }) {
     return LyricsAiModelSelection(
       provider: provider ?? this.provider,
       modelId: modelId ?? this.modelId,
+      customProviderId: clearCustomProviderId
+          ? null
+          : (customProviderId ?? this.customProviderId),
     );
   }
 
@@ -219,11 +230,12 @@ final class LyricsAiModelSelection {
     return identical(this, other) ||
         other is LyricsAiModelSelection &&
             other.provider == provider &&
-            other.modelId == modelId;
+            other.modelId == modelId &&
+            other.customProviderId == customProviderId;
   }
 
   @override
-  int get hashCode => Object.hash(provider, modelId);
+  int get hashCode => Object.hash(provider, modelId, customProviderId);
 }
 
 enum SmallWindowBottomPanelMode { collapsed, queue, lyrics }
@@ -692,6 +704,9 @@ class SettingsService extends ChangeNotifier {
   static const String openRouterApiKeyStorageKey = 'openrouter_api_key';
   static const String doubaoApiKeyStorageKey = 'doubao_api_key';
   static const String deepseekApiKeyStorageKey = 'deepseek_api_key';
+  static const String customProvidersStorageKey = 'custom_ai_providers_v1';
+  static const String customProviderApiKeyStoragePrefix =
+      CustomAiProviderProfile.apiKeyStorageKeyPrefix;
   static const String customProviderApiKeyStorageKey =
       'custom_provider_api_key';
   static const List<String> _apiKeyStorageKeys = [
@@ -714,6 +729,7 @@ class SettingsService extends ChangeNotifier {
       'lastfm_scrobbling_enabled';
   static const String _keyLastFmScrobbleRemote = 'lastfm_scrobble_remote';
   static String _lastKnownCustomProviderName = '';
+  static Map<String, CustomAiProviderProfile> _lastKnownCustomProviders = {};
   static const String _keyLyricsTranslationTargetLanguage =
       'lyrics_translation_target_language';
   static const String _keyShowLyricsTranslation = 'show_lyrics_translation';
@@ -731,26 +747,38 @@ class SettingsService extends ChangeNotifier {
       'lyrics_generation_primary_provider';
   static const String _keyGenerationPrimaryModelId =
       'lyrics_generation_primary_model_id';
+  static const String _keyGenerationPrimaryCustomProviderId =
+      'lyrics_generation_primary_custom_provider_id';
   static const String _keyGenerationFallbackProvider =
       'lyrics_generation_fallback_provider';
   static const String _keyGenerationFallbackModelId =
       'lyrics_generation_fallback_model_id';
+  static const String _keyGenerationFallbackCustomProviderId =
+      'lyrics_generation_fallback_custom_provider_id';
   static const String _keyKaraokePrimaryProvider =
       'lyrics_karaoke_primary_provider';
   static const String _keyKaraokePrimaryModelId =
       'lyrics_karaoke_primary_model_id';
+  static const String _keyKaraokePrimaryCustomProviderId =
+      'lyrics_karaoke_primary_custom_provider_id';
   static const String _keyKaraokeFallbackProvider =
       'lyrics_karaoke_fallback_provider';
   static const String _keyKaraokeFallbackModelId =
       'lyrics_karaoke_fallback_model_id';
+  static const String _keyKaraokeFallbackCustomProviderId =
+      'lyrics_karaoke_fallback_custom_provider_id';
   static const String _keyTranslationPrimaryProvider =
       'lyrics_translation_primary_provider';
   static const String _keyTranslationPrimaryModelId =
       'lyrics_translation_primary_model_id';
+  static const String _keyTranslationPrimaryCustomProviderId =
+      'lyrics_translation_primary_custom_provider_id';
   static const String _keyTranslationFallbackProvider =
       'lyrics_translation_fallback_provider';
   static const String _keyTranslationFallbackModelId =
       'lyrics_translation_fallback_model_id';
+  static const String _keyTranslationFallbackCustomProviderId =
+      'lyrics_translation_fallback_custom_provider_id';
   static const String _keyIgnoreNonRecommendedLyricsModelWarning =
       'ignore_non_recommended_lyrics_model_warning';
   static const String _legacyKeyLyricsAiProvider = 'lyrics_ai_provider';
@@ -2196,6 +2224,52 @@ class SettingsService extends ChangeNotifier {
     ),
   );
 
+  late final _generationPrimaryCustomProviderIdProperty =
+      SettingProperty<String>(
+        key: _keyGenerationPrimaryCustomProviderId,
+        defaultValue: '',
+        prefs: _prefs,
+        onChanged: notifyListeners,
+      );
+
+  late final _generationFallbackCustomProviderIdProperty =
+      SettingProperty<String>(
+        key: _keyGenerationFallbackCustomProviderId,
+        defaultValue: '',
+        prefs: _prefs,
+        onChanged: notifyListeners,
+      );
+
+  late final _karaokePrimaryCustomProviderIdProperty = SettingProperty<String>(
+    key: _keyKaraokePrimaryCustomProviderId,
+    defaultValue: '',
+    prefs: _prefs,
+    onChanged: notifyListeners,
+  );
+
+  late final _karaokeFallbackCustomProviderIdProperty = SettingProperty<String>(
+    key: _keyKaraokeFallbackCustomProviderId,
+    defaultValue: '',
+    prefs: _prefs,
+    onChanged: notifyListeners,
+  );
+
+  late final _translationPrimaryCustomProviderIdProperty =
+      SettingProperty<String>(
+        key: _keyTranslationPrimaryCustomProviderId,
+        defaultValue: '',
+        prefs: _prefs,
+        onChanged: notifyListeners,
+      );
+
+  late final _translationFallbackCustomProviderIdProperty =
+      SettingProperty<String>(
+        key: _keyTranslationFallbackCustomProviderId,
+        defaultValue: '',
+        prefs: _prefs,
+        onChanged: notifyListeners,
+      );
+
   late final _ignoreNonRecommendedLyricsModelWarningProperty =
       SettingProperty<bool>(
     key: _keyIgnoreNonRecommendedLyricsModelWarning,
@@ -2253,68 +2327,6 @@ class SettingsService extends ChangeNotifier {
     customRead: (prefs, key, def) => _readSecureApiKey(prefs, key, def),
     customWrite: _writeSecureApiKey,
   );
-
-  late final _customProviderApiKeyProperty = SettingProperty<String>(
-    key: customProviderApiKeyStorageKey,
-    defaultValue: '',
-    prefs: _prefs,
-    onChanged: notifyListeners,
-    customRead: (prefs, key, def) => _readSecureApiKey(prefs, key, def),
-    customWrite: _writeSecureApiKey,
-  );
-
-  late final _customProviderBaseUrlProperty = SettingProperty<String>(
-    key: customProviderBaseUrlStorageKey,
-    defaultValue: '',
-    prefs: _prefs,
-    onChanged: notifyListeners,
-    customWrite: (prefs, key, val) {
-      final normalized = val.trim();
-      if (normalized.isEmpty) {
-        prefs.remove(key);
-      } else {
-        prefs.setString(key, normalized);
-      }
-    },
-  );
-
-  late final _customProviderNameProperty = SettingProperty<String>(
-    key: customProviderNameStorageKey,
-    defaultValue: '',
-    prefs: _prefs,
-    onChanged: notifyListeners,
-    customWrite: (prefs, key, val) {
-      final normalized = val.trim();
-      if (normalized.isEmpty) {
-        prefs.remove(key);
-      } else {
-        prefs.setString(key, normalized);
-      }
-      _lastKnownCustomProviderName = normalized;
-    },
-  );
-
-  late final _customProviderProtocolProperty = SettingProperty<String>(
-    key: customProviderProtocolStorageKey,
-    defaultValue: CustomAiProtocolOverride.auto.storageValue,
-    prefs: _prefs,
-    onChanged: notifyListeners,
-  );
-
-  late final _customProviderOpenAiAudioFormatProperty = SettingProperty<String>(
-    key: customProviderOpenAiAudioFormatStorageKey,
-    defaultValue: CustomOpenAiAudioFormat.file.storageValue,
-    prefs: _prefs,
-    onChanged: notifyListeners,
-  );
-
-  late final _customProviderGeminiAudioUploadModeProperty =
-      SettingProperty<String>(
-        key: customProviderGeminiAudioUploadModeStorageKey,
-        defaultValue: CustomGeminiAudioUploadMode.inlineData.storageValue,
-        prefs: _prefs,
-        onChanged: notifyListeners,
-      );
 
   late final _playingIndicatorAnimationProperty = SettingProperty<bool>(
     key: _keyPlayingIndicatorAnimation,
@@ -3040,8 +3052,8 @@ class SettingsService extends ChangeNotifier {
   }) : _secureStorage = secureStorage ?? AppSecureStorage(_prefs),
        _secureApiKeys = Map<String, String>.from(secureApiKeys),
        _shortcutBindings = _loadShortcutBindings(_prefs) {
-    _lastKnownCustomProviderName =
-        _prefs.getString(customProviderNameStorageKey)?.trim() ?? '';
+    _customProviders = _loadAndMigrateCustomProviders();
+    _syncLastKnownCustomProviders();
     LocalizedText.overrideLanguageCode =
         _prefs.getString(_keyLocale) ?? 'system';
     AppIcons.setUseDesktopIcons(iconStyle == AppIconStyle.desktop);
@@ -3052,6 +3064,149 @@ class SettingsService extends ChangeNotifier {
 
   final AppSecureStorage? _secureStorage;
   final Map<String, String> _secureApiKeys;
+  late List<CustomAiProviderProfile> _customProviders;
+
+  static List<Map<String, dynamic>> _decodeCustomProvidersMetadata(
+    SharedPreferences prefs,
+  ) {
+    final raw = prefs.getString(customProvidersStorageKey);
+    if (raw == null || raw.trim().isEmpty) {
+      return const [];
+    }
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is! List) {
+        return const [];
+      }
+      return decoded
+          .whereType<Map>()
+          .map((item) => Map<String, dynamic>.from(item))
+          .toList(growable: false);
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  void _syncLastKnownCustomProviders() {
+    _lastKnownCustomProviders = {
+      for (final profile in _customProviders) profile.id: profile,
+    };
+    _lastKnownCustomProviderName = _customProviders.isNotEmpty
+        ? _customProviders.first.displayName(fallback: '')
+        : '';
+  }
+
+  void _persistCustomProvidersMetadata() {
+    final encoded = jsonEncode(
+      _customProviders.map((p) => p.toMetadataJson()).toList(growable: false),
+    );
+    _prefs.setString(customProvidersStorageKey, encoded);
+  }
+
+  List<CustomAiProviderProfile> _loadAndMigrateCustomProviders() {
+    final hasStoredList = _prefs.containsKey(customProvidersStorageKey);
+    if (hasStoredList) {
+      final list = <CustomAiProviderProfile>[];
+      for (final json in _decodeCustomProvidersMetadata(_prefs)) {
+        final id = json['id']?.toString().trim() ?? '';
+        if (id.isEmpty) {
+          continue;
+        }
+        final apiKey = _readSecureApiKey(
+          _prefs,
+          CustomAiProviderProfile.apiKeyStorageKeyFor(id),
+          '',
+        );
+        list.add(
+          CustomAiProviderProfile.fromMetadataJson(json, apiKey: apiKey),
+        );
+      }
+      return list;
+    }
+
+    // Legacy single custom provider migration
+    final legacyApiKey = _readSecureApiKey(
+      _prefs,
+      customProviderApiKeyStorageKey,
+      '',
+    ).trim();
+    final legacyBaseUrl =
+        _prefs.getString(customProviderBaseUrlStorageKey)?.trim() ?? '';
+    final legacyName =
+        _prefs.getString(customProviderNameStorageKey)?.trim() ?? '';
+    final hasLegacy = legacyApiKey.isNotEmpty ||
+        legacyBaseUrl.isNotEmpty ||
+        legacyName.isNotEmpty;
+    if (!hasLegacy) {
+      return <CustomAiProviderProfile>[];
+    }
+
+    final migrated = CustomAiProviderProfile(
+      id: CustomAiProviderProfile.legacyId,
+      name: legacyName,
+      baseUrl: legacyBaseUrl,
+      apiKey: legacyApiKey,
+      protocolOverride: CustomAiProtocolOverride.fromStorage(
+        _prefs.getString(customProviderProtocolStorageKey),
+      ),
+      openAiAudioFormat: CustomOpenAiAudioFormat.fromStorage(
+        _prefs.getString(customProviderOpenAiAudioFormatStorageKey),
+      ),
+      geminiAudioUploadMode: CustomGeminiAudioUploadMode.fromStorage(
+        _prefs.getString(customProviderGeminiAudioUploadModeStorageKey),
+      ),
+    );
+
+    final encoded = jsonEncode([migrated.toMetadataJson()]);
+    _prefs.setString(customProvidersStorageKey, encoded);
+    if (legacyApiKey.isNotEmpty) {
+      _writeSecureApiKey(
+        _prefs,
+        CustomAiProviderProfile.apiKeyStorageKeyFor(migrated.id),
+        legacyApiKey,
+      );
+    }
+
+    // Bind any existing model slots pointing to custom provider without an ID.
+    _bindLegacyCustomProviderId(
+      _generationPrimaryProviderProperty,
+      _keyGenerationPrimaryCustomProviderId,
+    );
+    _bindLegacyCustomProviderId(
+      _generationFallbackProviderProperty,
+      _keyGenerationFallbackCustomProviderId,
+    );
+    _bindLegacyCustomProviderId(
+      _karaokePrimaryProviderProperty,
+      _keyKaraokePrimaryCustomProviderId,
+    );
+    _bindLegacyCustomProviderId(
+      _karaokeFallbackProviderProperty,
+      _keyKaraokeFallbackCustomProviderId,
+    );
+    _bindLegacyCustomProviderId(
+      _translationPrimaryProviderProperty,
+      _keyTranslationPrimaryCustomProviderId,
+    );
+    _bindLegacyCustomProviderId(
+      _translationFallbackProviderProperty,
+      _keyTranslationFallbackCustomProviderId,
+    );
+
+    return <CustomAiProviderProfile>[migrated];
+  }
+
+  void _bindLegacyCustomProviderId(
+    SettingProperty<LyricsAiProvider> providerProperty,
+    String customProviderIdKey,
+  ) {
+    if (providerProperty.value == LyricsAiProvider.custom) {
+      final existing = _prefs.getString(customProviderIdKey)?.trim() ?? '';
+      if (existing.isEmpty) {
+        _prefs.setString(customProviderIdKey, CustomAiProviderProfile.legacyId);
+      }
+    }
+  }
 
   AppProxyMode get proxyMode => _proxyModeProperty.value;
   set proxyMode(AppProxyMode value) => _proxyModeProperty.value = value;
@@ -3337,69 +3492,98 @@ class SettingsService extends ChangeNotifier {
   LyricsAiModelSelection _effectiveModelSelection(
     LyricsAiProvider provider,
     String modelId,
+    String customProviderId,
   ) {
+    final normalizedCustomId = customProviderId.trim();
     if (AppFeatures.aiCustomProviderOnly &&
         provider != LyricsAiProvider.custom) {
-      return const LyricsAiModelSelection(
+      return LyricsAiModelSelection(
         provider: LyricsAiProvider.custom,
         modelId: '',
+        customProviderId:
+            normalizedCustomId.isEmpty ? null : normalizedCustomId,
       );
     }
-    return LyricsAiModelSelection(provider: provider, modelId: modelId);
+    return LyricsAiModelSelection(
+      provider: provider,
+      modelId: modelId,
+      customProviderId: provider == LyricsAiProvider.custom &&
+              normalizedCustomId.isNotEmpty
+          ? normalizedCustomId
+          : null,
+    );
+  }
+
+  String _customIdForWrite(LyricsAiModelSelection value) {
+    return value.provider == LyricsAiProvider.custom
+        ? (value.customProviderId?.trim() ?? '')
+        : '';
   }
 
   LyricsAiModelSelection get generationPrimaryModel => _effectiveModelSelection(
     _generationPrimaryProviderProperty.value,
     _generationPrimaryModelIdProperty.value,
+    _generationPrimaryCustomProviderIdProperty.value,
   );
   set generationPrimaryModel(LyricsAiModelSelection value) {
     _generationPrimaryProviderProperty.value = value.provider;
     _generationPrimaryModelIdProperty.value = value.modelId.trim();
+    _generationPrimaryCustomProviderIdProperty.value = _customIdForWrite(value);
   }
 
   LyricsAiModelSelection get generationFallbackModel => _effectiveModelSelection(
     _generationFallbackProviderProperty.value,
     _generationFallbackModelIdProperty.value,
+    _generationFallbackCustomProviderIdProperty.value,
   );
   set generationFallbackModel(LyricsAiModelSelection value) {
     _generationFallbackProviderProperty.value = value.provider;
     _generationFallbackModelIdProperty.value = value.modelId.trim();
+    _generationFallbackCustomProviderIdProperty.value = _customIdForWrite(value);
   }
 
   LyricsAiModelSelection get karaokePrimaryModel => _effectiveModelSelection(
     _karaokePrimaryProviderProperty.value,
     _karaokePrimaryModelIdProperty.value,
+    _karaokePrimaryCustomProviderIdProperty.value,
   );
   set karaokePrimaryModel(LyricsAiModelSelection value) {
     _karaokePrimaryProviderProperty.value = value.provider;
     _karaokePrimaryModelIdProperty.value = value.modelId.trim();
+    _karaokePrimaryCustomProviderIdProperty.value = _customIdForWrite(value);
   }
 
   LyricsAiModelSelection get karaokeFallbackModel => _effectiveModelSelection(
     _karaokeFallbackProviderProperty.value,
     _karaokeFallbackModelIdProperty.value,
+    _karaokeFallbackCustomProviderIdProperty.value,
   );
   set karaokeFallbackModel(LyricsAiModelSelection value) {
     _karaokeFallbackProviderProperty.value = value.provider;
     _karaokeFallbackModelIdProperty.value = value.modelId.trim();
+    _karaokeFallbackCustomProviderIdProperty.value = _customIdForWrite(value);
   }
 
   LyricsAiModelSelection get translationPrimaryModel => _effectiveModelSelection(
     _translationPrimaryProviderProperty.value,
     _translationPrimaryModelIdProperty.value,
+    _translationPrimaryCustomProviderIdProperty.value,
   );
   set translationPrimaryModel(LyricsAiModelSelection value) {
     _translationPrimaryProviderProperty.value = value.provider;
     _translationPrimaryModelIdProperty.value = value.modelId.trim();
+    _translationPrimaryCustomProviderIdProperty.value = _customIdForWrite(value);
   }
 
   LyricsAiModelSelection get translationFallbackModel => _effectiveModelSelection(
     _translationFallbackProviderProperty.value,
     _translationFallbackModelIdProperty.value,
+    _translationFallbackCustomProviderIdProperty.value,
   );
   set translationFallbackModel(LyricsAiModelSelection value) {
     _translationFallbackProviderProperty.value = value.provider;
     _translationFallbackModelIdProperty.value = value.modelId.trim();
+    _translationFallbackCustomProviderIdProperty.value = _customIdForWrite(value);
   }
 
   bool get ignoreNonRecommendedLyricsModelWarning =>
@@ -3460,53 +3644,168 @@ class SettingsService extends ChangeNotifier {
     }
   }
 
-  String get customProviderApiKey => _customProviderApiKeyProperty.value;
-  set customProviderApiKey(String value) {
-    _customProviderApiKeyProperty.value = value;
-    if (value.trim().isEmpty) {
-      _cleanupModelSelectionsForProvider(LyricsAiProvider.custom);
-    } else {
-      _setDefaultModelIfMissing(LyricsAiProvider.custom);
+  List<CustomAiProviderProfile> get customProviders =>
+      List<CustomAiProviderProfile>.unmodifiable(_customProviders);
+
+  List<CustomAiProviderProfile> get configuredCustomProviders =>
+      _customProviders.where((p) => p.isConfigured).toList(growable: false);
+
+  CustomAiProviderProfile? customProviderById(String? id) {
+    final normalized = id?.trim() ?? '';
+    if (normalized.isEmpty) {
+      return null;
     }
+    for (final profile in _customProviders) {
+      if (profile.id == normalized) {
+        return profile;
+      }
+    }
+    return null;
   }
 
-  String get customProviderBaseUrl => _customProviderBaseUrlProperty.value;
+  CustomAiProviderProfile? resolveCustomProvider(String? id) {
+    final exact = customProviderById(id);
+    if (exact != null) {
+      return exact;
+    }
+    final configured = configuredCustomProviders;
+    if (configured.isNotEmpty) {
+      return configured.first;
+    }
+    return _customProviders.isNotEmpty ? _customProviders.first : null;
+  }
+
+  CustomAiProviderProfile upsertCustomProvider(CustomAiProviderProfile profile) {
+    final normalizedId = profile.id.trim().isEmpty
+        ? CustomAiProviderProfile.generateId()
+        : profile.id.trim();
+    final normalizedProfile = profile.copyWith(
+      id: normalizedId,
+      name: profile.name.trim(),
+      baseUrl: profile.baseUrl.trim(),
+      apiKey: profile.apiKey.trim(),
+    );
+
+    final index = _customProviders.indexWhere((p) => p.id == normalizedId);
+    if (index >= 0) {
+      _customProviders = [
+        for (int i = 0; i < _customProviders.length; i++)
+          i == index ? normalizedProfile : _customProviders[i],
+      ];
+    } else {
+      _customProviders = [..._customProviders, normalizedProfile];
+    }
+
+    _persistCustomProvidersMetadata();
+    _writeSecureApiKey(
+      _prefs,
+      CustomAiProviderProfile.apiKeyStorageKeyFor(normalizedId),
+      normalizedProfile.apiKey,
+    );
+    _syncLastKnownCustomProviders();
+
+    if (!normalizedProfile.isConfigured) {
+      _cleanupModelSelectionsForCustomProvider(normalizedId);
+    }
+    notifyListeners();
+    return normalizedProfile;
+  }
+
+  void removeCustomProvider(String id) {
+    final normalizedId = id.trim();
+    if (normalizedId.isEmpty) {
+      return;
+    }
+    final before = _customProviders.length;
+    _customProviders = _customProviders
+        .where((p) => p.id != normalizedId)
+        .toList(growable: true);
+    if (_customProviders.length == before) {
+      return;
+    }
+
+    _persistCustomProvidersMetadata();
+    _writeSecureApiKey(
+      _prefs,
+      CustomAiProviderProfile.apiKeyStorageKeyFor(normalizedId),
+      '',
+    );
+    _syncLastKnownCustomProviders();
+    _cleanupModelSelectionsForCustomProvider(normalizedId);
+    notifyListeners();
+  }
+
+  void _updateFirstCustomProvider(
+    CustomAiProviderProfile Function(CustomAiProviderProfile current) update,
+  ) {
+    final current = _customProviders.isNotEmpty
+        ? _customProviders.first
+        : const CustomAiProviderProfile(
+            id: CustomAiProviderProfile.legacyId,
+          );
+    final updated = update(current);
+    if (updated.apiKey.trim().isEmpty &&
+        updated.baseUrl.trim().isEmpty &&
+        updated.name.trim().isEmpty) {
+      if (_customProviders.isNotEmpty) {
+        removeCustomProvider(current.id);
+      }
+      return;
+    }
+    upsertCustomProvider(updated);
+  }
+
+  String get customProviderApiKey =>
+      _customProviders.isNotEmpty ? _customProviders.first.apiKey : '';
+  set customProviderApiKey(String value) {
+    _updateFirstCustomProvider((current) => current.copyWith(apiKey: value));
+  }
+
+  String get customProviderBaseUrl =>
+      _customProviders.isNotEmpty ? _customProviders.first.baseUrl : '';
   set customProviderBaseUrl(String value) {
-    _customProviderBaseUrlProperty.value = value;
+    _updateFirstCustomProvider((current) => current.copyWith(baseUrl: value));
   }
 
-  String get customProviderName => _customProviderNameProperty.value;
+  String get customProviderName =>
+      _customProviders.isNotEmpty ? _customProviders.first.name : '';
   set customProviderName(String value) {
-    _customProviderNameProperty.value = value;
+    _updateFirstCustomProvider((current) => current.copyWith(name: value));
   }
 
   CustomAiProtocolOverride get customProviderProtocol =>
-      CustomAiProtocolOverride.fromStorage(
-        _customProviderProtocolProperty.value,
-      );
+      _customProviders.isNotEmpty
+          ? _customProviders.first.protocolOverride
+          : CustomAiProtocolOverride.auto;
   set customProviderProtocol(CustomAiProtocolOverride value) {
-    _customProviderProtocolProperty.value = value.storageValue;
+    _updateFirstCustomProvider(
+      (current) => current.copyWith(protocolOverride: value),
+    );
   }
 
   CustomOpenAiAudioFormat get customProviderOpenAiAudioFormat =>
-      CustomOpenAiAudioFormat.fromStorage(
-        _customProviderOpenAiAudioFormatProperty.value,
-      );
+      _customProviders.isNotEmpty
+          ? _customProviders.first.openAiAudioFormat
+          : CustomOpenAiAudioFormat.file;
   set customProviderOpenAiAudioFormat(CustomOpenAiAudioFormat value) {
-    _customProviderOpenAiAudioFormatProperty.value = value.storageValue;
+    _updateFirstCustomProvider(
+      (current) => current.copyWith(openAiAudioFormat: value),
+    );
   }
 
   CustomGeminiAudioUploadMode get customProviderGeminiAudioUploadMode =>
-      CustomGeminiAudioUploadMode.fromStorage(
-        _customProviderGeminiAudioUploadModeProperty.value,
-      );
+      _customProviders.isNotEmpty
+          ? _customProviders.first.geminiAudioUploadMode
+          : CustomGeminiAudioUploadMode.inlineData;
   set customProviderGeminiAudioUploadMode(CustomGeminiAudioUploadMode value) {
-    _customProviderGeminiAudioUploadModeProperty.value = value.storageValue;
+    _updateFirstCustomProvider(
+      (current) => current.copyWith(geminiAudioUploadMode: value),
+    );
   }
 
   bool _isModelSelectionNotSet(LyricsAiModelSelection selection) {
     return selection.modelId.trim().isEmpty ||
-        apiKeyForProvider(selection.provider).trim().isEmpty;
+        !hasApiKeyForSelection(selection);
   }
 
   void _setDefaultModelIfMissing(LyricsAiProvider provider) {
@@ -3559,50 +3858,84 @@ class SettingsService extends ChangeNotifier {
     }
   }
 
-  void _cleanupModelSelectionsForProvider(LyricsAiProvider provider) {
-    final remainingProviders = LyricsAiProvider.values
-        .where((p) => p != provider && apiKeyForProvider(p).trim().isNotEmpty)
-        .toList();
+  void _cleanupModelSelectionsForCustomProvider(String customProviderId) {
+    final fallbackSelection = _fallbackSelectionAfterRemoval(
+      excludeCustomProviderId: customProviderId,
+    );
 
-    final fallbackProvider = remainingProviders.isNotEmpty
-        ? remainingProviders.first
-        : LyricsAiProvider.googleAiStudio;
+    bool matches(LyricsAiModelSelection sel) =>
+        sel.provider == LyricsAiProvider.custom &&
+        sel.customProviderId == customProviderId;
+
+    if (matches(generationPrimaryModel)) {
+      generationPrimaryModel = fallbackSelection;
+    }
+    if (matches(generationFallbackModel)) {
+      generationFallbackModel = fallbackSelection;
+    }
+    if (matches(karaokePrimaryModel)) {
+      karaokePrimaryModel = fallbackSelection;
+    }
+    if (matches(karaokeFallbackModel)) {
+      karaokeFallbackModel = fallbackSelection;
+    }
+    if (matches(translationPrimaryModel)) {
+      translationPrimaryModel = fallbackSelection;
+    }
+    if (matches(translationFallbackModel)) {
+      translationFallbackModel = fallbackSelection;
+    }
+  }
+
+  LyricsAiModelSelection _fallbackSelectionAfterRemoval({
+    LyricsAiProvider? excludeProvider,
+    String? excludeCustomProviderId,
+  }) {
+    if (!AppFeatures.aiCustomProviderOnly) {
+      for (final p in LyricsAiProvider.values) {
+        if (p == LyricsAiProvider.custom || p == excludeProvider) continue;
+        if (hasApiKeyForProvider(p)) {
+          return LyricsAiModelSelection(provider: p, modelId: '');
+        }
+      }
+    }
+    for (final custom in configuredCustomProviders) {
+      if (excludeProvider == LyricsAiProvider.custom) break;
+      if (custom.id == excludeCustomProviderId) continue;
+      return LyricsAiModelSelection(
+        provider: LyricsAiProvider.custom,
+        modelId: '',
+        customProviderId: custom.id,
+      );
+    }
+    return LyricsAiModelSelection(
+      provider: AppFeatures.aiCustomProviderOnly
+          ? LyricsAiProvider.custom
+          : LyricsAiProvider.googleAiStudio,
+      modelId: '',
+    );
+  }
+
+  void _cleanupModelSelectionsForProvider(LyricsAiProvider provider) {
+    final fallback = _fallbackSelectionAfterRemoval(excludeProvider: provider);
 
     if (generationPrimaryModel.provider == provider) {
-      generationPrimaryModel = LyricsAiModelSelection(
-        provider: fallbackProvider,
-        modelId: '',
-      );
+      generationPrimaryModel = fallback;
     }
     if (generationFallbackModel.provider == provider) {
-      generationFallbackModel = LyricsAiModelSelection(
-        provider: fallbackProvider,
-        modelId: '',
-      );
+      generationFallbackModel = fallback;
     }
     if (karaokePrimaryModel.provider == provider) {
-      karaokePrimaryModel = LyricsAiModelSelection(
-        provider: fallbackProvider,
-        modelId: '',
-      );
+      karaokePrimaryModel = fallback;
     }
     if (karaokeFallbackModel.provider == provider) {
-      karaokeFallbackModel = LyricsAiModelSelection(
-        provider: fallbackProvider,
-        modelId: '',
-      );
+      karaokeFallbackModel = fallback;
     }
     if (translationPrimaryModel.provider == provider) {
-      translationPrimaryModel = LyricsAiModelSelection(
-        provider: fallbackProvider,
-        modelId: '',
-      );
+      translationPrimaryModel = fallback;
     }
     if (translationFallbackModel.provider == provider) {
-      translationFallbackModel = LyricsAiModelSelection(
-        provider: fallbackProvider,
-        modelId: '',
-      );
+      translationFallbackModel = fallback;
     }
   }
 
@@ -3610,8 +3943,7 @@ class SettingsService extends ChangeNotifier {
   bool get hasCustomOpenRouterApiKey => openRouterApiKey.trim().isNotEmpty;
   bool get hasCustomDoubaoApiKey => doubaoApiKey.trim().isNotEmpty;
   bool get hasCustomDeepSeekApiKey => deepseekApiKey.trim().isNotEmpty;
-  bool get hasCustomProviderConfigured =>
-      customProviderApiKey.trim().isNotEmpty;
+  bool get hasCustomProviderConfigured => configuredCustomProviders.isNotEmpty;
   bool get hasBothLyricsGenerationApiKeys =>
       geminiApiKey.trim().isNotEmpty &&
       openRouterApiKey.trim().isNotEmpty &&
@@ -3619,7 +3951,7 @@ class SettingsService extends ChangeNotifier {
   bool get canAutoSwitchLyricsProvider => false;
   bool get shouldAutoSwitchLyricsProvider => false;
   String get activeLyricsGenerationApiKey =>
-      apiKeyForProvider(generationPrimaryModel.provider);
+      apiKeyForSelection(generationPrimaryModel);
   String get activeLyricsApiKey => activeLyricsGenerationApiKey;
   bool get hasActiveLyricsGenerationApiKey =>
       activeLyricsGenerationApiKey.trim().isNotEmpty;
@@ -3642,17 +3974,38 @@ class SettingsService extends ChangeNotifier {
     translationPrimaryModel = translationPrimaryModel.copyWith(modelId: value);
   }
 
+  String apiKeyForSelection(LyricsAiModelSelection selection) {
+    if (selection.provider == LyricsAiProvider.custom) {
+      final profile = resolveCustomProvider(selection.customProviderId);
+      if (profile == null || !profile.isConfigured) {
+        return '';
+      }
+      return profile.apiKey;
+    }
+    return apiKeyForProvider(selection.provider);
+  }
+
+  bool hasApiKeyForSelection(LyricsAiModelSelection selection) {
+    return apiKeyForSelection(selection).trim().isNotEmpty;
+  }
+
   String apiKeyForProvider(LyricsAiProvider provider) {
     return switch (provider) {
       LyricsAiProvider.googleAiStudio => geminiApiKey,
       LyricsAiProvider.openRouter => openRouterApiKey,
       LyricsAiProvider.doubao => doubaoApiKey,
       LyricsAiProvider.deepseek => deepseekApiKey,
-      LyricsAiProvider.custom => customProviderApiKey,
+      LyricsAiProvider.custom =>
+        configuredCustomProviders.isNotEmpty
+            ? configuredCustomProviders.first.apiKey
+            : '',
     };
   }
 
   bool hasApiKeyForProvider(LyricsAiProvider provider) {
+    if (provider == LyricsAiProvider.custom) {
+      return configuredCustomProviders.isNotEmpty;
+    }
     return apiKeyForProvider(provider).trim().isNotEmpty;
   }
 
@@ -3700,10 +4053,23 @@ class SettingsService extends ChangeNotifier {
   }
 
   static String lyricsModelSelectionLabel(LyricsAiModelSelection selection) {
-    final providerName = selection.provider.displayName;
     final modelName = lyricsModelDisplayName(selection.modelId);
     if (selection.modelId.trim().isEmpty) {
       return modelName;
+    }
+    final String providerName;
+    if (selection.provider == LyricsAiProvider.custom) {
+      final customId = selection.customProviderId?.trim() ?? '';
+      final profile = customId.isNotEmpty
+          ? _lastKnownCustomProviders[customId]
+          : (_lastKnownCustomProviders.values.isNotEmpty
+                ? _lastKnownCustomProviders.values.first
+                : null);
+      providerName = profile != null
+          ? profile.displayName(fallback: _l10n().custom)
+          : selection.provider.displayName;
+    } else {
+      providerName = selection.provider.displayName;
     }
     return '$providerName · $modelName';
   }
@@ -4785,7 +5151,15 @@ class SettingsService extends ChangeNotifier {
     } catch (_) {}
     final secureStorage = AppSecureStorage(prefs);
     final secureApiKeys = <String, String>{};
-    for (final key in _apiKeyStorageKeys) {
+    final keysToPreload = <String>[
+      ..._apiKeyStorageKeys,
+      for (final json in _decodeCustomProvidersMetadata(prefs))
+        if ((json['id']?.toString().trim() ?? '').isNotEmpty)
+          CustomAiProviderProfile.apiKeyStorageKeyFor(
+            json['id'].toString().trim(),
+          ),
+    ];
+    for (final key in keysToPreload) {
       try {
         final secureValue = (await secureStorage.read(key: key))?.trim();
         if (secureValue != null && secureValue.isNotEmpty) {

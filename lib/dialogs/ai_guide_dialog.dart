@@ -8,6 +8,7 @@ import 'package:vynody/player/settings/settings_service.dart';
 import 'package:url_launcher/url_launcher_string.dart';
 import 'package:vynody/pages/settings/dialogs/custom_provider_config_dialog.dart';
 import 'package:vynody/pages/settings/dialogs/lyrics_model_picker_dialog.dart';
+import 'package:vynody/player/ai/custom_ai_provider_profile.dart';
 import 'package:vynody/player/ai/lyrics_model_catalog_service.dart';
 import 'package:vynody/widgets/lyrics_provider_icon.dart';
 
@@ -511,37 +512,42 @@ Future<bool> _ensureCustomProviderAndModel(
   required LyricsAiModelPurpose purpose,
 }) async {
   final settings = ref.read(settingsServiceProvider);
-  if (settings.customProviderApiKey.trim().isEmpty ||
-      settings.customProviderBaseUrl.trim().isEmpty) {
+  CustomAiProviderProfile? activeProfile =
+      settings.configuredCustomProviders.isNotEmpty
+          ? settings.configuredCustomProviders.first
+          : null;
+  if (activeProfile == null) {
     final config = await showCustomProviderDialog(
       context,
-      initialBaseUrl: settings.customProviderBaseUrl,
-      initialApiKey: settings.customProviderApiKey,
-      initialName: settings.customProviderName,
-      initialProtocolOverride: settings.customProviderProtocol,
-      initialOpenAiAudioFormat: settings.customProviderOpenAiAudioFormat,
-      initialGeminiAudioUploadMode:
-          settings.customProviderGeminiAudioUploadMode,
+      initialBaseUrl: '',
+      initialApiKey: '',
+      initialName: '',
+      isEditing: false,
     );
     if (config == null) {
       return false;
     }
-    settings.customProviderBaseUrl = config.baseUrl;
-    settings.customProviderApiKey = config.apiKey;
-    settings.customProviderName = config.name;
-    settings.customProviderProtocol = config.protocolOverride;
-    settings.customProviderOpenAiAudioFormat = config.openAiAudioFormat;
-    settings.customProviderGeminiAudioUploadMode =
-        config.geminiAudioUploadMode;
     if (config.apiKey.trim().isEmpty || config.baseUrl.trim().isEmpty) {
       return false;
     }
+    activeProfile = settings.upsertCustomProvider(
+      CustomAiProviderProfile(
+        id: '',
+        name: config.name,
+        baseUrl: config.baseUrl,
+        apiKey: config.apiKey,
+        protocolOverride: config.protocolOverride,
+        openAiAudioFormat: config.openAiAudioFormat,
+        geminiAudioUploadMode: config.geminiAudioUploadMode,
+      ),
+    );
   }
 
   final currentSelection = purpose == LyricsAiModelPurpose.translation
       ? settings.translationPrimaryModel
       : settings.generationPrimaryModel;
-  if (currentSelection.modelId.trim().isNotEmpty) {
+  if (currentSelection.modelId.trim().isNotEmpty &&
+      settings.hasApiKeyForSelection(currentSelection)) {
     return true;
   }
   if (!context.mounted) {
@@ -555,9 +561,10 @@ Future<bool> _ensureCustomProviderAndModel(
         ref: ref,
         purpose: purpose,
         slot: LyricsAiModelSlot.primary,
-        initialSelection: const LyricsAiModelSelection(
+        initialSelection: LyricsAiModelSelection(
           provider: LyricsAiProvider.custom,
           modelId: '',
+          customProviderId: activeProfile?.id,
         ),
       );
     },
@@ -586,12 +593,12 @@ Future<bool> ensureLyricsGenerationApiKey(
     );
   }
   final settings = ref.read(settingsServiceProvider);
-  final providers = <LyricsAiProvider>{
-    settings.generationPrimaryModel.provider,
+  final selections = <LyricsAiModelSelection>{
+    settings.generationPrimaryModel,
     if (settings.generationFallbackModel.modelId.trim().isNotEmpty)
-      settings.generationFallbackModel.provider,
+      settings.generationFallbackModel,
   };
-  if (providers.every(settings.hasApiKeyForProvider)) {
+  if (selections.every(settings.hasApiKeyForSelection)) {
     return true;
   }
 
@@ -615,12 +622,12 @@ Future<bool> ensureGeminiApiKey(BuildContext context, WidgetRef ref) async {
     );
   }
   final settings = ref.read(settingsServiceProvider);
-  final providers = <LyricsAiProvider>{
-    settings.translationPrimaryModel.provider,
+  final selections = <LyricsAiModelSelection>{
+    settings.translationPrimaryModel,
     if (settings.translationFallbackModel.modelId.trim().isNotEmpty)
-      settings.translationFallbackModel.provider,
+      settings.translationFallbackModel,
   };
-  if (providers.every(settings.hasApiKeyForProvider)) {
+  if (selections.every(settings.hasApiKeyForSelection)) {
     return true;
   }
 
@@ -640,26 +647,29 @@ Future<bool> _showLyricsApiKeyWizard(
     final settings = ref.read(settingsServiceProvider);
     final config = await showCustomProviderDialog(
       context,
-      initialBaseUrl: settings.customProviderBaseUrl,
-      initialApiKey: settings.customProviderApiKey,
-      initialName: settings.customProviderName,
-      initialProtocolOverride: settings.customProviderProtocol,
-      initialOpenAiAudioFormat: settings.customProviderOpenAiAudioFormat,
-      initialGeminiAudioUploadMode:
-          settings.customProviderGeminiAudioUploadMode,
+      initialBaseUrl: '',
+      initialApiKey: '',
+      initialName: '',
+      isEditing: false,
     );
     if (config == null) {
       return false;
     }
-    settings.customProviderBaseUrl = config.baseUrl;
-    settings.customProviderApiKey = config.apiKey;
-    settings.customProviderName = config.name;
-    settings.customProviderProtocol = config.protocolOverride;
-    settings.customProviderOpenAiAudioFormat = config.openAiAudioFormat;
-    settings.customProviderGeminiAudioUploadMode =
-        config.geminiAudioUploadMode;
-    return config.apiKey.trim().isNotEmpty &&
-        config.baseUrl.trim().isNotEmpty;
+    if (config.apiKey.trim().isEmpty || config.baseUrl.trim().isEmpty) {
+      return false;
+    }
+    settings.upsertCustomProvider(
+      CustomAiProviderProfile(
+        id: '',
+        name: config.name,
+        baseUrl: config.baseUrl,
+        apiKey: config.apiKey,
+        protocolOverride: config.protocolOverride,
+        openAiAudioFormat: config.openAiAudioFormat,
+        geminiAudioUploadMode: config.geminiAudioUploadMode,
+      ),
+    );
+    return true;
   }
   final result = await showDialog<bool>(
     context: context,

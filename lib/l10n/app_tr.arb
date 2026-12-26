@@ -1137,6 +1137,20 @@
   "savedDoubaoApiKey": "Doubao API anahtarı kaydedildi",
   "savedDeepseekApiKey": "DeepSeek API anahtarı kaydedildi",
   "savedCustomProviderConfig": "Özel sağlayıcı yapılandırması kaydedildi",
+  "addCustomProvider": "Sağlayıcı Ekle",
+  "deleteCustomProviderTitle": "Özel Sağlayıcıyı Sil",
+  "deleteCustomProviderConfirm": "\"{name}\" özel sağlayıcısını silmek istediğinizden emin misiniz?",
+  "@deleteCustomProviderConfirm": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "deletedCustomProviderConfig": "Özel sağlayıcı silindi",
+  "customProviderNameOptionalHint": "İsteğe bağlı; boş bırakılırsa alan adı kullanılır",
+  "noCustomProvidersYet": "Henüz özel sağlayıcı eklenmedi. Sağ üstteki Ekle düğmesine dokunun.",
+  "enterBaseUrlAndApiKey": "Lütfen hem Base URL hem de API Anahtarını girin.",
   "noMatchingFoldersOrSongs": "Eşleşen klasör veya şarkı bulunamadı",
   "searching": "Aranıyor...",
   "listView": "Liste Görünümü",

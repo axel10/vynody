@@ -1051,6 +1051,20 @@
   "savedDoubaoApiKey": "Clé API Doubao sauvegardée",
   "savedDeepseekApiKey": "Clé API DeepSeek sauvegardée",
   "savedCustomProviderConfig": "Configuration personnalisée sauvegardée",
+  "addCustomProvider": "Ajouter un fournisseur",
+  "deleteCustomProviderTitle": "Supprimer le fournisseur personnalisé",
+  "deleteCustomProviderConfirm": "Voulez-vous vraiment supprimer le fournisseur personnalisé \"{name}\" ?",
+  "@deleteCustomProviderConfirm": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "deletedCustomProviderConfig": "Fournisseur personnalisé supprimé",
+  "customProviderNameOptionalHint": "Facultatif ; utilise le nom de domaine par défaut",
+  "noCustomProvidersYet": "Aucun fournisseur personnalisé pour le moment. Appuyez sur Ajouter en haut à droite.",
+  "enterBaseUrlAndApiKey": "Veuillez saisir l'URL de base et la clé API.",
   "noMatchingFoldersOrSongs": "Aucun dossier ou chanson correspondant trouvé",
   "searching": "Recherche...",
   "listView": "Vue en liste",

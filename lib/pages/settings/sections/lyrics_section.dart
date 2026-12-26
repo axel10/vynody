@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:scoped_file_access/scoped_file_access.dart';
 import 'package:vynody/dialogs/ai_guide_dialog.dart';
 import 'package:vynody/l10n/app_localizations.dart';
+import 'package:vynody/player/ai/custom_ai_provider_profile.dart';
 import 'package:vynody/player/lyrics/lyrics_cache_models.dart';
 import 'package:vynody/player/lyrics/lyrics_cache_repository.dart';
 import 'package:vynody/player/lyrics/lyrics_import_export_service.dart';
@@ -949,8 +950,48 @@ class LyricsSection extends ConsumerWidget {
             title: AppFeatures.aiCustomProviderOnly
                 ? l10n.customLyricsProcessingApi
                 : l10n.platformApiKeysSectionTitle,
-          icon: AppIcons.pick(AppIcons.key, Icons.key_rounded),
-          children: [
+            icon: AppIcons.pick(AppIcons.key, Icons.key_rounded),
+            trailing: TextButton.icon(
+              style: TextButton.styleFrom(
+                visualDensity: VisualDensity.compact,
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              ),
+              onPressed: () async {
+                final result = await showCustomProviderDialog(
+                  context,
+                  initialBaseUrl: '',
+                  initialApiKey: '',
+                  initialName: '',
+                  isEditing: false,
+                );
+                if (result == null) {
+                  return;
+                }
+                settings.upsertCustomProvider(
+                  CustomAiProviderProfile(
+                    id: '',
+                    name: result.name,
+                    baseUrl: result.baseUrl,
+                    apiKey: result.apiKey,
+                    protocolOverride: result.protocolOverride,
+                    openAiAudioFormat: result.openAiAudioFormat,
+                    geminiAudioUploadMode: result.geminiAudioUploadMode,
+                  ),
+                );
+                if (!context.mounted) return;
+                AppSnackBar.show(
+                  context,
+                  ref,
+                  SnackBar(content: Text(l10n.savedCustomProviderConfig)),
+                );
+              },
+              icon: Icon(
+                AppIcons.pick(AppIcons.plus, Icons.add_rounded),
+                size: 18,
+              ),
+              label: Text(l10n.addCustomProvider),
+            ),
+            children: [
             if (!AppFeatures.aiCustomProviderOnly) ...[
             ListTile(
               leading: _buildProviderIcon(LyricsAiProvider.googleAiStudio),
@@ -1102,68 +1143,121 @@ class LyricsSection extends ConsumerWidget {
               ),
             ),
             ],
-            ListTile(
-              leading: _buildProviderIcon(LyricsAiProvider.custom),
-              title: Text(
-                AppFeatures.aiCustomProviderOnly
-                    ? l10n.customLyricsProcessingApi
-                    : (settings.customProviderName.trim().isEmpty
-                        ? l10n.customApiProvider
-                        : settings.customProviderName.trim()),
-              ),
-              subtitle: Text(
-                AppFeatures.aiCustomProviderOnly
-                    ? (settings.customProviderApiKey.trim().isEmpty
-                        ? l10n.apiKeyMissingStatus
-                        : l10n.apiKeySavedStatus)
-                    : (settings.customProviderApiKey.trim().isEmpty
-                        ? l10n.apiKeyMissingStatus
-                        : l10n.apiKeySavedStatus),
-              ),
-              trailing: FilledButton.tonal(
-                onPressed: () async {
-                  final result = await showCustomProviderDialog(
-                    context,
-                    initialBaseUrl: settings.customProviderBaseUrl,
-                    initialApiKey: settings.customProviderApiKey,
-                    initialName: settings.customProviderName,
-                    initialProtocolOverride: settings.customProviderProtocol,
-                    initialOpenAiAudioFormat:
-                        settings.customProviderOpenAiAudioFormat,
-                    initialGeminiAudioUploadMode:
-                        settings.customProviderGeminiAudioUploadMode,
-                  );
-                  if (result == null) {
-                    return;
-                  }
-                  settings.customProviderBaseUrl = result.baseUrl;
-                  settings.customProviderApiKey = result.apiKey;
-                  settings.customProviderName = result.name;
-                  settings.customProviderProtocol = result.protocolOverride;
-                  settings.customProviderOpenAiAudioFormat =
-                      result.openAiAudioFormat;
-                  settings.customProviderGeminiAudioUploadMode =
-                      result.geminiAudioUploadMode;
-                  if (!context.mounted) return;
-                  AppSnackBar.show(
-                    context,
-                    ref,
-                    SnackBar(
-                      content: Text(
-                        result.apiKey.trim().isEmpty
-                            ? l10n.clearedCustomProviderConfig
-                            : l10n.savedCustomProviderConfig,
-                      ),
-                    ),
-                  );
-                },
+            if (AppFeatures.aiCustomProviderOnly &&
+                settings.customProviders.isEmpty)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
                 child: Text(
-                  settings.customProviderApiKey.trim().isEmpty
-                      ? l10n.fill
-                      : l10n.modify,
+                  l10n.noCustomProvidersYet,
+                  style: TextStyle(color: Theme.of(context).hintColor),
                 ),
               ),
-            ),
+            for (final provider in settings.customProviders)
+              ListTile(
+                leading: _buildProviderIcon(LyricsAiProvider.custom),
+                title: Text(
+                  provider.displayName(fallback: l10n.custom),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                subtitle: Text(
+                  provider.isConfigured
+                      ? provider.baseUrl.trim()
+                      : l10n.apiKeyMissingStatus,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                trailing: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    IconButton(
+                      tooltip: l10n.delete,
+                      icon: Icon(
+                        AppIcons.pick(
+                          AppIcons.delete,
+                          Icons.delete_outline_rounded,
+                        ),
+                        size: 20,
+                      ),
+                      onPressed: () async {
+                        final confirmed = await showDialog<bool>(
+                          context: context,
+                          builder: (dialogContext) => AlertDialog(
+                            title: Text(l10n.deleteCustomProviderTitle),
+                            content: Text(
+                              l10n.deleteCustomProviderConfirm(
+                                provider.displayName(fallback: l10n.custom),
+                              ),
+                            ),
+                            actions: [
+                              TextButton(
+                                onPressed: () =>
+                                    Navigator.of(dialogContext).pop(false),
+                                child: Text(l10n.cancel),
+                              ),
+                              FilledButton(
+                                onPressed: () =>
+                                    Navigator.of(dialogContext).pop(true),
+                                child: Text(l10n.delete),
+                              ),
+                            ],
+                          ),
+                        );
+                        if (confirmed != true) return;
+                        settings.removeCustomProvider(provider.id);
+                        if (!context.mounted) return;
+                        AppSnackBar.show(
+                          context,
+                          ref,
+                          SnackBar(
+                            content: Text(l10n.deletedCustomProviderConfig),
+                          ),
+                        );
+                      },
+                    ),
+                    const SizedBox(width: 4),
+                    FilledButton.tonal(
+                      onPressed: () async {
+                        final result = await showCustomProviderDialog(
+                          context,
+                          initialBaseUrl: provider.baseUrl,
+                          initialApiKey: provider.apiKey,
+                          initialName: provider.name,
+                          isEditing: true,
+                          initialProtocolOverride: provider.protocolOverride,
+                          initialOpenAiAudioFormat: provider.openAiAudioFormat,
+                          initialGeminiAudioUploadMode:
+                              provider.geminiAudioUploadMode,
+                        );
+                        if (result == null) {
+                          return;
+                        }
+                        settings.upsertCustomProvider(
+                          provider.copyWith(
+                            name: result.name,
+                            baseUrl: result.baseUrl,
+                            apiKey: result.apiKey,
+                            protocolOverride: result.protocolOverride,
+                            openAiAudioFormat: result.openAiAudioFormat,
+                            geminiAudioUploadMode: result.geminiAudioUploadMode,
+                          ),
+                        );
+                        if (!context.mounted) return;
+                        AppSnackBar.show(
+                          context,
+                          ref,
+                          SnackBar(
+                            content: Text(l10n.savedCustomProviderConfig),
+                          ),
+                        );
+                      },
+                      child: Text(
+                        provider.isConfigured ? l10n.modify : l10n.fill,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
           ],
         ),
         SettingsGroupCard(

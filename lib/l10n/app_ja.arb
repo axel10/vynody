@@ -1104,6 +1104,20 @@
   "savedDoubaoApiKey": "Doubao APIキーを保存しました",
   "savedDeepseekApiKey": "DeepSeek APIキーを保存しました",
   "savedCustomProviderConfig": "カスタムプロバイダ設定を保存しました",
+  "addCustomProvider": "プロバイダを追加",
+  "deleteCustomProviderTitle": "カスタムプロバイダを削除",
+  "deleteCustomProviderConfirm": "カスタムプロバイダ「{name}」を削除しますか？",
+  "@deleteCustomProviderConfirm": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "deletedCustomProviderConfig": "カスタムプロバイダを削除しました",
+  "customProviderNameOptionalHint": "任意（未入力の場合はドメイン名を使用）",
+  "noCustomProvidersYet": "カスタムプロバイダはまだありません。右上の追加から登録できます。",
+  "enterBaseUrlAndApiKey": "ベース URL と API キーの両方を入力してください。",
   "noMatchingFoldersOrSongs": "一致するフォルダまたは曲が見つかりません",
   "searching": "検索中...",
   "listView": "リスト表示",

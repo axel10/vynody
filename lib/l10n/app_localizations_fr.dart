@@ -2987,6 +2987,33 @@ class AppLocalizationsFr extends AppLocalizations {
       'Configuration personnalisée sauvegardée';
 
   @override
+  String get addCustomProvider => 'Ajouter un fournisseur';
+
+  @override
+  String get deleteCustomProviderTitle =>
+      'Supprimer le fournisseur personnalisé';
+
+  @override
+  String deleteCustomProviderConfirm(String name) {
+    return 'Voulez-vous vraiment supprimer le fournisseur personnalisé \"$name\" ?';
+  }
+
+  @override
+  String get deletedCustomProviderConfig => 'Fournisseur personnalisé supprimé';
+
+  @override
+  String get customProviderNameOptionalHint =>
+      'Facultatif ; utilise le nom de domaine par défaut';
+
+  @override
+  String get noCustomProvidersYet =>
+      'Aucun fournisseur personnalisé pour le moment. Appuyez sur Ajouter en haut à droite.';
+
+  @override
+  String get enterBaseUrlAndApiKey =>
+      'Veuillez saisir l\'URL de base et la clé API.';
+
+  @override
   String get advancedSettings => '高级设置';
 
   @override

@@ -2982,6 +2982,32 @@ class AppLocalizationsEs extends AppLocalizations {
       'Configuración de proveedor personalizado guardada';
 
   @override
+  String get addCustomProvider => 'Añadir proveedor';
+
+  @override
+  String get deleteCustomProviderTitle => 'Eliminar proveedor personalizado';
+
+  @override
+  String deleteCustomProviderConfirm(String name) {
+    return '¿Seguro que deseas eliminar el proveedor personalizado \"$name\"?';
+  }
+
+  @override
+  String get deletedCustomProviderConfig => 'Proveedor personalizado eliminado';
+
+  @override
+  String get customProviderNameOptionalHint =>
+      'Opcional; usa el nombre de dominio por defecto';
+
+  @override
+  String get noCustomProvidersYet =>
+      'Aún no hay proveedores personalizados. Pulsa Añadir en la parte superior derecha.';
+
+  @override
+  String get enterBaseUrlAndApiKey =>
+      'Introduce tanto la URL base como la clave API.';
+
+  @override
   String get advancedSettings => '高级设置';
 
   @override

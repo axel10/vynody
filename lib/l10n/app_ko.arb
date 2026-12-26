@@ -1051,6 +1051,20 @@
   "savedDoubaoApiKey": "Doubao API 키가 저장되었습니다",
   "savedDeepseekApiKey": "DeepSeek API 키가 저장되었습니다",
   "savedCustomProviderConfig": "사용자 지정 제공자 구성이 저장되었습니다",
+  "addCustomProvider": "제공자 추가",
+  "deleteCustomProviderTitle": "사용자 지정 제공자 삭제",
+  "deleteCustomProviderConfirm": "사용자 지정 제공자 \"{name}\"을(를) 삭제하시겠습니까?",
+  "@deleteCustomProviderConfirm": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "deletedCustomProviderConfig": "사용자 지정 제공자가 삭제되었습니다",
+  "customProviderNameOptionalHint": "선택 사항 (비워두면 도메인 이름 사용)",
+  "noCustomProvidersYet": "아직 추가된 사용자 지정 제공자가 없습니다. 오른쪽 상단의 추가를 눌러 등록하세요.",
+  "enterBaseUrlAndApiKey": "Base URL과 API 키를 모두 입력해 주세요.",
   "noMatchingFoldersOrSongs": "일치하는 폴더 또는 노래가 없습니다",
   "searching": "검색 중...",
   "listView": "목록 보기",

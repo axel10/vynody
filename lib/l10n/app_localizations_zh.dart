@@ -2809,6 +2809,29 @@ class AppLocalizationsZh extends AppLocalizations {
   String get savedCustomProviderConfig => '已保存自定义供应商配置';
 
   @override
+  String get addCustomProvider => '添加渠道';
+
+  @override
+  String get deleteCustomProviderTitle => '删除自定义渠道';
+
+  @override
+  String deleteCustomProviderConfirm(String name) {
+    return '确定要删除自定义渠道 \"$name\" 吗？';
+  }
+
+  @override
+  String get deletedCustomProviderConfig => '已删除自定义渠道';
+
+  @override
+  String get customProviderNameOptionalHint => '选填，留空则使用域名';
+
+  @override
+  String get noCustomProvidersYet => '尚未添加自定义渠道，可点击右上角添加。';
+
+  @override
+  String get enterBaseUrlAndApiKey => '请填写 Base URL 和 API Key。';
+
+  @override
   String get advancedSettings => '高级设置';
 
   @override
@@ -9486,6 +9509,29 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get savedCustomProviderConfig => '已儲存自訂供應商設定';
+
+  @override
+  String get addCustomProvider => '新增管道';
+
+  @override
+  String get deleteCustomProviderTitle => '刪除自訂管道';
+
+  @override
+  String deleteCustomProviderConfirm(String name) {
+    return '確定要刪除自訂管道 \"$name\" 嗎？';
+  }
+
+  @override
+  String get deletedCustomProviderConfig => '已刪除自訂管道';
+
+  @override
+  String get customProviderNameOptionalHint => '選填，留空則使用網域';
+
+  @override
+  String get noCustomProvidersYet => '尚未新增自訂管道，可點擊右上角新增。';
+
+  @override
+  String get enterBaseUrlAndApiKey => '請填寫 Base URL 和 API Key。';
 
   @override
   String get advancedSettings => '進階設定';

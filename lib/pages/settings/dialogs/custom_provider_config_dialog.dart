@@ -28,6 +28,7 @@ Future<CustomProviderConfig?> showCustomProviderDialog(
   required String initialBaseUrl,
   required String initialApiKey,
   required String initialName,
+  bool isEditing = false,
   CustomAiProtocolOverride initialProtocolOverride =
       CustomAiProtocolOverride.auto,
   CustomOpenAiAudioFormat initialOpenAiAudioFormat =
@@ -42,6 +43,7 @@ Future<CustomProviderConfig?> showCustomProviderDialog(
         initialBaseUrl: initialBaseUrl,
         initialApiKey: initialApiKey,
         initialName: initialName,
+        isEditing: isEditing,
         initialProtocolOverride: initialProtocolOverride,
         initialOpenAiAudioFormat: initialOpenAiAudioFormat,
         initialGeminiAudioUploadMode: initialGeminiAudioUploadMode,
@@ -56,6 +58,7 @@ class CustomProviderConfigDialog extends StatefulWidget {
     required this.initialBaseUrl,
     required this.initialApiKey,
     required this.initialName,
+    this.isEditing = false,
     this.initialProtocolOverride = CustomAiProtocolOverride.auto,
     this.initialOpenAiAudioFormat = CustomOpenAiAudioFormat.file,
     this.initialGeminiAudioUploadMode = CustomGeminiAudioUploadMode.inlineData,
@@ -64,6 +67,7 @@ class CustomProviderConfigDialog extends StatefulWidget {
   final String initialBaseUrl;
   final String initialApiKey;
   final String initialName;
+  final bool isEditing;
   final CustomAiProtocolOverride initialProtocolOverride;
   final CustomOpenAiAudioFormat initialOpenAiAudioFormat;
   final CustomGeminiAudioUploadMode initialGeminiAudioUploadMode;
@@ -185,20 +189,16 @@ class _CustomProviderConfigDialogState
     }
   }
 
-  void _clearAndSave() {
-    Navigator.of(context).pop(
-      const CustomProviderConfig(baseUrl: '', apiKey: '', name: ''),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     return AlertDialog(
       title: Text(
-        AppFeatures.aiCustomProviderOnly
-            ? l10n.customLyricsProcessingApi
-            : l10n.customApiProvider,
+        widget.isEditing
+            ? (AppFeatures.aiCustomProviderOnly
+                  ? l10n.customLyricsProcessingApi
+                  : l10n.customApiProvider)
+            : l10n.addCustomProvider,
       ),
       content: SizedBox(
         width: 480,
@@ -211,17 +211,15 @@ class _CustomProviderConfigDialogState
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    if (!AppFeatures.aiCustomProviderOnly) ...[
-                      TextField(
-                        controller: _nameController,
-                        decoration: InputDecoration(
-                          labelText: l10n.providerLabel,
-                          hintText: 'My Provider',
-                          border: const OutlineInputBorder(),
-                        ),
+                    TextField(
+                      controller: _nameController,
+                      decoration: InputDecoration(
+                        labelText: l10n.providerLabel,
+                        hintText: l10n.customProviderNameOptionalHint,
+                        border: const OutlineInputBorder(),
                       ),
-                      const SizedBox(height: 16),
-                    ],
+                    ),
+                    const SizedBox(height: 16),
                     TextField(
                       controller: _baseUrlController,
                       decoration: InputDecoration(
@@ -453,10 +451,6 @@ class _CustomProviderConfigDialogState
               : () => Navigator.of(context).pop(),
           child: Text(l10n.cancel),
         ),
-        TextButton(
-          onPressed: _isTesting ? null : _clearAndSave,
-          child: Text(l10n.clear),
-        ),
         TextButton.icon(
           onPressed: _isTesting ? null : _testConnection,
           icon: _isTesting
@@ -471,20 +465,29 @@ class _CustomProviderConfigDialogState
           ),
         ),
         FilledButton(
-          onPressed: () {
-            Navigator.of(context).pop(
-              CustomProviderConfig(
-                baseUrl: _baseUrlController.text.trim(),
-                apiKey: _apiKeyController.text.trim(),
-                name: AppFeatures.aiCustomProviderOnly
-                    ? ''
-                    : _nameController.text.trim(),
-                protocolOverride: _protocolOverride,
-                openAiAudioFormat: _openAiAudioFormat,
-                geminiAudioUploadMode: _geminiAudioUploadMode,
-              ),
-            );
-          },
+          onPressed: _isTesting
+              ? null
+              : () {
+                  final baseUrl = _baseUrlController.text.trim();
+                  final apiKey = _apiKeyController.text.trim();
+                  if (baseUrl.isEmpty || apiKey.isEmpty) {
+                    setState(() {
+                      _statusText = l10n.enterBaseUrlAndApiKey;
+                      _statusSuccess = false;
+                    });
+                    return;
+                  }
+                  Navigator.of(context).pop(
+                    CustomProviderConfig(
+                      baseUrl: baseUrl,
+                      apiKey: apiKey,
+                      name: _nameController.text.trim(),
+                      protocolOverride: _protocolOverride,
+                      openAiAudioFormat: _openAiAudioFormat,
+                      geminiAudioUploadMode: _geminiAudioUploadMode,
+                    ),
+                  );
+                },
           child: Text(l10n.save),
         ),
       ],

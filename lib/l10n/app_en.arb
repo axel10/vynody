@@ -1100,6 +1100,20 @@
   "savedDoubaoApiKey": "Saved Doubao API Key",
   "savedDeepseekApiKey": "Saved DeepSeek API Key",
   "savedCustomProviderConfig": "Saved custom provider configuration",
+  "addCustomProvider": "Add Provider",
+  "deleteCustomProviderTitle": "Delete Custom Provider",
+  "deleteCustomProviderConfirm": "Are you sure you want to delete the custom provider \"{name}\"?",
+  "@deleteCustomProviderConfirm": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "deletedCustomProviderConfig": "Custom provider deleted",
+  "customProviderNameOptionalHint": "Optional; defaults to domain name",
+  "noCustomProvidersYet": "No custom providers yet. Tap Add in the top right.",
+  "enterBaseUrlAndApiKey": "Please enter both Base URL and API Key.",
   "advancedSettings": "Advanced Settings",
   "apiProtocol": "API Protocol",
   "protocolAutoDetect": "Auto Detect",

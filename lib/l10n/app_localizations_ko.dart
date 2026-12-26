@@ -2858,6 +2858,30 @@ class AppLocalizationsKo extends AppLocalizations {
   String get savedCustomProviderConfig => '사용자 지정 제공자 구성이 저장되었습니다';
 
   @override
+  String get addCustomProvider => '제공자 추가';
+
+  @override
+  String get deleteCustomProviderTitle => '사용자 지정 제공자 삭제';
+
+  @override
+  String deleteCustomProviderConfirm(String name) {
+    return '사용자 지정 제공자 \"$name\"을(를) 삭제하시겠습니까?';
+  }
+
+  @override
+  String get deletedCustomProviderConfig => '사용자 지정 제공자가 삭제되었습니다';
+
+  @override
+  String get customProviderNameOptionalHint => '선택 사항 (비워두면 도메인 이름 사용)';
+
+  @override
+  String get noCustomProvidersYet =>
+      '아직 추가된 사용자 지정 제공자가 없습니다. 오른쪽 상단의 추가를 눌러 등록하세요.';
+
+  @override
+  String get enterBaseUrlAndApiKey => 'Base URL과 API 키를 모두 입력해 주세요.';
+
+  @override
   String get advancedSettings => '高级设置';
 
   @override

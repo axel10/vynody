@@ -2985,6 +2985,34 @@ class AppLocalizationsDe extends AppLocalizations {
       'Benutzerdefinierte Anbieterkonfiguration gespeichert';
 
   @override
+  String get addCustomProvider => 'Anbieter hinzufügen';
+
+  @override
+  String get deleteCustomProviderTitle =>
+      'Benutzerdefinierten Anbieter löschen';
+
+  @override
+  String deleteCustomProviderConfirm(String name) {
+    return 'Möchten Sie den benutzerdefinierten Anbieter \"$name\" wirklich löschen?';
+  }
+
+  @override
+  String get deletedCustomProviderConfig =>
+      'Benutzerdefinierter Anbieter gelöscht';
+
+  @override
+  String get customProviderNameOptionalHint =>
+      'Optional; verwendet standardmäßig die Domain';
+
+  @override
+  String get noCustomProvidersYet =>
+      'Noch keine benutzerdefinierten Anbieter. Tippen Sie oben rechts auf Hinzufügen.';
+
+  @override
+  String get enterBaseUrlAndApiKey =>
+      'Bitte geben Sie sowohl Basis-URL als auch API-Schlüssel ein.';
+
+  @override
   String get advancedSettings => '高级设置';
 
   @override
