@@ -2516,6 +2516,23 @@ class AppLocalizationsZh extends AppLocalizations {
   String get apiKeyInvalidCheckKey => 'API Key 无效，请检查 Key 的有效性';
 
   @override
+  String get aiBadRequestError => '请求参数有误或当前模型不支持此功能（400）';
+
+  @override
+  String get aiAccessForbiddenError => '无权访问该模型或当前地区暂不支持（403）';
+
+  @override
+  String get aiNotFoundError => '未找到对应的模型或接口地址，请检查模型名称与 Base URL（404）';
+
+  @override
+  String get aiRateLimitError => '请求过于频繁或额度已耗尽，请稍后重试或切换其他渠道（429）';
+
+  @override
+  String aiServerError(int statusCode) {
+    return '服务端暂时繁忙或发生异常，请稍后重试或切换其他模型（$statusCode）';
+  }
+
+  @override
   String get googleServerFlaky => 'Google服务器开小差了，重试一下或许会成功哦';
 
   @override
@@ -9222,6 +9239,23 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get apiKeyInvalidCheckKey => 'API Key 無效，請檢查 Key 的有效性';
+
+  @override
+  String get aiBadRequestError => '請求參數有誤或目前模型不支援此功能（400）';
+
+  @override
+  String get aiAccessForbiddenError => '無權存取該模型或目前地區暫不支援（403）';
+
+  @override
+  String get aiNotFoundError => '找不到對應的模型或介面位址，請檢查模型名稱與 Base URL（404）';
+
+  @override
+  String get aiRateLimitError => '請求過於頻繁或額度已耗盡，請稍後重試或切換其他管道（429）';
+
+  @override
+  String aiServerError(int statusCode) {
+    return '伺服器暫時繁忙或發生異常，請稍後重試或切換其他模型（$statusCode）';
+  }
 
   @override
   String get googleServerFlaky => 'Google 伺服器暫時有點狀況，重試一下或許就會成功';

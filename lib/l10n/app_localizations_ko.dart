@@ -2560,6 +2560,26 @@ class AppLocalizationsKo extends AppLocalizations {
   String get apiKeyInvalidCheckKey => 'API 키가 유효하지 않습니다. 키의 유효성을 확인해 주세요.';
 
   @override
+  String get aiBadRequestError => '요청 매개변수가 잘못되었거나 모델에서 지원하지 않는 기능입니다 (400).';
+
+  @override
+  String get aiAccessForbiddenError =>
+      '접근 권한이 없거나 현재 지역에서 지원하지 않는 모델입니다 (403).';
+
+  @override
+  String get aiNotFoundError =>
+      '모델 또는 엔드포인트를 찾을 수 없습니다. 모델 ID와 Base URL을 확인해 주세요 (404).';
+
+  @override
+  String get aiRateLimitError =>
+      '요청이 너무 많거나 할당량이 소진되었습니다. 잠시 후 다시 시도하거나 다른 공급자로 전환해 주세요 (429).';
+
+  @override
+  String aiServerError(int statusCode) {
+    return '서버가 일시적으로 혼잡하거나 오류가 발생했습니다. 잠시 후 다시 시도해 주세요 ($statusCode).';
+  }
+
+  @override
   String get googleServerFlaky => 'Google에 일시적인 문제가 있습니다. 다시 시도하면 성공할 수 있습니다.';
 
   @override

@@ -2638,6 +2638,27 @@ class AppLocalizationsTr extends AppLocalizations {
       'Geçersiz API anahtarı. Lütfen anahtarın geçerliliğini kontrol edin.';
 
   @override
+  String get aiBadRequestError =>
+      'Geçersiz istek parametreleri veya model bu özelliği desteklemiyor (400).';
+
+  @override
+  String get aiAccessForbiddenError =>
+      'Erişim reddedildi veya bu model bölgenizde kullanılamıyor (403).';
+
+  @override
+  String get aiNotFoundError =>
+      'Model veya uç nokta bulunamadı. Lütfen model kimliğini ve Base URL\'yi kontrol edin (404).';
+
+  @override
+  String get aiRateLimitError =>
+      'İstek sınırına ulaşıldı veya kota tükendi. Lütfen daha sonra tekrar deneyin veya sağlayıcı değiştirin (429).';
+
+  @override
+  String aiServerError(int statusCode) {
+    return 'Hizmet geçici olarak meşgul veya kullanılamıyor. Lütfen daha sonra tekrar deneyin ($statusCode).';
+  }
+
+  @override
   String get googleServerFlaky =>
       'Google sunucuları şu anda yanıt vermekte zorlanıyor. Lütfen tekrar deneyin.';
 

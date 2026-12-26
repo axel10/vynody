@@ -1,6 +1,8 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vynody/player/lyrics/lyrics_ai_openrouter.dart';
+import 'package:vynody/player/lyrics/lyrics_ai_shared.dart';
+import 'package:vynody/utils/localized_text.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -92,6 +94,58 @@ void main() {
       expect(LyricsAiOpenRouterClient.isOpenRouter401Unauthorized('Some other error 500'), isFalse);
       expect(LyricsAiOpenRouterClient.isOpenRouter401Unauthorized('Request failed id=94015'), isFalse);
       expect(LyricsAiOpenRouterClient.isOpenRouter401Unauthorized('Timeout after 4010ms'), isFalse);
+    });
+  });
+
+  group('LyricsAiErrorFormatter', () {
+    DioException dioWithStatus(int? statusCode, {dynamic data, DioExceptionType type = DioExceptionType.badResponse}) {
+      return DioException(
+        requestOptions: RequestOptions(path: 'https://example.com/chat/completions'),
+        response: Response(
+          requestOptions: RequestOptions(path: 'https://example.com/chat/completions'),
+          statusCode: statusCode,
+          data: data,
+        ),
+        type: type,
+      );
+    }
+
+    test('maps 400, 401, 403, 404, 429, and 5xx to localized messages', () {
+      final l10n = currentAppL10n;
+      expect(LyricsAiErrorFormatter.format(dioWithStatus(400)), l10n.aiBadRequestError);
+      expect(LyricsAiErrorFormatter.format(dioWithStatus(401)), l10n.apiKeyInvalidCheckKey);
+      expect(LyricsAiErrorFormatter.format(dioWithStatus(403)), l10n.aiAccessForbiddenError);
+      expect(
+        LyricsAiErrorFormatter.format(
+          dioWithStatus(403),
+          modelDisplayName: 'Gemini 2.5 Flash',
+          preferLocationNotSupportedFor403: true,
+        ),
+        l10n.locationNotSupportedForModel('Gemini 2.5 Flash'),
+      );
+      expect(LyricsAiErrorFormatter.format(dioWithStatus(404)), l10n.aiNotFoundError);
+      expect(LyricsAiErrorFormatter.format(dioWithStatus(429)), l10n.aiRateLimitError);
+      expect(LyricsAiErrorFormatter.format(dioWithStatus(503)), l10n.aiServerError(503));
+    });
+
+    test('extracts status code from response body when HTTP statusCode is null', () {
+      final l10n = currentAppL10n;
+      final error = dioWithStatus(
+        null,
+        data: {
+          'error': {'code': 429, 'message': 'Too many requests'},
+        },
+      );
+      expect(LyricsAiErrorFormatter.format(error), l10n.aiRateLimitError);
+    });
+
+    test('maps connection errors to localized network message', () {
+      final l10n = currentAppL10n;
+      final error = DioException(
+        requestOptions: RequestOptions(path: 'https://example.com/chat/completions'),
+        type: DioExceptionType.connectionError,
+      );
+      expect(LyricsAiErrorFormatter.format(error), l10n.networkRequestFailedCheckProxy);
     });
   });
 }

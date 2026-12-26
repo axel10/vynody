@@ -1617,6 +1617,18 @@
     }
   },
   "apiKeyInvalidCheckKey": "API Key 无效，请检查 Key 的有效性",
+  "aiBadRequestError": "请求参数有误或当前模型不支持此功能（400）",
+  "aiAccessForbiddenError": "无权访问该模型或当前地区暂不支持（403）",
+  "aiNotFoundError": "未找到对应的模型或接口地址，请检查模型名称与 Base URL（404）",
+  "aiRateLimitError": "请求过于频繁或额度已耗尽，请稍后重试或切换其他渠道（429）",
+  "aiServerError": "服务端暂时繁忙或发生异常，请稍后重试或切换其他模型（{statusCode}）",
+  "@aiServerError": {
+    "placeholders": {
+      "statusCode": {
+        "type": "int"
+      }
+    }
+  },
   "googleServerFlaky": "Google服务器开小差了，重试一下或许会成功哦",
   "translateLyricsAction": "翻译歌词",
   "generateLyricsAction": "生成歌词",

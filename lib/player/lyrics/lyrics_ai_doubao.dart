@@ -703,33 +703,7 @@ class LyricsAiDoubaoClient {
   }
 
   String _formatErrorMessage(Object error, {String? fallback}) {
-    if (error is DioException) {
-      final response = error.response;
-      final statusCode = response?.statusCode;
-      final responseData = response?.data;
-
-      if (responseData is Map) {
-        final errorMap = responseData['error'];
-        if (errorMap is Map) {
-          final message = errorMap['message']?.toString().trim();
-          if (message != null && message.isNotEmpty) {
-            return statusCode == null ? message : '($statusCode) $message';
-          }
-        }
-      }
-
-      final message = error.message?.trim();
-      if (message != null && message.isNotEmpty) {
-        return statusCode == null ? message : '($statusCode) $message';
-      }
-    }
-
-    final text = error.toString().trim();
-    if (text.isNotEmpty) {
-      return text;
-    }
-
-    return fallback ?? _l10n().unknownError;
+    return LyricsAiErrorFormatter.format(error, fallback: fallback);
   }
 
 }

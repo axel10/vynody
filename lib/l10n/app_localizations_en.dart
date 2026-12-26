@@ -2636,6 +2636,27 @@ class AppLocalizationsEn extends AppLocalizations {
       'Invalid API key. Please check the validity of the key.';
 
   @override
+  String get aiBadRequestError =>
+      'Invalid request parameters or unsupported model feature (400).';
+
+  @override
+  String get aiAccessForbiddenError =>
+      'Access denied or this model is not available in your region (403).';
+
+  @override
+  String get aiNotFoundError =>
+      'Model or endpoint not found. Please check the model ID and Base URL (404).';
+
+  @override
+  String get aiRateLimitError =>
+      'Rate limit reached or quota exhausted. Please try again later or switch providers (429).';
+
+  @override
+  String aiServerError(int statusCode) {
+    return 'The service is temporarily unavailable or busy. Please try again later or switch models ($statusCode).';
+  }
+
+  @override
   String get googleServerFlaky =>
       'Google is having a rough moment. Please try again and it may succeed.';
 

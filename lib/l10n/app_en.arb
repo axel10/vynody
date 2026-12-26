@@ -1009,6 +1009,18 @@
   "missingApiKeyForAction": "API key for {providerName} was not found, so {action} is unavailable.",
   "locationNotSupportedForModel": "Location is not supported for {modelName}",
   "apiKeyInvalidCheckKey": "Invalid API key. Please check the validity of the key.",
+  "aiBadRequestError": "Invalid request parameters or unsupported model feature (400).",
+  "aiAccessForbiddenError": "Access denied or this model is not available in your region (403).",
+  "aiNotFoundError": "Model or endpoint not found. Please check the model ID and Base URL (404).",
+  "aiRateLimitError": "Rate limit reached or quota exhausted. Please try again later or switch providers (429).",
+  "aiServerError": "The service is temporarily unavailable or busy. Please try again later or switch models ({statusCode}).",
+  "@aiServerError": {
+    "placeholders": {
+      "statusCode": {
+        "type": "int"
+      }
+    }
+  },
   "googleServerFlaky": "Google is having a rough moment. Please try again and it may succeed.",
   "translateLyricsAction": "translate lyrics",
   "generateLyricsAction": "generate lyrics",

@@ -2556,6 +2556,25 @@ class AppLocalizationsJa extends AppLocalizations {
   String get apiKeyInvalidCheckKey => 'APIキーが無効です。キーの有効性を確認してください。';
 
   @override
+  String get aiBadRequestError => 'リクエストパラメータが無効か、モデルがこの機能に対応していません (400)。';
+
+  @override
+  String get aiAccessForbiddenError => 'アクセス権限がないか、お住まいの地域では利用できないモデルです (403)。';
+
+  @override
+  String get aiNotFoundError =>
+      'モデルまたはエンドポイントが見つかりません。モデルIDとBase URLを確認してください (404)。';
+
+  @override
+  String get aiRateLimitError =>
+      'リクエスト頻度が上限に達したか、利用枠を超過しました。しばらくしてから再試行するか、別のプロバイダーへ切り替えてください (429)。';
+
+  @override
+  String aiServerError(int statusCode) {
+    return 'サーバーが一時的に混雑しているかエラーが発生しています。しばらくしてから再試行してください ($statusCode)。';
+  }
+
+  @override
   String get googleServerFlaky => 'Googleの調子が良くないようです。再試行すると成功する場合があります。';
 
   @override

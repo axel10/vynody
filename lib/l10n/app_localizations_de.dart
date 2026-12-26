@@ -2665,6 +2665,27 @@ class AppLocalizationsDe extends AppLocalizations {
       'Ungültiger API-Schlüssel. Bitte überprüfen Sie die Gültigkeit des Schlüssels.';
 
   @override
+  String get aiBadRequestError =>
+      'Ungültige Anfrageparameter oder nicht unterstützte Modellfunktion (400).';
+
+  @override
+  String get aiAccessForbiddenError =>
+      'Zugriff verweigert oder dieses Modell ist in Ihrer Region nicht verfügbar (403).';
+
+  @override
+  String get aiNotFoundError =>
+      'Modell oder Endpunkt nicht gefunden. Bitte prüfen Sie Modell-ID und Base URL (404).';
+
+  @override
+  String get aiRateLimitError =>
+      'Ratenlimit erreicht oder Kontingent erschöpft. Bitte versuchen Sie es später erneut oder wechseln Sie den Anbieter (429).';
+
+  @override
+  String aiServerError(int statusCode) {
+    return 'Der Dienst ist vorübergehend ausgelastet oder nicht verfügbar. Bitte versuchen Sie es später erneut ($statusCode).';
+  }
+
+  @override
   String get googleServerFlaky =>
       'Google hat gerade Probleme. Ein erneuter Versuch könnte erfolgreich sein.';
 

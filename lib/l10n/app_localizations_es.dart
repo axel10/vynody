@@ -2662,6 +2662,27 @@ class AppLocalizationsEs extends AppLocalizations {
       'Clave API no válida. Por favor, comprueba la validez de la clave.';
 
   @override
+  String get aiBadRequestError =>
+      'Parámetros de solicitud no válidos o función no compatible con el modelo (400).';
+
+  @override
+  String get aiAccessForbiddenError =>
+      'Acceso denegado o este modelo no está disponible en tu región (403).';
+
+  @override
+  String get aiNotFoundError =>
+      'Modelo o punto de conexión no encontrado. Revisa el nombre del modelo y la Base URL (404).';
+
+  @override
+  String get aiRateLimitError =>
+      'Límite de solicitudes alcanzado o cuota agotada. Inténtalo más tarde o cambia de proveedor (429).';
+
+  @override
+  String aiServerError(int statusCode) {
+    return 'El servicio está temporalmente ocupado o no disponible. Inténtalo más tarde ($statusCode).';
+  }
+
+  @override
   String get googleServerFlaky =>
       'Google está teniendo problemas. Intenta de nuevo y podría funcionar.';
 

@@ -2072,46 +2072,7 @@ class LyricsAiService {
   }
 
   String _formatGenerationErrorMessage(Object error, {String? fallback}) {
-    if (error is DioException) {
-      if (_isNetworkUnavailableError(error)) {
-        return _networkUnavailableMessage;
-      }
-
-      final response = error.response;
-      final statusCode = response?.statusCode;
-      if (statusCode == 401) {
-        return _l10n().apiKeyInvalidCheckKey;
-      }
-      final responseData = response?.data;
-
-      if (responseData is Map) {
-        final errorMap = responseData['error'];
-        if (errorMap is Map) {
-          final message = errorMap['message']?.toString().trim();
-          if (message != null && message.isNotEmpty) {
-            if (statusCode == null) {
-              return message;
-            }
-            return '($statusCode) $message';
-          }
-        }
-      }
-
-      final message = error.message?.trim();
-      if (message != null && message.isNotEmpty) {
-        if (statusCode == null) {
-          return message;
-        }
-        return '($statusCode) $message';
-      }
-    }
-
-    final text = error.toString().trim();
-    if (text.isNotEmpty) {
-      return text;
-    }
-
-    return fallback ?? _l10n().unknownError;
+    return LyricsAiErrorFormatter.format(error, fallback: fallback);
   }
 
   void _logTranslationRequest({
@@ -2135,34 +2096,6 @@ class LyricsAiService {
     debugPrint('[LyricsAi] translation result provider=$providerLabel:');
     debugPrint(translatedText);
   }
-
-  bool _isNetworkUnavailableError(DioException error) {
-    if (error.type == DioExceptionType.connectionError ||
-        error.type == DioExceptionType.connectionTimeout) {
-      return true;
-    }
-
-    if (error.error is SocketException) {
-      return true;
-    }
-
-    final text = [
-      error.message,
-      error.error?.toString(),
-    ].whereType<String>().join(' ').toLowerCase();
-
-    return text.contains('connection failed') ||
-        text.contains('network is unreachable') ||
-        text.contains('failed host lookup') ||
-        text.contains('no address associated with hostname') ||
-        text.contains('software caused connection abort') ||
-        text.contains('connection refused') ||
-        text.contains('os error: 101') ||
-        text.contains('os error: 113');
-  }
-
-  String get _networkUnavailableMessage =>
-      _l10n().networkRequestFailedCheckProxy;
 
   bool _shouldUseFallbackModel(int? statusCode) {
     return statusCode == 429 || _isServerError(statusCode);

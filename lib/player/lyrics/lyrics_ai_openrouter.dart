@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io';
 
 import 'package:dio/dio.dart'
     show
@@ -728,86 +727,27 @@ class LyricsAiOpenRouterClient {
     String? modelId,
     String? fallback,
   }) {
+    final modelName = modelId != null && modelId.trim().isNotEmpty
+        ? SettingsService.lyricsModelDisplayName(modelId.trim())
+        : '';
+    final displayName =
+        modelName.isNotEmpty ? modelName : (modelId?.trim() ?? '');
+
     if (isOpenRouter401Unauthorized(error)) {
       return _l10n().apiKeyInvalidCheckKey;
     }
 
-    if (isOpenRouter403Forbidden(error)) {
-      final modelName = modelId != null && modelId.trim().isNotEmpty
-          ? SettingsService.lyricsModelDisplayName(modelId.trim())
-          : '';
-      final displayName = modelName.isNotEmpty ? modelName : (modelId?.trim() ?? '');
-      if (displayName.isNotEmpty) {
-        return _l10n().locationNotSupportedForModel(displayName);
-      }
+    if (isOpenRouter403Forbidden(error) && displayName.isNotEmpty) {
+      return _l10n().locationNotSupportedForModel(displayName);
     }
 
-    if (error is DioException) {
-      if (_isNetworkUnavailableError(error)) {
-        return _networkUnavailableMessage;
-      }
-
-      final response = error.response;
-      final statusCode = response?.statusCode;
-      final responseData = response?.data;
-
-      if (responseData is Map) {
-        final errorMap = responseData['error'];
-        if (errorMap is Map) {
-          final message = errorMap['message']?.toString().trim();
-          if (message != null && message.isNotEmpty) {
-            if (statusCode == null) {
-              return message;
-            }
-            return '($statusCode) $message';
-          }
-        }
-      }
-
-      final message = error.message?.trim();
-      if (message != null && message.isNotEmpty) {
-        if (statusCode == null) {
-          return message;
-        }
-        return '($statusCode) $message';
-      }
-    }
-
-    final text = error.toString().trim();
-    if (text.isNotEmpty) {
-      return text;
-    }
-
-    return fallback ?? _l10n().unknownError;
+    return LyricsAiErrorFormatter.format(
+      error,
+      modelDisplayName: displayName,
+      fallback: fallback,
+      preferLocationNotSupportedFor403: true,
+    );
   }
-
-  bool _isNetworkUnavailableError(DioException error) {
-    if (error.type == DioExceptionType.connectionError ||
-        error.type == DioExceptionType.connectionTimeout) {
-      return true;
-    }
-
-    if (error.error is SocketException) {
-      return true;
-    }
-
-    final text = [
-      error.message,
-      error.error?.toString(),
-    ].whereType<String>().join(' ').toLowerCase();
-
-    return text.contains('connection failed') ||
-        text.contains('network is unreachable') ||
-        text.contains('failed host lookup') ||
-        text.contains('no address associated with hostname') ||
-        text.contains('software caused connection abort') ||
-        text.contains('connection refused') ||
-        text.contains('os error: 101') ||
-        text.contains('os error: 113');
-  }
-
-  String get _networkUnavailableMessage =>
-      _l10n().networkRequestFailedCheckProxy;
 }
 
 AppLocalizations _l10n() => currentAppL10n;

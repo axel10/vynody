@@ -1,6 +1,7 @@
 import 'dart:convert';
+import 'dart:io';
 
-import 'package:dio/dio.dart' show FormData;
+import 'package:dio/dio.dart' show DioException, DioExceptionType, FormData;
 import 'package:flutter/foundation.dart';
 
 import 'package:vynody/utils/localized_text.dart';
@@ -371,6 +372,127 @@ final class LyricsAiLogger {
     } catch (_) {
       return data.toString();
     }
+  }
+}
+
+final class LyricsAiErrorFormatter {
+  const LyricsAiErrorFormatter._();
+
+  static String format(
+    Object error, {
+    String? modelDisplayName,
+    String? fallback,
+    bool preferLocationNotSupportedFor403 = false,
+  }) {
+    if (error is DioException) {
+      if (isNetworkUnavailableError(error)) {
+        return _l10n().networkRequestFailedCheckProxy;
+      }
+
+      final response = error.response;
+      final statusCode = response?.statusCode ?? _extractStatusCodeFromBody(response?.data);
+      final localized = messageForStatusCode(
+        statusCode,
+        modelDisplayName: modelDisplayName,
+        preferLocationNotSupportedFor403: preferLocationNotSupportedFor403,
+      );
+      if (localized != null) {
+        return localized;
+      }
+
+      final responseData = response?.data;
+      if (responseData is Map) {
+        final errorMap = responseData['error'];
+        if (errorMap is Map) {
+          final message = errorMap['message']?.toString().trim();
+          if (message != null && message.isNotEmpty) {
+            return statusCode == null ? message : '($statusCode) $message';
+          }
+        }
+      }
+
+      final message = error.message?.trim();
+      if (message != null && message.isNotEmpty) {
+        return statusCode == null ? message : '($statusCode) $message';
+      }
+    }
+
+    final text = error.toString().trim();
+    if (text.isNotEmpty) {
+      return text;
+    }
+
+    return fallback ?? _l10n().unknownError;
+  }
+
+  static String? messageForStatusCode(
+    int? statusCode, {
+    String? modelDisplayName,
+    bool preferLocationNotSupportedFor403 = false,
+  }) {
+    if (statusCode == null) return null;
+    if (statusCode == 400) {
+      return _l10n().aiBadRequestError;
+    }
+    if (statusCode == 401) {
+      return _l10n().apiKeyInvalidCheckKey;
+    }
+    if (statusCode == 403) {
+      final displayName = modelDisplayName?.trim() ?? '';
+      if (preferLocationNotSupportedFor403 && displayName.isNotEmpty) {
+        return _l10n().locationNotSupportedForModel(displayName);
+      }
+      return _l10n().aiAccessForbiddenError;
+    }
+    if (statusCode == 404) {
+      return _l10n().aiNotFoundError;
+    }
+    if (statusCode == 429) {
+      return _l10n().aiRateLimitError;
+    }
+    if (statusCode >= 500 && statusCode < 600) {
+      return _l10n().aiServerError(statusCode);
+    }
+    return null;
+  }
+
+  static bool isNetworkUnavailableError(DioException error) {
+    if (error.type == DioExceptionType.connectionError ||
+        error.type == DioExceptionType.connectionTimeout) {
+      return true;
+    }
+
+    if (error.error is SocketException) {
+      return true;
+    }
+
+    final text = [
+      error.message,
+      error.error?.toString(),
+    ].whereType<String>().join(' ').toLowerCase();
+
+    return text.contains('connection failed') ||
+        text.contains('network is unreachable') ||
+        text.contains('failed host lookup') ||
+        text.contains('no address associated with hostname') ||
+        text.contains('software caused connection abort') ||
+        text.contains('connection refused') ||
+        text.contains('os error: 101') ||
+        text.contains('os error: 113');
+  }
+
+  static int? _extractStatusCodeFromBody(dynamic data) {
+    if (data is! Map) return null;
+    final errorMap = data['error'];
+    if (errorMap is Map) {
+      final code = errorMap['code'];
+      if (code is int) return code;
+      if (code is String) return int.tryParse(code.trim());
+    }
+    final code = data['code'];
+    if (code is int) return code;
+    if (code is String) return int.tryParse(code.trim());
+    return null;
   }
 }
 

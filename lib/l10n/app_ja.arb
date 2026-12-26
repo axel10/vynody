@@ -967,6 +967,11 @@
   "missingApiKeyForAction": "{providerName}のAPIキーが見つからないため、{action}は利用できません。",
   "locationNotSupportedForModel": "現在の地域では {modelName} はサポートされていません",
   "apiKeyInvalidCheckKey": "APIキーが無効です。キーの有効性を確認してください。",
+  "aiBadRequestError": "リクエストパラメータが無効か、モデルがこの機能に対応していません (400)。",
+  "aiAccessForbiddenError": "アクセス権限がないか、お住まいの地域では利用できないモデルです (403)。",
+  "aiNotFoundError": "モデルまたはエンドポイントが見つかりません。モデルIDとBase URLを確認してください (404)。",
+  "aiRateLimitError": "リクエスト頻度が上限に達したか、利用枠を超過しました。しばらくしてから再試行するか、別のプロバイダーへ切り替えてください (429)。",
+  "aiServerError": "サーバーが一時的に混雑しているかエラーが発生しています。しばらくしてから再試行してください ({statusCode})。",
   "@missingApiKeyForAction": {
     "placeholders": {
       "action": {},
