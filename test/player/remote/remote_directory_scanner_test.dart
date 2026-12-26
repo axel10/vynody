@@ -484,5 +484,158 @@ void main() {
       ]);
       expect(fakeScanner.setRemoteRootsCalls.last, isEmpty);
     });
+
+    test('scanRoot indexes SMB share paths with smb:// virtual URIs', () async {
+      final smbServer = RemoteServer(
+        id: 'srv_smb_1',
+        name: 'Office SMB',
+        type: RemoteServerType.smb,
+        url: '192.168.50.243',
+        username: 'test',
+        createdAt: DateTime.utc(2026, 1, 1),
+      );
+      final smbRoot = RemoteScanRoot(
+        id: RemoteScanRoot.generateId(smbServer.id, '/music'),
+        serverId: smbServer.id,
+        serverType: smbServer.type,
+        serverName: smbServer.name,
+        remotePath: '/music',
+        virtualUri: RemoteScanRoot.generateVirtualUri(smbServer, '/music'),
+        addedAt: 1700000000000,
+      );
+
+      final client = _FakeRemoteDirectoryClient({
+        '/music': [
+          const WebDavFile(
+            path: '/music/Rock',
+            name: 'Rock',
+            isDirectory: true,
+            contentLength: 0,
+          ),
+        ],
+        '/music/Rock': [
+          const WebDavFile(
+            path: '/music/Rock/01.flac',
+            name: '01.flac',
+            isDirectory: false,
+            contentLength: 4096,
+          ),
+        ],
+      });
+
+      final extractedUris = <String>[];
+      final container = ProviderContainer(
+        overrides: [
+          audioServiceProvider.overrideWithValue(fakeAudio),
+          scannerServiceProvider.overrideWith((ref) => fakeScanner),
+          remoteDirectoryScannerProvider.overrideWith(
+            (ref) => RemoteDirectoryScanner(
+              ref,
+              database: db,
+              clientFactory: (_, _) => client,
+              batchMetadataProcessor: ({
+                required files,
+                required server,
+                required password,
+                concurrency = 3,
+                isCancelled,
+                onFileStart,
+                onMetadataLoaded,
+              }) async {
+                for (final f in files) {
+                  final uri = 'smb://${server.id}${f.path}';
+                  extractedUris.add(uri);
+                  final meta = SongMetadata(
+                    path: uri,
+                    title: 'SMB Track',
+                    album: 'Album',
+                    artist: 'Artist',
+                    sourceFlags: SongSourceFlags.remote,
+                  );
+                  await db.insertOrUpdateSong(meta);
+                  onMetadataLoaded?.call(uri, meta, f);
+                }
+              },
+            ),
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      await container.read(remoteScanRootsProvider.future);
+      await container.read(remoteScanRootsProvider.notifier).addRoot(smbRoot);
+
+      final indexed = await container
+          .read(remoteDirectoryScannerProvider)
+          .scanRoot(server: smbServer, password: '123', root: smbRoot);
+
+      expect(indexed, 1);
+      expect(extractedUris, ['smb://srv_smb_1/music/Rock/01.flac']);
+      final stored = await db.getSongsUnderPath('smb://srv_smb_1/music');
+      expect(stored.map((s) => s.path), ['smb://srv_smb_1/music/Rock/01.flac']);
+    });
+
+    test('cancelRoot and cancelServer abort active scans and reset progress', () async {
+      final root = makeRoot('/Slow');
+      final gate = Completer<void>();
+      final client = _FakeRemoteDirectoryClient({
+        '/Slow': [
+          const WebDavFile(
+            path: '/Slow/Sub',
+            name: 'Sub',
+            isDirectory: true,
+            contentLength: 0,
+          ),
+        ],
+        '/Slow/Sub': [
+          const WebDavFile(
+            path: '/Slow/Sub/a.mp3',
+            name: 'a.mp3',
+            isDirectory: false,
+            contentLength: 1000,
+          ),
+        ],
+      })
+        ..beforeListGate = gate;
+
+      final container = ProviderContainer(
+        overrides: [
+          audioServiceProvider.overrideWithValue(fakeAudio),
+          scannerServiceProvider.overrideWith((ref) => fakeScanner),
+          remoteDirectoryScannerProvider.overrideWith(
+            (ref) => RemoteDirectoryScanner(
+              ref,
+              database: db,
+              clientFactory: (_, _) => client,
+            ),
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      await container.read(remoteScanRootsProvider.future);
+      await container.read(remoteScanRootsProvider.notifier).addRoot(root);
+      final scanner = container.read(remoteDirectoryScannerProvider);
+
+      // Test cancelRoot
+      final f1 = scanner.scanRoot(server: server, password: 'pw', root: root);
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      scanner.cancelRoot(root.id);
+      expect(container.read(remoteScanProgressProvider).isScanning, isFalse);
+      gate.complete();
+      expect(await f1, 0);
+      expect(client.listedDirs, ['/Slow']);
+
+      // Test cancelServer
+      client.listedDirs.clear();
+      final gate2 = Completer<void>();
+      client.beforeListGate = gate2;
+      final f2 = scanner.scanRoot(server: server, password: 'pw', root: root);
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      scanner.cancelServer(server.id);
+      gate2.complete();
+      expect(await f2, 0);
+      expect(client.listedDirs, ['/Slow']);
+    });
   });
 }

@@ -7,6 +7,7 @@ import 'clients/subsonic_client.dart';
 import 'clients/webdav_client.dart';
 import 'clients/smb_client.dart';
 import 'clients/jellyfin_client.dart';
+import 'proxy/local_stream_proxy.dart';
 import 'services/remote_directory_scanner.dart';
 import '../metadata/metadata_database.dart';
 
@@ -39,6 +40,7 @@ class RemoteServersNotifier extends AsyncNotifier<List<RemoteServer>> {
     }
     JellyfinClient.invalidateSession(server.id);
     await SmbClient.closeServerPools(server.id);
+    LocalStreamProxy.instance.invalidateStorageCache(server.id);
 
     final currentList = storage.loadServers();
     final updatedList = currentList.map((s) => s.id == server.id ? server : s).toList();
@@ -66,6 +68,9 @@ class RemoteServersNotifier extends AsyncNotifier<List<RemoteServer>> {
     final storage = await ref.read(remoteServerStorageProvider.future);
     for (final id in ids) {
       await storage.deleteServer(id);
+      JellyfinClient.invalidateSession(id);
+      await SmbClient.closeServerPools(id);
+      LocalStreamProxy.instance.invalidateStorageCache(id);
       try {
         await ref
             .read(remoteDirectoryScannerProvider)

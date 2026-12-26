@@ -8,6 +8,21 @@ import '../clients/smb_client.dart';
 import '../remote_server_models.dart';
 import '../remote_server_storage.dart';
 
+/// Byte source override used by unit tests to exercise [LocalStreamProxy]'s
+/// HTTP response paths (HEAD, 200, 206, 416, chunked streaming, 500) without
+/// connecting to a real SMB server.
+@visibleForTesting
+typedef SmbProxyByteSource = Future<
+    ({
+      int totalSize,
+      Future<Uint8List> Function(int offset, int length) readRange,
+    })> Function(
+  RemoteServer server,
+  String password,
+  String share,
+  String relativePath,
+);
+
 /// Lightweight local HTTP streaming proxy bridging `smb://` to `http://127.0.0.1:<port>/smb/stream`.
 ///
 /// Enables media playback kernels (ExoPlayer, AVFoundation, Rust AudioCore) and TagLib
@@ -21,6 +36,32 @@ class LocalStreamProxy {
   String? _sessionToken;
   Future<int>? _startFuture;
   RemoteServerStorage? _storage;
+
+  @visibleForTesting
+  RemoteServerStorage? debugStorageOverride;
+
+  @visibleForTesting
+  SmbProxyByteSource? debugByteSourceOverride;
+
+  @visibleForTesting
+  void resetDebugOverrides() {
+    debugStorageOverride = null;
+    debugByteSourceOverride = null;
+  }
+
+  /// Invalidates cached server credentials held by this proxy singleton.
+  ///
+  /// When [serverId] is provided, only that server's cached password is cleared;
+  /// otherwise the cached [RemoteServerStorage] instance is dropped completely.
+  void invalidateStorageCache([String? serverId]) {
+    if (serverId != null) {
+      _storage?.invalidatePasswordCache(serverId);
+      debugStorageOverride?.invalidatePasswordCache(serverId);
+    } else {
+      _storage?.invalidatePasswordCache();
+      _storage = null;
+    }
+  }
 
   static String _generateSessionToken() {
     final rng = Random.secure();
@@ -37,6 +78,8 @@ class LocalStreamProxy {
   }
 
   Future<RemoteServerStorage> _getStorage() async {
+    final override = debugStorageOverride;
+    if (override != null) return override;
     if (_storage != null) return _storage!;
     final prefs = await SharedPreferences.getInstance();
     _storage = RemoteServerStorage(prefs: prefs);
@@ -221,11 +264,18 @@ class LocalStreamProxy {
     }
 
     final password = await storage.getPassword(serverId) ?? '';
-    final smbClient = SmbClient(server: server, password: password);
+    final byteSourceOverride = debugByteSourceOverride;
+    final smbClient =
+        byteSourceOverride == null ? SmbClient(server: server, password: password) : null;
 
     bool headersSent = false;
     try {
-      final totalSize = await smbClient.getFileSize(share, relativePath);
+      final overrideSource = byteSourceOverride != null
+          ? await byteSourceOverride(server, password, share, relativePath)
+          : null;
+      final totalSize = overrideSource != null
+          ? overrideSource.totalSize
+          : await smbClient!.getFileSize(share, relativePath);
       final contentType = _getContentType(relativePath);
 
       request.response.headers.add('Accept-Ranges', 'bytes');
@@ -260,26 +310,101 @@ class LocalStreamProxy {
 
         // For smaller chunks (under 2MB, e.g. TagLib metadata preview), read in one go.
         if (length <= 2 * 1024 * 1024) {
-          final data = await smbClient.readFileRange(
-            share,
-            relativePath,
-            offset: start,
-            length: length,
-          );
+          final data = overrideSource != null
+              ? await overrideSource.readRange(start, length)
+              : await smbClient!.readFileRange(
+                  share,
+                  relativePath,
+                  offset: start,
+                  length: length,
+                );
           headersSent = true;
           request.response.add(data);
           await request.response.close();
         } else {
           // Stream in chunks using a single persistent handle for maximum throughput
-          final pool = await smbClient.getPool(share);
+          if (overrideSource != null) {
+            const chunkSize = 1024 * 1024; // 1MB chunks
+            int currentOffset = start;
+            while (currentOffset <= end) {
+              final remaining = end - currentOffset + 1;
+              final toRead = remaining < chunkSize ? remaining : chunkSize;
+              final chunk = await overrideSource.readRange(currentOffset, toRead);
+              if (chunk.isEmpty) break;
+              try {
+                headersSent = true;
+                request.response.add(chunk);
+                await request.response.flush();
+                currentOffset += chunk.length;
+              } catch (_) {
+                // Client aborted connection (e.g. seek / track skip)
+                break;
+              }
+            }
+          } else {
+            final pool = await smbClient!.getPool(share);
+            var cleanPath = relativePath.trim();
+            if (cleanPath.startsWith('/')) cleanPath = cleanPath.substring(1);
+
+            await pool.withFile(cleanPath, (file) async {
+              const chunkSize = 1024 * 1024; // 1MB chunks
+              int currentOffset = start;
+              while (currentOffset <= end) {
+                final remaining = end - currentOffset + 1;
+                final toRead = remaining < chunkSize ? remaining : chunkSize;
+                final chunk = await file.read(
+                  offset: currentOffset,
+                  length: toRead,
+                );
+                if (chunk.isEmpty) break;
+                try {
+                  headersSent = true;
+                  request.response.add(chunk);
+                  await request.response.flush();
+                  currentOffset += chunk.length;
+                } catch (_) {
+                  // Client aborted connection (e.g. seek / track skip)
+                  break;
+                }
+              }
+            }, knownSize: totalSize);
+          }
+          try {
+            await request.response.close();
+          } catch (_) {}
+        }
+      } else {
+        // Full file streaming using persistent handle
+        request.response.statusCode = HttpStatus.ok;
+        request.response.headers.set(HttpHeaders.contentLengthHeader, totalSize.toString());
+
+        if (overrideSource != null) {
+          const chunkSize = 1024 * 1024; // 1MB chunks
+          int currentOffset = 0;
+          while (currentOffset < totalSize) {
+            final remaining = totalSize - currentOffset;
+            final toRead = remaining < chunkSize ? remaining : chunkSize;
+            final chunk = await overrideSource.readRange(currentOffset, toRead);
+            if (chunk.isEmpty) break;
+            try {
+              headersSent = true;
+              request.response.add(chunk);
+              await request.response.flush();
+              currentOffset += chunk.length;
+            } catch (_) {
+              break;
+            }
+          }
+        } else {
+          final pool = await smbClient!.getPool(share);
           var cleanPath = relativePath.trim();
           if (cleanPath.startsWith('/')) cleanPath = cleanPath.substring(1);
 
           await pool.withFile(cleanPath, (file) async {
             const chunkSize = 1024 * 1024; // 1MB chunks
-            int currentOffset = start;
-            while (currentOffset <= end) {
-              final remaining = end - currentOffset + 1;
+            int currentOffset = 0;
+            while (currentOffset < totalSize) {
+              final remaining = totalSize - currentOffset;
               final toRead = remaining < chunkSize ? remaining : chunkSize;
               final chunk = await file.read(
                 offset: currentOffset,
@@ -292,45 +417,11 @@ class LocalStreamProxy {
                 await request.response.flush();
                 currentOffset += chunk.length;
               } catch (_) {
-                // Client aborted connection (e.g. seek / track skip)
                 break;
               }
             }
           }, knownSize: totalSize);
-          try {
-            await request.response.close();
-          } catch (_) {}
         }
-      } else {
-        // Full file streaming using persistent handle
-        request.response.statusCode = HttpStatus.ok;
-        request.response.headers.set(HttpHeaders.contentLengthHeader, totalSize.toString());
-
-        final pool = await smbClient.getPool(share);
-        var cleanPath = relativePath.trim();
-        if (cleanPath.startsWith('/')) cleanPath = cleanPath.substring(1);
-
-        await pool.withFile(cleanPath, (file) async {
-          const chunkSize = 1024 * 1024; // 1MB chunks
-          int currentOffset = 0;
-          while (currentOffset < totalSize) {
-            final remaining = totalSize - currentOffset;
-            final toRead = remaining < chunkSize ? remaining : chunkSize;
-            final chunk = await file.read(
-              offset: currentOffset,
-              length: toRead,
-            );
-            if (chunk.isEmpty) break;
-            try {
-              headersSent = true;
-              request.response.add(chunk);
-              await request.response.flush();
-              currentOffset += chunk.length;
-            } catch (_) {
-              break;
-            }
-          }
-        }, knownSize: totalSize);
         try {
           await request.response.close();
         } catch (_) {}

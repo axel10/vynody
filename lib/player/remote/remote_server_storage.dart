@@ -67,6 +67,15 @@ class RemoteServerStorage {
     }
   }
 
+  /// Invalidates cached password(s) so subsequent reads reload from secure storage.
+  void invalidatePasswordCache([String? serverId]) {
+    if (serverId != null) {
+      _passwordCache.remove(serverId);
+    } else {
+      _passwordCache.clear();
+    }
+  }
+
   /// Deletes a server and its associated credentials.
   Future<void> deleteServer(String serverId) async {
     _passwordCache.remove(serverId);

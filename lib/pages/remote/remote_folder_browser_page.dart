@@ -70,6 +70,12 @@ class RemoteFolderBrowserPage extends ConsumerStatefulWidget {
   final bool wrapWithMiniPlayer;
   final String? highlightedSongPath;
 
+  @visibleForTesting
+  final RemoteDirectoryClient? debugClient;
+
+  @visibleForTesting
+  final bool disableBackgroundProbes;
+
   const RemoteFolderBrowserPage({
     super.key,
     required this.server,
@@ -78,6 +84,8 @@ class RemoteFolderBrowserPage extends ConsumerStatefulWidget {
     this.rootPath,
     this.wrapWithMiniPlayer = false,
     this.highlightedSongPath,
+    this.debugClient,
+    this.disableBackgroundProbes = false,
   });
 
   @override
@@ -158,7 +166,9 @@ class _RemoteFolderBrowserPageState
     _initialZoomScale = ref.read(settingsServiceProvider).remoteFolderZoomScale;
     _selectionScopeNotifier =
         ref.read(librarySelectionScopeProvider.notifier);
-    if (widget.server.type == RemoteServerType.smb) {
+    if (widget.debugClient != null) {
+      _client = widget.debugClient!;
+    } else if (widget.server.type == RemoteServerType.smb) {
       _client = SmbClient(
         server: widget.server,
         password: widget.password,
@@ -399,6 +409,7 @@ class _RemoteFolderBrowserPageState
   }
 
   Future<void> _startMetadataExtraction(List<WebDavFile> files, int epoch) async {
+    if (widget.disableBackgroundProbes) return;
     final audioFiles = files.where((f) => f.isAudio).toList();
     if (audioFiles.isEmpty) return;
 
@@ -499,6 +510,7 @@ class _RemoteFolderBrowserPageState
     int epoch, {
     bool forceRefresh = false,
   }) {
+    if (widget.disableBackgroundProbes) return;
     unawaited(
       _startFolderCoverExtraction(
         items,

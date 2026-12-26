@@ -17,6 +17,8 @@ class RemotePlaybackReporter {
     required MusicFile song,
     required int positionMillis,
     required int playedAtMillis,
+    RemoteMediaLibraryClient Function(RemoteServer server, String password)?
+        clientFactory,
   }) async {
     final uriInfo = RemoteMediaResolver.parseUri(song.path);
     if (uriInfo == null || !uriInfo.type.isMediaLibrary) {
@@ -40,10 +42,11 @@ class RemotePlaybackReporter {
       }
 
       final password = await storage.getPassword(targetServer.id) ?? '';
-      final client = RemoteMediaLibraryClient.create(
-        server: targetServer,
-        password: password,
-      );
+      final client = (clientFactory ??
+          (server, pwd) => RemoteMediaLibraryClient.create(
+                server: server,
+                password: pwd,
+              ))(targetServer, password);
       return await client.reportPlayback(
         trackId: uriInfo.trackIdOrPath,
         submission: true,
