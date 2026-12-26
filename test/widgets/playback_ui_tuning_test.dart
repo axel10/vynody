@@ -127,4 +127,71 @@ void main() {
       );
     });
   });
+
+  group('Landscape Apple Lyrics Font Scaling', () {
+    test('returns 1.0 for compact phone landscape heights', () {
+      expect(
+        PlaybackPageUiTuning.appleLyricsLandscapeScaleFactor(
+          390.0,
+          isSmallWin: false,
+        ),
+        equals(1.0),
+      );
+      expect(
+        PlaybackPageUiTuning.appleLyricsLandscapeMinScaleFactor(
+          390.0,
+          isSmallWin: false,
+        ),
+        equals(1.0),
+      );
+    });
+
+    test('interpolates smoothly for intermediate landscape heights', () {
+      final midFactor = PlaybackPageUiTuning.appleLyricsLandscapeScaleFactor(
+        530.0,
+        isSmallWin: false,
+      );
+      final midMinFactor =
+          PlaybackPageUiTuning.appleLyricsLandscapeMinScaleFactor(
+        530.0,
+        isSmallWin: false,
+      );
+      expect(midFactor, closeTo(1.325, 0.0001));
+      expect(midMinFactor, closeTo(1.05, 0.0001));
+    });
+
+    test('returns 1.65 for tablet and desktop landscape heights', () {
+      expect(
+        PlaybackPageUiTuning.appleLyricsLandscapeScaleFactor(
+          800.0,
+          isSmallWin: false,
+        ),
+        closeTo(1.65, 0.0001),
+      );
+      expect(
+        PlaybackPageUiTuning.appleLyricsLandscapeMinScaleFactor(
+          800.0,
+          isSmallWin: false,
+        ),
+        closeTo(1.1, 0.0001),
+      );
+    });
+
+    test('preserves 1.1 factor in small window mode', () {
+      expect(
+        PlaybackPageUiTuning.appleLyricsLandscapeScaleFactor(
+          360.0,
+          isSmallWin: true,
+        ),
+        equals(1.1),
+      );
+      expect(
+        PlaybackPageUiTuning.appleLyricsLandscapeMinScaleFactor(
+          360.0,
+          isSmallWin: true,
+        ),
+        equals(1.1),
+      );
+    });
+  });
 }

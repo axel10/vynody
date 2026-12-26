@@ -68,7 +68,7 @@ final appOrientationCurtainProvider =
 );
 
 /// 移动端屏幕方向自适应管理器
-/// - 手机端（Android 手机 / iPhone，shortestSide < 600）：默认全局锁定竖屏；进入 3D 唱片封面墙（Cover Flow）时自动切为横屏，退出恢复竖屏。
+/// - 手机端（Android 手机 / iPhone，shortestSide < 600）：默认全局锁定竖屏；打开播放页时解除锁定允许横竖屏自由旋转；进入 3D 唱片封面墙（Cover Flow）时自动切为横屏，退出恢复竖屏。
 /// - 平板与桌面模式（iPad、Android 平板、折叠屏展开态、Android 桌面模式，shortestSide >= 600）：允许所有方向自由旋转。
 /// - 桌面平台（Windows / macOS / Linux）：不设限制。
 class AppOrientationManager {
@@ -113,10 +113,11 @@ class AppOrientationManager {
     }
   }
 
-  /// 依据当前屏幕尺寸及 Cover Flow 状态同步设置屏幕方向
+  /// 依据当前屏幕尺寸、Cover Flow 与播放页展开状态同步设置屏幕方向
   static void syncWithMetrics({
     required double shortestSide,
     required bool isCoverFlowActive,
+    bool isPlaybackOpen = false,
   }) {
     if (!isMobile) {
       return;
@@ -129,6 +130,8 @@ class AppOrientationManager {
       targetMode = AppOrientationMode.unrestricted;
     } else if (isCoverFlowActive) {
       targetMode = AppOrientationMode.landscapeOnly;
+    } else if (isPlaybackOpen) {
+      targetMode = AppOrientationMode.unrestricted;
     } else {
       targetMode = AppOrientationMode.portraitOnly;
     }
@@ -249,6 +252,7 @@ class _AppOrientationWatcherState extends ConsumerState<AppOrientationWatcher> {
   @override
   Widget build(BuildContext context) {
     final isCoverFlowActive = ref.watch(isCoverFlowImmersiveActiveProvider);
+    final isPlaybackOpen = ref.watch(isPlaybackDrawerOpenProvider);
     final shortestSide = MediaQuery.sizeOf(context).shortestSide;
     final curtain = ref.watch(appOrientationCurtainProvider);
 
@@ -257,6 +261,7 @@ class _AppOrientationWatcherState extends ConsumerState<AppOrientationWatcher> {
       AppOrientationManager.syncWithMetrics(
         shortestSide: shortestSide,
         isCoverFlowActive: isCoverFlowActive,
+        isPlaybackOpen: isPlaybackOpen,
       );
     });
 

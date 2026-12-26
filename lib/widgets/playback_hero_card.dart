@@ -55,6 +55,7 @@ class _PlaybackCardLayout {
     required this.trackInfoAlign,
     required this.controlsScale,
     this.leftAreaTotalHeight = 0.0,
+    this.isCompactLandscapeLyrics = false,
   });
 
   final _PlaybackPaneLayout cover;
@@ -64,6 +65,7 @@ class _PlaybackCardLayout {
   final TextAlign trackInfoAlign;
   final double controlsScale;
   final double leftAreaTotalHeight;
+  final bool isCompactLandscapeLyrics;
 }
 
 class PlaybackHeroCard extends ConsumerStatefulWidget {
@@ -365,6 +367,7 @@ class _PlaybackHeroCardState extends ConsumerState<PlaybackHeroCard>
       leftAreaTotalHeight:
           lerpDouble(start.leftAreaTotalHeight, end.leftAreaTotalHeight, t) ??
               start.leftAreaTotalHeight,
+      isCompactLandscapeLyrics: end.isCompactLandscapeLyrics,
     );
   }
 
@@ -788,11 +791,25 @@ class _PlaybackHeroCardState extends ConsumerState<PlaybackHeroCard>
                                                     child: child!,
                                                   )
                                                 : child!;
+                                        final Widget fadedLyrics =
+                                            (effectiveIsLandscape &&
+                                                    endLayout
+                                                        .isCompactLandscapeLyrics &&
+                                                    layout.lyrics.opacity <
+                                                        0.999)
+                                                ? Opacity(
+                                                    opacity: layout
+                                                        .lyrics
+                                                        .opacity
+                                                        .clamp(0.0, 1.0),
+                                                    child: lyricsWidget,
+                                                  )
+                                                : lyricsWidget;
                                         return Offstage(
                                           offstage: isOffstage,
                                           child: TickerMode(
                                             enabled: !isOffstage,
-                                            child: lyricsWidget,
+                                            child: fadedLyrics,
                                           ),
                                         );
                                       },
@@ -891,88 +908,96 @@ class _PlaybackHeroCardState extends ConsumerState<PlaybackHeroCard>
                             width: layout.controls.width,
                             height: layout.controls.height +
                                 (effectiveIsLandscape ? 36.0 : 0.0),
-                            child: AnimatedOpacity(
-                              duration: const Duration(milliseconds: 250),
-                              curve: Curves.easeInOut,
-                              opacity: shouldHideLandscapeControls ? 0.0 : 1.0,
-                              child: IgnorePointer(
-                                ignoring:
-                                    shouldHideLandscapeControls ||
-                                    layout.controls.opacity < 0.05,
-                                child: FittedBox(
-                                  fit: BoxFit.scaleDown,
-                                  alignment: effectiveIsLandscape
-                                      ? Alignment.center
-                                      : Alignment.topCenter,
-                                  child: Consumer(
-                                    builder: (context, ref, child) {
-                                      final double layoutWidth =
-                                          (effectiveIsLandscape && optimize)
-                                              ? targetLayout.controls.width
-                                              : layout.controls.width;
-                                      return SizedBox(
-                                        key: const ValueKey(
-                                          'controls_sizing_box',
-                                        ),
-                                        width: layoutWidth,
-                                        child: SizeLogger(
-                                          name: 'Controls',
-                                          child: PlaybackControls(
-                                            width: width,
-                                            layoutWidth: layoutWidth,
-                                            controlsScale:
-                                                (effectiveIsLandscape &&
-                                                        optimize)
-                                                    ? targetLayout
-                                                        .controlsScale
-                                                    : layout.controlsScale,
-                                            tLyrics: (effectiveIsLandscape &&
-                                                    optimize)
-                                                ? targetTLyrics
-                                                : tLyrics,
-                                            topButtonsCollapseT: 0.0,
-                                            isLandscape: effectiveIsLandscape,
-                                            isTransitioning:
-                                                isEnteringLyricsMode,
-                                            showVisualizerToggle:
-                                                widget.showVisualizerToggle,
-                                            overrideProgress:
-                                                widget.overrideProgress,
-                                            overridePosition:
-                                                widget.overridePosition,
-                                            overrideWaveform:
-                                                widget.overrideWaveform,
-                                            scrubProgressListenable: widget
-                                                .scrubProgressListenable,
-                                            onShowMoreMenu:
-                                                widget.onShowMoreMenu,
-                                            onCyclePlaylistMode:
-                                                widget.onCyclePlaylistMode,
-                                            onShowPlaylistModeSelector: widget
-                                                .onShowPlaylistModeSelector,
-                                            onScrubbing: widget.onScrubbing,
-                                            onSeek: widget.onSeek,
-                                            onToggleVisualizer:
-                                                widget.onToggleVisualizer,
-                                            onTagCompletionTap:
-                                                widget.onTagCompletionTap,
-                                            onTagCompletionLongPress: widget
-                                                .onTagCompletionLongPress,
-                                            onSleepTimerTap:
-                                                widget.onSleepTimerTap,
-                                            onEqualizerTap:
-                                                widget.onEqualizerTap,
-                                            onPrevious: widget.onPrevious,
-                                            onPlayPause: widget.onPlayPause,
-                                            onNext: widget.onNext,
-                                            onVolumeTap: widget.onVolumeTap,
-                                            onVolumeDrag: widget.onVolumeDrag,
-                                            onVolumeScroll:
-                                                widget.onVolumeScroll,
+                            child: Opacity(
+                              opacity: layout.controls.opacity.clamp(0.0, 1.0),
+                              child: AnimatedOpacity(
+                                duration: const Duration(milliseconds: 250),
+                                curve: Curves.easeInOut,
+                                opacity: shouldHideLandscapeControls ? 0.0 : 1.0,
+                                child: IgnorePointer(
+                                  ignoring:
+                                      shouldHideLandscapeControls ||
+                                      layout.controls.opacity < 0.05,
+                                  child: FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    alignment: effectiveIsLandscape
+                                        ? Alignment.center
+                                        : Alignment.topCenter,
+                                    child: Consumer(
+                                      builder: (context, ref, child) {
+                                        final double layoutWidth =
+                                            (effectiveIsLandscape && optimize)
+                                                ? targetLayout.controls.width
+                                                : layout.controls.width;
+                                        return SizedBox(
+                                          key: const ValueKey(
+                                            'controls_sizing_box',
                                           ),
-                                        ),
-                                      );
-                                    },
+                                          width: layoutWidth,
+                                          child: SizeLogger(
+                                            name: 'Controls',
+                                            child: PlaybackControls(
+                                              width: width,
+                                              layoutWidth: layoutWidth,
+                                              controlsScale:
+                                                  (effectiveIsLandscape &&
+                                                          optimize)
+                                                      ? targetLayout
+                                                          .controlsScale
+                                                      : layout.controlsScale,
+                                              tLyrics:
+                                                  (effectiveIsLandscape &&
+                                                          layout
+                                                              .isCompactLandscapeLyrics)
+                                                      ? 0.0
+                                                      : ((effectiveIsLandscape &&
+                                                              optimize)
+                                                          ? targetTLyrics
+                                                          : tLyrics),
+                                              topButtonsCollapseT: 0.0,
+                                              isLandscape: effectiveIsLandscape,
+                                              isTransitioning:
+                                                  isEnteringLyricsMode,
+                                              showVisualizerToggle:
+                                                  widget.showVisualizerToggle,
+                                              overrideProgress:
+                                                  widget.overrideProgress,
+                                              overridePosition:
+                                                  widget.overridePosition,
+                                              overrideWaveform:
+                                                  widget.overrideWaveform,
+                                              scrubProgressListenable: widget
+                                                  .scrubProgressListenable,
+                                              onShowMoreMenu:
+                                                  widget.onShowMoreMenu,
+                                              onCyclePlaylistMode:
+                                                  widget.onCyclePlaylistMode,
+                                              onShowPlaylistModeSelector: widget
+                                                  .onShowPlaylistModeSelector,
+                                              onScrubbing: widget.onScrubbing,
+                                              onSeek: widget.onSeek,
+                                              onToggleVisualizer:
+                                                  widget.onToggleVisualizer,
+                                              onTagCompletionTap:
+                                                  widget.onTagCompletionTap,
+                                              onTagCompletionLongPress: widget
+                                                  .onTagCompletionLongPress,
+                                              onSleepTimerTap:
+                                                  widget.onSleepTimerTap,
+                                              onEqualizerTap:
+                                                  widget.onEqualizerTap,
+                                              onPrevious: widget.onPrevious,
+                                              onPlayPause: widget.onPlayPause,
+                                              onNext: widget.onNext,
+                                              onVolumeTap: widget.onVolumeTap,
+                                              onVolumeDrag: widget.onVolumeDrag,
+                                              onVolumeScroll:
+                                                  widget.onVolumeScroll,
+                                            ),
+                                          ),
+                                        );
+                                      },
+                                    ),
                                   ),
                                 ),
                               ),
@@ -984,65 +1009,76 @@ class _PlaybackHeroCardState extends ConsumerState<PlaybackHeroCard>
                           width: layout.info.width,
                           height: layout.info.height +
                               (effectiveIsLandscape ? 24.0 : 0.0),
-                          child: AnimatedOpacity(
-                            duration: const Duration(milliseconds: 250),
-                            curve: Curves.easeInOut,
-                            opacity: shouldHideLandscapeControls ? 0.0 : 1.0,
-                            child: IgnorePointer(
-                              ignoring: shouldHideLandscapeControls,
-                              child: Builder(
-                                builder: (context) {
-                                  final Alignment targetInfoAlignment =
-                                      (collapseButtonsInLandscapeLyrics ||
-                                              !effectiveIsLandscape)
-                                          ? Alignment.centerLeft
-                                          : Alignment.center;
-                                  return FittedBox(
-                                    fit: BoxFit.scaleDown,
-                                    alignment: Alignment.lerp(
-                                      Alignment.center,
-                                      Alignment.lerp(
+                          child: Opacity(
+                            opacity: layout.info.opacity.clamp(0.0, 1.0),
+                            child: AnimatedOpacity(
+                              duration: const Duration(milliseconds: 250),
+                              curve: Curves.easeInOut,
+                              opacity: shouldHideLandscapeControls ? 0.0 : 1.0,
+                              child: IgnorePointer(
+                                ignoring:
+                                    shouldHideLandscapeControls ||
+                                    layout.info.opacity < 0.05,
+                                child: Builder(
+                                  builder: (context) {
+                                    final double effectiveInfoLyricsT =
+                                        (effectiveIsLandscape &&
+                                                layout.isCompactLandscapeLyrics)
+                                            ? 0.0
+                                            : tLyrics;
+                                    final Alignment targetInfoAlignment =
+                                        (collapseButtonsInLandscapeLyrics ||
+                                                !effectiveIsLandscape)
+                                            ? Alignment.centerLeft
+                                            : Alignment.center;
+                                    return FittedBox(
+                                      fit: BoxFit.scaleDown,
+                                      alignment: Alignment.lerp(
                                         Alignment.center,
-                                        targetInfoAlignment,
-                                        tLyrics,
+                                        Alignment.lerp(
+                                          Alignment.center,
+                                          targetInfoAlignment,
+                                          effectiveInfoLyricsT,
+                                        )!,
+                                        tLand,
                                       )!,
-                                      tLand,
-                                    )!,
-                                    child: SizedBox(
-                                      width: layout.info.width,
-                                      child: RepaintBoundary(
-                                        child: SizeLogger(
-                                          name: 'TrackInfo',
-                                          child: PlaybackTrackInfo(
-                                            currentMusic: currentMusic,
-                                            align: layout.trackInfoAlign,
-                                            lyricsModeT: tLyrics,
-                                            landscapeT: tLand,
-                                            controlsScale: layout.controlsScale,
-                                            showVisualizerToggle:
-                                                widget.showVisualizerToggle,
-                                            onShowMoreMenu:
-                                                widget.onShowMoreMenu,
-                                            onCyclePlaylistMode:
-                                                widget.onCyclePlaylistMode,
-                                            onToggleVisualizer:
-                                                widget.onToggleVisualizer,
-                                            onTagCompletionTap:
-                                                widget.onTagCompletionTap,
-                                            onSleepTimerTap:
-                                                widget.onSleepTimerTap,
-                                            onEqualizerTap:
-                                                widget.onEqualizerTap,
-                                            onVolumeTap: widget.onVolumeTap,
-                                            onVolumeScroll:
-                                                widget.onVolumeScroll,
-                                            onVolumeDrag: widget.onVolumeDrag,
+                                      child: SizedBox(
+                                        width: layout.info.width,
+                                        child: RepaintBoundary(
+                                          child: SizeLogger(
+                                            name: 'TrackInfo',
+                                            child: PlaybackTrackInfo(
+                                              currentMusic: currentMusic,
+                                              align: layout.trackInfoAlign,
+                                              lyricsModeT: effectiveInfoLyricsT,
+                                              landscapeT: tLand,
+                                              controlsScale:
+                                                  layout.controlsScale,
+                                              showVisualizerToggle:
+                                                  widget.showVisualizerToggle,
+                                              onShowMoreMenu:
+                                                  widget.onShowMoreMenu,
+                                              onCyclePlaylistMode:
+                                                  widget.onCyclePlaylistMode,
+                                              onToggleVisualizer:
+                                                  widget.onToggleVisualizer,
+                                              onTagCompletionTap:
+                                                  widget.onTagCompletionTap,
+                                              onSleepTimerTap:
+                                                  widget.onSleepTimerTap,
+                                              onEqualizerTap:
+                                                  widget.onEqualizerTap,
+                                              onVolumeTap: widget.onVolumeTap,
+                                              onVolumeScroll:
+                                                  widget.onVolumeScroll,
+                                              onVolumeDrag: widget.onVolumeDrag,
+                                            ),
                                           ),
                                         ),
                                       ),
-                                    ),
-                                  );
-                                },
+                                    );
+                                  },
+                                ),
                               ),
                             ),
                           ),
@@ -1252,6 +1288,13 @@ class _PlaybackHeroCardState extends ConsumerState<PlaybackHeroCard>
     final lNormalOffsetX = (width - lNormalContentWidth) / 2;
 
     final lColumnWidth = lNormalContentWidth * 0.5;
+    final bool isCompactLandscape = height < 480.0 || width < 900.0;
+    final double lNormalMinCoverSide = isCompactLandscape
+        ? math.min(
+            PlaybackHeroCardUiTuning.lCoverMinSide,
+            height * PlaybackHeroCardUiTuning.lNormalCoverSideFactor,
+          )
+        : PlaybackHeroCardUiTuning.lCoverMinSide;
 
     final lNormalCoverSide = math
         .min(
@@ -1259,7 +1302,7 @@ class _PlaybackHeroCardState extends ConsumerState<PlaybackHeroCard>
           height * PlaybackHeroCardUiTuning.lNormalCoverSideFactor,
         )
         .clamp(
-          PlaybackHeroCardUiTuning.lCoverMinSide,
+          lNormalMinCoverSide,
           PlaybackHeroCardUiTuning.lCoverMaxSide,
         );
 
@@ -1277,15 +1320,19 @@ class _PlaybackHeroCardState extends ConsumerState<PlaybackHeroCard>
           PlaybackHeroCardUiTuning.lControlsMinWidth,
           PlaybackHeroCardUiTuning.lControlsMaxWidth * math.max(1.0, uiScale),
         )
-        .clamp(0.0, lRemainingSpace);
+        .clamp(
+          0.0,
+          lRemainingSpace > 24.0 ? (lRemainingSpace - 24.0) : lRemainingSpace,
+        );
 
     final lNormalControlsLeft =
         lNormalCoverRightEdge + (lRemainingSpace - lNormalControlsWidth) / 2;
 
+    final double minNormalControlsScale = isCompactLandscape ? 0.72 : 0.85;
     final double lNormalControlsScale =
         ((lNormalControlsWidth / PlaybackHeroCardUiTuning.lControlsScaleBase) *
                 uiScale)
-            .clamp(0.85, 1.8 * uiScale);
+            .clamp(minNormalControlsScale, 1.8 * uiScale);
     final double lNormalSingleButtonWidth =
         PlaybackHeroCardUiTuning.controlsTopButtonsHeight *
         lNormalControlsScale;
@@ -1440,13 +1487,25 @@ class _PlaybackHeroCardState extends ConsumerState<PlaybackHeroCard>
 
     final double maxCoverSide = math.min(
       lLyricsPreferredCoverSide,
-      math.min(math.max(140.0, maxCoverHeightByTotalLimit), maxHorizontalSpace),
+      math.min(
+        math.max(
+          PlaybackHeroCardUiTuning.lLyricsMinStackedCoverSide,
+          maxCoverHeightByTotalLimit,
+        ),
+        maxHorizontalSpace,
+      ),
     );
     final double availableCoverHeight =
         maxLeftAreaTotalHeight - nonCoverHeight;
+    final bool isCompactLandscapeLyrics =
+        availableCoverHeight <
+        PlaybackHeroCardUiTuning.lLyricsMinStackedCoverSide;
 
     final double lLyricsCoverSide = availableCoverHeight.clamp(
-      math.min(140.0, maxCoverSide),
+      math.min(
+        PlaybackHeroCardUiTuning.lLyricsMinStackedCoverSide,
+        maxCoverSide,
+      ),
       maxCoverSide,
     );
 
@@ -1497,7 +1556,9 @@ class _PlaybackHeroCardState extends ConsumerState<PlaybackHeroCard>
             isSmallWindow: isSmallWindow,
           ),
           lNormalControlsScale,
-          lLyricsSpaceControlsScale,
+          isCompactLandscapeLyrics
+              ? lNormalControlsScale
+              : lLyricsSpaceControlsScale,
           tLyrics,
           tLand,
         );
@@ -1551,6 +1612,16 @@ class _PlaybackHeroCardState extends ConsumerState<PlaybackHeroCard>
         ? blendedControlsTop
         : lLyricsControlsTop;
 
+    final double compactLyricsLeft = isBlendedCoverMode
+        ? lLyricsLyricsLeft
+        : (lNormalCoverRightEdge + 24.0);
+    final double compactLyricsWidth =
+        math.max(0.0, width - compactLyricsLeft - 24.0);
+    final double effectiveLLyricsPanelLeft =
+        isCompactLandscapeLyrics ? compactLyricsLeft : lLyricsLyricsLeft;
+    final double effectiveLLyricsPanelWidth =
+        isCompactLandscapeLyrics ? compactLyricsWidth : lLyricsLyricsWidth;
+
     final cover = _lerpPane(
       context,
       pNormal: _PlaybackPaneLayout(
@@ -1574,21 +1645,37 @@ class _PlaybackHeroCardState extends ConsumerState<PlaybackHeroCard>
         height: lNormalCoverSide,
         opacity: isBlendedCoverMode ? 0.0 : 1.0,
       ),
-      lLyrics: isBlendedCoverMode
-          ? _PlaybackPaneLayout(
-              top: 0.0,
-              left: 0.0,
-              width: lLyricsColumnWidth,
-              height: blendedCoverTapHeight,
-              opacity: 0.0,
-            )
-          : _PlaybackPaneLayout(
-              top: lLyricsCoverTop,
-              left: lLyricsCoverLeft,
-              width: lLyricsCoverSide,
-              height: lLyricsCoverSide,
-              opacity: 1.0,
-            ),
+      lLyrics: isCompactLandscapeLyrics
+          ? (isBlendedCoverMode
+              ? _PlaybackPaneLayout(
+                  top: 0.0,
+                  left: 0.0,
+                  width: lLyricsColumnWidth,
+                  height: height,
+                  opacity: 0.0,
+                )
+              : _PlaybackPaneLayout(
+                  top: lNormalCoverTop,
+                  left: lNormalCoverLeft,
+                  width: lNormalCoverSide,
+                  height: lNormalCoverSide,
+                  opacity: 1.0,
+                ))
+          : (isBlendedCoverMode
+              ? _PlaybackPaneLayout(
+                  top: 0.0,
+                  left: 0.0,
+                  width: lLyricsColumnWidth,
+                  height: blendedCoverTapHeight,
+                  opacity: 0.0,
+                )
+              : _PlaybackPaneLayout(
+                  top: lLyricsCoverTop,
+                  left: lLyricsCoverLeft,
+                  width: lLyricsCoverSide,
+                  height: lLyricsCoverSide,
+                  opacity: 1.0,
+                )),
       tLyrics: tLyrics,
       tLand: tLand,
     );
@@ -1616,13 +1703,21 @@ class _PlaybackHeroCardState extends ConsumerState<PlaybackHeroCard>
         height: lNormalInfoHeight,
         opacity: 1.0,
       ),
-      lLyrics: _PlaybackPaneLayout(
-        top: effectiveLLyricsInfoTop,
-        left: lLyricsInfoLeft,
-        width: lLyricsItemWidth,
-        height: lLyricsInfoHeight,
-        opacity: 1.0,
-      ),
+      lLyrics: isCompactLandscapeLyrics
+          ? _PlaybackPaneLayout(
+              top: lNormalInfoTop + 24.0,
+              left: lNormalInfoLeftAdjusted,
+              width: lNormalInfoWidthAdjusted,
+              height: lNormalInfoHeight,
+              opacity: 0.0,
+            )
+          : _PlaybackPaneLayout(
+              top: effectiveLLyricsInfoTop,
+              left: lLyricsInfoLeft,
+              width: lLyricsItemWidth,
+              height: lLyricsInfoHeight,
+              opacity: 1.0,
+            ),
       tLyrics: tLyrics,
       tLand: tLand,
     );
@@ -1672,13 +1767,21 @@ class _PlaybackHeroCardState extends ConsumerState<PlaybackHeroCard>
         height: lNormalControlsHeight,
         opacity: 1.0,
       ),
-      lLyrics: _PlaybackPaneLayout(
-        top: effectiveLLyricsControlsTop,
-        left: lLyricsControlsLeft,
-        width: lLyricsItemWidth,
-        height: lLyricsControlsHeight,
-        opacity: 1.0,
-      ),
+      lLyrics: isCompactLandscapeLyrics
+          ? _PlaybackPaneLayout(
+              top: lNormalControlsTop + 24.0,
+              left: lNormalControlsLeft,
+              width: lNormalControlsWidth,
+              height: lNormalControlsHeight,
+              opacity: 0.0,
+            )
+          : _PlaybackPaneLayout(
+              top: effectiveLLyricsControlsTop,
+              left: lLyricsControlsLeft,
+              width: lLyricsItemWidth,
+              height: lLyricsControlsHeight,
+              opacity: 1.0,
+            ),
       tLyrics: tLyrics,
       tLand: tLand,
     );
@@ -1708,14 +1811,14 @@ class _PlaybackHeroCardState extends ConsumerState<PlaybackHeroCard>
       lNormal: _PlaybackPaneLayout(
         top: 16.0,
         left: width + 80.0,
-        width: lLyricsLyricsWidth,
+        width: effectiveLLyricsPanelWidth,
         height: math.max(0.0, height - 32.0),
         opacity: 0.0,
       ),
       lLyrics: _PlaybackPaneLayout(
         top: 16.0,
-        left: lLyricsLyricsLeft,
-        width: lLyricsLyricsWidth,
+        left: effectiveLLyricsPanelLeft,
+        width: effectiveLLyricsPanelWidth,
         height: math.max(0.0, height - 32.0),
         opacity: 1.0,
       ),
@@ -1735,6 +1838,7 @@ class _PlaybackHeroCardState extends ConsumerState<PlaybackHeroCard>
       trackInfoAlign: trackInfoAlign,
       controlsScale: currentControlsScale,
       leftAreaTotalHeight: lLyricsTotalContentHeight,
+      isCompactLandscapeLyrics: isCompactLandscapeLyrics,
     );
   }
 

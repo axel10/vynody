@@ -125,6 +125,27 @@ class PlaybackPageUiTuning {
   static const double appleLyricsBaseScreenWidth = 1920.0; // 苹果样式歌词高分辨率适配的基准屏幕宽度
   static const double appleLyricsHighResSlope = 0.00015; // 超过基准宽度后苹果样式歌词的增长斜率系数
 
+  /// 苹果样式歌词在横屏下按屏幕高度自适应的缩放倍率。
+  /// 手机横屏（<= 420px）保持 1.0，避免字体过大；平板/桌面（>= 640px）平滑过渡至 1.65（1.5 * 1.1）。
+  static double appleLyricsLandscapeScaleFactor(
+    double screenHeight, {
+    required bool isSmallWin,
+  }) {
+    if (isSmallWin) return 1.1;
+    final double heightT = ((screenHeight - 420.0) / (640.0 - 420.0)).clamp(0.0, 1.0);
+    return 1.0 + (1.5 * 1.1 - 1.0) * heightT;
+  }
+
+  /// 苹果样式歌词在横屏下按屏幕高度自适应的最小字号缩放倍率。
+  static double appleLyricsLandscapeMinScaleFactor(
+    double screenHeight, {
+    required bool isSmallWin,
+  }) {
+    if (isSmallWin) return 1.1;
+    final double heightT = ((screenHeight - 420.0) / (640.0 - 420.0)).clamp(0.0, 1.0);
+    return 1.0 + 0.1 * heightT;
+  }
+
   static EdgeInsets contentPadding({
     required bool isLandscape,
     required bool isLyricsMode,
@@ -185,11 +206,106 @@ class PlaybackHeroCardUiTuning {
 
   // 横屏歌词模式统一调节入口 (Unified tuning entry for landscape lyrics mode)
   static const double lLyricsPreferredCoverSide = 420.0; // 横屏歌词封面基础尺寸
+  static const double lLyricsMinStackedCoverSide = 140.0; // 横屏歌词模式下左侧堆叠布局（封面+标题+播控）所需的最小封面边长
   static const double lLyricsBaseControlsScale = 0.8; // 横屏歌词控件区基础缩放倍率 (包含按钮、图标、字体)
   static const double lLyricsMaxCoverExpansion = 120.0; // 窗口空间充裕时封面最大额外扩大尺寸
   static const double lLyricsMaxControlsExpansion = 0.22; // 窗口空间充裕时控件区最大额外放大倍率
   static const double lLyricsVerticalMargin = 28.0; // 横屏歌词模式左侧控件区上下预留边距 (单位：像素，如 28.0px 即上下各留 28px)
   static const double lLyricsMaxHeightFactor = 0.7; // 横屏歌词模式左侧控件区最大高度比例 (相对于物理屏幕高度)
+
+  /// 计算横屏歌词模式下是否应切换为「左侧封面常驻，右侧切换播控/歌词」的紧凑布局。
+  static bool isCompactLandscapeLyrics({
+    required double width,
+    required double height,
+    required double screenHeight,
+    required bool isWaveformEnabled,
+    required bool collapseButtonsInLandscapeLyrics,
+    required bool showAudioInfo,
+    double uiScale = 1.0,
+  }) {
+    final double lNormalContentWidth = width
+        .clamp(0.0, math.max(1600.0, height * 2.5).toDouble())
+        .toDouble();
+    final double lNormalOffsetX = (width - lNormalContentWidth) / 2;
+    final double lColumnWidth = lNormalContentWidth * 0.5;
+    final bool isCompactLandscape = height < 480.0 || width < 900.0;
+    final double minCoverSide = isCompactLandscape
+        ? math.min(lCoverMinSide, height * lNormalCoverSideFactor)
+        : lCoverMinSide;
+    final double lNormalCoverSide = math
+        .min(
+          lColumnWidth * lNormalCoverSideFactor,
+          height * lNormalCoverSideFactor,
+        )
+        .clamp(minCoverSide, lCoverMaxSide);
+    final double lNormalLeftCenter = lNormalOffsetX + (lNormalContentWidth * 0.25);
+    final double lNormalCoverRightEdge =
+        (lNormalLeftCenter - (lNormalCoverSide / 2)) + lNormalCoverSide;
+    final double lContentRightEdge = lNormalOffsetX + lNormalContentWidth;
+    final double lRemainingSpace = math.max(0.0, lContentRightEdge - lNormalCoverRightEdge);
+    final double lNormalControlsWidth = ((lNormalContentWidth * 0.24 + 72) *
+            math.max(1.0, uiScale * 0.95))
+        .clamp(
+          lControlsMinWidth,
+          lControlsMaxWidth * math.max(1.0, uiScale),
+        )
+        .clamp(
+          0.0,
+          lRemainingSpace > 24.0 ? (lRemainingSpace - 24.0) : lRemainingSpace,
+        );
+    final double minNormalScale = isCompactLandscape ? 0.72 : 0.85;
+    final double lNormalControlsScale =
+        ((lNormalControlsWidth / lControlsScaleBase) * uiScale)
+            .clamp(minNormalScale, 1.8 * uiScale);
+
+    final double highResControlsScale = (width > 1920.0 && height > 600.0)
+        ? (1.0 + (width - 1920.0) * 0.00018).clamp(1.0, 1.35)
+        : 1.0;
+    final double lLyricsSpaceControlsScale = collapseButtonsInLandscapeLyrics
+        ? (highResControlsScale * lLyricsBaseControlsScale * uiScale)
+        : lNormalControlsScale;
+    final double audioInfoHeight =
+        showAudioInfo ? (audioInfoGap + PlaybackHeroCardUiTuning.audioInfoHeight) : 0.0;
+    final double lLyricsInfoHeight = (collapseButtonsInLandscapeLyrics
+            ? landscapeLyricsInfoHeightBase
+            : landscapeInfoHeightBase) *
+        lLyricsSpaceControlsScale;
+    final double lLyricsControlsBaseIdealHeight =
+        (collapseButtonsInLandscapeLyrics
+                ? ((isWaveformEnabled ? waveformLandscapeHeight : 48.0) +
+                    controlsTimeGap +
+                    16.0 +
+                    controlsRowLandscapeGap +
+                    60.0)
+                : (controlsTopButtonsHeight +
+                    controlsRowLandscapeGap +
+                    (isWaveformEnabled ? waveformLandscapeHeight : 48.0) +
+                    controlsTimeGap +
+                    16.0 +
+                    controlsRowLandscapeGap +
+                    60.0)) +
+            audioInfoHeight;
+    final double lLyricsControlsHeight =
+        lLyricsControlsBaseIdealHeight * lLyricsSpaceControlsScale;
+    final double lLyricsCoverInfoSpacing =
+        landscapeLyricsCoverInfoGapBase * lLyricsSpaceControlsScale;
+    final double lLyricsInfoControlsSpacing = (collapseButtonsInLandscapeLyrics
+            ? landscapeLyricsInfoControlsGapCollapsed
+            : landscapeLyricsInfoControlsGap) *
+        lLyricsSpaceControlsScale;
+    final double nonCoverHeight = lLyricsInfoHeight +
+        lLyricsControlsHeight +
+        lLyricsCoverInfoSpacing +
+        lLyricsInfoControlsSpacing;
+    final double lLyricsAvailableHeight =
+        math.max(0.0, height - lLyricsVerticalMargin * 2.0);
+    final double maxLeftAreaTotalHeight = math.min(
+      lLyricsAvailableHeight,
+      screenHeight * lLyricsMaxHeightFactor,
+    );
+    return (maxLeftAreaTotalHeight - nonCoverHeight) <
+        lLyricsMinStackedCoverSide;
+  }
 
   static const double appleLyricsRightPanelRatio = 0.5; // 苹果样式下歌词模式占比
 

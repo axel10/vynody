@@ -2102,17 +2102,24 @@ class _LyricsPanelState extends rpod.ConsumerState<LyricsPanel> {
           }
         }
 
-        // Apply a 1.5x scale factor for Apple-style lyrics in landscape orientation (not in small window mode)
-        if (!isPortrait && !isSmallWin) {
-          baseAdaptiveScale *= 1.5;
-          effectiveMaxFontScale *= 1.5;
-        }
-
-        // Scale Apple lyrics base font sizes up by 1.1x in landscape orientation as requested
+        // Apply height-aware landscape scale factor for Apple-style lyrics
+        // so compact phone landscape keeps comfortable sizing while tablet/desktop
+        // smoothly reaches the full 1.5 * 1.1 = 1.65 factor.
         if (!isPortrait) {
-          baseAdaptiveScale *= 1.1;
-          effectiveMaxFontScale *= 1.1;
-          effectiveMinFontScale *= 1.1;
+          final double screenHeight = MediaQuery.sizeOf(context).height;
+          final double landscapeFactor =
+              PlaybackPageUiTuning.appleLyricsLandscapeScaleFactor(
+            screenHeight,
+            isSmallWin: isSmallWin,
+          );
+          final double landscapeMinFactor =
+              PlaybackPageUiTuning.appleLyricsLandscapeMinScaleFactor(
+            screenHeight,
+            isSmallWin: isSmallWin,
+          );
+          baseAdaptiveScale *= landscapeFactor;
+          effectiveMaxFontScale *= landscapeFactor;
+          effectiveMinFontScale *= landscapeMinFactor;
         }
 
         final double calculatedFontScale = (baseAdaptiveScale * userFontScale).clamp(

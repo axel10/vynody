@@ -1301,6 +1301,34 @@ class _PlaybackPageState extends ConsumerState<PlaybackPage> {
             safeLeft + resolvedContentPadding.left,
             safeTop + resolvedContentPadding.top + topSpacer,
           );
+          final double effectiveCardWidth = math.max(
+            0.0,
+            effectiveViewportSize.width -
+                (!isLandscape ? (viewPadding.left + viewPadding.right) : 0.0) -
+                resolvedContentPadding.horizontal,
+          );
+          final double effectiveCardHeight = math.max(
+            0.0,
+            effectiveViewportSize.height -
+                (!isLandscape ? viewPadding.top : 0.0) -
+                resolvedContentPadding.vertical -
+                topSpacer -
+                ((isLandscape && isDesktop)
+                    ? PlaybackPageUiTuning.desktopTopSpacer
+                    : 0.0),
+          );
+          final bool isCompactLandscapeLyrics = isLandscape &&
+              PlaybackHeroCardUiTuning.isCompactLandscapeLyrics(
+                width: effectiveCardWidth,
+                height: effectiveCardHeight,
+                screenHeight:
+                    logicalDisplaySizeOf(context)?.height ?? effectiveCardHeight,
+                isWaveformEnabled: isEffectiveWaveform,
+                collapseButtonsInLandscapeLyrics:
+                    settings.collapseButtonsInLandscapeLyrics,
+                showAudioInfo: ref.watch(showPlaybackAudioInfoRowProvider),
+                uiScale: settings.uiScale,
+              );
 
           Widget buildPlayerCardWithOrigin() {
             return Builder(
@@ -1476,6 +1504,7 @@ class _PlaybackPageState extends ConsumerState<PlaybackPage> {
                         forceSmallWin: false,
                         isLandscape: isLandscape,
                         isLyricsMode: isLyricsMode,
+                        isCompactLandscapeLyrics: isCompactLandscapeLyrics,
                         keySuffix: 'normal',
                       ),
                     ),
@@ -1866,6 +1895,7 @@ class _PlaybackPageState extends ConsumerState<PlaybackPage> {
     bool? forceSmallWin,
     bool isLandscape = true,
     bool isLyricsMode = false,
+    bool isCompactLandscapeLyrics = false,
     String? keySuffix,
   }) {
     final int effectiveType =
@@ -1893,6 +1923,7 @@ class _PlaybackPageState extends ConsumerState<PlaybackPage> {
           settings,
           isLandscape: isLandscape,
           isLyricsMode: isLyricsMode,
+          isCompactLandscapeLyrics: isCompactLandscapeLyrics,
           keySuffix: keySuffix,
         );
         break;
@@ -2170,11 +2201,15 @@ class _PlaybackPageState extends ConsumerState<PlaybackPage> {
     SettingsService settings, {
     required bool isLandscape,
     required bool isLyricsMode,
+    bool isCompactLandscapeLyrics = false,
     String? keySuffix,
   }) {
     final String finalSuffix = keySuffix ?? 'normal';
     final bool showLandscapeLeftScrim =
-        isLandscape && isLyricsMode && !settings.isUserInactive;
+        isLandscape &&
+        isLyricsMode &&
+        !isCompactLandscapeLyrics &&
+        !settings.isUserInactive;
 
     return RepaintBoundary(
       key: ValueKey('blended_artwork_bg_$finalSuffix'),

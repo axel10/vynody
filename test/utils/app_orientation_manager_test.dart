@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:vynody/pages/main_layout_riverpod.dart';
 import 'package:vynody/utils/app_orientation_manager.dart';
 
 void main() {
@@ -67,6 +68,31 @@ void main() {
       );
       expect(AppOrientationManager.currentMode, AppOrientationMode.portraitOnly);
     });
+
+    test('On mobile phone, opening playback unlocks rotation and closing restores portrait', () {
+      AppOrientationManager.syncWithMetrics(
+        shortestSide: 390.0,
+        isCoverFlowActive: false,
+        isPlaybackOpen: true,
+      );
+      expect(AppOrientationManager.currentMode, AppOrientationMode.unrestricted);
+
+      AppOrientationManager.syncWithMetrics(
+        shortestSide: 390.0,
+        isCoverFlowActive: false,
+        isPlaybackOpen: false,
+      );
+      expect(AppOrientationManager.currentMode, AppOrientationMode.portraitOnly);
+    });
+
+    test('On mobile phone, Cover Flow landscapeOnly takes precedence over playback unrestricted', () {
+      AppOrientationManager.syncWithMetrics(
+        shortestSide: 390.0,
+        isCoverFlowActive: true,
+        isPlaybackOpen: true,
+      );
+      expect(AppOrientationManager.currentMode, AppOrientationMode.landscapeOnly);
+    });
   });
 
   group('AppOrientationWatcher Widget', () {
@@ -103,6 +129,40 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(AppOrientationManager.currentMode, AppOrientationMode.unrestricted);
+    });
+
+    testWidgets('unlocks rotation when playback drawer opens and restores portrait when closed', (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: const MaterialApp(
+            home: AppOrientationWatcher(
+              child: SizedBox(),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(AppOrientationManager.currentMode, AppOrientationMode.portraitOnly);
+
+      container.read(isPlaybackDrawerOpenProvider.notifier).setOpen(true);
+      await tester.pumpAndSettle();
+
+      expect(AppOrientationManager.currentMode, AppOrientationMode.unrestricted);
+
+      container.read(isPlaybackDrawerOpenProvider.notifier).setOpen(false);
+      await tester.pumpAndSettle();
+
+      expect(AppOrientationManager.currentMode, AppOrientationMode.portraitOnly);
     });
 
     testWidgets('curtain widget renders with proper colors for dark and light theme', (tester) async {
