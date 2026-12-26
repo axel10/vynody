@@ -26,7 +26,7 @@ class RemoteServersNotifier extends AsyncNotifier<List<RemoteServer>> {
     final storage = await ref.read(remoteServerStorageProvider.future);
     await storage.savePassword(server.id, password);
 
-    final currentList = state.asData?.value ?? [];
+    final currentList = storage.loadServers();
     final updatedList = [...currentList.where((s) => s.id != server.id), server];
     await storage.saveServers(updatedList);
     state = AsyncData(updatedList);
@@ -40,10 +40,21 @@ class RemoteServersNotifier extends AsyncNotifier<List<RemoteServer>> {
     JellyfinClient.invalidateSession(server.id);
     await SmbClient.closeServerPools(server.id);
 
-    final currentList = state.asData?.value ?? [];
+    final currentList = storage.loadServers();
     final updatedList = currentList.map((s) => s.id == server.id ? server : s).toList();
     await storage.saveServers(updatedList);
     state = AsyncData(updatedList);
+
+    // 若编辑的是当前活跃会话对应的服务器，同步更新会话中的配置与凭据。
+    final activeSession = ref.read(activeRemoteSessionProvider);
+    if (activeSession?.server.id == server.id) {
+      ref.read(activeRemoteSessionProvider.notifier).setSession(
+            activeSession!.copyWith(
+              server: server,
+              password: newPassword ?? activeSession.password,
+            ),
+          );
+    }
   }
 
   Future<void> deleteServer(String serverId) => deleteServers(<String>[serverId]);
@@ -67,7 +78,7 @@ class RemoteServersNotifier extends AsyncNotifier<List<RemoteServer>> {
       }
     }
 
-    final currentList = state.asData?.value ?? [];
+    final currentList = storage.loadServers();
     state = AsyncData(currentList.where((s) => !ids.contains(s.id)).toList());
   }
 
@@ -569,7 +580,7 @@ class ActiveRemoteSessionNotifier extends Notifier<ActiveRemoteSession?> {
   void removeNavidromePlaylist(String playlistId) {
     if (state != null) {
       final newPlaylists = state!.navidromePlaylists
-          ?.where((p) => p['id'] != playlistId)
+          ?.where((p) => p['id']?.toString() != playlistId)
           .toList();
       final newCache = Map<String, NavidromePlaylistCache>.from(
         state!.navidromePlaylistDetailsCache,
@@ -579,7 +590,7 @@ class ActiveRemoteSessionNotifier extends Notifier<ActiveRemoteSession?> {
         navidromePlaylists: newPlaylists,
         navidromePlaylistDetailsCache: newCache,
         clearSelectedPlaylistId:
-            state!.navidromeSelectedPlaylistId == playlistId,
+            state!.navidromeSelectedPlaylistId?.toString() == playlistId,
       );
     }
   }

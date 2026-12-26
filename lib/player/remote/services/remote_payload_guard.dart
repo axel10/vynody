@@ -169,8 +169,15 @@ class RemotePayloadGuard {
         return true;
       }
     }
-    // MPEG 音频帧同步 / ADTS：0xFF 后跟 0xE0 掩码。
+    // 排除 UTF-16LE BOM（0xFF 0xFE），避免将 UTF-16LE 错误页误判为 MPEG 帧同步。
+    if (b.length >= 2 && b[0] == 0xFF && b[1] == 0xFE) {
+      return false;
+    }
+    // MPEG 音频帧同步 / ADTS：0xFF 后跟 0xE0 掩码，同时校验 layer 非保留位(00)。
     if (b.length >= 2 && b[0] == 0xFF && (b[1] & 0xE0) == 0xE0) {
+      if (b.length >= 3 && ((b[2] >> 4) & 0x0F) == 0x0F) {
+        return false; // MPEG bitrate index 0xF is invalid
+      }
       return true;
     }
     return false;

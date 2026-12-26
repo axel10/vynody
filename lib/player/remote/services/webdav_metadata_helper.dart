@@ -108,7 +108,11 @@ class RemoteMetadataHelper {
       int? artworkHeight;
       Uint8List? themeColorsBlob;
       try {
-        if (tagData.hasCover && tagData.coverData != null && tagData.coverData!.isNotEmpty) {
+        // 短读情况下封面字节可能残缺，跳过保存以避免覆盖已有正常封面。
+        if (!readError &&
+            tagData.hasCover &&
+            tagData.coverData != null &&
+            tagData.coverData!.isNotEmpty) {
           final coverBytes = tagData.coverData!;
           final artInfo = await MetadataHelper.saveArtworkAndThumbnail(
             virtualUri,

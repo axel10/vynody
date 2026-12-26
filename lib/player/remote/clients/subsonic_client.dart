@@ -276,18 +276,27 @@ class SubsonicClient {
         final error = subsonic['error'] as Map<String, dynamic>?;
         final errorMsg =
             error?['message'] as String? ?? 'Subsonic request failed';
-        final code = error?['code'] as int?;
+        final code = (error?['code'] as num?)?.toInt();
         throw SubsonicException(errorMsg, code: code);
       }
       return subsonic;
     } on DioException catch (e) {
       if (e.response != null) {
         final respData = e.response!.data;
+        Map<String, dynamic>? respMap;
         if (respData is Map<String, dynamic>) {
-          final subError = respData['subsonic-response']?['error'];
+          respMap = respData;
+        } else if (respData is String && respData.trim().startsWith('{')) {
+          try {
+            final parsed = jsonDecode(respData);
+            if (parsed is Map<String, dynamic>) respMap = parsed;
+          } catch (_) {}
+        }
+        if (respMap != null) {
+          final subError = respMap['subsonic-response']?['error'];
           if (subError is Map<String, dynamic>) {
             final msg = subError['message'] as String?;
-            final code = subError['code'] as int?;
+            final code = (subError['code'] as num?)?.toInt();
             if (msg != null && msg.isNotEmpty) {
               throw SubsonicException(msg, code: code);
             }
@@ -356,22 +365,31 @@ class SubsonicClient {
     }
   }
 
+  /// Normalizes a Subsonic JSON field that may be either a `List` or a single `Map`.
+  static List<Map<String, dynamic>> _asMapList(dynamic raw) {
+    if (raw is List) {
+      return raw
+          .whereType<Map>()
+          .map((e) => Map<String, dynamic>.from(e))
+          .toList();
+    }
+    if (raw is Map) {
+      return [Map<String, dynamic>.from(raw)];
+    }
+    return const [];
+  }
+
   /// Fetches the list of artists.
   Future<List<Map<String, dynamic>>> getArtists() async {
     final subsonic = await _getSubsonicData('getArtists.view');
     final artistsRoot = subsonic['artists'];
     if (artistsRoot is Map<String, dynamic>) {
-      final indexList = artistsRoot['index'] as List?;
-      if (indexList != null) {
-        final List<Map<String, dynamic>> allArtists = [];
-        for (final index in indexList) {
-          final artistList = index['artist'] as List?;
-          if (artistList != null) {
-            allArtists.addAll(artistList.whereType<Map<String, dynamic>>());
-          }
-        }
-        return allArtists;
+      final indexList = _asMapList(artistsRoot['index']);
+      final List<Map<String, dynamic>> allArtists = [];
+      for (final index in indexList) {
+        allArtists.addAll(_asMapList(index['artist']));
       }
+      return allArtists;
     }
     return const [];
   }
@@ -557,11 +575,7 @@ class SubsonicClient {
   /// Fetches all playlists.
   Future<List<Map<String, dynamic>>> getPlaylists() async {
     final subsonic = await _getSubsonicData('getPlaylists.view');
-    final playlists = subsonic['playlists']?['playlist'] as List?;
-    if (playlists != null) {
-      return playlists.whereType<Map<String, dynamic>>().toList();
-    }
-    return const [];
+    return _asMapList(subsonic['playlists']?['playlist']);
   }
 
   /// Fetches details for a playlist including its songs.
@@ -813,6 +827,11 @@ class SubsonicClient {
           MediaServerLyricsStatus.failed,
           diagnostic: e.toString(),
         );
+      } catch (e) {
+        return MediaServerLyricsResult.miss(
+          MediaServerLyricsStatus.failed,
+          diagnostic: e.toString(),
+        );
       }
     }
 
@@ -833,15 +852,14 @@ class SubsonicClient {
   ({String text, bool synced})? _parseStructuredLyrics(
     Map<String, dynamic> subsonic,
   ) {
-    final lyricsList = subsonic['lyricsList']?['structuredLyrics'] as List?;
-    if (lyricsList == null || lyricsList.isEmpty) return null;
+    final lyricsList = _asMapList(subsonic['lyricsList']?['structuredLyrics']);
+    if (lyricsList.isEmpty) return null;
 
     Map<String, dynamic>? picked;
-    List? pickedLines;
+    List<Map<String, dynamic>>? pickedLines;
     for (final entry in lyricsList) {
-      if (entry is! Map<String, dynamic>) continue;
-      final lineList = entry['line'] as List?;
-      if (lineList == null || lineList.isEmpty) continue;
+      final lineList = _asMapList(entry['line']);
+      if (lineList.isEmpty) continue;
       final isSyncedEntry = entry['synced'] == true;
       if (picked == null || (isSyncedEntry && picked['synced'] != true)) {
         picked = entry;
@@ -853,19 +871,17 @@ class SubsonicClient {
     // Navidrome 对无时间轴的歌词省略 start 字段，此时必须输出纯文本，
     // 否则会把整首歌拼成一堆 [00:00.00] 的「假逐行歌词」。
     final starts = pickedLines
-        .whereType<Map<String, dynamic>>()
-        .map((line) => line['start'] as int?)
+        .map((line) => (line['start'] as num?)?.toInt())
         .toList();
     final hasAnyStart = starts.any((start) => start != null);
     final buffer = StringBuffer();
     for (final line in pickedLines) {
-      if (line is! Map<String, dynamic>) continue;
       final text = line['value'] as String? ?? '';
       if (!hasAnyStart) {
         buffer.writeln(text);
         continue;
       }
-      final start = line['start'] as int? ?? 0;
+      final start = (line['start'] as num?)?.toInt() ?? 0;
       final minutes = (start ~/ 60000).toString().padLeft(2, '0');
       final seconds = ((start % 60000) ~/ 1000).toString().padLeft(2, '0');
       final millis = ((start % 1000) ~/ 10).toString().padLeft(2, '0');

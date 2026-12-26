@@ -175,7 +175,9 @@ class RemoteMediaResolver {
       if (match != null) {
         final id = match.group(1);
         if (id != null && id.isNotEmpty) return id;
-      } else if (!artworkPath.contains('://')) {
+      } else if (!artworkPath.contains('://') &&
+          !artworkPath.startsWith('/') &&
+          !RegExp(r'^[a-zA-Z]:[\\/]').hasMatch(artworkPath)) {
         return artworkPath;
       }
     }
@@ -772,10 +774,11 @@ class RemoteMediaResolver {
     if (info == null) return null;
 
     final servers = storage.loadServers();
-    final server = servers.firstWhere(
-      (s) => s.id == info.serverId,
-      orElse: () => throw StateError('Server not found'),
+    final server = servers.cast<RemoteServer?>().firstWhere(
+      (s) => s?.id == info.serverId,
+      orElse: () => null,
     );
+    if (server == null) return null;
     final password = await storage.getPassword(server.id) ?? '';
 
     final lrcPath = '${p.withoutExtension(info.trackIdOrPath)}.lrc';
@@ -809,10 +812,11 @@ class RemoteMediaResolver {
     if (info == null) return null;
 
     final servers = storage.loadServers();
-    final server = servers.firstWhere(
-      (s) => s.id == info.serverId,
-      orElse: () => throw StateError('Server not found'),
+    final server = servers.cast<RemoteServer?>().firstWhere(
+      (s) => s?.id == info.serverId,
+      orElse: () => null,
     );
+    if (server == null) return null;
     final password = await storage.getPassword(server.id) ?? '';
 
     final String url;

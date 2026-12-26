@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../utils/secure_storage.dart';
 import '../metadata/metadata_database.dart';
@@ -9,7 +10,7 @@ class RemoteServerStorage {
 
   final SharedPreferences _prefs;
   final AppSecureStorage _secureStorage;
-  static final Map<String, String> _passwordCache = {};
+  final Map<String, String> _passwordCache = {};
 
   RemoteServerStorage({
     required SharedPreferences prefs,
@@ -45,23 +46,28 @@ class RemoteServerStorage {
         _passwordCache[serverId] = pwd;
       }
       return pwd;
-    } catch (_) {
+    } catch (e) {
+      debugPrint('[RemoteServerStorage] Failed to read password for $serverId: $e');
       return null;
     }
   }
 
   /// Saves or updates the password / token for the specified server id.
   Future<void> savePassword(String serverId, String password) async {
-    _passwordCache[serverId] = password;
     try {
       await _secureStorage.write(
         key: '$_securePasswordPrefix$serverId',
         value: password,
       );
-    } catch (_) {}
+      // 持久化成功后再更新内存缓存，避免写失败时当次会话假成功。
+      _passwordCache[serverId] = password;
+    } catch (e) {
+      debugPrint('[RemoteServerStorage] Failed to save password for $serverId: $e');
+      rethrow;
+    }
   }
 
-  /// Deletes a server and its associated secure credentials.
+  /// Deletes a server and its associated credentials.
   Future<void> deleteServer(String serverId) async {
     _passwordCache.remove(serverId);
     final list = loadServers();
@@ -69,13 +75,19 @@ class RemoteServerStorage {
     await saveServers(updated);
     try {
       await _secureStorage.delete(key: '$_securePasswordPrefix$serverId');
-    } catch (_) {}
+    } catch (e) {
+      debugPrint('[RemoteServerStorage] Failed to delete password for $serverId: $e');
+    }
     try {
       await MetadataDatabase().deleteRemoteSongsByServerId(serverId);
-    } catch (_) {}
+    } catch (e) {
+      debugPrint('[RemoteServerStorage] Failed to delete songs for $serverId: $e');
+    }
     try {
       await MetadataDatabase().clearRemoteLibraryCache(serverId: serverId);
-    } catch (_) {}
+    } catch (e) {
+      debugPrint('[RemoteServerStorage] Failed to clear cache for $serverId: $e');
+    }
   }
 }
 

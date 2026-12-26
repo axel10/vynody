@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:math';
 import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as p;
 import 'package:shared_preferences/shared_preferences.dart';
@@ -17,8 +18,23 @@ class LocalStreamProxy {
 
   HttpServer? _server;
   int? _port;
+  String? _sessionToken;
   Future<int>? _startFuture;
   RemoteServerStorage? _storage;
+
+  static String _generateSessionToken() {
+    final rng = Random.secure();
+    final bytes = List<int>.generate(16, (_) => rng.nextInt(256));
+    return bytes.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
+  }
+
+  static bool _isSafeRelativePath(String path) {
+    if (path.contains('\\') || path.contains('\x00')) return false;
+    for (final segment in path.split('/')) {
+      if (segment == '..') return false;
+    }
+    return true;
+  }
 
   Future<RemoteServerStorage> _getStorage() async {
     if (_storage != null) return _storage!;
@@ -38,6 +54,7 @@ class LocalStreamProxy {
         final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
         _server = server;
         _port = server.port;
+        _sessionToken = _generateSessionToken();
         server.listen(
           _handleRequest,
           onError: (err) => debugPrint('[LocalStreamProxy] Server error: $err'),
@@ -67,6 +84,7 @@ class LocalStreamProxy {
     await _server?.close(force: true);
     _server = null;
     _port = null;
+    _sessionToken = null;
   }
 
   /// Parses a single HTTP `Range` header value according to RFC 9110.
@@ -138,6 +156,7 @@ class LocalStreamProxy {
     required String relativePath,
   }) async {
     final port = await ensureStarted();
+    final token = _sessionToken ?? '';
     final uri = Uri(
       scheme: 'http',
       host: '127.0.0.1',
@@ -147,6 +166,7 @@ class LocalStreamProxy {
         'serverId': serverId,
         'share': share,
         'path': relativePath,
+        'token': token,
       },
     );
     return uri.toString();
@@ -154,17 +174,18 @@ class LocalStreamProxy {
 
   /// Handles incoming HTTP streaming requests.
   Future<void> _handleRequest(HttpRequest request) async {
-    if (request.method == 'OPTIONS') {
-      request.response.headers.add('Access-Control-Allow-Origin', '*');
-      request.response.headers.add('Access-Control-Allow-Headers', '*');
-      request.response.headers.add('Access-Control-Allow-Methods', 'GET, HEAD, OPTIONS');
-      request.response.statusCode = HttpStatus.ok;
+    if (request.uri.path != '/smb/stream') {
+      request.response.statusCode = HttpStatus.notFound;
       await request.response.close();
       return;
     }
 
-    if (request.uri.path != '/smb/stream') {
-      request.response.statusCode = HttpStatus.notFound;
+    final expectedToken = _sessionToken;
+    final providedToken = request.uri.queryParameters['token'];
+    if (expectedToken == null ||
+        providedToken == null ||
+        providedToken != expectedToken) {
+      request.response.statusCode = HttpStatus.forbidden;
       await request.response.close();
       return;
     }
@@ -174,6 +195,12 @@ class LocalStreamProxy {
     final relativePath = request.uri.queryParameters['path'];
 
     if (serverId == null || share == null || relativePath == null) {
+      request.response.statusCode = HttpStatus.badRequest;
+      await request.response.close();
+      return;
+    }
+
+    if (!_isSafeRelativePath(relativePath) || !_isSafeRelativePath(share)) {
       request.response.statusCode = HttpStatus.badRequest;
       await request.response.close();
       return;
@@ -203,7 +230,6 @@ class LocalStreamProxy {
 
       request.response.headers.add('Accept-Ranges', 'bytes');
       request.response.headers.set(HttpHeaders.contentTypeHeader, contentType);
-      request.response.headers.add('Access-Control-Allow-Origin', '*');
 
       if (request.method == 'HEAD') {
         request.response.headers.set(HttpHeaders.contentLengthHeader, totalSize.toString());

@@ -423,6 +423,9 @@ class RemoteFolderCoverService {
     required WebDavFile file,
     int maxBytes = _kMaxCoverBytes,
   }) async {
+    if (file.contentLength > maxBytes) {
+      return null;
+    }
     try {
       if (client is SmbClient) {
         final (share, relativePath) =

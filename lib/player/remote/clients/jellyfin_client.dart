@@ -374,13 +374,15 @@ class JellyfinClient {
 
   /// Builds stream URL for a given track id.
   String buildStreamUrl(String trackId, {int? maxBitRate}) {
-    final token = _sessionCache[server.id]?.token ?? '';
+    final token = currentSession?.token ?? '';
+    final encodedId = Uri.encodeComponent(trackId);
+    final tokenParam = token.isNotEmpty ? '&api_key=$token' : '';
     final bitRate = maxBitRate ?? server.maxBitRate;
     if (bitRate != null && bitRate > 0) {
       final bps = bitRate * 1000;
-      return '$baseUrl/Audio/$trackId/stream?static=false&maxStreamingBitrate=$bps&api_key=$token';
+      return '$baseUrl/Audio/$encodedId/stream?static=false&maxStreamingBitrate=$bps$tokenParam';
     }
-    return '$baseUrl/Audio/$trackId/stream?static=true&api_key=$token';
+    return '$baseUrl/Audio/$encodedId/stream?static=true$tokenParam';
   }
 
   /// 读取内嵌标签专用的「原始字节」地址（`static=true`，不转码）。
@@ -388,16 +390,51 @@ class JellyfinClient {
   /// `static=false` 的转码流不支持 Range，TagLib 无法分片读取。
   /// 调用前需确保已 [authenticate]，否则 `api_key` 为空会退回匿名请求。
   String buildRawStreamUrl(String trackId) {
-    final token = _sessionCache[server.id]?.token ?? '';
+    final token = currentSession?.token ?? '';
+    final encodedId = Uri.encodeComponent(trackId);
     final tokenParam = token.isNotEmpty ? '&api_key=$token' : '';
-    return '$baseUrl/Audio/$trackId/stream?static=true$tokenParam';
+    return '$baseUrl/Audio/$encodedId/stream?static=true$tokenParam';
   }
 
   /// Builds cover art URL for a given item id.
   String buildCoverArtUrl(String itemId, {int size = 300}) {
-    final token = _sessionCache[server.id]?.token ?? '';
+    final token = currentSession?.token ?? '';
+    final encodedId = Uri.encodeComponent(itemId);
     final tokenParam = token.isNotEmpty ? '&api_key=$token' : '';
-    return '$baseUrl/Items/$itemId/Images/Primary?maxWidth=$size&maxHeight=$size&quality=90$tokenParam';
+    return '$baseUrl/Items/$encodedId/Images/Primary?maxWidth=$size&maxHeight=$size&quality=90$tokenParam';
+  }
+
+  static bool _looksLikeImage(List<int> bytes) {
+    if (bytes.length < 4) return false;
+    // JPEG: FF D8 FF
+    if (bytes[0] == 0xFF && bytes[1] == 0xD8 && bytes[2] == 0xFF) return true;
+    // PNG: 89 50 4E 47
+    if (bytes[0] == 0x89 &&
+        bytes[1] == 0x50 &&
+        bytes[2] == 0x4E &&
+        bytes[3] == 0x47) {
+      return true;
+    }
+    // GIF: 47 49 46 38
+    if (bytes[0] == 0x47 &&
+        bytes[1] == 0x49 &&
+        bytes[2] == 0x46 &&
+        bytes[3] == 0x38) {
+      return true;
+    }
+    // WebP: RIFF....WEBP
+    if (bytes.length >= 12 &&
+        bytes[0] == 0x52 &&
+        bytes[1] == 0x49 &&
+        bytes[2] == 0x46 &&
+        bytes[3] == 0x46 &&
+        bytes[8] == 0x57 &&
+        bytes[9] == 0x45 &&
+        bytes[10] == 0x42 &&
+        bytes[11] == 0x50) {
+      return true;
+    }
+    return false;
   }
 
   /// Fetches raw cover art bytes for a given item id.
@@ -413,6 +450,13 @@ class JellyfinClient {
       );
       final data = res.data;
       if (data == null || data.isEmpty) return null;
+      final contentType =
+          (res.headers.value(HttpHeaders.contentTypeHeader) ?? '').toLowerCase();
+      if (contentType.isNotEmpty && !contentType.startsWith('image/')) {
+        if (!_looksLikeImage(data)) return null;
+      } else if (!_looksLikeImage(data)) {
+        return null;
+      }
       return Uint8List.fromList(data);
     } catch (_) {
       return null;
@@ -1439,6 +1483,9 @@ class JellyfinClient {
       final data = res.data;
       if (data is Map<String, dynamic>) {
         final createdId = (data['Id'] ?? data['id'])?.toString() ?? '';
+        if (createdId.isEmpty) {
+          return null;
+        }
         return {
           'id': createdId,
           'name': name,
