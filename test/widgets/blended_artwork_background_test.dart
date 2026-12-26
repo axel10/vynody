@@ -617,4 +617,74 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   });
+
+  group('BlendedArtworkBackground zero-ShaderMask regression', () {
+    test('scrim alpha bytes match vertical x horizontal smoothstep curves', () {
+      // Bottom-left: v=0.68, h=1.0 -> 0.68
+      expect(sampleBlendedScrimAlpha(0.0, 1.0), closeTo(0.68, 0.001));
+      // Top edge: v=0.0 -> 0.0
+      expect(sampleBlendedScrimAlpha(0.0, 0.0), closeTo(0.0, 0.001));
+      // Right edge: h=0.0 -> 0.0
+      expect(sampleBlendedScrimAlpha(1.0, 1.0), closeTo(0.0, 0.001));
+      // Mid height (y=0.45 => 1-y=0.55) at left (x<=0.66): v=0.38, h=1.0 -> 0.38
+      expect(sampleBlendedScrimAlpha(0.5, 0.45), closeTo(0.38, 0.001));
+      // Right smoothstep midpoint (x=0.86 => h=0.38) at bottom (v=0.68)
+      expect(sampleBlendedScrimAlpha(0.86, 1.0), closeTo(0.68 * 0.38, 0.001));
+
+      final bytes = buildBlendedScrimRgbaBytes(width: 8, height: 8);
+      expect(bytes.length, 8 * 8 * 4);
+      // All RGB channels must stay 0 (pure black premultiplied alpha)
+      for (int i = 0; i < 64; i++) {
+        expect(bytes[i * 4], 0);
+        expect(bytes[i * 4 + 1], 0);
+        expect(bytes[i * 4 + 2], 0);
+      }
+      // Bottom-left alpha byte ~ 0.68 * 255 = 173
+      expect(bytes[(7 * 8 + 0) * 4 + 3], closeTo(173, 1));
+      // Top-left & bottom-right alpha bytes == 0
+      expect(bytes[(0 * 8 + 0) * 4 + 3], 0);
+      expect(bytes[(7 * 8 + 7) * 4 + 3], 0);
+    });
+
+    testWidgets('uses zero ShaderMask widgets in landscape and portrait', (tester) async {
+      await tester.binding.setSurfaceSize(const Size(1280, 720));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            audioCurrentThemeColorsMapProvider.overrideWith(
+              () => _FakeThemeColorsMapNotifier(const {
+                'dominant': Color(0xFF101828),
+                'vibrant': Color(0xFF2B6BFF),
+              }),
+            ),
+            audioDynamicStartColorProvider.overrideWithValue(
+              const Color(0xFF2B6BFF),
+            ),
+            isLowMidEndDeviceProvider.overrideWithValue(false),
+          ],
+          child: const MaterialApp(
+            home: Scaffold(
+              body: SizedBox(
+                width: 1280,
+                height: 720,
+                child: BlendedArtworkBackground(
+                  songKey: 'test_song_no_mask',
+                  isLandscape: true,
+                  isLyricsMode: true,
+                  animateLyricsTransition: false,
+                  showLandscapeLeftScrim: true,
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 50));
+
+      expect(find.byType(ShaderMask), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+  });
 }

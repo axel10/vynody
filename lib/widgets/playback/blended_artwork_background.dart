@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:collection';
-import 'dart:io';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
@@ -587,6 +586,446 @@ class BlendedArtworkEdgeSampler {
   }
 }
 
+/// 计算融合封面「柔焦羽化衔接带」的 5 段线性渐变 alpha（与原 ShaderMask 一致）。
+@visibleForTesting
+const List<double> kBlendedBlurMaskStops = <double>[0.0, 0.45, 0.70, 0.88, 1.0];
+
+@visibleForTesting
+const List<double> kBlendedBlurMaskAlphas = <double>[
+  1.0,
+  1.0,
+  0.62,
+  0.18,
+  0.0,
+];
+
+/// 计算融合封面「清晰贴边封面」的 7 段 smoothstep 渐变 alpha（与原 ShaderMask 一致）。
+@visibleForTesting
+const List<double> kBlendedCrispMaskStops = <double>[
+  0.0,
+  0.66,
+  0.72,
+  0.79,
+  0.86,
+  0.93,
+  1.0,
+];
+
+@visibleForTesting
+const List<double> kBlendedCrispMaskAlphas = <double>[
+  1.0,
+  1.0,
+  0.90,
+  0.68,
+  0.38,
+  0.13,
+  0.0,
+];
+
+/// 计算横屏左下角控件衬底 scrim 在归一化坐标 `(x, y)` 处的透明度（`y=0` 为顶部，`y=1` 为底部）。
+@visibleForTesting
+double sampleBlendedScrimAlpha(double x, double y) {
+  double lerpStops(double t, List<double> stops, List<double> values) {
+    final double clamped = t.clamp(0.0, 1.0);
+    for (int i = 0; i < stops.length - 1; i++) {
+      final double s0 = stops[i];
+      final double s1 = stops[i + 1];
+      if (clamped <= s1) {
+        final double span = s1 - s0;
+        final double localT = span > 0 ? (clamped - s0) / span : 0.0;
+        return values[i] + (values[i + 1] - values[i]) * localT;
+      }
+    }
+    return values.last;
+  }
+
+  // 垂直方向：底部 0.68 -> 距底 55% 处 0.38 -> 顶部 0.0
+  final double vAlpha = lerpStops(
+    1.0 - y,
+    const <double>[0.0, 0.55, 1.0],
+    const <double>[0.68, 0.38, 0.0],
+  );
+  // 水平方向：复用清晰封面的 7 段 smoothstep 羽化曲线
+  final double hAlpha = lerpStops(
+    x,
+    kBlendedCrispMaskStops,
+    kBlendedCrispMaskAlphas,
+  );
+  return (vAlpha * hAlpha).clamp(0.0, 1.0);
+}
+
+/// 生成 64×64 纯黑预乘 Alpha 衬底图（RGBA8888，显存约 16KB），
+/// 彻底消除左下角 scrim 的实时 `ShaderMask` / `saveLayer`。
+@visibleForTesting
+Uint8List buildBlendedScrimRgbaBytes({int width = 64, int height = 64}) {
+  final Uint8List rgba = Uint8List(width * height * 4);
+  for (int y = 0; y < height; y++) {
+    final double ny = height > 1 ? y / (height - 1) : 0.0;
+    for (int x = 0; x < width; x++) {
+      final double nx = width > 1 ? x / (width - 1) : 0.0;
+      final int alpha = (sampleBlendedScrimAlpha(nx, ny) * 255.0).round().clamp(
+        0,
+        255,
+      );
+      final int offset = (y * width + x) * 4;
+      // RGB 全为 0，预乘与非预乘字节完全一致
+      rgba[offset + 3] = alpha;
+    }
+  }
+  return rgba;
+}
+
+/// 融合封面离屏羽化纹理缓存器。
+///
+/// 将「柔焦衔接带」「清晰贴边封面」「横屏左下角 scrim」的 `BlendMode.dstIn`
+/// 渐变遮罩在离屏 `PictureRecorder` 中**一次性烘焙**进 `ui.Image`，
+/// 播放页进入/退出动画及每帧合成时均只需普通纹理贴图绘制（0 次实时 `saveLayer`）。
+class BlendedArtworkMaskCache {
+  BlendedArtworkMaskCache._();
+
+  static final BlendedArtworkMaskCache instance = BlendedArtworkMaskCache._();
+
+  static const int _maxBlurredEntries = 12;
+  static const int _maxCrispEntries = 8;
+  static const int _scrimSize = 64;
+
+  final LinkedHashMap<String, ui.Image> _blurredCache =
+      LinkedHashMap<String, ui.Image>();
+  final LinkedHashMap<String, ui.Image> _crispCache =
+      LinkedHashMap<String, ui.Image>();
+  final Map<String, Future<ui.Image?>> _inFlightBlurred = {};
+  final Map<String, Future<ui.Image?>> _inFlightCrisp = {};
+
+  ui.Image? _scrimImage;
+  Future<ui.Image?>? _scrimFuture;
+
+  static bool _isAlive(ui.Image image) {
+    try {
+      return image.width > 0;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  ui.Image? getCachedBlurred(String key) {
+    final image = _blurredCache[key];
+    if (image != null) {
+      if (_isAlive(image)) {
+        _blurredCache.remove(key);
+        _blurredCache[key] = image;
+        return image;
+      }
+      _blurredCache.remove(key);
+    }
+    return null;
+  }
+
+  ui.Image? getCachedCrisp(String key) {
+    final image = _crispCache[key];
+    if (image != null) {
+      if (_isAlive(image)) {
+        _crispCache.remove(key);
+        _crispCache[key] = image;
+        return image;
+      }
+      _crispCache.remove(key);
+    }
+    return null;
+  }
+
+  ui.Image? getCachedScrim() {
+    final img = _scrimImage;
+    if (img != null && _isAlive(img)) return img;
+    return null;
+  }
+
+  Future<ui.Image?> getOrCreateScrim() {
+    final cached = getCachedScrim();
+    if (cached != null) return Future.value(cached);
+    final pending = _scrimFuture;
+    if (pending != null) return pending;
+
+    final completer = Completer<ui.Image?>();
+    _scrimFuture = completer.future;
+    final rgba = buildBlendedScrimRgbaBytes(
+      width: _scrimSize,
+      height: _scrimSize,
+    );
+    ui.decodeImageFromPixels(
+      rgba,
+      _scrimSize,
+      _scrimSize,
+      ui.PixelFormat.rgba8888,
+      (ui.Image image) {
+        _scrimImage = image;
+        _scrimFuture = null;
+        if (!completer.isCompleted) {
+          completer.complete(image);
+        }
+      },
+    );
+    return completer.future;
+  }
+
+  Future<ui.Image?> getOrBakeBlurred({
+    required String cacheKey,
+    required String rasterizerKey,
+    required bool isLandscape,
+    Uint8List? artworkBytes,
+    String? artworkPath,
+    double blurSigma = 26.0,
+  }) async {
+    final cached = getCachedBlurred(cacheKey);
+    if (cached != null) return cached;
+
+    final pending = _inFlightBlurred[cacheKey];
+    if (pending != null) return pending;
+
+    final future = _bakeBlurred(
+      cacheKey: cacheKey,
+      rasterizerKey: rasterizerKey,
+      isLandscape: isLandscape,
+      artworkBytes: artworkBytes,
+      artworkPath: artworkPath,
+      blurSigma: blurSigma,
+    );
+    _inFlightBlurred[cacheKey] = future;
+    try {
+      return await future;
+    } finally {
+      _inFlightBlurred.remove(cacheKey);
+    }
+  }
+
+  Future<ui.Image?> _bakeBlurred({
+    required String cacheKey,
+    required String rasterizerKey,
+    required bool isLandscape,
+    Uint8List? artworkBytes,
+    String? artworkPath,
+    required double blurSigma,
+  }) async {
+    try {
+      final ui.Image? blurred = await BlurredArtworkRasterizer.instance
+          .getOrRasterize(
+            key: rasterizerKey,
+            artworkBytes: artworkBytes,
+            artworkPath: artworkPath,
+            blurSigma: blurSigma,
+          );
+      if (blurred == null || !_isAlive(blurred)) return null;
+
+      final ui.Image masked = await _applyLinearMask(
+        source: blurred,
+        targetWidth: blurred.width,
+        targetHeight: blurred.height,
+        isLandscape: isLandscape,
+        stops: kBlendedBlurMaskStops,
+        alphas: kBlendedBlurMaskAlphas,
+        filterQuality: FilterQuality.low,
+      );
+      _insert(_blurredCache, cacheKey, masked, _maxBlurredEntries);
+      return masked;
+    } catch (e) {
+      if (kDebugMode) {
+        debugPrint('[BlendedArtworkMaskCache] bakeBlurred failed: $e');
+      }
+      return null;
+    }
+  }
+
+  Future<ui.Image?> getOrBakeCrisp({
+    required String cacheKey,
+    required bool isLandscape,
+    required int targetWidth,
+    required int targetHeight,
+    Uint8List? artworkBytes,
+    String? artworkPath,
+  }) async {
+    final cached = getCachedCrisp(cacheKey);
+    if (cached != null) return cached;
+
+    final pending = _inFlightCrisp[cacheKey];
+    if (pending != null) return pending;
+
+    final future = _bakeCrisp(
+      cacheKey: cacheKey,
+      isLandscape: isLandscape,
+      targetWidth: targetWidth,
+      targetHeight: targetHeight,
+      artworkBytes: artworkBytes,
+      artworkPath: artworkPath,
+    );
+    _inFlightCrisp[cacheKey] = future;
+    try {
+      return await future;
+    } finally {
+      _inFlightCrisp.remove(cacheKey);
+    }
+  }
+
+  Future<ui.Image?> _bakeCrisp({
+    required String cacheKey,
+    required bool isLandscape,
+    required int targetWidth,
+    required int targetHeight,
+    Uint8List? artworkBytes,
+    String? artworkPath,
+  }) async {
+    ui.Image? source;
+    try {
+      Uint8List? bytes = artworkBytes;
+      if ((bytes == null || bytes.isEmpty) &&
+          artworkPath != null &&
+          artworkPath.isNotEmpty) {
+        try {
+          if (await ScopedFileAccess.fileExists(artworkPath)) {
+            bytes = await ScopedFileAccess.readBytes(artworkPath);
+          }
+        } catch (_) {}
+      }
+      if (bytes == null || bytes.isEmpty) return null;
+
+      final buffer = await ui.ImmutableBuffer.fromUint8List(bytes);
+      final descriptor = await ui.ImageDescriptor.encoded(buffer);
+      final int origW = descriptor.width;
+      final int origH = descriptor.height;
+      final int maxEdge = math.max(targetWidth, targetHeight).clamp(64, 1024);
+
+      int decodeW;
+      int decodeH;
+      if (origW >= origH && origW > 0) {
+        decodeW = math.min(origW, maxEdge);
+        decodeH = (origH * decodeW / origW).round().clamp(1, origH);
+      } else if (origH > 0) {
+        decodeH = math.min(origH, maxEdge);
+        decodeW = (origW * decodeH / origH).round().clamp(1, origW);
+      } else {
+        decodeW = maxEdge;
+        decodeH = maxEdge;
+      }
+
+      final codec = await descriptor.instantiateCodec(
+        targetWidth: decodeW,
+        targetHeight: decodeH,
+      );
+      final frame = await codec.getNextFrame();
+      source = frame.image;
+
+      final ui.Image masked = await _applyLinearMask(
+        source: source,
+        targetWidth: targetWidth.clamp(64, 1024),
+        targetHeight: targetHeight.clamp(64, 1024),
+        isLandscape: isLandscape,
+        stops: kBlendedCrispMaskStops,
+        alphas: kBlendedCrispMaskAlphas,
+        filterQuality: FilterQuality.medium,
+      );
+      _insert(_crispCache, cacheKey, masked, _maxCrispEntries);
+      return masked;
+    } catch (e) {
+      if (kDebugMode) {
+        debugPrint('[BlendedArtworkMaskCache] bakeCrisp failed: $e');
+      }
+      return null;
+    } finally {
+      source?.dispose();
+    }
+  }
+
+  static Future<ui.Image> _applyLinearMask({
+    required ui.Image source,
+    required int targetWidth,
+    required int targetHeight,
+    required bool isLandscape,
+    required List<double> stops,
+    required List<double> alphas,
+    required FilterQuality filterQuality,
+  }) async {
+    final Size srcSize = Size(source.width.toDouble(), source.height.toDouble());
+    final Size dstSize = Size(targetWidth.toDouble(), targetHeight.toDouble());
+    final FittedSizes fitted = applyBoxFit(BoxFit.cover, srcSize, dstSize);
+    final Rect srcRect = Alignment.center.inscribe(
+      fitted.source,
+      Offset.zero & srcSize,
+    );
+    final Rect dstRect = Alignment.center.inscribe(
+      fitted.destination,
+      Offset.zero & dstSize,
+    );
+    final Rect bounds = Offset.zero & dstSize;
+
+    final Offset from = isLandscape
+        ? Offset(0, bounds.height * 0.5)
+        : Offset(bounds.width * 0.5, 0);
+    final Offset to = isLandscape
+        ? Offset(bounds.width, bounds.height * 0.5)
+        : Offset(bounds.width * 0.5, bounds.height);
+
+    final List<Color> colors = <Color>[
+      for (final a in alphas) Color.fromRGBO(0, 0, 0, a),
+    ];
+
+    final ui.PictureRecorder recorder = ui.PictureRecorder();
+    final Canvas canvas = Canvas(recorder);
+    canvas.saveLayer(bounds, Paint());
+    canvas.drawImageRect(
+      source,
+      srcRect,
+      dstRect,
+      Paint()..filterQuality = filterQuality,
+    );
+    canvas.drawRect(
+      bounds,
+      Paint()
+        ..blendMode = BlendMode.dstIn
+        ..shader = ui.Gradient.linear(from, to, colors, stops),
+    );
+    canvas.restore();
+
+    final ui.Picture picture = recorder.endRecording();
+    try {
+      return await picture.toImage(targetWidth, targetHeight);
+    } finally {
+      picture.dispose();
+    }
+  }
+
+  void _insert(
+    LinkedHashMap<String, ui.Image> map,
+    String key,
+    ui.Image image,
+    int maxEntries,
+  ) {
+    final old = map.remove(key);
+    if (old != null && !identical(old, image)) {
+      old.dispose();
+    }
+    while (map.length >= maxEntries) {
+      final firstKey = map.keys.first;
+      final evicted = map.remove(firstKey);
+      evicted?.dispose();
+    }
+    map[key] = image;
+  }
+
+  void clear() {
+    for (final img in _blurredCache.values) {
+      img.dispose();
+    }
+    _blurredCache.clear();
+    for (final img in _crispCache.values) {
+      img.dispose();
+    }
+    _crispCache.clear();
+    _inFlightBlurred.clear();
+    _inFlightCrisp.clear();
+    _scrimImage?.dispose();
+    _scrimImage = null;
+    _scrimFuture = null;
+  }
+}
+
 /// 大屏融合封面三层合成背景组件：
 /// 1. 底层：双色/三段近远端线性氛围渐变；
 /// 2. 中层：离屏预模糊柔焦羽化衔接带（零实时模糊）；
@@ -623,7 +1062,12 @@ class BlendedArtworkBackground extends ConsumerStatefulWidget {
 class _BlendedArtworkBackgroundState
     extends ConsumerState<BlendedArtworkBackground> {
   BlendedArtworkEdgeSample? _edgeSample;
+  ui.Image? _blurredMaskedImage;
+  ui.Image? _crispMaskedImage;
+  ui.Image? _scrimImage;
   String? _activeSampleKey;
+  String? _activeBlurredKey;
+  String? _activeCrispKey;
   Uint8List? _fingerprintSource;
   String? _fingerprintValue;
   bool? _lastReportedTopLeftBright;
@@ -642,38 +1086,161 @@ class _BlendedArtworkBackgroundState
   void initState() {
     super.initState();
     _scheduleEdgeSample();
+    _scheduleBlurredMask();
+    _ensureScrimImage();
   }
 
   @override
   void didUpdateWidget(BlendedArtworkBackground oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.songKey != oldWidget.songKey ||
+    final bool coverChanged =
+        widget.songKey != oldWidget.songKey ||
         widget.cachedBytes != oldWidget.cachedBytes ||
-        widget.artworkPath != oldWidget.artworkPath) {
+        widget.artworkPath != oldWidget.artworkPath;
+    if (coverChanged) {
       _scheduleEdgeSample();
+    }
+    if (coverChanged || widget.isLandscape != oldWidget.isLandscape) {
+      _scheduleBlurredMask();
+    }
+    if (widget.isLandscape && _scrimImage == null) {
+      _ensureScrimImage();
     }
   }
 
-  String _resolveSampleKey() {
+  bool get _hasCover =>
+      (widget.cachedBytes != null && widget.cachedBytes!.isNotEmpty) ||
+      (widget.artworkPath != null && widget.artworkPath!.isNotEmpty);
+
+  String _resolveSignature() {
     final Uint8List? bytes = widget.cachedBytes;
-    final String signature;
     if (bytes != null && bytes.isNotEmpty) {
       if (!identical(bytes, _fingerprintSource)) {
         _fingerprintSource = bytes;
         _fingerprintValue = artworkBytesSignature(bytes);
       }
-      signature = _fingerprintValue!;
-    } else {
-      signature = artworkFileSignature(widget.artworkPath) ?? 'no_cover';
+      return _fingerprintValue!;
     }
-    return '${widget.songKey}_$signature';
+    return artworkFileSignature(widget.artworkPath) ?? 'no_cover';
+  }
+
+  String _resolveSampleKey() {
+    return '${widget.songKey}_${_resolveSignature()}';
+  }
+
+  void _ensureScrimImage() {
+    if (!widget.isLandscape) return;
+    final cached = BlendedArtworkMaskCache.instance.getCachedScrim();
+    if (cached != null) {
+      _scrimImage = cached;
+      return;
+    }
+    BlendedArtworkMaskCache.instance.getOrCreateScrim().then((img) {
+      if (!mounted || img == null) return;
+      if (!identical(_scrimImage, img)) {
+        setState(() {
+          _scrimImage = img;
+        });
+      }
+    });
+  }
+
+  void _scheduleBlurredMask() {
+    if (!_hasCover) {
+      _activeBlurredKey = null;
+      _blurredMaskedImage = null;
+      return;
+    }
+    final String signature = _resolveSignature();
+    final String rasterizerKey = '${widget.songKey}_sigma_26_$signature';
+    final String orient = widget.isLandscape ? 'h' : 'v';
+    final String cacheKey = '${rasterizerKey}_mask_$orient';
+    _activeBlurredKey = cacheKey;
+
+    final cached = BlendedArtworkMaskCache.instance.getCachedBlurred(cacheKey);
+    if (cached != null) {
+      _blurredMaskedImage = cached;
+      return;
+    }
+
+    BlendedArtworkMaskCache.instance
+        .getOrBakeBlurred(
+          cacheKey: cacheKey,
+          rasterizerKey: rasterizerKey,
+          isLandscape: widget.isLandscape,
+          artworkBytes: widget.cachedBytes,
+          artworkPath: widget.artworkPath,
+          blurSigma: 26.0,
+        )
+        .then((image) {
+          if (!mounted || _activeBlurredKey != cacheKey || image == null) {
+            return;
+          }
+          setState(() {
+            _blurredMaskedImage = image;
+          });
+        });
+  }
+
+  void _scheduleCrispMask({
+    required double targetLogicalWidth,
+    required double targetLogicalHeight,
+    required int maxCacheWidth,
+  }) {
+    if (!_hasCover || targetLogicalWidth <= 0 || targetLogicalHeight <= 0) {
+      _activeCrispKey = null;
+      _crispMaskedImage = null;
+      return;
+    }
+
+    final double rawAspect = targetLogicalWidth / targetLogicalHeight;
+    // 以 0.05 步长量化宽高比，避免窗口微调/动画时反复重建缓存
+    final int aspectBucket = (rawAspect * 20.0).round().clamp(4, 100);
+    final double quantizedAspect = aspectBucket / 20.0;
+
+    final int maxEdge = maxCacheWidth.clamp(128, 1024);
+    final int targetW;
+    final int targetH;
+    if (quantizedAspect >= 1.0) {
+      targetW = maxEdge;
+      targetH = (maxEdge / quantizedAspect).round().clamp(64, maxEdge);
+    } else {
+      targetH = maxEdge;
+      targetW = (maxEdge * quantizedAspect).round().clamp(64, maxEdge);
+    }
+
+    final String signature = _resolveSignature();
+    final String orient = widget.isLandscape ? 'h' : 'v';
+    final String cacheKey =
+        '${widget.songKey}_crisp_${signature}_${orient}_${targetW}x$targetH';
+    if (_activeCrispKey == cacheKey) return;
+    _activeCrispKey = cacheKey;
+
+    final cached = BlendedArtworkMaskCache.instance.getCachedCrisp(cacheKey);
+    if (cached != null) {
+      _crispMaskedImage = cached;
+      return;
+    }
+
+    BlendedArtworkMaskCache.instance
+        .getOrBakeCrisp(
+          cacheKey: cacheKey,
+          isLandscape: widget.isLandscape,
+          targetWidth: targetW,
+          targetHeight: targetH,
+          artworkBytes: widget.cachedBytes,
+          artworkPath: widget.artworkPath,
+        )
+        .then((image) {
+          if (!mounted || _activeCrispKey != cacheKey || image == null) return;
+          setState(() {
+            _crispMaskedImage = image;
+          });
+        });
   }
 
   void _scheduleEdgeSample() {
-    final bool hasCover =
-        (widget.cachedBytes != null && widget.cachedBytes!.isNotEmpty) ||
-        (widget.artworkPath != null && widget.artworkPath!.isNotEmpty);
-    if (!hasCover) {
+    if (!_hasCover) {
       _activeSampleKey = null;
       _edgeSample = null;
       return;
@@ -700,41 +1267,6 @@ class _BlendedArtworkBackgroundState
             _edgeSample = sample;
           });
         });
-  }
-
-  Widget _buildCrispArtwork(BuildContext context) {
-    final bool isLowMidEnd = ref.read(isLowMidEndDeviceProvider);
-    final int cacheWidth = PlaybackArtworkTuning.calculateCoverCacheWidth(
-      context,
-      isLowMidEnd: isLowMidEnd,
-    );
-
-    if (widget.cachedBytes != null && widget.cachedBytes!.isNotEmpty) {
-      return Image.memory(
-        widget.cachedBytes!,
-        width: double.infinity,
-        height: double.infinity,
-        cacheWidth: cacheWidth,
-        fit: BoxFit.cover,
-        filterQuality: FilterQuality.medium,
-        gaplessPlayback: true,
-        excludeFromSemantics: true,
-      );
-    }
-    if (widget.artworkPath != null && widget.artworkPath!.isNotEmpty) {
-      return Image.file(
-        File(widget.artworkPath!),
-        width: double.infinity,
-        height: double.infinity,
-        cacheWidth: cacheWidth,
-        fit: BoxFit.cover,
-        filterQuality: FilterQuality.medium,
-        gaplessPlayback: true,
-        excludeFromSemantics: true,
-        errorBuilder: (_, _, _) => const SizedBox.shrink(),
-      );
-    }
-    return const SizedBox.shrink();
   }
 
   @override
@@ -799,6 +1331,24 @@ class _BlendedArtworkBackgroundState
             ? Alignment.centerRight
             : Alignment.bottomCenter;
 
+        final double crispWidth = widget.isLandscape ? coverExtent : width;
+        final double crispHeight = widget.isLandscape ? height : coverExtent;
+        final bool isLowMidEnd = ref.read(isLowMidEndDeviceProvider);
+        final int maxCacheWidth =
+            PlaybackArtworkTuning.calculateCoverCacheWidth(
+              context,
+              isLowMidEnd: isLowMidEnd,
+            );
+        _scheduleCrispMask(
+          targetLogicalWidth: crispWidth,
+          targetLogicalHeight: crispHeight,
+          maxCacheWidth: maxCacheWidth,
+        );
+
+        final ui.Image? blurredMasked = _blurredMaskedImage;
+        final ui.Image? crispMasked = _crispMaskedImage;
+        final ui.Image? scrimImage = _scrimImage;
+
         return Stack(
           fit: StackFit.expand,
           children: [
@@ -825,7 +1375,8 @@ class _BlendedArtworkBackgroundState
               },
             ),
 
-            // 2. 中层（柔焦羽化衔接带） + 3. 上层（清晰贴边封面）
+            // 2. 中层（离屏预羽化柔焦衔接带） + 3. 上层（离屏预羽化清晰贴边封面）
+            //    全程 0 个 ShaderMask / 0 次实时 saveLayer
             Positioned.fill(
               child: AnimatedOpacity(
                 duration: widget.animateLyricsTransition
@@ -837,74 +1388,34 @@ class _BlendedArtworkBackgroundState
                     ? Stack(
                         fit: StackFit.expand,
                         children: [
-                          Positioned(
-                            top: 0,
-                            left: 0,
-                            width: widget.isLandscape ? blurExtent : width,
-                            height: widget.isLandscape ? height : blurExtent,
-                            child: ShaderMask(
-                              blendMode: BlendMode.dstIn,
-                              shaderCallback: (rect) {
-                                return LinearGradient(
-                                  begin: beginAlign,
-                                  end: endAlign,
-                                  stops: const [0.0, 0.45, 0.70, 0.88, 1.0],
-                                  colors: [
-                                    Colors.black,
-                                    Colors.black,
-                                    Colors.black.withValues(alpha: 0.62),
-                                    Colors.black.withValues(alpha: 0.18),
-                                    Colors.transparent,
-                                  ],
-                                ).createShader(rect);
-                              },
-                              child: StaticBlurredArtwork(
-                                key: ValueKey(
-                                  'blended_blur_${widget.songKey}',
-                                ),
-                                songKey: widget.songKey,
-                                cachedBytes: widget.cachedBytes,
-                                artworkPath: widget.artworkPath,
-                                blurSigma: 26.0,
-                                fallback: const SizedBox.shrink(),
+                          if (blurredMasked != null)
+                            Positioned(
+                              top: 0,
+                              left: 0,
+                              width: widget.isLandscape ? blurExtent : width,
+                              height: widget.isLandscape ? height : blurExtent,
+                              child: RawImage(
+                                image: blurredMasked,
+                                width: double.infinity,
+                                height: double.infinity,
+                                fit: BoxFit.cover,
+                                filterQuality: FilterQuality.low,
                               ),
                             ),
-                          ),
-                          Positioned(
-                            top: 0,
-                            left: 0,
-                            width: widget.isLandscape ? coverExtent : width,
-                            height: widget.isLandscape ? height : coverExtent,
-                            child: ShaderMask(
-                              blendMode: BlendMode.dstIn,
-                              shaderCallback: (rect) {
-                                // 7 段 smoothstep 缓动曲线，消除线性渐变起止处的视觉折痕。
-                                return LinearGradient(
-                                  begin: beginAlign,
-                                  end: endAlign,
-                                  stops: const [
-                                    0.0,
-                                    0.66,
-                                    0.72,
-                                    0.79,
-                                    0.86,
-                                    0.93,
-                                    1.0,
-                                  ],
-                                  colors: [
-                                    Colors.black,
-                                    Colors.black,
-                                    Colors.black.withValues(alpha: 0.90),
-                                    Colors.black.withValues(alpha: 0.68),
-                                    Colors.black.withValues(alpha: 0.38),
-                                    Colors.black.withValues(alpha: 0.13),
-                                    Colors.transparent,
-                                  ],
-                                ).createShader(rect);
-                              },
-                              child: _buildCrispArtwork(context),
+                          if (crispMasked != null)
+                            Positioned(
+                              top: 0,
+                              left: 0,
+                              width: crispWidth,
+                              height: crispHeight,
+                              child: RawImage(
+                                image: crispMasked,
+                                width: double.infinity,
+                                height: double.infinity,
+                                fit: BoxFit.cover,
+                                filterQuality: FilterQuality.medium,
+                              ),
                             ),
-                          ),
                         ],
                       )
                     : Align(
@@ -912,8 +1423,8 @@ class _BlendedArtworkBackgroundState
                             ? Alignment.centerLeft
                             : Alignment.topCenter,
                         child: SizedBox(
-                          width: widget.isLandscape ? coverExtent : width,
-                          height: widget.isLandscape ? height : coverExtent,
+                          width: crispWidth,
+                          height: crispHeight,
                           child: Center(
                             child: Icon(
                               AppIcons.pick(AppIcons.song, Icons.music_note),
@@ -926,8 +1437,8 @@ class _BlendedArtworkBackgroundState
               ),
             ),
 
-            // 4. 横屏歌词模式左下角局部控件衬底（与左侧控制栏显隐同步，横向贴合封面范围）
-            if (widget.isLandscape)
+            // 4. 横屏歌词模式左下角局部控件衬底（预生成 64x64 透明渐变纹理，0 次实时 saveLayer）
+            if (widget.isLandscape && scrimImage != null)
               Positioned(
                 left: 0,
                 bottom: 0,
@@ -938,46 +1449,12 @@ class _BlendedArtworkBackgroundState
                     duration: const Duration(milliseconds: 250),
                     curve: Curves.easeInOut,
                     opacity: widget.showLandscapeLeftScrim ? 1.0 : 0.0,
-                    child: ShaderMask(
-                      blendMode: BlendMode.dstIn,
-                      shaderCallback: (rect) {
-                        return LinearGradient(
-                          begin: Alignment.centerLeft,
-                          end: Alignment.centerRight,
-                          stops: const [
-                            0.0,
-                            0.66,
-                            0.72,
-                            0.79,
-                            0.86,
-                            0.93,
-                            1.0,
-                          ],
-                          colors: [
-                            Colors.black,
-                            Colors.black,
-                            Colors.black.withValues(alpha: 0.90),
-                            Colors.black.withValues(alpha: 0.68),
-                            Colors.black.withValues(alpha: 0.38),
-                            Colors.black.withValues(alpha: 0.13),
-                            Colors.transparent,
-                          ],
-                        ).createShader(rect);
-                      },
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            begin: Alignment.bottomCenter,
-                            end: Alignment.topCenter,
-                            stops: const [0.0, 0.55, 1.0],
-                            colors: [
-                              Colors.black.withValues(alpha: 0.68),
-                              Colors.black.withValues(alpha: 0.38),
-                              Colors.transparent,
-                            ],
-                          ),
-                        ),
-                      ),
+                    child: RawImage(
+                      image: scrimImage,
+                      width: double.infinity,
+                      height: double.infinity,
+                      fit: BoxFit.fill,
+                      filterQuality: FilterQuality.low,
                     ),
                   ),
                 ),
