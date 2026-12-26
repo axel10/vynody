@@ -44,6 +44,38 @@ import '../../player/platform/right_queue_drawer_controller.dart';
 import '../../utils/layout_constants.dart';
 import '../../dialogs/sort_options_dialog.dart';
 
+/// 静默刷新远程列表第一页时，安全地将 [freshFirstPage] 合并到 [existing] 中。
+///
+/// - 先对 [freshFirstPage] 按非空 key 保序去重；
+/// - 若 [freshFirstPage.length] 小于 [pageSize]，说明服务端已无更多数据，
+///   直接返回去重后的 [freshFirstPage]，丢弃旧缓存中多余/已删除的条目；
+/// - 若 [freshFirstPage.length] 达到 [pageSize]，保留 [existing] 中后续页
+///   且未与 [freshFirstPage] 重复的条目。
+@visibleForTesting
+List<T> mergeRevalidatedPage<T>({
+  required List<T> existing,
+  required List<T> freshFirstPage,
+  required int pageSize,
+  required String Function(T item) keyOf,
+}) {
+  final seenKeys = <String>{};
+  final merged = <T>[];
+  for (final item in freshFirstPage) {
+    final key = keyOf(item);
+    if (key.isNotEmpty && !seenKeys.add(key)) continue;
+    merged.add(item);
+  }
+  if (freshFirstPage.length < pageSize) {
+    return merged;
+  }
+  for (final item in existing.skip(freshFirstPage.length)) {
+    final key = keyOf(item);
+    if (key.isNotEmpty && !seenKeys.add(key)) continue;
+    merged.add(item);
+  }
+  return merged;
+}
+
 class RemoteLibraryPage extends ConsumerStatefulWidget {
   final RemoteServer server;
   final String password;
@@ -1067,29 +1099,46 @@ class RemoteLibraryPageState extends ConsumerState<RemoteLibraryPage> {
   Future<void> _revalidateAlbums() async {
     if (_isRevalidatingAlbums || !mounted) return;
     _isRevalidatingAlbums = true;
+    const pageSize = 500;
+    final requestGen = _albumGeneration;
+    final requestServerId = widget.server.id;
+    final requestSortType = _albumSortType;
     try {
-      final list = await _client.getAlbumList(type: _albumSortType, size: 500);
-      if (!mounted) return;
-      final currentFirstPage = _albums.take(list.length).toList();
-      if (!_isMapListEqual(currentFirstPage, list)) {
+      final list = await _client.getAlbumList(
+        type: requestSortType,
+        size: pageSize,
+      );
+      if (!mounted ||
+          requestGen != _albumGeneration ||
+          requestServerId != widget.server.id ||
+          requestSortType != _albumSortType) {
+        return;
+      }
+      final nextAlbums = mergeRevalidatedPage<Map<String, dynamic>>(
+        existing: _albums,
+        freshFirstPage: list,
+        pageSize: pageSize,
+        keyOf: (a) => a['id']?.toString() ?? '',
+      );
+      final hasMore =
+          requestSortType != 'random' && list.length >= pageSize;
+      if (!_isMapListEqual(_albums, nextAlbums) || _hasMoreAlbums != hasMore) {
         setState(() {
-          if (_albums.length > list.length) {
-            _albums = [...list, ..._albums.skip(list.length)];
-          } else {
-            _albums = list;
-          }
+          _albums = nextAlbums;
+          _albumOffset = nextAlbums.length;
+          _hasMoreAlbums = hasMore;
         });
       }
       final session = ref.read(activeRemoteSessionProvider);
-      if (session != null && session.server.id == widget.server.id) {
+      if (session != null && session.server.id == requestServerId) {
         ref.read(activeRemoteSessionProvider.notifier).updateNavidromeAlbums(
               _albums,
-              sortType: _albumSortType,
+              sortType: requestSortType,
             );
       }
       unawaited(MetadataDatabase().saveRemoteLibraryCache(
-        serverId: widget.server.id,
-        category: 'albums_$_albumSortType',
+        serverId: requestServerId,
+        category: 'albums_$requestSortType',
         dataJson: jsonEncode(_albums),
         count: _albums.length,
       ));
@@ -1291,8 +1340,14 @@ class RemoteLibraryPageState extends ConsumerState<RemoteLibraryPage> {
         addedCount = appended.length;
         nextAlbums = [..._albums, ...appended];
       } else {
-        addedCount = list.length;
-        nextAlbums = list;
+        final deduped = mergeRevalidatedPage<Map<String, dynamic>>(
+          existing: const [],
+          freshFirstPage: list,
+          pageSize: pageSize,
+          keyOf: (a) => a['id']?.toString() ?? '',
+        );
+        addedCount = deduped.length;
+        nextAlbums = deduped;
       }
 
       final hasMore = requestSortType != 'random' &&
@@ -1585,12 +1640,19 @@ class RemoteLibraryPageState extends ConsumerState<RemoteLibraryPage> {
   Future<void> _revalidateSongs() async {
     if (_isRevalidatingSongs || !mounted) return;
     _isRevalidatingSongs = true;
+    const pageSize = 500;
+    final requestGen = _songGeneration;
+    final requestServerId = widget.server.id;
     try {
       final rawSongs = await _client.getSongs(
-        count: 500,
+        count: pageSize,
         offset: 0,
       );
-      if (!mounted) return;
+      if (!mounted ||
+          requestGen != _songGeneration ||
+          requestServerId != widget.server.id) {
+        return;
+      }
       final newParsedSongs = <MusicFile>[];
       final newStarred = <String>{};
       final newArtistIds = <String, String>{};
@@ -1607,18 +1669,22 @@ class RemoteLibraryPageState extends ConsumerState<RemoteLibraryPage> {
         }
       }
 
-      final currentFirstPage = _songs.take(newParsedSongs.length).toList();
-      final songsChanged = !_isSongListEqual(currentFirstPage, newParsedSongs);
+      final nextSongs = mergeRevalidatedPage<MusicFile>(
+        existing: _songs,
+        freshFirstPage: newParsedSongs,
+        pageSize: pageSize,
+        keyOf: (s) => s.path,
+      );
+      final hasMore = rawSongs.length >= pageSize;
+      final songsChanged = !_isSongListEqual(_songs, nextSongs);
       final starredChanged = !_setEquals(_starredSongIds, newStarred);
       _artistIdBySongPath.addAll(newArtistIds);
 
-      if (songsChanged || starredChanged) {
+      if (songsChanged || starredChanged || _hasMoreSongs != hasMore) {
         setState(() {
-          if (_songs.length > newParsedSongs.length) {
-            _songs = [...newParsedSongs, ..._songs.skip(newParsedSongs.length)];
-          } else {
-            _songs = newParsedSongs;
-          }
+          _songs = nextSongs;
+          _songOffset = nextSongs.length;
+          _hasMoreSongs = hasMore;
           _starredSongIds.addAll(newStarred);
         });
 
@@ -1631,13 +1697,13 @@ class RemoteLibraryPageState extends ConsumerState<RemoteLibraryPage> {
       }
 
       unawaited(MetadataDatabase().saveRemoteLibraryCache(
-        serverId: widget.server.id,
+        serverId: requestServerId,
         category: 'songs',
         dataJson: jsonEncode(rawSongs),
         count: rawSongs.length,
       ));
       unawaited(MetadataDatabase().saveRemoteLibraryCache(
-        serverId: widget.server.id,
+        serverId: requestServerId,
         category: 'songs_starred',
         dataJson: jsonEncode(newStarred.toList()),
       ));
