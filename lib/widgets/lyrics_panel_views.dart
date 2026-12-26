@@ -528,6 +528,39 @@ class _LyricsPanelTimedLyricsViewState
                                         effectiveRightPadding),
                               );
 
+                              final bool hasWordByWord =
+                                  line.words != null &&
+                                  line.words!.isNotEmpty &&
+                                  widget.showWordByWord;
+
+                              final TextStyle translationStyle =
+                                  Theme.of(context).textTheme.bodySmall!.copyWith(
+                                    fontFamily: effectiveFontFamily,
+                                    fontFamilyFallback:
+                                        effectiveFontFamilyFallback,
+                                    color: isHovered
+                                        ? widget.secondaryTextColor.withValues(
+                                            alpha: 1.0,
+                                          )
+                                        : (isActive
+                                              ? (hasWordByWord
+                                                    ? widget.secondaryTextColor
+                                                          .withValues(
+                                                            alpha: PlaybackPageUiTuning
+                                                                .appleLyricsActiveTranslationOpacity,
+                                                          )
+                                                    : widget.secondaryTextColor
+                                                          .withValues(
+                                                            alpha: 1.0,
+                                                          ))
+                                              : widget.secondaryTextColor),
+                                    fontSize: translationFontSize,
+                                    fontWeight: FontWeight.w700,
+                                    height: 1.3,
+                                    leadingDistribution:
+                                        TextLeadingDistribution.even,
+                                  );
+
                               final animatedScaleChild = SizedBox(
                                 width: layoutMaxWidth,
                                 child: Column(
@@ -546,10 +579,7 @@ class _LyricsPanelTimedLyricsViewState
                                             curve: Curves.easeOutCubic,
                                             style: lineStyle,
                                             textAlign: TextAlign.left,
-                                            child:
-                                                (line.words != null &&
-                                                    line.words!.isNotEmpty &&
-                                                    widget.showWordByWord)
+                                            child: hasWordByWord
                                                 ? WordWordLyricsWidget(
                                                     words: line.words!,
                                                     lineStyle: lineStyle,
@@ -627,40 +657,7 @@ class _LyricsPanelTimedLyricsViewState
                                                             ),
                                                         curve: Curves
                                                             .easeOutCubic,
-                                                        style: Theme.of(context).textTheme.bodySmall!.copyWith(
-                                                          fontFamily:
-                                                              effectiveFontFamily,
-                                                          fontFamilyFallback:
-                                                              effectiveFontFamilyFallback,
-                                                          color: isHovered
-                                                              ? widget
-                                                                    .secondaryTextColor
-                                                                    .withValues(
-                                                                      alpha:
-                                                                          1.0,
-                                                                    )
-                                                              : (isActive
-                                                                    ? (line.words !=
-                                                                              null &&
-                                                                          line.words!.isNotEmpty &&
-                                                                          widget.showWordByWord
-                                                                          ? widget.secondaryTextColor.withValues(
-                                                                              alpha: PlaybackPageUiTuning.appleLyricsActiveTranslationOpacity,
-                                                                            )
-                                                                          : widget.secondaryTextColor.withValues(
-                                                                              alpha: 1.0,
-                                                                            ))
-                                                                    : widget
-                                                                          .secondaryTextColor),
-                                                          fontSize:
-                                                              translationFontSize,
-                                                          fontWeight:
-                                                              FontWeight.w700,
-                                                          height: 1.3,
-                                                          leadingDistribution:
-                                                              TextLeadingDistribution
-                                                                  .even,
-                                                        ),
+                                                        style: translationStyle,
                                                         textAlign:
                                                             isLeftAligned
                                                             ? TextAlign
@@ -704,31 +701,147 @@ class _LyricsPanelTimedLyricsViewState
                                   !isHovered &&
                                   isVisibleInViewport &&
                                   !optimizeTransition;
-                              final double targetBlur;
-                              if (shouldBlur) {
-                                final int diff = index - widget.activeIndex;
-                                targetBlur =
-                                    (PlaybackPageUiTuning
-                                                .appleLyricsBaseBlurSigma +
-                                            diff *
-                                                PlaybackPageUiTuning
-                                                    .appleLyricsBlurGradientFactor)
-                                        .clamp(
-                                          PlaybackPageUiTuning
-                                              .appleLyricsMinBlurSigma,
-                                          PlaybackPageUiTuning
-                                              .appleLyricsMaxBlurSigma,
-                                        );
-                              } else {
-                                targetBlur = 0.0;
-                              }
+                              final double naturalBlurSigma =
+                                  (PlaybackPageUiTuning
+                                              .appleLyricsBaseBlurSigma +
+                                          (index - widget.activeIndex) *
+                                              PlaybackPageUiTuning
+                                                  .appleLyricsBlurGradientFactor)
+                                      .clamp(
+                                        PlaybackPageUiTuning
+                                            .appleLyricsMinBlurSigma,
+                                        PlaybackPageUiTuning
+                                            .appleLyricsMaxBlurSigma,
+                                      );
+                              final double targetBlur =
+                                  shouldBlur ? naturalBlurSigma : 0.0;
 
                               final Widget blurredChild;
                               if (widget.isBlurEnabled &&
                                   widget.isFocusMode &&
+                                  widget.hasTimedLyrics &&
+                                  !hasWordByWord) {
+                                // 逐行歌词采用双层 Opacity 交叉淡入淡出：
+                                // 底层始终为纯清晰矢量 Text（不套 ImageFiltered），
+                                // 上层固定 blurSigma 仅做透明度过渡，避免归零时撤掉离屏
+                                // saveLayer 左缩 1px 或非零 sigma 引起上下 1px 取整跳动。
+                                // 两层共用同一份 lineStyle/translationStyle 同步变亮。
+                                final blurredTextCopy = SizedBox(
+                                  width: layoutMaxWidth,
+                                  child: Column(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Row(
+                                        mainAxisAlignment:
+                                            MainAxisAlignment.start,
+                                        children: [
+                                          Expanded(
+                                            child: AnimatedDefaultTextStyle(
+                                              duration: const Duration(
+                                                milliseconds: 300,
+                                              ),
+                                              curve: Curves.easeOutCubic,
+                                              style: lineStyle,
+                                              textAlign: TextAlign.left,
+                                              child: Text(line.text),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                      if (widget.hasTimedLyrics &&
+                                          translated.isNotEmpty &&
+                                          widget.showTranslation) ...[
+                                        SizedBox(height: translatedSpacing),
+                                        Row(
+                                          mainAxisAlignment: isLeftAligned
+                                              ? MainAxisAlignment.start
+                                              : MainAxisAlignment.center,
+                                          children: [
+                                            Expanded(
+                                              child: Padding(
+                                                padding: isLeftAligned
+                                                    ? const EdgeInsets.only(
+                                                        right: 12,
+                                                      )
+                                                    : const EdgeInsets.symmetric(
+                                                        horizontal: 12,
+                                                      ),
+                                                child: AnimatedDefaultTextStyle(
+                                                  duration: const Duration(
+                                                    milliseconds: 300,
+                                                  ),
+                                                  curve: Curves.easeOutCubic,
+                                                  style: translationStyle,
+                                                  textAlign: isLeftAligned
+                                                      ? TextAlign.left
+                                                      : TextAlign.center,
+                                                  child: Text(translated),
+                                                ),
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ],
+                                    ],
+                                  ),
+                                );
+
+                                final double targetBlurMix =
+                                    shouldBlur ? 1.0 : 0.0;
+                                blurredChild = TweenAnimationBuilder<double>(
+                                  tween: Tween<double>(
+                                    begin: targetBlurMix,
+                                    end: targetBlurMix,
+                                  ),
+                                  duration: const Duration(milliseconds: 300),
+                                  curve: Curves.easeOutCubic,
+                                  builder: (context, blurMix, sharpChild) {
+                                    final double sharpOpacity =
+                                        (1.0 - blurMix * blurMix).clamp(
+                                          0.0,
+                                          1.0,
+                                        );
+                                    final double blurOpacity = blurMix.clamp(
+                                      0.0,
+                                      1.0,
+                                    );
+                                    return Stack(
+                                      alignment: isLeftAligned
+                                          ? Alignment.centerLeft
+                                          : Alignment.center,
+                                      children: [
+                                        Opacity(
+                                          opacity: sharpOpacity,
+                                          child: sharpChild,
+                                        ),
+                                        IgnorePointer(
+                                          child: ExcludeSemantics(
+                                            child: Opacity(
+                                              opacity: blurOpacity,
+                                              child: ImageFiltered(
+                                                imageFilter:
+                                                    ui.ImageFilter.blur(
+                                                      sigmaX: naturalBlurSigma,
+                                                      sigmaY: naturalBlurSigma,
+                                                      tileMode:
+                                                          ui.TileMode.decal,
+                                                    ),
+                                                child: blurredTextCopy,
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    );
+                                  },
+                                  child: animatedScaleChild,
+                                );
+                              } else if (widget.isBlurEnabled &&
+                                  widget.isFocusMode &&
                                   widget.hasTimedLyrics) {
-                                blurredChild =
-                                    TweenAnimationBuilder<double>(
+                                blurredChild = TweenAnimationBuilder<double>(
                                   tween: Tween<double>(
                                     begin: targetBlur,
                                     end: targetBlur,
