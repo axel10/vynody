@@ -234,10 +234,12 @@ Future<void> playAllRemoteSongs({
     task: () async {
       final progress = remoteTrackLoadProgress;
       final collected = List<MusicFile>.from(loadedSongs);
+      final seenPaths = <String>{for (final s in collected) s.path};
       var offset = loadedSongs.length;
       const pageSize = 500;
+      const maxPages = 200;
 
-      while (true) {
+      for (var page = 0; page < maxPages; page++) {
         progress.throwIfCancelled();
         final rawSongs = await client.getSongs(
           count: pageSize,
@@ -245,10 +247,20 @@ Future<void> playAllRemoteSongs({
         );
         if (rawSongs.isEmpty) break;
 
-        final newParsed = rawSongs.map(client.buildMusicFile).toList();
+        final newParsed = <MusicFile>[];
+        for (final raw in rawSongs) {
+          final song = client.buildMusicFile(raw);
+          if (seenPaths.add(song.path)) {
+            newParsed.add(song);
+          }
+        }
+        if (newParsed.isEmpty) {
+          // 服务端忽略 offset 返回重复页时及时终止，防止无限循环。
+          break;
+        }
         collected.addAll(newParsed);
         progress.advance(newParsed.length);
-        if (onBatchLoaded != null && newParsed.isNotEmpty) {
+        if (onBatchLoaded != null) {
           onBatchLoaded(newParsed);
         }
 

@@ -906,6 +906,17 @@ class RemoteLibraryPageState extends ConsumerState<RemoteLibraryPage> {
       server: widget.server,
       password: widget.password,
     );
+    _searchDebounce?.cancel();
+    _searchRequestId++;
+    _cancelSelection();
+    _albumSearchController.clear();
+    _artistSearchController.clear();
+    _songSearchController.clear();
+    _playlistSearchController.clear();
+    _searchController.clear();
+    for (final key in _tabNavigatorKeys) {
+      key.currentState?.popUntil((route) => route.isFirst);
+    }
     setState(() {
       _albums = [];
       _artists = [];
@@ -917,10 +928,34 @@ class RemoteLibraryPageState extends ConsumerState<RemoteLibraryPage> {
       _starredAlbumIds.clear();
       _starredArtistIds.clear();
       _starredSongIds.clear();
+      _artistIdBySongPath.clear();
+      _selectedArtistId = null;
+      _selectedPlaylistId = _starredPlaylistId;
+      _isLoadingAlbums = false;
+      _isLoadingMoreAlbums = false;
+      _isRevalidatingAlbums = false;
+      _isLoadingArtists = false;
+      _isRevalidatingArtists = false;
+      _isLoadingGenres = false;
+      _isLoadingSongs = false;
+      _isLoadingMoreSongs = false;
+      _isRevalidatingSongs = false;
+      _isLoadingPlaylists = false;
+      _isRevalidatingPlaylists = false;
+      _isSearching = false;
+      _searchError = null;
+      _searchedSongs = [];
+      _searchedAlbums = [];
+      _searchedArtists = [];
+      _albumSearchQuery = '';
+      _artistSearchQuery = '';
+      _songSearchQuery = '';
+      _playlistSearchQuery = '';
       _albumsError = null;
       _artistsError = null;
       _genresError = null;
       _songsError = null;
+      _playlistsError = null;
       _connectionError = null;
       _songOffset = 0;
       _hasMoreSongs = true;
@@ -933,6 +968,10 @@ class RemoteLibraryPageState extends ConsumerState<RemoteLibraryPage> {
       _isBackgroundLoadingSongs = false;
       _isBackgroundLoadingAlbums = false;
       _pendingRawSongsCache.clear();
+      _cachedFilteredSongs = null;
+      _cachedFilteredAlbums = null;
+      _cachedFilteredArtists = null;
+      _cachedFilteredPlaylists = null;
     });
     _scheduleInitialLoads();
   }
@@ -1063,19 +1102,20 @@ class RemoteLibraryPageState extends ConsumerState<RemoteLibraryPage> {
   /// 只在页面初始化与手动刷新时请求一次。
   Future<void> _loadGenres({bool forceRefresh = false}) async {
     if (_isLoadingGenres) return;
+    final requestServerId = widget.server.id;
     setState(() {
       _isLoadingGenres = true;
       _genresError = null;
     });
     try {
       final list = await _client.getGenres();
-      if (!mounted) return;
+      if (!mounted || widget.server.id != requestServerId) return;
       setState(() {
         _genres = list;
         _isLoadingGenres = false;
       });
     } catch (e) {
-      if (!mounted) return;
+      if (!mounted || widget.server.id != requestServerId) return;
       setState(() {
         _genresError = e.toString();
         _isLoadingGenres = false;
@@ -1122,6 +1162,10 @@ class RemoteLibraryPageState extends ConsumerState<RemoteLibraryPage> {
             continue;
           }
           await _loadAlbums(loadMore: true);
+          // 若 loadMore 出错，停止自动重试循环，避免每 80ms 无限打请求风暴。
+          if (_albumsError != null) {
+            break;
+          }
         }
       } finally {
         if (_albumGeneration == generation) {
@@ -1262,7 +1306,9 @@ class RemoteLibraryPageState extends ConsumerState<RemoteLibraryPage> {
       });
 
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted) return;
+        if (!mounted || widget.server.id != requestServerId) return;
+        final curSession = ref.read(activeRemoteSessionProvider);
+        if (curSession != null && curSession.server.id != requestServerId) return;
         ref.read(activeRemoteSessionProvider.notifier).updateNavidromeAlbums(
               _albums,
               sortType: _albumSortType,
@@ -1270,7 +1316,7 @@ class RemoteLibraryPageState extends ConsumerState<RemoteLibraryPage> {
       });
       if (!loadMore || !hasMore) {
         unawaited(MetadataDatabase().saveRemoteLibraryCache(
-          serverId: widget.server.id,
+          serverId: requestServerId,
           category: 'albums_$_albumSortType',
           dataJson: jsonEncode(_albums),
           count: _albums.length,
@@ -1280,7 +1326,12 @@ class RemoteLibraryPageState extends ConsumerState<RemoteLibraryPage> {
         _scheduleBackgroundAlbumLoad();
       }
     } catch (e) {
-      if (!mounted) return;
+      if (!mounted ||
+          requestGen != _albumGeneration ||
+          requestServerId != widget.server.id ||
+          requestSortType != _albumSortType) {
+        return;
+      }
       setState(() {
         _albumsError = e.toString();
         _isLoadingAlbums = false;
@@ -1390,13 +1441,14 @@ class RemoteLibraryPageState extends ConsumerState<RemoteLibraryPage> {
       } catch (_) {}
     }
 
+    final requestServerId = widget.server.id;
     setState(() {
       _isLoadingArtists = true;
       _artistsError = null;
     });
     try {
       final list = await _client.getArtists();
-      if (!mounted) return;
+      if (!mounted || widget.server.id != requestServerId) return;
       final preStarred = list
           .where((a) => a['isFavorite'] == true || a['starred'] != null)
           .map((a) => a['id']?.toString() ?? '')
@@ -1412,20 +1464,22 @@ class RemoteLibraryPageState extends ConsumerState<RemoteLibraryPage> {
       });
       _fetchStarredArtists();
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted) return;
+        if (!mounted || widget.server.id != requestServerId) return;
+        final curSession = ref.read(activeRemoteSessionProvider);
+        if (curSession != null && curSession.server.id != requestServerId) return;
         ref.read(activeRemoteSessionProvider.notifier).updateNavidromeArtists(
               artists: list,
               selectedArtistId: _selectedArtistId,
             );
       });
       unawaited(MetadataDatabase().saveRemoteLibraryCache(
-        serverId: widget.server.id,
+        serverId: requestServerId,
         category: 'artists',
         dataJson: jsonEncode(list),
         count: list.length,
       ));
     } catch (e) {
-      if (!mounted) return;
+      if (!mounted || widget.server.id != requestServerId) return;
       setState(() {
         _artistsError = e.toString();
         _isLoadingArtists = false;
@@ -1510,6 +1564,10 @@ class RemoteLibraryPageState extends ConsumerState<RemoteLibraryPage> {
             continue;
           }
           await _loadSongs(loadMore: true);
+          // 若 loadMore 出错，停止自动重试循环，避免每 80ms 无限打请求风暴。
+          if (_songsError != null) {
+            break;
+          }
         }
       } finally {
         if (_songGeneration == generation) {
@@ -1724,15 +1782,31 @@ class RemoteLibraryPageState extends ConsumerState<RemoteLibraryPage> {
           requestServerId != widget.server.id) {
         return;
       }
-      final hasMore = newParsedSongs.length >= pageSize;
+      late final List<MusicFile> nextSongs;
+      var addedCount = 0;
+      if (loadMore) {
+        final existingPaths = _songs.map((s) => s.path).toSet();
+        final appended = <MusicFile>[];
+        for (final song in newParsedSongs) {
+          if (existingPaths.add(song.path)) {
+            appended.add(song);
+          }
+        }
+        addedCount = appended.length;
+        nextSongs = [..._songs, ...appended];
+      } else {
+        addedCount = newParsedSongs.length;
+        nextSongs = newParsedSongs;
+      }
+      final hasMore = newParsedSongs.length >= pageSize && addedCount > 0;
       setState(() {
         if (loadMore) {
-          _songs = [..._songs, ...newParsedSongs];
+          _songs = nextSongs;
           _artistIdBySongPath.addAll(newArtistIds);
           _songOffset += newParsedSongs.length;
           _isLoadingMoreSongs = false;
         } else {
-          _songs = newParsedSongs;
+          _songs = nextSongs;
           _artistIdBySongPath
             ..clear()
             ..addAll(newArtistIds);
@@ -1751,13 +1825,13 @@ class RemoteLibraryPageState extends ConsumerState<RemoteLibraryPage> {
           ..clear()
           ..addAll(rawSongs);
         unawaited(MetadataDatabase().saveRemoteLibraryCache(
-          serverId: widget.server.id,
+          serverId: requestServerId,
           category: 'songs',
           dataJson: jsonEncode(rawSongs),
           count: rawSongs.length,
         ));
         unawaited(MetadataDatabase().saveRemoteLibraryCache(
-          serverId: widget.server.id,
+          serverId: requestServerId,
           category: 'songs_starred',
           dataJson: jsonEncode(_starredSongIds.toList()),
         ));
@@ -1772,7 +1846,7 @@ class RemoteLibraryPageState extends ConsumerState<RemoteLibraryPage> {
           final fullCache = List<Map<String, dynamic>>.from(_pendingRawSongsCache);
           _pendingRawSongsCache.clear();
           unawaited(MetadataDatabase().saveRemoteLibraryCache(
-            serverId: widget.server.id,
+            serverId: requestServerId,
             category: 'songs',
             dataJson: jsonEncode(fullCache),
             count: fullCache.length,
@@ -1781,7 +1855,9 @@ class RemoteLibraryPageState extends ConsumerState<RemoteLibraryPage> {
       }
 
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted) return;
+        if (!mounted || widget.server.id != requestServerId) return;
+        final curSession = ref.read(activeRemoteSessionProvider);
+        if (curSession != null && curSession.server.id != requestServerId) return;
         ref.read(activeRemoteSessionProvider.notifier).updateNavidromeSongs(
               songs: _songs,
               starredSongIds: _starredSongIds,
@@ -1790,7 +1866,11 @@ class RemoteLibraryPageState extends ConsumerState<RemoteLibraryPage> {
             );
       });
     } catch (e) {
-      if (!mounted) return;
+      if (!mounted ||
+          requestGen != _songGeneration ||
+          requestServerId != widget.server.id) {
+        return;
+      }
       setState(() {
         _songsError = e.toString();
         _isLoadingSongs = false;
@@ -1948,13 +2028,14 @@ class RemoteLibraryPageState extends ConsumerState<RemoteLibraryPage> {
       } catch (_) {}
     }
 
+    final requestServerId = widget.server.id;
     setState(() {
       _isLoadingPlaylists = true;
       _playlistsError = null;
     });
     try {
       final list = await _client.getPlaylists();
-      if (!mounted) return;
+      if (!mounted || widget.server.id != requestServerId) return;
       setState(() {
         _playlists = list;
         _isLoadingPlaylists = false;
@@ -1962,7 +2043,9 @@ class RemoteLibraryPageState extends ConsumerState<RemoteLibraryPage> {
         _selectedPlaylistId ??= _starredPlaylistId;
       });
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted) return;
+        if (!mounted || widget.server.id != requestServerId) return;
+        final curSession = ref.read(activeRemoteSessionProvider);
+        if (curSession != null && curSession.server.id != requestServerId) return;
         ref
             .read(activeRemoteSessionProvider.notifier)
             .updateNavidromePlaylists(
@@ -1971,13 +2054,13 @@ class RemoteLibraryPageState extends ConsumerState<RemoteLibraryPage> {
             );
       });
       unawaited(MetadataDatabase().saveRemoteLibraryCache(
-        serverId: widget.server.id,
+        serverId: requestServerId,
         category: 'playlists',
         dataJson: jsonEncode(list),
         count: list.length,
       ));
     } catch (e) {
-      if (!mounted) return;
+      if (!mounted || widget.server.id != requestServerId) return;
       setState(() {
         _playlistsError = e.toString();
         _isLoadingPlaylists = false;
@@ -3083,7 +3166,7 @@ class RemoteLibraryPageState extends ConsumerState<RemoteLibraryPage> {
         server: widget.server,
         password: widget.password,
         loadedSongs: _songs,
-        hasMore: true,
+        hasMore: _hasMoreSongs,
         sourceId: sourceId,
         sourceName: sourceName,
         onBatchLoaded: _appendSongs,

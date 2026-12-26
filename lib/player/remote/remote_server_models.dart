@@ -121,20 +121,24 @@ class RemoteServer {
   }
 
   factory RemoteServer.fromJson(Map<String, dynamic> json) {
+    final id = json['id'];
+    if (id is! String || id.isEmpty) {
+      throw const FormatException('Missing or invalid server id');
+    }
     return RemoteServer(
-      id: json['id'] as String,
+      id: id,
       name: json['name'] as String? ?? 'Unnamed Server',
       type: RemoteServerType.fromString(json['type'] as String?),
       url: json['url'] as String? ?? '',
       username: json['username'] as String? ?? '',
       customPath: json['customPath'] as String?,
       domain: json['domain'] as String?,
-      maxBitRate: json['maxBitRate'] as int?,
+      maxBitRate: (json['maxBitRate'] as num?)?.toInt(),
       ignoreSsl: json['ignoreSsl'] as bool? ?? false,
-      createdAt: json['createdAt'] != null
+      createdAt: json['createdAt'] is String
           ? DateTime.tryParse(json['createdAt'] as String) ?? DateTime.now()
           : DateTime.now(),
-      lastConnectedAt: json['lastConnectedAt'] != null
+      lastConnectedAt: json['lastConnectedAt'] is String
           ? DateTime.tryParse(json['lastConnectedAt'] as String)
           : null,
     );
@@ -144,13 +148,22 @@ class RemoteServer {
     if (raw.trim().isEmpty) return const [];
     try {
       final decoded = jsonDecode(raw);
-      if (decoded is List) {
-        return decoded
-            .map((item) => RemoteServer.fromJson(item as Map<String, dynamic>))
-            .toList();
+      if (decoded is! List) return const [];
+      final result = <RemoteServer>[];
+      for (final item in decoded) {
+        if (item is! Map) {
+          continue;
+        }
+        try {
+          result.add(RemoteServer.fromJson(Map<String, dynamic>.from(item)));
+        } catch (e) {
+          // 跳过单条损坏配置，避免拖累其余正常服务器。
+        }
       }
-    } catch (_) {}
-    return const [];
+      return result;
+    } catch (_) {
+      return const [];
+    }
   }
 
   static String encodeList(List<RemoteServer> list) {

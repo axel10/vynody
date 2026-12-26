@@ -830,10 +830,15 @@ class RemoteDownloadNotifier extends Notifier<List<RemoteDownloadTask>> {
   }
 
   Future<void> _startDownload(RemoteDownloadTask task) async {
+    if (_cancelTokens.containsKey(task.id)) {
+      return;
+    }
     final cancelToken = CancelToken();
     _cancelTokens[task.id] = cancelToken;
     _lastBytesMap[task.id] = 0;
     _lastTimeMap[task.id] = DateTime.now();
+
+    bool isCurrentAttempt() => identical(_cancelTokens[task.id], cancelToken);
 
     _updateTask(task.id, (t) => t.copyWith(
           status: RemoteDownloadStatus.downloading,
@@ -854,6 +859,7 @@ class RemoteDownloadNotifier extends Notifier<List<RemoteDownloadTask>> {
               headers: task.headers,
             ),
             onReceiveProgress: (received, total) {
+              if (!isCurrentAttempt() || cancelToken.isCancelled) return;
               final now = DateTime.now();
               final lastTime = _lastTimeMap[task.id] ?? now;
               final lastBytes = _lastBytesMap[task.id] ?? 0;
@@ -902,6 +908,11 @@ class RemoteDownloadNotifier extends Notifier<List<RemoteDownloadTask>> {
         overwrite: true,
       );
 
+      if (!isCurrentAttempt()) {
+        // 已被 retry / pause+resume 替代，旧实例不再回写状态或触发调度。
+        return;
+      }
+
       // commit 成功：目标文件已完整落盘。
       // Ensure base directory is registered with scanner
       final baseFolder = await getDownloadFolderPath();
@@ -909,6 +920,10 @@ class RemoteDownloadNotifier extends Notifier<List<RemoteDownloadTask>> {
       await scanner.ready;
       if (!scanner.rootPaths.any((path) => p.equals(path, baseFolder))) {
         await scanner.addRootPath(baseFolder);
+      }
+
+      if (!isCurrentAttempt()) {
+        return;
       }
 
       _cancelTokens.remove(task.id);
@@ -933,6 +948,10 @@ class RemoteDownloadNotifier extends Notifier<List<RemoteDownloadTask>> {
             completedAt: DateTime.now(),
           ));
     } catch (e) {
+      if (!isCurrentAttempt()) {
+        // 旧尝试在取消后晚到异常，不得影响同一 taskId 的新尝试。
+        return;
+      }
       if (cancelToken.isCancelled) {
         // Paused or cancelled by user
         final current = state.firstWhere((t) => t.id == task.id, orElse: () => task);

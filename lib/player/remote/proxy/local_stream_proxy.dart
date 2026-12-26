@@ -17,6 +17,7 @@ class LocalStreamProxy {
 
   HttpServer? _server;
   int? _port;
+  Future<int>? _startFuture;
   RemoteServerStorage? _storage;
 
   Future<RemoteServerStorage> _getStorage() async {
@@ -29,27 +30,105 @@ class LocalStreamProxy {
   /// Starts the local HTTP proxy if not already running.
   Future<int> ensureStarted() async {
     if (_server != null && _port != null) return _port!;
+    final inFlight = _startFuture;
+    if (inFlight != null) return inFlight;
 
-    try {
-      _server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
-      _port = _server!.port;
-      _server!.listen(
-        _handleRequest,
-        onError: (err) => debugPrint('[LocalStreamProxy] Server error: $err'),
-      );
-      debugPrint('[LocalStreamProxy] Started on port $_port');
-      return _port!;
-    } catch (e) {
-      debugPrint('[LocalStreamProxy] Failed to bind: $e');
-      rethrow;
-    }
+    final startFuture = () async {
+      try {
+        final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+        _server = server;
+        _port = server.port;
+        server.listen(
+          _handleRequest,
+          onError: (err) => debugPrint('[LocalStreamProxy] Server error: $err'),
+        );
+        debugPrint('[LocalStreamProxy] Started on port $_port');
+        return _port!;
+      } catch (e) {
+        debugPrint('[LocalStreamProxy] Failed to bind: $e');
+        rethrow;
+      } finally {
+        _startFuture = null;
+      }
+    }();
+    _startFuture = startFuture;
+    return startFuture;
   }
 
   /// Stops the local HTTP proxy server.
   Future<void> stop() async {
+    final inFlight = _startFuture;
+    _startFuture = null;
+    if (inFlight != null) {
+      try {
+        await inFlight;
+      } catch (_) {}
+    }
     await _server?.close(force: true);
     _server = null;
     _port = null;
+  }
+
+  /// Parses a single HTTP `Range` header value according to RFC 9110.
+  ///
+  /// Returns `null` when the header is missing, uses a non-bytes unit, or
+  /// contains multiple ranges (caller should respond with 200 full content).
+  /// Returns an invalid/unsatisfiable marker (`start == -1`) when malformed
+  /// or out of bounds so the caller can reply with 416.
+  @visibleForTesting
+  static ({int start, int end})? parseByteRange(
+    String? rangeHeader,
+    int totalSize,
+  ) {
+    if (rangeHeader == null || rangeHeader.trim().isEmpty) return null;
+    final trimmed = rangeHeader.trim();
+    if (!trimmed.toLowerCase().startsWith('bytes=')) return null;
+
+    final rangeSpec = trimmed.substring(6).trim();
+    // Multiple byte ranges are not served as multipart; fall back to 200.
+    if (rangeSpec.contains(',')) return null;
+
+    final dashIndex = rangeSpec.indexOf('-');
+    if (dashIndex < 0 || rangeSpec.indexOf('-', dashIndex + 1) >= 0) {
+      return (start: -1, end: -1);
+    }
+
+    if (totalSize <= 0) {
+      return (start: -1, end: -1);
+    }
+
+    final startPart = rangeSpec.substring(0, dashIndex).trim();
+    final endPart = rangeSpec.substring(dashIndex + 1).trim();
+
+    if (startPart.isEmpty && endPart.isEmpty) {
+      return (start: -1, end: -1);
+    }
+
+    if (startPart.isEmpty) {
+      // Suffix byte range: bytes=-N (last N bytes)
+      final suffix = int.tryParse(endPart);
+      if (suffix == null || suffix <= 0) {
+        return (start: -1, end: -1);
+      }
+      final start = suffix >= totalSize ? 0 : totalSize - suffix;
+      return (start: start, end: totalSize - 1);
+    }
+
+    final start = int.tryParse(startPart);
+    if (start == null || start < 0 || start >= totalSize) {
+      return (start: -1, end: -1);
+    }
+
+    if (endPart.isEmpty) {
+      return (start: start, end: totalSize - 1);
+    }
+
+    final end = int.tryParse(endPart);
+    if (end == null || end < start) {
+      return (start: -1, end: -1);
+    }
+
+    return (start: start, end: end >= totalSize ? totalSize - 1 : end);
   }
 
   /// Builds a playable local HTTP streaming URL for a given SMB resource.
@@ -117,6 +196,7 @@ class LocalStreamProxy {
     final password = await storage.getPassword(serverId) ?? '';
     final smbClient = SmbClient(server: server, password: password);
 
+    bool headersSent = false;
     try {
       final totalSize = await smbClient.getFileSize(share, relativePath);
       final contentType = _getContentType(relativePath);
@@ -128,37 +208,25 @@ class LocalStreamProxy {
       if (request.method == 'HEAD') {
         request.response.headers.set(HttpHeaders.contentLengthHeader, totalSize.toString());
         request.response.statusCode = HttpStatus.ok;
+        headersSent = true;
         await request.response.close();
         return;
       }
 
       final rangeHeader = request.headers.value(HttpHeaders.rangeHeader);
+      final parsedRange = parseByteRange(rangeHeader, totalSize);
 
-      if (rangeHeader != null && rangeHeader.startsWith('bytes=')) {
-        // Range: bytes=start-end
-        final rangeSpec = rangeHeader.substring(6).trim();
-        final parts = rangeSpec.split('-');
-        int start = 0;
-        int end = totalSize - 1;
-
-        if (parts[0].isNotEmpty) {
-          start = int.tryParse(parts[0]) ?? 0;
-        }
-        if (parts.length > 1 && parts[1].isNotEmpty) {
-          end = int.tryParse(parts[1]) ?? (totalSize - 1);
-        }
-
-        if (start > end || start >= totalSize) {
+      if (parsedRange != null) {
+        if (parsedRange.start < 0) {
           request.response.statusCode = HttpStatus.requestedRangeNotSatisfiable;
           request.response.headers.set(HttpHeaders.contentRangeHeader, 'bytes */$totalSize');
+          headersSent = true;
           await request.response.close();
           return;
         }
 
-        if (end >= totalSize) {
-          end = totalSize - 1;
-        }
-
+        final start = parsedRange.start;
+        final end = parsedRange.end;
         final length = end - start + 1;
         request.response.statusCode = HttpStatus.partialContent;
         request.response.headers.set(HttpHeaders.contentRangeHeader, 'bytes $start-$end/$totalSize');
@@ -172,6 +240,7 @@ class LocalStreamProxy {
             offset: start,
             length: length,
           );
+          headersSent = true;
           request.response.add(data);
           await request.response.close();
         } else {
@@ -192,6 +261,7 @@ class LocalStreamProxy {
               );
               if (chunk.isEmpty) break;
               try {
+                headersSent = true;
                 request.response.add(chunk);
                 await request.response.flush();
                 currentOffset += chunk.length;
@@ -226,6 +296,7 @@ class LocalStreamProxy {
             );
             if (chunk.isEmpty) break;
             try {
+              headersSent = true;
               request.response.add(chunk);
               await request.response.flush();
               currentOffset += chunk.length;
@@ -241,7 +312,7 @@ class LocalStreamProxy {
     } catch (e) {
       debugPrint('[LocalStreamProxy] Error serving request: $e');
       try {
-        if (!request.response.headers.chunkedTransferEncoding) {
+        if (!headersSent) {
           request.response.statusCode = HttpStatus.internalServerError;
         }
         await request.response.close();

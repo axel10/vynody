@@ -89,9 +89,11 @@ class RemoteDirectoryScanner {
   final MetadataDatabase _db;
   final RemoteDirectoryClientFactory? _clientFactory;
   final RemoteBatchMetadataProcessor? _batchMetadataProcessor;
-  bool _cancelled = false;
+  int _cancelGeneration = 0;
   final Set<String> _cancelledRootIds = <String>{};
+  final Set<String> _cancelledServerIds = <String>{};
   final Map<String, Future<void>> _activeDeletions = <String, Future<void>>{};
+  final Map<String, Future<int>> _activeScans = <String, Future<int>>{};
 
   RemoteDirectoryScanner(
     this._ref, {
@@ -103,7 +105,7 @@ class RemoteDirectoryScanner {
        _batchMetadataProcessor = batchMetadataProcessor;
 
   void cancel() {
-    _cancelled = true;
+    _cancelGeneration++;
     _cancelledRootIds.clear();
   }
 
@@ -112,6 +114,10 @@ class RemoteDirectoryScanner {
     if (_ref.read(remoteScanProgressProvider).rootId == rootId) {
       _ref.read(remoteScanProgressProvider.notifier).reset();
     }
+  }
+
+  void cancelServer(String serverId) {
+    _cancelledServerIds.add(serverId);
   }
 
   /// Scans a single [RemoteScanRoot], indexes all audio files, extracts metadata and updates DB.
@@ -135,17 +141,50 @@ class RemoteDirectoryScanner {
     }
 
     _cancelledRootIds.remove(root.id);
-    _cancelled = false;
+    _cancelledServerIds.remove(server.id);
+    final scanGeneration = _cancelGeneration;
 
     bool isCurrentScanCancelled() =>
-        _cancelled || _cancelledRootIds.contains(root.id);
+        _cancelGeneration != scanGeneration ||
+        _cancelledRootIds.contains(root.id) ||
+        _cancelledServerIds.contains(server.id);
 
     final progressNotifier = _ref.read(remoteScanProgressProvider.notifier);
 
     void reportProgress(RemoteScanProgress progress) {
-      progressNotifier.update(progress);
+      final activeRootId = _ref.read(remoteScanProgressProvider).rootId;
+      if (progress.isScanning ||
+          activeRootId == null ||
+          activeRootId == root.id) {
+        progressNotifier.update(progress);
+      }
       onProgress?.call(progress);
     }
+
+    final scanFuture = _runScanRoot(
+      server: server,
+      password: password,
+      root: root,
+      isCurrentScanCancelled: isCurrentScanCancelled,
+      reportProgress: reportProgress,
+    );
+    _activeScans[root.id] = scanFuture;
+    try {
+      return await scanFuture;
+    } finally {
+      if (identical(_activeScans[root.id], scanFuture)) {
+        _activeScans.remove(root.id);
+      }
+    }
+  }
+
+  Future<int> _runScanRoot({
+    required RemoteServer server,
+    required String password,
+    required RemoteScanRoot root,
+    required bool Function() isCurrentScanCancelled,
+    required void Function(RemoteScanProgress) reportProgress,
+  }) async {
 
     reportProgress(RemoteScanProgress(
       isScanning: true,
@@ -167,6 +206,7 @@ class RemoteDirectoryScanner {
       final List<WebDavFile> discoveredAudios = [];
       final List<String> dirQueue = [normalizeRemotePath(root.remotePath)];
       final Set<String> visitedDirs = {};
+      bool hasListingError = false;
 
       while (dirQueue.isNotEmpty && !isCurrentScanCancelled()) {
         final currentDir = dirQueue.removeAt(0);
@@ -201,6 +241,7 @@ class RemoteDirectoryScanner {
             }
           }
         } catch (e) {
+          hasListingError = true;
           debugPrint('[RemoteScanner] Error listing directory $currentDir: $e');
         }
       }
@@ -285,15 +326,22 @@ class RemoteDirectoryScanner {
         return 0;
       }
 
-      // 5. Remove any local DB records under this root that no longer exist on the remote server
-      final List<String> urisToDelete = [];
-      for (final oldUri in existingByUri.keys) {
-        if (!discoveredUris.contains(oldUri)) {
-          urisToDelete.add(oldUri);
+      // 5. Remove any local DB records under this root that no longer exist on the remote server.
+      // 列目录过程中发生瞬时错误时，未扫描到的子树不可视为“远端已删除”，跳过差异删除以防误删。
+      if (!hasListingError) {
+        final List<String> urisToDelete = [];
+        for (final oldUri in existingByUri.keys) {
+          if (!discoveredUris.contains(oldUri)) {
+            urisToDelete.add(oldUri);
+          }
         }
-      }
-      for (final deleteUri in urisToDelete) {
-        await _db.deleteSongByPath(deleteUri);
+        for (final deleteUri in urisToDelete) {
+          await _db.deleteSongByPath(deleteUri);
+        }
+      } else {
+        debugPrint(
+          '[RemoteScanner] Skipping orphan deletion for ${root.remotePath} due to directory listing errors',
+        );
       }
 
       if (isCurrentScanCancelled()) {
@@ -338,6 +386,12 @@ class RemoteDirectoryScanner {
     _activeDeletions[root.id] = completer.future;
 
     try {
+      final activeScan = _activeScans[root.id];
+      if (activeScan != null) {
+        try {
+          await activeScan;
+        } catch (_) {}
+      }
       final deleteTriggerTime = DateTime.now().millisecondsSinceEpoch;
       await _db.softDeleteSongsUnderPath(
         root.virtualUri,
@@ -360,9 +414,9 @@ class RemoteDirectoryScanner {
 
   /// Removes all scan roots and song records belonging to [serverId] from the database and scanner.
   Future<void> removeServerFromDatabase(String serverId) async {
-    cancel();
+    cancelServer(serverId);
 
-    final schemes = const ['webdav', 'smb', 'subsonic', 'jellyfin'];
+    final schemes = const ['webdav', 'smb', 'subsonic', 'jellyfin', 'emby'];
     for (final scheme in schemes) {
       final rootUri = '$scheme://$serverId';
       await _db.softDeleteSongsUnderPath(rootUri);
@@ -376,6 +430,7 @@ class RemoteDirectoryScanner {
     await _ref.read(remoteScanRootsProvider.notifier).removeRootsForServer(serverId);
     final currentRoots = _ref.read(remoteScanRootsProvider).asData?.value ?? [];
     _ref.read(scannerServiceProvider).setRemoteRoots(currentRoots);
+    _cancelledServerIds.remove(serverId);
   }
 }
 
