@@ -1,9 +1,54 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:vynody/player/lyrics/lyrics_generation_phase.dart';
+import 'package:vynody/player/lyrics/lyrics_song_task_state.dart';
 import 'package:vynody/widgets/lyrics_panel.dart';
 import 'package:vynody/widgets/lyrics_panel_views.dart';
 
 void main() {
+  group('LyricsSongTaskState.isStreamingGeneration', () {
+    test('is false during queued and pre-streaming phases', () {
+      expect(
+        const LyricsSongTaskState(
+          isGenerationQueued: true,
+          generationPhase: LyricsGenerationPhase.idle,
+        ).isStreamingGeneration,
+        isFalse,
+      );
+
+      for (final phase in [
+        LyricsGenerationPhase.idle,
+        LyricsGenerationPhase.transcoding,
+        LyricsGenerationPhase.uploading,
+        LyricsGenerationPhase.processing,
+        LyricsGenerationPhase.requesting,
+        LyricsGenerationPhase.retrying,
+      ]) {
+        final state = LyricsSongTaskState(
+          isGenerationRunning: true,
+          generationPhase: phase,
+        );
+        expect(state.isGenerationBusy, isTrue);
+        expect(state.isStreamingGeneration, isFalse);
+      }
+    });
+
+    test('is true only when running and in generating phase', () {
+      const state = LyricsSongTaskState(
+        isGenerationRunning: true,
+        generationPhase: LyricsGenerationPhase.generating,
+      );
+      expect(state.isGenerationBusy, isTrue);
+      expect(state.isStreamingGeneration, isTrue);
+
+      const notRunning = LyricsSongTaskState(
+        isGenerationRunning: false,
+        generationPhase: LyricsGenerationPhase.generating,
+      );
+      expect(notRunning.isStreamingGeneration, isFalse);
+    });
+  });
+
   group('shouldShowGenerateLyricsButton', () {
     test('hides the button when there is no current song', () {
       expect(shouldShowGenerateLyricsButton(hasCurrentSong: false), isFalse);

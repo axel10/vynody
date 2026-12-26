@@ -28,6 +28,9 @@ class LyricsSongTaskState {
   final String translationStatus;
 
   bool get isGenerationBusy => isGenerationQueued || isGenerationRunning;
+  bool get isStreamingGeneration =>
+      isGenerationRunning &&
+      generationPhase == LyricsGenerationPhase.generating;
   bool get isTranslationBusy => isTranslationQueued || isTranslationRunning;
   bool get isAnyBusy => isLoading || isGenerationBusy || isTranslationBusy;
 

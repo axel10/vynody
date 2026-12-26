@@ -556,7 +556,8 @@ class _LyricsPanelState extends rpod.ConsumerState<LyricsPanel> {
       final oldLyrics = oldWidget.lyrics;
       final newLyrics = widget.lyrics;
       final currentSong = ref.read(audioCurrentMusicProvider);
-      final isGenerating = _taskStateForSongPath(currentSong?.path).isGenerationBusy;
+      final isGenerating =
+          _taskStateForSongPath(currentSong?.path).isStreamingGeneration;
       final bool lyricsContentChanged = oldLyrics?.id != newLyrics?.id ||
           oldLyrics?.plainText != newLyrics?.plainText ||
           !listEquals(oldLyrics?.syncedLines, newLyrics?.syncedLines);
@@ -1339,7 +1340,8 @@ class _LyricsPanelState extends rpod.ConsumerState<LyricsPanel> {
     required List<double> itemCenters,
   }) {
     final currentSong = ref.read(audioCurrentMusicProvider);
-    final isGenerating = _taskStateForSongPath(currentSong?.path).isGenerationBusy;
+    final isGenerating =
+          _taskStateForSongPath(currentSong?.path).isStreamingGeneration;
     final List<LyricsDisplayEntry> entries;
     if (displayEntries != null) {
       entries = displayEntries;
@@ -1627,7 +1629,8 @@ class _LyricsPanelState extends rpod.ConsumerState<LyricsPanel> {
 
     if (animate) {
       final currentSong = ref.read(audioCurrentMusicProvider);
-      final isGenerating = _taskStateForSongPath(currentSong?.path).isGenerationBusy;
+      final isGenerating =
+          _taskStateForSongPath(currentSong?.path).isStreamingGeneration;
       if (_isFocusMode && !isGenerating) {
         final delta = target - currentOffset;
         final isEntering = _enteringFocusModeTriggered;
@@ -1952,7 +1955,7 @@ class _LyricsPanelState extends rpod.ConsumerState<LyricsPanel> {
         .read(lyricsControllerProvider.notifier)
         .effectiveTranslationLanguageFor(lyrics);
     final hasTimedLyrics = _hasTimedLyrics(displayLines);
-    final isGenerating = currentSongTaskState.isGenerationBusy;
+    final isGenerating = currentSongTaskState.isStreamingGeneration;
     final isTranslating = currentSongTaskState.isTranslationBusy;
     final userFontScale = ref.watch(
       settingsServiceProvider.select((settings) => settings.lyricsFontScale),
