@@ -1743,7 +1743,7 @@ Future<void> _handleWebDavFolderMenuSelection({
         final audioItems =
             await fetchAllWebDavAudioFilesRecursive(client, folder.path);
         if (audioItems.isEmpty) {
-          showToast(l10n.noActiveDownloads);
+          showToast(l10n.noAudioFilesInFolder);
           return;
         }
         if (context.mounted) {

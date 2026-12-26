@@ -937,7 +937,7 @@ class _RemotePlaylistDetailContentState
           ),
         ],
       ),
-    );
+    ).whenComplete(controller.dispose);
   }
 
   void _showDeleteDialog() {
@@ -1044,7 +1044,6 @@ class _RemotePlaylistDetailContentState
     if (_isLoading) {
       final isJellyfin = widget.server.type.isJellyfinFamily;
       final brandColor = isJellyfin ? const Color(0xFF9D65C9) : Colors.orange;
-      final isZh = l10n.localeName.startsWith('zh');
 
       scrollBody = Center(
         child: Column(

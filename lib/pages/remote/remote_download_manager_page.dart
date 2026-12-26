@@ -75,6 +75,7 @@ class _RemoteDownloadManagerPageState
         await FileSelectorHelper.pickDirectory(lockParentWindow: false);
     if (dirPath != null && mounted) {
       await sharingService.updateSharingFolderPath(dirPath);
+      if (!mounted) return;
       showToast(l10n.receiveDirectoryUpdated(dirPath));
       setState(() {
         _downloadPathFuture = Future.value(dirPath);

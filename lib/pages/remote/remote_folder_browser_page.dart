@@ -252,9 +252,12 @@ class _RemoteFolderBrowserPageState
     _isCoverVisible.dispose();
     _showFloatingActions.dispose();
     _folderCoverSongs.dispose();
-    Future.microtask(() {
-      _selectionScopeNotifier.clear();
-    });
+    if (_isSelectionMode) {
+      final scopeNotifier = _selectionScopeNotifier;
+      Future.microtask(() {
+        scopeNotifier.clear();
+      });
+    }
     super.dispose();
   }
 
@@ -1977,7 +1980,7 @@ child: CustomScrollView(
                             sourceList: displayedItems,
                           );
                           if (songs.isEmpty) {
-                            showToast(l10n.noActiveDownloads);
+                            showToast(l10n.noAudioFilesInFolder);
                             return;
                           }
                           final notifier =

@@ -108,7 +108,6 @@ class RemoteLibraryLoadingView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
     final isEmby = server.type == RemoteServerType.emby;
     final isJellyfin = server.type == RemoteServerType.jellyfin;
@@ -118,7 +117,6 @@ class RemoteLibraryLoadingView extends StatelessWidget {
     final serverName = isEmby
         ? 'Emby'
         : (isJellyfin ? 'Jellyfin' : 'Navidrome');
-    final isZh = l10n.localeName.startsWith('zh');
 
     return Center(
       child: Column(
