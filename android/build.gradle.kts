@@ -73,6 +73,15 @@ subprojects {
                 if ((extension.compileSdk ?: 0) < 36) {
                     extension.compileSdk = 36
                 }
+                val requestedAbiFilters = (project.findProperty("abiFilters") as? String)
+                    ?.split(",")
+                    ?.map { it.trim() }
+                    ?.filter { it.isNotEmpty() }
+                    .orEmpty()
+                if (requestedAbiFilters.isNotEmpty()) {
+                    extension.defaultConfig.ndk.abiFilters.clear()
+                    extension.defaultConfig.ndk.abiFilters.addAll(requestedAbiFilters)
+                }
             }
         }
     }

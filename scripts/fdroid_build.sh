@@ -70,6 +70,7 @@ if [[ -z "${LIBCLANG_PATH:-}" ]]; then
   fi
 fi
 
+export FLUTTER_TAGLIB_BUILD_ANDROID_FROM_SOURCE=true
 export CARGO_NET_OFFLINE=true
 flutter build apk --release \
   --no-pub \
