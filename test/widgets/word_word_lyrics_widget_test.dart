@@ -56,9 +56,10 @@ Finder _karaokeCustomPaintFinder() {
 }
 
 void main() {
-  test('computeWordKaraokeMetrics computes progress and lift across lifecycle', () {
+  test('computeWordKaraokeMetrics computes progress, lift, scale and glow across lifecycle', () {
     const fontSize = 24.0;
-    const expectedMaxLift = 24.0 * PlaybackPageUiTuning.appleLyricsWordLiftFactor;
+    const expectedMaxLift =
+        24.0 * PlaybackPageUiTuning.appleLyricsWordLiftFactor;
 
     final beforeStart = computeWordKaraokeMetrics(
       currentMs: 900,
@@ -68,82 +69,71 @@ void main() {
     );
     expect(beforeStart.colorProgress, 0.0);
     expect(beforeStart.liftOffset, 0.0);
+    expect(beforeStart.scale, 1.0);
+    expect(beforeStart.glowIntensity, 0.0);
 
-    final early = computeWordKaraokeMetrics(
+    // Short syllable: snappy rise within min lift duration, holds lift while line is active,
+    // while scale & glow fade out smoothly after finishing.
+    final shortEarly = computeWordKaraokeMetrics(
       currentMs: 1080,
       startMs: 1000,
-      durationMs: 600,
+      durationMs: 180,
       fontSize: fontSize,
     );
-    final mid = computeWordKaraokeMetrics(
-      currentMs: 1200,
+    final shortPeak = computeWordKaraokeMetrics(
+      currentMs: 1000 + PlaybackPageUiTuning.appleLyricsWordLiftMinDurationMs,
       startMs: 1000,
-      durationMs: 600,
+      durationMs: 180,
       fontSize: fontSize,
     );
-    expect(early.colorProgress, greaterThan(0.0));
-    expect(early.liftOffset, greaterThan(0.0));
-    expect(mid.liftOffset, greaterThan(early.liftOffset));
-    expect(mid.liftOffset, lessThanOrEqualTo(expectedMaxLift));
+    expect(shortEarly.colorProgress, greaterThan(0.0));
+    expect(shortEarly.liftOffset, greaterThan(0.0));
+    expect(shortEarly.glowIntensity, greaterThan(0.0));
+    expect(shortPeak.liftOffset, closeTo(expectedMaxLift, 0.001));
+    expect(
+      shortPeak.scale,
+      closeTo(1.0 + PlaybackPageUiTuning.appleLyricsWordBaseScaleExtra, 0.001),
+    );
 
-    final completed = computeWordKaraokeMetrics(
-      currentMs: 2000,
+    final shortPostSettled = computeWordKaraokeMetrics(
+      currentMs:
+          1000 +
+          PlaybackPageUiTuning.appleLyricsWordLiftMinDurationMs +
+          PlaybackPageUiTuning.appleLyricsWordPostSettleDurationMs +
+          50,
       startMs: 1000,
-      durationMs: 600,
+      durationMs: 180,
       fontSize: fontSize,
     );
-    expect(completed.colorProgress, 1.0);
-    expect(completed.liftOffset, closeTo(expectedMaxLift, 0.001));
+    expect(shortPostSettled.colorProgress, 1.0);
+    expect(shortPostSettled.liftOffset, closeTo(expectedMaxLift, 0.001));
+    expect(shortPostSettled.scale, closeTo(1.0, 0.001));
+    expect(shortPostSettled.glowIntensity, closeTo(0.0, 0.001));
 
+    // Long sustained syllable: stronger scale and bloom glow than short words.
+    final longMid = computeWordKaraokeMetrics(
+      currentMs: 1700,
+      startMs: 1000,
+      durationMs: 1200,
+      fontSize: fontSize,
+    );
+    expect(longMid.colorProgress, closeTo(700 / 1200, 0.001));
+    expect(longMid.liftOffset, greaterThan(0.0));
+    expect(longMid.scale, greaterThan(shortPeak.scale));
+    expect(longMid.glowIntensity, greaterThan(shortPeak.glowIntensity));
+
+    // Line deactivation settleFactor = 0 resets lift, scale, and glow completely.
     final settled = computeWordKaraokeMetrics(
-      currentMs: 2000,
+      currentMs: 1700,
       startMs: 1000,
-      durationMs: 600,
+      durationMs: 1200,
       fontSize: fontSize,
       settleFactor: 0.0,
     );
-    expect(settled.colorProgress, 1.0);
+    expect(settled.colorProgress, closeTo(700 / 1200, 0.001));
     expect(settled.liftOffset, 0.0);
-
-    // Long syllable: lift tracks the full duration symmetrically (no 380ms cap).
-    final longHalf = computeWordKaraokeMetrics(
-      currentMs: 1500,
-      startMs: 1000,
-      durationMs: 1000,
-      fontSize: fontSize,
-    );
-    expect(longHalf.colorProgress, closeTo(0.5, 0.001));
-    expect(
-      longHalf.liftOffset,
-      closeTo(Curves.easeInOutSine.transform(0.5) * expectedMaxLift, 0.001),
-    );
-
-    final longEnd = computeWordKaraokeMetrics(
-      currentMs: 2000,
-      startMs: 1000,
-      durationMs: 1000,
-      fontSize: fontSize,
-    );
-    expect(longEnd.colorProgress, 1.0);
-    expect(longEnd.liftOffset, closeTo(expectedMaxLift, 0.001));
-
-    // Very short syllable: still respects minimum lift duration.
-    final shortAtColorEnd = computeWordKaraokeMetrics(
-      currentMs: 1060,
-      startMs: 1000,
-      durationMs: 60,
-      fontSize: fontSize,
-    );
-    expect(shortAtColorEnd.colorProgress, 1.0);
-    expect(shortAtColorEnd.liftOffset, lessThan(expectedMaxLift));
-
-    final shortAtMinLiftEnd = computeWordKaraokeMetrics(
-      currentMs: 1000 + PlaybackPageUiTuning.appleLyricsWordLiftMinDurationMs,
-      startMs: 1000,
-      durationMs: 60,
-      fontSize: fontSize,
-    );
-    expect(shortAtMinLiftEnd.liftOffset, closeTo(expectedMaxLift, 0.001));
+    expect(settled.scale, 1.0);
+    expect(settled.glowIntensity, 0.0);
   });
 
   testWidgets('WordWordLyricsWidget renders inactive text when isActive is false', (tester) async {

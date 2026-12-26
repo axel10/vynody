@@ -210,4 +210,97 @@ void main() {
       30,
     );
   });
+
+  test('正常播放切行时离场行最先移动，新行及下方行按波浪逐级错峰', () {
+    // 向后切行（scrollDelta >= 0，内容视觉上移）：上方离场行先动（0ms），新行与下方行逐行递增
+    expect(
+      computeStaggeredLyricsDelayMs(
+        index: 4,
+        activeIndex: 5,
+        scrollDelta: 60,
+        isEnteringFocusMode: false,
+      ),
+      0,
+    );
+    expect(
+      computeStaggeredLyricsDelayMs(
+        index: 5,
+        activeIndex: 5,
+        scrollDelta: 60,
+        isEnteringFocusMode: false,
+      ),
+      42,
+    );
+    expect(
+      computeStaggeredLyricsDelayMs(
+        index: 6,
+        activeIndex: 5,
+        scrollDelta: 60,
+        isEnteringFocusMode: false,
+      ),
+      84,
+    );
+    expect(
+      computeStaggeredLyricsDelayMs(
+        index: 20,
+        activeIndex: 5,
+        scrollDelta: 60,
+        isEnteringFocusMode: false,
+      ),
+      320,
+    );
+
+    // 反向回滚（scrollDelta < 0，内容视觉下移）：下方行先动（0ms），新行及上方行逐行递增
+    expect(
+      computeStaggeredLyricsDelayMs(
+        index: 6,
+        activeIndex: 5,
+        scrollDelta: -60,
+        isEnteringFocusMode: false,
+      ),
+      0,
+    );
+    expect(
+      computeStaggeredLyricsDelayMs(
+        index: 5,
+        activeIndex: 5,
+        scrollDelta: -60,
+        isEnteringFocusMode: false,
+      ),
+      42,
+    );
+    expect(
+      computeStaggeredLyricsDelayMs(
+        index: 4,
+        activeIndex: 5,
+        scrollDelta: -60,
+        isEnteringFocusMode: false,
+      ),
+      84,
+    );
+  });
+
+  testWidgets('弹簧错峰滚动由初始位移平滑收敛至 0', (tester) async {
+    final int trigger = DateTime.now().millisecondsSinceEpoch;
+    await tester.pumpWidget(
+      _host(enabled: true, scrollTriggerTime: trigger, onProbeInit: () {}),
+    );
+
+    double currentY() {
+      final Transform transform = tester.widget<Transform>(
+        find.byType(Transform).first,
+      );
+      return transform.transform.getTranslation().y;
+    }
+
+    // 刚触发时保留初始位移（scrollDelta = 40）
+    expect(currentY(), closeTo(40.0, 0.01));
+
+    // 经过约 1.5 秒弹簧完全收敛归零
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pump(const Duration(milliseconds: 1000));
+    expect(currentY(), closeTo(0.0, 0.05));
+    expect(tester.takeException(), isNull);
+  });
 }

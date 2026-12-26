@@ -80,15 +80,34 @@ class PlaybackPageUiTuning {
   static const double appleLyricsMinBlurSigma = 0.4; // 苹果样式歌词最小模糊强度
   static const double appleLyricsMaxBlurSigma = 4.5; // 苹果样式歌词最大模糊强度
 
-  // 苹果样式逐字歌词微上抬与软边扫光参数
+  // 苹果样式歌词波浪错峰弹簧滚动参数
+  static const int appleLyricsPreScrollLeadMs = 180; // 切行前瞻滚动提前量（仅提前触发滚动，不提前高亮）
+  static const double appleLyricsSpringMass = 1.0;
+  static const double appleLyricsSpringStiffness = 180.0; // 弹簧刚度（起速干脆、收尾柔和）
+  static const double appleLyricsSpringDamping = 25.0; // 弹簧阻尼（接近临界阻尼，约 0.93）
+  static const int appleLyricsStaggerStepMs = 42; // 正常播放向后切行时每行递增错峰步长
+  static const int appleLyricsStaggerMaxDelayMs = 320; // 错峰最大延迟上限
+
+  // 苹果样式逐字歌词微上抬、长音微缩放、外发光与柔边扫光参数
   static const double appleLyricsWordLiftFactor = 0.08; // 按字号比例计算上抬幅度
   static const double appleLyricsWordLiftMin = 1.5;
   static const double appleLyricsWordLiftMax = 2.8;
-  static const int appleLyricsWordLiftMinDurationMs = 800;
+  static const int appleLyricsWordLiftMinDurationMs = 220; // 短词最小上抬时长（避免短词迟滞漂浮）
+  static const int appleLyricsWordLiftMaxRiseDurationMs = 900; // 上抬阶段最大时长
+  static const int appleLyricsWordSustainThresholdMs = 500; // 超过此时长开始视为长拖音
+  static const int appleLyricsWordSustainFullMs = 1000; // 达到此时长获得完整长音增强
+  static const int appleLyricsWordPostSettleDurationMs = 320; // 单词唱完后微缩放/发光的淡出时长
   static const int appleLyricsWordSettleDurationMs = 300; // 切行时平滑回落时长，与外层 AnimatedDefaultTextStyle 同步
-  static const double appleLyricsWordSoftEdgeFactor = 0.65; // 软边宽度系数（乘以 fontSize）
-  static const double appleLyricsWordSoftEdgeMin = 8.0;
-  static const double appleLyricsWordSoftEdgeMax = 20.0;
+  static const double appleLyricsWordBaseScaleExtra = 0.012; // 普通词轻盈微放大增量
+  static const double appleLyricsWordSustainScaleExtra = 0.032; // 长拖音额外微放大增量
+  static const double appleLyricsWordBaseGlowIntensity = 0.35; // 普通词亮起时的轻柔辉光强度
+  static const double appleLyricsWordSustainGlowExtra = 0.65; // 长拖音额外辉光强度
+  static const double appleLyricsWordGlowBlurFactor = 0.28; // 辉光模糊半径系数（乘以 fontSize）
+  static const double appleLyricsWordGlowBlurMin = 5.0;
+  static const double appleLyricsWordGlowBlurMax = 14.0;
+  static const double appleLyricsWordSoftEdgeFactor = 0.85; // 软边宽度系数（乘以 fontSize）
+  static const double appleLyricsWordSoftEdgeMin = 10.0;
+  static const double appleLyricsWordSoftEdgeMax = 44.0;
 
 
   // 歌词自适应字体大小配置参数

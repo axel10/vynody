@@ -128,7 +128,9 @@ class _LyricsPanelState extends rpod.ConsumerState<LyricsPanel> {
   bool? _lastBuiltIsFocusMode;
   double _lastScrollDelta = 0.0;
   int _scrollTriggerTime = 0;
+  int _scrollAnchorIndex = -1;
   int? _lastBuiltScrollTriggerTime;
+  int? _lastBuiltScrollAnchorIndex;
   bool _enteringFocusModeTriggered = false;
   bool _isEnteringFocusMode = false;
   int _firstVisibleIndex = 0;
@@ -566,6 +568,7 @@ class _LyricsPanelState extends rpod.ConsumerState<LyricsPanel> {
           _lastActiveIndex = -1;
           _lastScrollDelta = 0.0;
           _scrollTriggerTime = 0;
+          _scrollAnchorIndex = -1;
         }
       }
     }
@@ -1353,7 +1356,11 @@ class _LyricsPanelState extends rpod.ConsumerState<LyricsPanel> {
       return;
     }
 
-    final activeIndex = _activeLineIndex(entries, isGenerating: isGenerating);
+    final activeIndex = _scrollTargetLineIndex(
+      entries,
+      isGenerating: isGenerating,
+      allowPreScroll: !force,
+    );
     if (activeIndex < 0 || (!force && activeIndex == _lastActiveIndex)) return;
 
     bool shouldScroll = true;
@@ -1628,6 +1635,17 @@ class _LyricsPanelState extends rpod.ConsumerState<LyricsPanel> {
             ? math.max(1500.0, viewportHeight * 1.5)
             : math.max(800.0, viewportHeight * 0.9);
         final bool isBigJump = delta.abs() > maxDelta || isInitialScroll;
+        final triggerTime = DateTime.now().millisecondsSinceEpoch;
+        if (kDebugMode) {
+          debugPrint(
+            '[LyricJitter][scrollToLine] index=$index '
+            'from=${currentOffset.toStringAsFixed(2)} '
+            'to=${target.toStringAsFixed(2)} '
+            'delta=${delta.toStringAsFixed(2)} '
+            'isInitial=$isInitialScroll isBigJump=$isBigJump '
+            'isEntering=$isEntering trigger=$triggerTime',
+          );
+        }
         _scrollController.jumpTo(target);
         _enteringFocusModeTriggered = false;
         final firstVisible = _findClosestLineIndex(target, itemCenters);
@@ -1636,9 +1654,11 @@ class _LyricsPanelState extends rpod.ConsumerState<LyricsPanel> {
             if (widget.isTransitioning || isInitialScroll || isBigJump) {
               _lastScrollDelta = 0.0;
               _scrollTriggerTime = 0;
+              _scrollAnchorIndex = index;
             } else {
               _lastScrollDelta = delta;
-              _scrollTriggerTime = DateTime.now().millisecondsSinceEpoch;
+              _scrollTriggerTime = triggerTime;
+              _scrollAnchorIndex = index;
             }
             _isEnteringFocusMode = isEntering;
             _firstVisibleIndex = firstVisible;
@@ -1687,6 +1707,46 @@ class _LyricsPanelState extends rpod.ConsumerState<LyricsPanel> {
         itemCenters: _currentItemCenters,
       );
     }
+  }
+
+  int _scrollTargetLineIndex(
+    List<LyricsDisplayEntry> displayEntries, {
+    bool isGenerating = false,
+    bool allowPreScroll = false,
+  }) {
+    final baseIndex = _activeLineIndex(
+      displayEntries,
+      isGenerating: isGenerating,
+    );
+    if (baseIndex < 0 ||
+        !allowPreScroll ||
+        !_isFocusMode ||
+        isGenerating ||
+        _overrideActiveIndex != null) {
+      return baseIndex;
+    }
+    if (!ref.read(audioIsPlayingProvider)) {
+      return baseIndex;
+    }
+
+    final leadMs = math.max(
+      0,
+      _adjustedPositionMilliseconds +
+          PlaybackPageUiTuning.appleLyricsPreScrollLeadMs,
+    );
+    int low = baseIndex;
+    int high = displayEntries.length - 1;
+    int leadIndex = baseIndex;
+    while (low <= high) {
+      final mid = (low + high) >> 1;
+      if (displayEntries[mid].timestampMs <= leadMs) {
+        leadIndex = mid;
+        low = mid + 1;
+      } else {
+        high = mid - 1;
+      }
+    }
+    return leadIndex;
   }
 
   int _activeLineIndex(
@@ -2124,6 +2184,14 @@ class _LyricsPanelState extends rpod.ConsumerState<LyricsPanel> {
             final delta = newTop - oldTop;
             if (delta.abs() > 0.01) {
               final newOffset = currentOffset + delta;
+              if (kDebugMode) {
+                debugPrint(
+                  '[LyricJitter][correctPixels] k=$k activeIndex=$activeIndex '
+                  'from=${currentOffset.toStringAsFixed(2)} '
+                  'to=${newOffset.toStringAsFixed(2)} '
+                  'delta=${delta.toStringAsFixed(2)}',
+                );
+              }
               _scrollController.position.correctPixels(newOffset);
             }
           }
@@ -2220,6 +2288,7 @@ class _LyricsPanelState extends rpod.ConsumerState<LyricsPanel> {
             currentSong != _lastBuiltCurrentSong ||
             _isFocusMode != _lastBuiltIsFocusMode ||
             _scrollTriggerTime != _lastBuiltScrollTriggerTime ||
+            _scrollAnchorIndex != _lastBuiltScrollAnchorIndex ||
             _isEnteringFocusMode != _lastBuiltIsEnteringFocusMode ||
             _firstVisibleIndex != _lastBuiltFirstVisibleIndex ||
             isSmallWin != _lastBuiltIsSmallWin ||
@@ -2255,6 +2324,7 @@ class _LyricsPanelState extends rpod.ConsumerState<LyricsPanel> {
           _lastBuiltCurrentSong = currentSong;
           _lastBuiltIsFocusMode = _isFocusMode;
           _lastBuiltScrollTriggerTime = _scrollTriggerTime;
+          _lastBuiltScrollAnchorIndex = _scrollAnchorIndex;
           _lastBuiltIsEnteringFocusMode = _isEnteringFocusMode;
           _lastBuiltFirstVisibleIndex = _firstVisibleIndex;
           _lastBuiltIsSmallWin = isSmallWin;
@@ -2320,6 +2390,9 @@ class _LyricsPanelState extends rpod.ConsumerState<LyricsPanel> {
             },
             scrollDelta: _lastScrollDelta,
             scrollTriggerTime: _scrollTriggerTime,
+            scrollAnchorIndex: _scrollAnchorIndex >= 0
+                ? _scrollAnchorIndex
+                : activeIndex,
             isEnteringFocusMode: _isEnteringFocusMode,
             firstVisibleIndex: _firstVisibleIndex,
             isSmallWin: isSmallWin,

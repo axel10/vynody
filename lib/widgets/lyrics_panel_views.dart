@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/physics.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -145,6 +146,7 @@ class LyricsPanelTimedLyricsView extends StatefulWidget {
     this.onLineTapped,
     required this.scrollDelta,
     required this.scrollTriggerTime,
+    this.scrollAnchorIndex,
     required this.isEnteringFocusMode,
     required this.firstVisibleIndex,
     required this.isSmallWin,
@@ -202,6 +204,7 @@ class LyricsPanelTimedLyricsView extends StatefulWidget {
   final ValueChanged<int>? onLineTapped;
   final double scrollDelta;
   final int scrollTriggerTime;
+  final int? scrollAnchorIndex;
   final bool isEnteringFocusMode;
   final int firstVisibleIndex;
   final bool isSmallWin;
@@ -404,7 +407,9 @@ class _LyricsPanelTimedLyricsViewState
                                   key: ValueKey('lyric_active_$index'),
                                   child: StaggeredAppleLyricsScrollWrapper(
                                     index: index,
-                                    activeIndex: widget.activeIndex,
+                                    activeIndex:
+                                        widget.scrollAnchorIndex ??
+                                        widget.activeIndex,
                                     scrollDelta: widget.scrollDelta,
                                     scrollTriggerTime: widget.scrollTriggerTime,
                                     isEnteringFocusMode:
@@ -530,7 +535,8 @@ class _LyricsPanelTimedLyricsViewState
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Row(
-                                      mainAxisAlignment: MainAxisAlignment.start,
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.start,
                                       children: [
                                         Expanded(
                                           child: AnimatedDefaultTextStyle(
@@ -562,6 +568,8 @@ class _LyricsPanelTimedLyricsViewState
                                                         isLeftAligned,
                                                     layoutMaxWidth:
                                                         layoutMaxWidth,
+                                                    enableGlow:
+                                                        !widget.isLowMidEnd,
                                                   )
                                                 : Text(line.text),
                                           ),
@@ -821,7 +829,9 @@ class _LyricsPanelTimedLyricsViewState
                               final Widget resultWidget =
                                   StaggeredAppleLyricsScrollWrapper(
                                     index: index,
-                                    activeIndex: widget.activeIndex,
+                                    activeIndex:
+                                        widget.scrollAnchorIndex ??
+                                        widget.activeIndex,
                                     scrollDelta: widget.scrollDelta,
                                     scrollTriggerTime: widget.scrollTriggerTime,
                                     isEnteringFocusMode:
@@ -1003,22 +1013,31 @@ int computeStaggeredLyricsDelayMs({
       return math.min(240, (activeIndex - index) * 15);
     }
   }
-  if (index > activeIndex) {
-    return math.min(300, (index - activeIndex) * 24);
-  } else if (index < activeIndex) {
-    return math.min(120, (activeIndex - index) * 12);
+  // 正常播放波浪错峰：
+  // 向下切行（scrollDelta >= 0，内容视觉上移）时，离场行（index < activeIndex）最先移动拉开空间，
+  // 新激活行与下方行按递增延迟逐行跟进；反向回滚时对称处理。
+  if (scrollDelta >= 0) {
+    if (index < activeIndex) return 0;
+    return math.min(
+      PlaybackPageUiTuning.appleLyricsStaggerMaxDelayMs,
+      (index - activeIndex + 1) * PlaybackPageUiTuning.appleLyricsStaggerStepMs,
+    );
   } else {
-    return 0;
+    if (index > activeIndex) return 0;
+    return math.min(
+      PlaybackPageUiTuning.appleLyricsStaggerMaxDelayMs,
+      (activeIndex - index + 1) * PlaybackPageUiTuning.appleLyricsStaggerStepMs,
+    );
   }
 }
 
-/// 苹果歌词面板在滚动 / 切行时给附近行做的「逐行错峰滑入」包装层。
+/// 苹果歌词面板在滚动 / 切行时给附近行做的「逐行波浪错峰弹簧」包装层。
 ///
 /// 这一层**必须常驻**，不允许按条件增删：错峰窗口的边界跟着
 /// `firstVisibleIndex` 走，若进出窗口时增删包裹层，行子树根类型变化 →
 /// 整行 Element 重建 → 行内 `AppleLyricTranslationFadeIn` 丢 State、译文
 /// 重播淡入（表现为「跳到下一行时译文又淡入一次」）。
-/// 真正参不参与动画由 [enabled] 决定；未启用时不持有 AnimationController，
+/// 真正参不参与动画由 [enabled] 决定；未启用时不持有 Ticker，
 /// 只透传 child，避免上千行常驻 ticker。
 class StaggeredAppleLyricsScrollWrapper extends StatefulWidget {
   final Widget child;
@@ -1052,43 +1071,86 @@ class StaggeredAppleLyricsScrollWrapper extends StatefulWidget {
 class _StaggeredAppleLyricsScrollWrapperState
     extends State<StaggeredAppleLyricsScrollWrapper>
     with TickerProviderStateMixin {
-  AnimationController? _controller;
-  Animation<double>? _animation;
+  static const SpringDescription _springDescription = SpringDescription(
+    mass: PlaybackPageUiTuning.appleLyricsSpringMass,
+    stiffness: PlaybackPageUiTuning.appleLyricsSpringStiffness,
+    damping: PlaybackPageUiTuning.appleLyricsSpringDamping,
+  );
+
+  final ValueNotifier<double> _offsetNotifier = ValueNotifier<double>(0.0);
+  Ticker? _ticker;
+  SpringSimulation? _simulation;
+  double _delaySeconds = 0.0;
   double _startOffset = 0.0;
   double _currentOffset = 0.0;
-  Timer? _delayTimer;
+  double _currentVelocity = 0.0;
 
-  static const Duration _animationDuration = Duration(milliseconds: 550);
-
-  void _ensureController() {
-    if (_controller != null) return;
-    final controller = AnimationController(
-      vsync: this,
-      duration: _animationDuration,
-    );
-    _controller = controller;
-    _animation = CurvedAnimation(
-      parent: controller,
-      curve: Curves.easeOutCubic,
-    );
+  void _ensureTicker() {
+    _ticker ??= createTicker(_onTick);
   }
 
   /// 退出错峰窗口（或转场）时彻底释放 ticker，只留下一个空 State。
-  void _releaseController() {
-    _delayTimer?.cancel();
-    _delayTimer = null;
-    _controller?.dispose();
-    _controller = null;
-    _animation = null;
-    _currentOffset = 0.0;
+  void _releaseTicker() {
+    _ticker?.stop();
+    _ticker?.dispose();
+    _ticker = null;
+    _simulation = null;
+    _delaySeconds = 0.0;
     _startOffset = 0.0;
+    _currentOffset = 0.0;
+    _currentVelocity = 0.0;
+    _offsetNotifier.value = 0.0;
+  }
+
+  void _onTick(Duration elapsed) {
+    if (!mounted || widget.isTransitioning || !widget.enabled) {
+      _ticker?.stop();
+      _simulation = null;
+      _currentOffset = 0.0;
+      _currentVelocity = 0.0;
+      _offsetNotifier.value = 0.0;
+      return;
+    }
+
+    final sim = _simulation;
+    if (sim == null) {
+      _ticker?.stop();
+      return;
+    }
+
+    final double t = elapsed.inMicroseconds / 1000000.0 - _delaySeconds;
+    if (t <= 0.0) {
+      _currentOffset = _startOffset;
+      _currentVelocity = 0.0;
+    } else if (sim.isDone(t) || t > 2.5) {
+      if (kDebugMode && widget.index == widget.activeIndex) {
+        final finalX = sim.x(t);
+        final finalV = sim.dx(t);
+        debugPrint(
+          '[LyricJitter][springDone] idx=${widget.index} '
+          't=${t.toStringAsFixed(3)}s delay=${_delaySeconds.toStringAsFixed(3)}s '
+          'prevOffset=${_currentOffset.toStringAsFixed(4)} '
+          'simX=${finalX.toStringAsFixed(4)} simV=${finalV.toStringAsFixed(4)} '
+          'isDone=${sim.isDone(t)} trigger=${widget.scrollTriggerTime}',
+        );
+      }
+      _currentOffset = 0.0;
+      _currentVelocity = 0.0;
+      _simulation = null;
+      _ticker?.stop();
+    } else {
+      _currentOffset = sim.x(t);
+      _currentVelocity = sim.dx(t);
+    }
+
+    _offsetNotifier.value = _currentOffset;
   }
 
   @override
   void initState() {
     super.initState();
     if (!widget.enabled) return;
-    _ensureController();
+    _ensureTicker();
 
     final double maxDelta = widget.isEnteringFocusMode ? 1500.0 : 800.0;
     final timePassed =
@@ -1106,13 +1168,13 @@ class _StaggeredAppleLyricsScrollWrapperState
     super.didUpdateWidget(oldWidget);
 
     if (!widget.enabled) {
-      _releaseController();
+      _releaseTicker();
       return;
     }
-    if (_controller == null) {
-      // 刚刚进入错峰窗口：补建控制器；仅当滚动参数未过期且非转场时才播一次，
+    if (_ticker == null) {
+      // 刚刚进入错峰窗口：补建 ticker；仅当滚动参数未过期且非转场时才播一次，
       // 避免重新进入焦点模式但尚未 jumpTo 的瞬间重播历史位移。
-      _ensureController();
+      _ensureTicker();
       final double maxDelta = widget.isEnteringFocusMode ? 1500.0 : 800.0;
       final timePassed =
           DateTime.now().millisecondsSinceEpoch - widget.scrollTriggerTime;
@@ -1129,10 +1191,12 @@ class _StaggeredAppleLyricsScrollWrapperState
     if (widget.isTransitioning ||
         widget.scrollTriggerTime <= 0 ||
         widget.scrollDelta.abs() > maxDelta) {
-      _delayTimer?.cancel();
-      _controller!.stop();
+      _ticker!.stop();
+      _simulation = null;
       _currentOffset = 0.0;
+      _currentVelocity = 0.0;
       _startOffset = 0.0;
+      _offsetNotifier.value = 0.0;
       return;
     }
 
@@ -1143,16 +1207,18 @@ class _StaggeredAppleLyricsScrollWrapperState
   }
 
   void _startAnimation() {
-    final controller = _controller;
-    if (controller == null) return;
+    final ticker = _ticker;
+    if (ticker == null) return;
 
-    _delayTimer?.cancel();
-    controller.stop();
+    ticker.stop();
 
     final double maxDelta = widget.isEnteringFocusMode ? 1500.0 : 800.0;
     if (widget.scrollDelta.abs() > maxDelta || widget.scrollTriggerTime <= 0) {
+      _simulation = null;
       _currentOffset = 0.0;
+      _currentVelocity = 0.0;
       _startOffset = 0.0;
+      _offsetNotifier.value = 0.0;
       return;
     }
 
@@ -1163,52 +1229,51 @@ class _StaggeredAppleLyricsScrollWrapperState
       isEnteringFocusMode: widget.isEnteringFocusMode,
     );
 
+    _delaySeconds = delayMs / 1000.0;
+    final prevOffset = _currentOffset;
+    final prevVelocity = _currentVelocity;
     _startOffset = widget.scrollDelta + _currentOffset;
+    _currentOffset = _startOffset;
+    _offsetNotifier.value = _currentOffset;
 
-    if (delayMs == 0) {
-      controller.forward(from: 0.0);
-    } else {
-      _delayTimer = Timer(Duration(milliseconds: delayMs), () {
-        if (mounted) {
-          _controller?.forward(from: 0.0);
-        }
-      });
+    if (kDebugMode && widget.index == widget.activeIndex) {
+      debugPrint(
+        '[LyricJitter][springStart] idx=${widget.index} '
+        'delta=${widget.scrollDelta.toStringAsFixed(2)} '
+        'prevOffset=${prevOffset.toStringAsFixed(2)} '
+        'prevVel=${prevVelocity.toStringAsFixed(2)} '
+        'startOffset=${_startOffset.toStringAsFixed(2)} '
+        'delayMs=$delayMs trigger=${widget.scrollTriggerTime}',
+      );
     }
+
+    _simulation = SpringSimulation(
+      _springDescription,
+      _startOffset,
+      0.0,
+      _currentVelocity,
+    );
+    ticker.start();
   }
 
   @override
   void dispose() {
-    _delayTimer?.cancel();
-    _controller?.dispose();
+    _ticker?.dispose();
+    _offsetNotifier.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    // 结构必须恒定：ExcludeSemantics > AnimatedBuilder > Transform > child。
+    // 结构必须恒定：ExcludeSemantics > ValueListenableBuilder > Transform > child。
     // 未启用时只是不产生位移，绝不删层 —— 少一层就会让 child 换父级而重建。
-    final Animation<double> animation =
-        _animation ?? const AlwaysStoppedAnimation<double>(0.0);
     return ExcludeSemantics(
-      child: AnimatedBuilder(
-        animation: animation,
+      child: ValueListenableBuilder<double>(
+        valueListenable: _offsetNotifier,
         child: widget.child,
-        builder: (context, child) {
-          final controller = _controller;
-          if (controller != null && !widget.isTransitioning) {
-            if (controller.isAnimating) {
-              _currentOffset = _startOffset * (1.0 - animation.value);
-            } else if (_delayTimer?.isActive ?? false) {
-              _currentOffset = _startOffset;
-            } else {
-              _currentOffset = 0.0;
-            }
-          } else {
-            _currentOffset = 0.0;
-          }
-
+        builder: (context, offsetY, child) {
           return Transform.translate(
-            offset: Offset(0.0, _currentOffset),
+            offset: Offset(0.0, widget.isTransitioning ? 0.0 : offsetY),
             child: child,
           );
         },
@@ -1222,10 +1287,14 @@ class WordKaraokeMetrics {
   const WordKaraokeMetrics({
     required this.colorProgress,
     required this.liftOffset,
+    this.scale = 1.0,
+    this.glowIntensity = 0.0,
   });
 
   final double colorProgress;
   final double liftOffset;
+  final double scale;
+  final double glowIntensity;
 }
 
 @visibleForTesting
@@ -1236,39 +1305,86 @@ WordKaraokeMetrics computeWordKaraokeMetrics({
   required double fontSize,
   double settleFactor = 1.0,
 }) {
-  final double maxLift = (fontSize *
-          PlaybackPageUiTuning.appleLyricsWordLiftFactor)
-      .clamp(
-        PlaybackPageUiTuning.appleLyricsWordLiftMin,
-        PlaybackPageUiTuning.appleLyricsWordLiftMax,
-      )
-      .toDouble();
-
   if (currentMs < startMs) {
-    return const WordKaraokeMetrics(colorProgress: 0.0, liftOffset: 0.0);
+    return const WordKaraokeMetrics(
+      colorProgress: 0.0,
+      liftOffset: 0.0,
+      scale: 1.0,
+      glowIntensity: 0.0,
+    );
   }
 
+  final int elapsedMs = currentMs - startMs;
   final double colorProgress;
   if (durationMs <= 0 || currentMs >= startMs + durationMs) {
     colorProgress = 1.0;
   } else {
-    colorProgress = ((currentMs - startMs) / durationMs).clamp(0.0, 1.0);
+    colorProgress = (elapsedMs / durationMs).clamp(0.0, 1.0);
   }
 
-  final int liftDurationMs = math.max(
+  final int sustainSpan =
+      PlaybackPageUiTuning.appleLyricsWordSustainFullMs -
+      PlaybackPageUiTuning.appleLyricsWordSustainThresholdMs;
+  final double sustainFactor = sustainSpan > 0
+      ? ((durationMs - PlaybackPageUiTuning.appleLyricsWordSustainThresholdMs) /
+                sustainSpan)
+            .clamp(0.0, 1.0)
+      : 0.0;
+
+  final double maxLift =
+      (fontSize * PlaybackPageUiTuning.appleLyricsWordLiftFactor)
+          .clamp(
+            PlaybackPageUiTuning.appleLyricsWordLiftMin,
+            PlaybackPageUiTuning.appleLyricsWordLiftMax,
+          )
+          .toDouble();
+
+  final int riseDurationMs = durationMs.clamp(
     PlaybackPageUiTuning.appleLyricsWordLiftMinDurationMs,
-    durationMs,
+    PlaybackPageUiTuning.appleLyricsWordLiftMaxRiseDurationMs,
   );
-  final double rawLiftT = ((currentMs - startMs) / liftDurationMs).clamp(
-    0.0,
-    1.0,
+  final int holdEndMs = math.max(durationMs, riseDurationMs);
+
+  final double riseT = Curves.easeOutCubic.transform(
+    (elapsedMs / riseDurationMs).clamp(0.0, 1.0),
   );
-  final double liftOffset =
-      Curves.easeInOutSine.transform(rawLiftT) * maxLift * settleFactor;
+  final double postDecayT = elapsedMs <= holdEndMs
+      ? 0.0
+      : Curves.easeOutCubic.transform(
+          ((elapsedMs - holdEndMs) /
+                  PlaybackPageUiTuning.appleLyricsWordPostSettleDurationMs)
+              .clamp(0.0, 1.0),
+        );
+
+  // 逐字抬起后在当前行内保持抬起高度，直到整行切走时随 settleFactor 统一下落，
+  // 避免行内已唱完的字逐个掉回基线造成跳动。
+  final double liftOffset = riseT * maxLift * settleFactor;
+
+  final double peakExtraScale =
+      PlaybackPageUiTuning.appleLyricsWordBaseScaleExtra +
+      sustainFactor * PlaybackPageUiTuning.appleLyricsWordSustainScaleExtra;
+  final double scaleRiseDuration = math.max(120.0, riseDurationMs * 0.7);
+  final double scaleEnvelope = elapsedMs <= holdEndMs
+      ? Curves.easeOutCubic.transform(
+          (elapsedMs / scaleRiseDuration).clamp(0.0, 1.0),
+        )
+      : (1.0 - postDecayT);
+  final double scale = 1.0 + peakExtraScale * scaleEnvelope * settleFactor;
+
+  final double peakGlow =
+      PlaybackPageUiTuning.appleLyricsWordBaseGlowIntensity +
+      sustainFactor * PlaybackPageUiTuning.appleLyricsWordSustainGlowExtra;
+  final double glowIn = Curves.easeOutCubic.transform(
+    (colorProgress / 0.25).clamp(0.0, 1.0),
+  );
+  final double glowIntensity =
+      (peakGlow * glowIn * (1.0 - postDecayT) * settleFactor).clamp(0.0, 1.0);
 
   return WordKaraokeMetrics(
     colorProgress: colorProgress,
     liftOffset: liftOffset,
+    scale: scale,
+    glowIntensity: glowIntensity,
   );
 }
 
@@ -1426,6 +1542,7 @@ class WordWordLyricsWidget extends ConsumerStatefulWidget {
     required this.isLeftAligned,
     this.isActive = true,
     this.layoutMaxWidth,
+    this.enableGlow = true,
   });
 
   final List<LyricWord> words;
@@ -1435,6 +1552,7 @@ class WordWordLyricsWidget extends ConsumerStatefulWidget {
   final bool isLeftAligned;
   final bool isActive;
   final double? layoutMaxWidth;
+  final bool enableGlow;
 
   @override
   ConsumerState<WordWordLyricsWidget> createState() =>
@@ -1737,11 +1855,19 @@ class _WordWordLyricsWidgetState extends ConsumerState<WordWordLyricsWidget>
         whitePainter.width,
         whitePainter.height,
       );
-      final imageBounds = rect.expandToInclude(painterBounds).inflate(4.0);
+      final rawBounds = rect.expandToInclude(painterBounds).inflate(4.0);
       final pixelW =
-          (imageBounds.width * devicePixelRatio).ceil().clamp(1, 4096);
+          (rawBounds.width * devicePixelRatio).ceil().clamp(1, 4096);
       final pixelH =
-          (imageBounds.height * devicePixelRatio).ceil().clamp(1, 4096);
+          (rawBounds.height * devicePixelRatio).ceil().clamp(1, 4096);
+      // 保持 imageBounds 逻辑尺寸与 pixelW/pixelH 严格 1:1 对齐，
+      // 避免 drawImageRect 因 ceil() 取整差值把每个字/词轻微横向压窄。
+      final imageBounds = Rect.fromLTWH(
+        rawBounds.left,
+        rawBounds.top,
+        pixelW / devicePixelRatio,
+        pixelH / devicePixelRatio,
+      );
       final recorder = ui.PictureRecorder();
       final canvas = Canvas(recorder);
       canvas.scale(devicePixelRatio, devicePixelRatio);
@@ -1953,6 +2079,13 @@ class _WordWordLyricsWidgetState extends ConsumerState<WordWordLyricsWidget>
               PlaybackPageUiTuning.appleLyricsWordSoftEdgeMax,
             )
             .toDouble();
+    final glowBlurSigma =
+        (fontSize * PlaybackPageUiTuning.appleLyricsWordGlowBlurFactor)
+            .clamp(
+              PlaybackPageUiTuning.appleLyricsWordGlowBlurMin,
+              PlaybackPageUiTuning.appleLyricsWordGlowBlurMax,
+            )
+            .toDouble();
     final metrics = [
       for (final seg in cache.segments)
         computeWordKaraokeMetrics(
@@ -1973,6 +2106,8 @@ class _WordWordLyricsWidgetState extends ConsumerState<WordWordLyricsWidget>
           inactiveColor: widget.inactiveColor,
           overrideActiveColor: overrideActiveColor,
           softEdgePx: softEdgePx,
+          enableGlow: widget.enableGlow,
+          glowBlurSigma: glowBlurSigma,
         ),
       ),
     );
@@ -2104,6 +2239,8 @@ class _WordKaraokePainter extends CustomPainter {
     required this.inactiveColor,
     required this.softEdgePx,
     this.overrideActiveColor,
+    this.enableGlow = true,
+    this.glowBlurSigma = 8.0,
   });
 
   final List<_WordSegment> segments;
@@ -2112,6 +2249,60 @@ class _WordKaraokePainter extends CustomPainter {
   final Color inactiveColor;
   final Color? overrideActiveColor;
   final double softEdgePx;
+  final bool enableGlow;
+  final double glowBlurSigma;
+
+  void _paintSliceGlow({
+    required Canvas canvas,
+    required ui.Image image,
+    required Rect srcRect,
+    required Rect dstRect,
+    required Rect sliceRect,
+    required bool isRtl,
+    required double sliceProgress,
+    required Color effectiveActiveColor,
+    required double glowIntensity,
+  }) {
+    if (!enableGlow || glowIntensity <= 0.01 || sliceProgress <= 0.0) {
+      return;
+    }
+    final double glowAlpha = (glowIntensity * 0.52 * effectiveActiveColor.a)
+        .clamp(0.0, 0.72);
+    if (glowAlpha <= 0.005) return;
+
+    final glowPaint = ui.Paint()
+      ..filterQuality = ui.FilterQuality.medium
+      ..maskFilter = ui.MaskFilter.blur(ui.BlurStyle.normal, glowBlurSigma)
+      ..colorFilter = ui.ColorFilter.mode(
+        effectiveActiveColor.withValues(alpha: glowAlpha),
+        ui.BlendMode.srcIn,
+      );
+
+    if (sliceProgress >= 1.0 || sliceRect.width <= 0.0) {
+      canvas.drawImageRect(image, srcRect, dstRect, glowPaint);
+      return;
+    }
+
+    final double pad = glowBlurSigma * 2.0;
+    final double litWidth = sliceRect.width * sliceProgress;
+    final Rect clipRect = isRtl
+        ? Rect.fromLTRB(
+            sliceRect.right - litWidth - pad * 0.35,
+            dstRect.top - pad,
+            dstRect.right + pad,
+            dstRect.bottom + pad,
+          )
+        : Rect.fromLTRB(
+            dstRect.left - pad,
+            dstRect.top - pad,
+            sliceRect.left + litWidth + pad * 0.35,
+            dstRect.bottom + pad,
+          );
+    canvas.save();
+    canvas.clipRect(clipRect);
+    canvas.drawImageRect(image, srcRect, dstRect, glowPaint);
+    canvas.restore();
+  }
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -2121,6 +2312,9 @@ class _WordKaraokePainter extends CustomPainter {
       final wordMetrics = metrics[i];
       final colorProgress = wordMetrics.colorProgress;
       final liftOffset = wordMetrics.liftOffset;
+      final scale = wordMetrics.scale;
+      final glowIntensity = wordMetrics.glowIntensity;
+      final bool hasScale = (scale - 1.0).abs() > 0.0005;
 
       for (final slice in segment.slices) {
         final double span = slice.fractionEnd - slice.fractionStart;
@@ -2143,6 +2337,30 @@ class _WordKaraokePainter extends CustomPainter {
             image.height.toDouble(),
           );
           final dstRect = slice.imageBounds.shift(Offset(0.0, -liftOffset));
+          final rect = slice.rect.shift(Offset(0.0, -liftOffset));
+
+          if (hasScale) {
+            final pivot = rect.center;
+            canvas.save();
+            canvas.translate(pivot.dx, pivot.dy);
+            canvas.scale(scale, scale);
+            canvas.translate(-pivot.dx, -pivot.dy);
+          }
+
+          if (sliceProgress > 0.0) {
+            _paintSliceGlow(
+              canvas: canvas,
+              image: image,
+              srcRect: srcRect,
+              dstRect: dstRect,
+              sliceRect: rect,
+              isRtl: slice.isRtl,
+              sliceProgress: sliceProgress,
+              effectiveActiveColor: effectiveActiveColor,
+              glowIntensity: glowIntensity,
+            );
+          }
+
           if (sliceProgress <= 0.0) {
             canvas.drawImageRect(
               image,
@@ -2168,7 +2386,6 @@ class _WordKaraokePainter extends CustomPainter {
                 ),
             );
           } else {
-            final rect = slice.rect.shift(Offset(0.0, -liftOffset));
             final width = rect.width;
             if (width <= 0.0) {
               canvas.drawImageRect(
@@ -2221,12 +2438,22 @@ class _WordKaraokePainter extends CustomPainter {
               canvas.restore();
             }
           }
+
+          if (hasScale) {
+            canvas.restore();
+          }
           continue;
         }
 
         canvas.save();
         if (liftOffset != 0.0) {
           canvas.translate(0.0, -liftOffset);
+        }
+        if (hasScale) {
+          final pivot = slice.rect.center;
+          canvas.translate(pivot.dx, pivot.dy);
+          canvas.scale(scale, scale);
+          canvas.translate(-pivot.dx, -pivot.dy);
         }
 
         if (sliceProgress <= 0.0) {
@@ -2312,13 +2539,18 @@ class _WordKaraokePainter extends CustomPainter {
         oldDelegate.inactiveColor != inactiveColor ||
         oldDelegate.overrideActiveColor != overrideActiveColor ||
         oldDelegate.softEdgePx != softEdgePx ||
+        oldDelegate.enableGlow != enableGlow ||
+        oldDelegate.glowBlurSigma != glowBlurSigma ||
         oldDelegate.metrics.length != metrics.length) {
       return true;
     }
     for (int i = 0; i < metrics.length; i++) {
       final a = oldDelegate.metrics[i];
       final b = metrics[i];
-      if (a.colorProgress != b.colorProgress || a.liftOffset != b.liftOffset) {
+      if (a.colorProgress != b.colorProgress ||
+          a.liftOffset != b.liftOffset ||
+          a.scale != b.scale ||
+          a.glowIntensity != b.glowIntensity) {
         return true;
       }
     }
