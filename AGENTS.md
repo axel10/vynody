@@ -42,12 +42,7 @@ flutter run -d <device-id>               # dev run on a device
 
 - 当遇到一个复杂的、工作量大的问题时请记住先写工作计划，现状和痛点，理想状态，改动方法，写入到markdown文件里
 
-远程媒体库测试服务器：
-Navidrome：demo.navidrome.org 用户名demo 密码demo
-jellyfin：http://192.168.50.243:8096 用户名admin 密码123
-emby：http://192.168.50.243:8097 用户名：Administrator 密码123
-webdav：http://192.168.50.243:5244 用户名admin 密码123
-smb：http://192.168.50.243 用户名test 密码123
+
 
 
 ## Architecture notes
