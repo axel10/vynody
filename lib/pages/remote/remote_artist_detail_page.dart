@@ -296,12 +296,21 @@ class RemoteArtistDetailContentState
     if (oldWidget.artistId != widget.artistId ||
         oldWidget.server.id != widget.server.id ||
         oldWidget.artistName != widget.artistName) {
-      // 换艺术家时别把上一位的搜索词带过来。
+      // 换艺术家时别把上一位的搜索词与详情状态带过来。
       _queryDebounce?.cancel();
       _queryController.clear();
-      _query = '';
-      _searchOpen = false;
-      _resolvedArtistId = widget.artistId;
+      cancelSongSelection();
+      setState(() {
+        _query = '';
+        _searchOpen = false;
+        _resolvedArtistId = widget.artistId;
+        _albumSections = [];
+        _allSongs = [];
+        _artistInfo = null;
+        _isStarred = false;
+        _isLoading = true;
+        _error = null;
+      });
       _loadArtistData();
     }
   }
@@ -381,13 +390,20 @@ class RemoteArtistDetailContentState
     RemoteMediaLibraryClient client, {
     required bool isBackground,
   }) async {
+    final targetServerId = widget.server.id;
+    final targetArtistId = widget.artistId;
     try {
       final artistMap = await client.getArtist(
-        widget.artistId,
+        targetArtistId,
         artistName: widget.artistName,
       );
+      if (!mounted ||
+          widget.server.id != targetServerId ||
+          widget.artistId != targetArtistId) {
+        return;
+      }
       if (artistMap == null) {
-        if (!mounted || isBackground) return;
+        if (isBackground) return;
         final l10n = AppLocalizations.of(context)!;
         setState(() {
           _error = l10n.artistNotFound;
@@ -404,10 +420,13 @@ class RemoteArtistDetailContentState
 
       // Fetch artist bio / info if available
       final infoTargetId =
-          _resolvedArtistId.isNotEmpty ? _resolvedArtistId : widget.artistId;
+          _resolvedArtistId.isNotEmpty ? _resolvedArtistId : targetArtistId;
       if (infoTargetId.isNotEmpty) {
         client.getArtistInfo(infoTargetId).then((info) {
-          if (mounted && info != null) {
+          if (mounted &&
+              info != null &&
+              widget.server.id == targetServerId &&
+              widget.artistId == targetArtistId) {
             setState(() {
               _artistInfo = info;
             });
@@ -567,8 +586,8 @@ class RemoteArtistDetailContentState
         'sections': sections.map((s) => s.toJson()).toList(),
       };
       unawaited(MetadataDatabase().saveRemoteLibraryCache(
-        serverId: widget.server.id,
-        category: 'artist_detail_${widget.artistId}',
+        serverId: targetServerId,
+        category: 'artist_detail_$targetArtistId',
         dataJson: jsonEncode(cachePayload),
         count: accumulatedSongs.length,
       ));

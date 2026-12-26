@@ -978,31 +978,6 @@ Future<void> _handleArtistMenuSelection({
   }
 }
 
-/// Helper to fetch tracks of a playlist on-demand if not already supplied
-Future<List<MusicFile>> _fetchPlaylistTracks(
-  RemoteMediaLibraryClient client,
-  RemoteServer server,
-  String playlistId,
-) async {
-  try {
-    final playlist = await client.getPlaylist(playlistId);
-    final songList = playlist?['entry'] as List?;
-    if (songList != null && songList.isNotEmpty) {
-      final List<MusicFile> parsed = [];
-      for (final item in songList) {
-        if (item is Map<String, dynamic>) {
-          parsed.add(
-            client.buildMusicFile(item),
-          );
-        }
-      }
-      return parsed;
-    }
-  } catch (_) {}
-  return [];
-}
-
-/// Shows context menu for a remote Navidrome playlist.
 /// Shows context menu for a remote Navidrome playlist.
 Future<void> showRemotePlaylistContextMenu({
   required BuildContext context,
@@ -1148,7 +1123,7 @@ Future<void> _handlePlaylistMenuSelection({
 
   Future<List<MusicFile>> getPlaylistSongs() async {
     if (songs != null && songs.isNotEmpty) return songs;
-    return await _fetchPlaylistTracks(client, server, playlistId);
+    return await fetchSubsonicPlaylistTracks(client, server, playlistId);
   }
 
   switch (selected) {
@@ -1185,7 +1160,7 @@ Future<void> _handlePlaylistMenuSelection({
         task: () async {
           final list = (songs != null && songs.isNotEmpty)
               ? songs
-              : await _fetchPlaylistTracks(client, server, playlistId);
+              : await fetchSubsonicPlaylistTracks(client, server, playlistId);
           if (list.isEmpty) return list;
           await ref.read(remoteDownloadTasksProvider.notifier).enqueue(
                 RemoteDownloadRequest(

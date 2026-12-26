@@ -41,14 +41,33 @@ class SmbClient implements RemoteDirectoryClient {
 
   // Cached pool per share to reuse TCP connections.
   static final Map<String, Smb2Pool> _poolCache = {};
+  static final Map<String, Future<Smb2Pool>> _inFlightPools = {};
 
   SmbClient({
     required this.server,
     required this.password,
   });
 
-  /// Extracts host and optional port from the server url.
+  Uri? get _parsedUri {
+    var raw = server.url.trim();
+    if (raw.isEmpty) return null;
+    if (!raw.contains('://')) {
+      raw = 'smb://$raw';
+    }
+    return Uri.tryParse(raw);
+  }
+
+  /// Extracts host from the server url, preserving IPv6 addresses.
   String get host {
+    final uri = _parsedUri;
+    if (uri != null && uri.host.isNotEmpty) {
+      // Strip brackets if Uri preserves them on some platforms.
+      var h = uri.host;
+      if (h.startsWith('[') && h.endsWith(']')) {
+        h = h.substring(1, h.length - 1);
+      }
+      return h;
+    }
     var raw = server.url.trim();
     if (raw.startsWith('smb://')) {
       raw = raw.substring(6);
@@ -57,11 +76,27 @@ class SmbClient implements RemoteDirectoryClient {
     if (slashIdx >= 0) {
       raw = raw.substring(0, slashIdx);
     }
-    final colonIdx = raw.indexOf(':');
-    if (colonIdx >= 0) {
-      return raw.substring(0, colonIdx);
+    if (raw.startsWith('[')) {
+      final closeBracket = raw.indexOf(']');
+      if (closeBracket > 1) {
+        return raw.substring(1, closeBracket);
+      }
+    }
+    // Only treat single colon as host:port; multiple colons indicate bare IPv6.
+    final firstColon = raw.indexOf(':');
+    if (firstColon >= 0 && raw.indexOf(':', firstColon + 1) < 0) {
+      return raw.substring(0, firstColon);
     }
     return raw;
+  }
+
+  /// Extracts optional custom port from the server url (defaults to null / 445).
+  int? get port {
+    final uri = _parsedUri;
+    if (uri != null && uri.hasPort && uri.port > 0) {
+      return uri.port;
+    }
+    return null;
   }
 
   /// Default share name specified in customPath, if any.
@@ -76,8 +111,9 @@ class SmbClient implements RemoteDirectoryClient {
     return clean.isNotEmpty ? clean : null;
   }
 
-  /// Cache key for pooling workers by server and share.
-  String _poolKey(String share) => '${server.id}:$share';
+  /// Cache key for pooling workers by server identity, endpoint, credentials, and share.
+  String _poolKey(String share) =>
+      '${server.id}|$host|${port ?? 445}|${server.username}|${server.domain ?? ''}|${password.hashCode}|$share';
 
   /// Obtains a pooled worker for a given share.
   Future<Smb2Pool> getPool(String share) async {
@@ -88,31 +124,56 @@ class SmbClient implements RemoteDirectoryClient {
         await existing.echo();
         return existing;
       } catch (_) {
-        _poolCache.remove(key);
+        if (identical(_poolCache[key], existing)) {
+          _poolCache.remove(key);
+        }
         try {
           await existing.disconnect();
         } catch (_) {}
       }
     }
 
-    final pool = await Smb2Pool.connect(
-      host: host,
-      share: share,
-      user: server.username.isNotEmpty ? server.username : null,
-      password: password.isNotEmpty ? password : null,
-      domain: server.domain,
-      workers: 4,
-      timeout: const Duration(seconds: 15),
-    );
-    _poolCache[key] = pool;
-    return pool;
+    final inFlight = _inFlightPools[key];
+    if (inFlight != null) {
+      return inFlight;
+    }
+
+    final connectFuture = () async {
+      final pool = await Smb2Pool.connect(
+        host: host,
+        share: share,
+        user: server.username.isNotEmpty ? server.username : null,
+        password: password.isNotEmpty ? password : null,
+        domain: server.domain,
+        workers: 4,
+        timeout: const Duration(seconds: 15),
+      );
+      final prev = _poolCache[key];
+      _poolCache[key] = pool;
+      if (prev != null && !identical(prev, pool)) {
+        try {
+          await prev.disconnect();
+        } catch (_) {}
+      }
+      return pool;
+    }();
+    _inFlightPools[key] = connectFuture;
+    try {
+      return await connectFuture;
+    } finally {
+      if (identical(_inFlightPools[key], connectFuture)) {
+        _inFlightPools.remove(key);
+      }
+    }
   }
 
   /// Evicts and closes any open pool for this server.
   static Future<void> closeServerPools(String serverId) async {
+    final prefix = '$serverId|';
     final keysToRemove = _poolCache.keys
-        .where((k) => k.startsWith('$serverId:'))
+        .where((k) => k.startsWith(prefix))
         .toList();
+    _inFlightPools.removeWhere((k, _) => k.startsWith(prefix));
     for (final k in keysToRemove) {
       final pool = _poolCache.remove(k);
       try {

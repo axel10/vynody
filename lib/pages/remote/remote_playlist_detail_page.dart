@@ -240,8 +240,20 @@ class _RemotePlaylistDetailContentState
     if (oldWidget.playlistId != widget.playlistId ||
         oldWidget.isStarred != widget.isStarred ||
         oldWidget.server.id != widget.server.id) {
-      _currentName = widget.playlistName;
+      _highlightTimer?.cancel();
+      cancelSongSelection();
+      setState(() {
+        _currentName = widget.playlistName;
+        _playlistData = null;
+        _tracks = [];
+        _artistIdBySongPath.clear();
+        _starredSongIds.clear();
+        _isLoading = true;
+        _error = null;
+        _highlightedSongPath = widget.highlightedSongPath;
+      });
       _loadPlaylistDetails();
+      return;
     }
     if (widget.highlightedSongPath != null &&
         widget.highlightedSongPath != oldWidget.highlightedSongPath) {
@@ -1636,8 +1648,9 @@ child: CustomScrollView(
                                             RemoteDownloadLayout.playlist,
                                         downloadCollectionFolder:
                                             _currentName,
-                                        onRemoveFromPlaylist: () =>
-                                            _removeTrackAt(index),
+                                        onRemoveFromPlaylist: _isStarredView
+                                            ? null
+                                            : () => _removeTrackAt(index),
                                         onViewArtist: () {
                                           if (song.artist != null &&
                                               song.artist!.isNotEmpty) {

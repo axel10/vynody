@@ -87,14 +87,26 @@ class _AddEditRemoteServerDialogState
     _maxBitRate = s?.maxBitRate;
     _ignoreSsl = s?.ignoreSsl ?? false;
 
+    _passwordController.addListener(_onPasswordChanged);
     if (_isEditing) {
       _loadExistingPassword(s!.id);
+    } else {
+      _passwordLoaded = true;
     }
   }
 
+  void _onPasswordChanged() {
+    _passwordDirty = true;
+  }
+
+  bool _passwordLoaded = false;
+  bool _passwordDirty = false;
+
   Future<void> _loadExistingPassword(String serverId) async {
     final pwd = await ref.read(remoteServersProvider.notifier).getPassword(serverId);
-    if (mounted && pwd != null) {
+    if (!mounted) return;
+    _passwordLoaded = true;
+    if (!_passwordDirty && pwd != null) {
       _passwordController.text = pwd;
     }
   }
@@ -140,6 +152,7 @@ class _AddEditRemoteServerDialogState
   @override
   void dispose() {
     _urlController.removeListener(_handleUrlChanged);
+    _passwordController.removeListener(_onPasswordChanged);
     _nameController.dispose();
     _urlController.dispose();
     _usernameController.dispose();
@@ -218,26 +231,39 @@ class _AddEditRemoteServerDialogState
       _mismatchedServerType = null;
     });
 
-    final tempServer = _buildServerModel();
-    final result = await ref.read(remoteServersProvider.notifier).testConnection(
-          tempServer,
-          _passwordController.text,
-        );
+    try {
+      final tempServer = _buildServerModel();
+      final result = await ref.read(remoteServersProvider.notifier).testConnection(
+            tempServer,
+            _passwordController.text,
+          );
 
-    if (mounted) {
-      if (result.isSuccess &&
-          result.detectedCustomPath != null &&
-          _serverType == RemoteServerType.webdav &&
-          _customPathController.text.trim().isEmpty) {
-        _customPathController.text = result.detectedCustomPath!;
+      if (mounted) {
+        if (result.isSuccess &&
+            result.detectedCustomPath != null &&
+            _serverType == RemoteServerType.webdav &&
+            _customPathController.text.trim().isEmpty) {
+          _customPathController.text = result.detectedCustomPath!;
+        }
+        setState(() {
+          _testResult = result;
+          _mismatchedServerType = result.detectedServerType;
+          _lastVerifiedUrl = tempServer.url;
+          _lastVerifiedType = tempServer.type;
+        });
       }
-      setState(() {
-        _isTesting = false;
-        _testResult = result;
-        _mismatchedServerType = result.detectedServerType;
-        _lastVerifiedUrl = tempServer.url;
-        _lastVerifiedType = tempServer.type;
-      });
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _testResult = ConnectionTestResult.failure(e.toString());
+        });
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isTesting = false;
+        });
+      }
     }
   }
 
@@ -246,51 +272,60 @@ class _AddEditRemoteServerDialogState
       return;
     }
 
-    final server = _buildServerModel();
-    if (_serverType.isJellyfinFamily &&
-        (_lastVerifiedUrl != server.url || _lastVerifiedType != _serverType)) {
-      setState(() {
-        _isSaving = true;
-        _mismatchedServerType = null;
-      });
+    setState(() {
+      _isSaving = true;
+      _mismatchedServerType = null;
+    });
 
-      final detectedType = await ref
-          .read(remoteServersProvider.notifier)
-          .detectMismatchedServerType(server);
+    var saved = false;
+    try {
+      final server = _buildServerModel();
+      if (_serverType.isJellyfinFamily &&
+          (_lastVerifiedUrl != server.url || _lastVerifiedType != _serverType)) {
+        final detectedType = await ref
+            .read(remoteServersProvider.notifier)
+            .detectMismatchedServerType(server);
 
-      if (!mounted) return;
+        if (!mounted) return;
 
-      _lastVerifiedUrl = server.url;
-      _lastVerifiedType = _serverType;
+        _lastVerifiedUrl = server.url;
+        _lastVerifiedType = _serverType;
 
-      if (detectedType != null && detectedType != _serverType) {
+        if (detectedType != null && detectedType != _serverType) {
+          setState(() {
+            _mismatchedServerType = detectedType;
+          });
+          return;
+        }
+      }
+
+      final pwd = _passwordController.text;
+
+      if (_isEditing) {
+        // 仅在旧密码已加载完成或用户手动修改过密码时才允许显式传入空串清空凭据。
+        final shouldUpdatePwd = _passwordLoaded || _passwordDirty;
+        await ref.read(remoteServersProvider.notifier).updateServer(
+              server,
+              newPassword: shouldUpdatePwd ? pwd : null,
+            );
+      } else {
+        await ref.read(remoteServersProvider.notifier).addServer(server, pwd);
+      }
+
+      saved = true;
+      if (mounted) {
+        Navigator.of(context).pop(true);
+      }
+    } catch (e) {
+      if (mounted) {
+        showToast(e.toString());
+      }
+    } finally {
+      if (mounted && !saved) {
         setState(() {
           _isSaving = false;
-          _mismatchedServerType = detectedType;
         });
-        return;
       }
-    }
-
-    if (mounted && _isSaving) {
-      setState(() {
-        _isSaving = false;
-      });
-    }
-
-    final pwd = _passwordController.text;
-
-    if (_isEditing) {
-      await ref.read(remoteServersProvider.notifier).updateServer(
-            server,
-            newPassword: pwd.isNotEmpty ? pwd : null,
-          );
-    } else {
-      await ref.read(remoteServersProvider.notifier).addServer(server, pwd);
-    }
-
-    if (mounted) {
-      Navigator.of(context).pop(true);
     }
   }
 

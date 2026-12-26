@@ -34,12 +34,19 @@ class JellyfinClient {
   static const String appVersion = '1.0.0';
   static const String _albumFields = 'ChildCount,ItemCounts,Genres';
 
-  /// In-memory cache for session tokens per serverId
+  /// In-memory cache for session tokens keyed by server identity + endpoint + username.
   static final Map<String, JellyfinSession> _sessionCache = {};
 
-  /// Deduplicates concurrent login requests per serverId so parallel calls
+  /// Deduplicates concurrent login requests per cache key so parallel calls
   /// do not issue redundant AuthenticateByName requests and overwrite tokens.
   static final Map<String, Future<JellyfinSession>> _inFlightAuth = {};
+
+  /// Evicts cached sessions for a given [serverId].
+  static void invalidateSession(String serverId) {
+    final prefix = '$serverId|';
+    _sessionCache.removeWhere((k, _) => k.startsWith(prefix));
+    _inFlightAuth.removeWhere((k, _) => k.startsWith(prefix));
+  }
 
   final RemoteServer server;
   final String password;
@@ -89,8 +96,11 @@ class JellyfinClient {
     return 'MediaBrowser Client="$clientName", Device="Desktop", DeviceId="$devId", Version="$appVersion"';
   }
 
+  String get _sessionCacheKey =>
+      '${server.id}|$baseUrl|${server.username.trim()}';
+
   Map<String, String> _authHeaders([String? token]) {
-    final effectiveToken = token ?? _sessionCache[server.id]?.token;
+    final effectiveToken = token ?? _sessionCache[_sessionCacheKey]?.token;
     final authValue = effectiveToken != null && effectiveToken.isNotEmpty
         ? '$_authHeaderValue, Token="$effectiveToken"'
         : _authHeaderValue;
@@ -104,36 +114,39 @@ class JellyfinClient {
     };
   }
 
-  JellyfinSession? get currentSession => _sessionCache[server.id];
+  JellyfinSession? get currentSession => _sessionCache[_sessionCacheKey];
 
   /// 当前会话的认证头。供不经 [_dio]、由 TagLib 直连的场景使用。
   Map<String, String> get authHeaders => _authHeaders();
 
   /// Authenticates with the Jellyfin server and returns session info.
   Future<JellyfinSession> authenticate({bool forceRefresh = false}) async {
+    final cacheKey = _sessionCacheKey;
     if (forceRefresh) {
-      _sessionCache.remove(server.id);
-    } else if (_sessionCache.containsKey(server.id)) {
-      return _sessionCache[server.id]!;
+      _sessionCache.remove(cacheKey);
+    } else if (_sessionCache.containsKey(cacheKey)) {
+      return _sessionCache[cacheKey]!;
     }
 
-    final existing = _inFlightAuth[server.id];
-    if (existing != null) {
-      return existing;
+    if (!forceRefresh) {
+      final existing = _inFlightAuth[cacheKey];
+      if (existing != null) {
+        return existing;
+      }
     }
 
-    final future = _performAuthenticate();
-    _inFlightAuth[server.id] = future;
+    final future = _performAuthenticate(cacheKey);
+    _inFlightAuth[cacheKey] = future;
     try {
       return await future;
     } finally {
-      if (identical(_inFlightAuth[server.id], future)) {
-        _inFlightAuth.remove(server.id);
+      if (identical(_inFlightAuth[cacheKey], future)) {
+        _inFlightAuth.remove(cacheKey);
       }
     }
   }
 
-  Future<JellyfinSession> _performAuthenticate() async {
+  Future<JellyfinSession> _performAuthenticate(String cacheKey) async {
     try {
       final authUrl = '$baseUrl/Users/AuthenticateByName';
       final response = await _dio.post<dynamic>(
@@ -167,7 +180,7 @@ class JellyfinClient {
           userId: userId,
           serverId: serverId,
         );
-        _sessionCache[server.id] = session;
+        _sessionCache[cacheKey] = session;
         return session;
       } else {
         throw const JellyfinException('Unexpected response from Jellyfin server');
@@ -193,44 +206,36 @@ class JellyfinClient {
     return const {};
   }
 
+  /// Runs an authenticated request and retries once with a refreshed token on HTTP 401.
+  Future<T> _withAuthRetry<T>(
+    Future<T> Function(JellyfinSession session) action,
+  ) async {
+    var session = await authenticate();
+    try {
+      return await action(session);
+    } on DioException catch (e) {
+      if (e.response?.statusCode == 401) {
+        session = await authenticate(forceRefresh: true);
+        return await action(session);
+      }
+      rethrow;
+    }
+  }
+
   /// Performs an authenticated GET request.
   Future<Map<String, dynamic>> _get(String path, [Map<String, dynamic>? query]) async {
-    JellyfinSession session;
     try {
-      session = await authenticate();
-    } catch (_) {
-      session = await authenticate(forceRefresh: true);
-    }
-
-    try {
-      final response = await _dio.get<dynamic>(
-        '$baseUrl$path',
-        queryParameters: query,
-        options: Options(
-          headers: _authHeaders(session.token),
+      final response = await _withAuthRetry(
+        (session) => _dio.get<dynamic>(
+          '$baseUrl$path',
+          queryParameters: query,
+          options: Options(
+            headers: _authHeaders(session.token),
+          ),
         ),
       );
       return _normalizeResponseData(response.data);
     } on DioException catch (e) {
-      if (e.response?.statusCode == 401) {
-        // Retry once with refreshed authentication
-        session = await authenticate(forceRefresh: true);
-        try {
-          final retryRes = await _dio.get<dynamic>(
-            '$baseUrl$path',
-            queryParameters: query,
-            options: Options(
-              headers: _authHeaders(session.token),
-            ),
-          );
-          return _normalizeResponseData(retryRes.data);
-        } on DioException catch (retryError) {
-          throw JellyfinException(
-            retryError.message ?? retryError.toString(),
-            code: retryError.response?.statusCode,
-          );
-        }
-      }
       throw JellyfinException(e.message ?? e.toString(), code: e.response?.statusCode);
     }
   }
@@ -700,56 +705,72 @@ class JellyfinClient {
     required int size,
     required int offset,
   }) async {
-    final songsRes = await _get('/Users/$userId/Items', {
-      'IncludeItemTypes': 'Audio',
-      'Recursive': true,
-      'SortBy': sortBy,
-      'SortOrder': 'Descending',
-      'Filters': 'IsPlayed',
-      'StartIndex': offset,
-      'Limit': size * 3,
-      // Emby rejects unknown ItemFields such as 'AlbumId' (HTTP 400); AlbumId is
-      // returned by default on Audio items. Request UserData fields instead so we
-      // can also populate album playCount and lastPlayed.
-      'Fields': 'UserData,UserDataPlayCount,UserDataLastPlayedDate',
-    });
+    if (size <= 0) return const [];
+    final targetCount = (offset < 0 ? 0 : offset) + size;
+    final batchSize = (size * 3).clamp(50, 500);
+    const maxPages = 10;
 
-    final songItems = songsRes['Items'] as List? ?? [];
     final seenAlbumIds = <String>{};
     final albumIds = <String>[];
     final playCountByAlbumId = <String, int>{};
     final lastPlayedByAlbumId = <String, String>{};
+    var songStartIndex = 0;
 
-    for (final s in songItems) {
-      if (s is! Map) continue;
-      final aid = (s['AlbumId'] as String?)?.trim() ?? '';
-      if (aid.isEmpty) continue;
+    for (var page = 0; page < maxPages && albumIds.length < targetCount; page++) {
+      final songsRes = await _get('/Users/$userId/Items', {
+        'IncludeItemTypes': 'Audio',
+        'Recursive': true,
+        'SortBy': sortBy,
+        'SortOrder': 'Descending',
+        'Filters': 'IsPlayed',
+        'StartIndex': songStartIndex,
+        'Limit': batchSize,
+        // Emby rejects unknown ItemFields such as 'AlbumId' (HTTP 400); AlbumId is
+        // returned by default on Audio items. Request UserData fields instead so we
+        // can also populate album playCount and lastPlayed.
+        'Fields': 'UserData,UserDataPlayCount,UserDataLastPlayedDate',
+      });
 
-      final userData = s['UserData'];
-      if (userData is Map) {
-        final playCount = (userData['PlayCount'] as num?)?.toInt() ?? 0;
-        if (playCount > 0) {
-          playCountByAlbumId[aid] = (playCountByAlbumId[aid] ?? 0) + playCount;
-        }
-        final lastPlayed = userData['LastPlayedDate'] as String?;
-        if (lastPlayed != null && lastPlayed.isNotEmpty) {
-          final prev = lastPlayedByAlbumId[aid];
-          if (prev == null || lastPlayed.compareTo(prev) > 0) {
-            lastPlayedByAlbumId[aid] = lastPlayed;
+      final songItems = songsRes['Items'] as List? ?? [];
+      if (songItems.isEmpty) break;
+
+      for (final s in songItems) {
+        if (s is! Map) continue;
+        final aid = (s['AlbumId'] as String?)?.trim() ?? '';
+        if (aid.isEmpty) continue;
+
+        final userData = s['UserData'];
+        if (userData is Map) {
+          final playCount = (userData['PlayCount'] as num?)?.toInt() ?? 0;
+          if (playCount > 0) {
+            playCountByAlbumId[aid] = (playCountByAlbumId[aid] ?? 0) + playCount;
+          }
+          final lastPlayed = userData['LastPlayedDate'] as String?;
+          if (lastPlayed != null && lastPlayed.isNotEmpty) {
+            final prev = lastPlayedByAlbumId[aid];
+            if (prev == null || lastPlayed.compareTo(prev) > 0) {
+              lastPlayedByAlbumId[aid] = lastPlayed;
+            }
           }
         }
+
+        if (seenAlbumIds.add(aid)) {
+          albumIds.add(aid);
+          if (albumIds.length >= targetCount) break;
+        }
       }
 
-      if (seenAlbumIds.add(aid)) {
-        albumIds.add(aid);
-        if (albumIds.length >= size) break;
-      }
+      songStartIndex += songItems.length;
+      if (songItems.length < batchSize) break;
     }
 
-    if (albumIds.isEmpty) return const [];
+    final safeOffset = offset < 0 ? 0 : offset;
+    if (safeOffset >= albumIds.length) return const [];
+    final pageAlbumIds = albumIds.skip(safeOffset).take(size).toList();
+    if (pageAlbumIds.isEmpty) return const [];
 
     final albumsRes = await _get('/Users/$userId/Items', {
-      'Ids': albumIds.join(','),
+      'Ids': pageAlbumIds.join(','),
       'Recursive': true,
       'IncludeItemTypes': 'MusicAlbum',
       'Fields': _albumFields,
@@ -1429,54 +1450,90 @@ class JellyfinClient {
     return null;
   }
 
-  /// Updates a playlist on the Jellyfin / Emby server (renaming, adding items).
+  /// Updates a playlist on the Jellyfin / Emby server (renaming, adding, removing items).
   Future<bool> updatePlaylist({
     required String playlistId,
     String? name,
     List<String>? songIdsToAdd,
     List<int>? songIndexesToRemove,
   }) async {
-    final session = await authenticate();
     try {
       if (name != null && name.isNotEmpty) {
-        if (server.type == RemoteServerType.emby) {
-          // Emby requires the full item payload when posting to /Items/{id}.
-          final existing =
-              await _get('/Users/${session.userId}/Items/$playlistId');
-          final payload = Map<String, dynamic>.from(existing);
-          payload['Name'] = name;
-          await _dio.post<dynamic>(
-            '$baseUrl/Items/$playlistId',
-            data: payload,
-            options: Options(
-              headers: {
-                ..._authHeaders(session.token),
-                'Content-Type': 'application/json',
-              },
-            ),
-          );
-        } else {
-          await _dio.post<dynamic>(
-            '$baseUrl/Items/$playlistId',
-            data: {'Name': name, 'Id': playlistId},
+        await _withAuthRetry((session) async {
+          if (server.type == RemoteServerType.emby) {
+            // Emby requires the full item payload when posting to /Items/{id}.
+            final existing =
+                await _get('/Users/${session.userId}/Items/$playlistId');
+            final payload = Map<String, dynamic>.from(existing);
+            payload['Name'] = name;
+            await _dio.post<dynamic>(
+              '$baseUrl/Items/$playlistId',
+              data: payload,
+              options: Options(
+                headers: {
+                  ..._authHeaders(session.token),
+                  'Content-Type': 'application/json',
+                },
+              ),
+            );
+          } else {
+            await _dio.post<dynamic>(
+              '$baseUrl/Items/$playlistId',
+              data: {'Name': name, 'Id': playlistId},
+              options: Options(
+                headers: _authHeaders(session.token),
+              ),
+            );
+          }
+        });
+      }
+      if (songIdsToAdd != null && songIdsToAdd.isNotEmpty) {
+        await _withAuthRetry(
+          (session) => _dio.post<dynamic>(
+            '$baseUrl/Playlists/$playlistId/Items',
+            data: {},
+            queryParameters: {
+              'ids': songIdsToAdd.join(','),
+              'userId': session.userId,
+            },
             options: Options(
               headers: _authHeaders(session.token),
             ),
-          );
-        }
-      }
-      if (songIdsToAdd != null && songIdsToAdd.isNotEmpty) {
-        await _dio.post<dynamic>(
-          '$baseUrl/Playlists/$playlistId/Items',
-          data: {},
-          queryParameters: {
-            'ids': songIdsToAdd.join(','),
-            'userId': session.userId,
-          },
-          options: Options(
-            headers: _authHeaders(session.token),
           ),
         );
+      }
+      if (songIndexesToRemove != null && songIndexesToRemove.isNotEmpty) {
+        final removed = await _withAuthRetry((session) async {
+          final itemsRes = await _dio.get<dynamic>(
+            '$baseUrl/Playlists/$playlistId/Items',
+            queryParameters: {'UserId': session.userId},
+            options: Options(headers: _authHeaders(session.token)),
+          );
+          final data = _normalizeResponseData(itemsRes.data);
+          final items = (data['Items'] as List? ?? const [])
+              .whereType<Map>()
+              .toList();
+          final entryIds = <String>[];
+          for (final idx in songIndexesToRemove) {
+            if (idx < 0 || idx >= items.length) continue;
+            final entryId =
+                (items[idx]['PlaylistItemId'] ?? items[idx]['Id'])?.toString() ??
+                    '';
+            if (entryId.isNotEmpty) {
+              entryIds.add(entryId);
+            }
+          }
+          if (entryIds.isEmpty) {
+            return false;
+          }
+          await _dio.delete<dynamic>(
+            '$baseUrl/Playlists/$playlistId/Items',
+            queryParameters: {'entryIds': entryIds.join(',')},
+            options: Options(headers: _authHeaders(session.token)),
+          );
+          return true;
+        });
+        if (!removed) return false;
       }
       return true;
     } catch (e) {
@@ -1491,12 +1548,13 @@ class JellyfinClient {
     required String itemId,
     required int newIndex,
   }) async {
-    final session = await authenticate();
     try {
-      await _dio.post<dynamic>(
-        '$baseUrl/Playlists/$playlistId/Items/$itemId/Move/$newIndex',
-        options: Options(
-          headers: _authHeaders(session.token),
+      await _withAuthRetry(
+        (session) => _dio.post<dynamic>(
+          '$baseUrl/Playlists/$playlistId/Items/$itemId/Move/$newIndex',
+          options: Options(
+            headers: _authHeaders(session.token),
+          ),
         ),
       );
       return true;
@@ -1508,12 +1566,13 @@ class JellyfinClient {
 
   /// Deletes a playlist on the Jellyfin server.
   Future<bool> deletePlaylist(String playlistId) async {
-    final session = await authenticate();
     try {
-      await _dio.delete<dynamic>(
-        '$baseUrl/Items/$playlistId',
-        options: Options(
-          headers: _authHeaders(session.token),
+      await _withAuthRetry(
+        (session) => _dio.delete<dynamic>(
+          '$baseUrl/Items/$playlistId',
+          options: Options(
+            headers: _authHeaders(session.token),
+          ),
         ),
       );
       return true;
@@ -1650,13 +1709,12 @@ class JellyfinClient {
     }
 
     try {
-      // authenticate 也可能失败，必须放进 try 里：原来它在 try 外，
-      // 认证异常会绕过 catch 一路抛给调用方，日志里连原因都不留。
-      final session = await authenticate();
-      final res = await _dio.get<dynamic>(
-        '$baseUrl/Audio/$trackId/Lyrics',
-        options: Options(headers: _authHeaders(session.token)),
-        cancelToken: cancelToken,
+      final res = await _withAuthRetry(
+        (session) => _dio.get<dynamic>(
+          '$baseUrl/Audio/$trackId/Lyrics',
+          options: Options(headers: _authHeaders(session.token)),
+          cancelToken: cancelToken,
+        ),
       );
       final data = res.data;
       if (data is String && data.trim().isNotEmpty) {
@@ -1698,12 +1756,10 @@ class JellyfinClient {
       }
       final statusCode = e.response?.statusCode;
       if (statusCode == 404) {
-        capabilities.markUnsupported(server.id, capability);
-        debugPrint(
-          '[Jellyfin] lyrics endpoint unsupported on "${server.id}" (HTTP 404)',
-        );
-        return MediaServerLyricsResult.miss(
-          MediaServerLyricsStatus.unsupported,
+        // Jellyfin 10.9+ 在单首曲目无歌词时同样返回 HTTP 404，不能据此将整个
+        // 服务端标记为不支持歌词，否则会话内其余有歌词的曲目也会被跳过。
+        return const MediaServerLyricsResult.miss(
+          MediaServerLyricsStatus.absent,
           diagnostic: 'HTTP 404',
         );
       }
@@ -1813,62 +1869,64 @@ class JellyfinClient {
     int? playedAtMillis,
   }) async {
     if (trackId.trim().isEmpty) return false;
-    final session = await authenticate();
-    final path = submission
-        ? '/Users/${session.userId}/PlayedItems/$trackId'
-        : '/Sessions/Playing';
     try {
-      if (submission) {
-        final playedAt = (playedAtMillis != null && playedAtMillis > 0)
-            ? DateTime.fromMillisecondsSinceEpoch(playedAtMillis, isUtc: true)
-            : DateTime.now().toUtc();
-        Future<void> postPlayed(String datePlayedValue) => _dio.post<dynamic>(
-              '$baseUrl$path',
-              queryParameters: {
-                'datePlayed': datePlayedValue,
-              },
-              options: Options(
-                headers: _authHeaders(session.token),
-              ),
-            );
+      final path = await _withAuthRetry((session) async {
+        final targetPath = submission
+            ? '/Users/${session.userId}/PlayedItems/$trackId'
+            : '/Sessions/Playing';
+        if (submission) {
+          final playedAt = (playedAtMillis != null && playedAtMillis > 0)
+              ? DateTime.fromMillisecondsSinceEpoch(playedAtMillis, isUtc: true)
+              : DateTime.now().toUtc();
+          Future<void> postPlayed(String datePlayedValue) => _dio.post<dynamic>(
+                '$baseUrl$targetPath',
+                queryParameters: {
+                  'datePlayed': datePlayedValue,
+                },
+                options: Options(
+                  headers: _authHeaders(session.token),
+                ),
+              );
 
-        if (server.type == RemoteServerType.emby) {
-          await postPlayed(_formatEmbyDatePlayed(playedAt));
-        } else {
-          try {
-            await postPlayed(playedAt.toIso8601String());
-          } on DioException catch (e) {
-            final status = e.response?.statusCode;
-            // 兼容用户以 Jellyfin 类型连接 Emby 的情况：ISO-8601 返回 400/500 时回退 yyyyMMddHHmmss。
-            if (status == 400 || status == 500) {
-              await postPlayed(_formatEmbyDatePlayed(playedAt));
-            } else {
-              rethrow;
+          if (server.type == RemoteServerType.emby) {
+            await postPlayed(_formatEmbyDatePlayed(playedAt));
+          } else {
+            try {
+              await postPlayed(playedAt.toIso8601String());
+            } on DioException catch (e) {
+              final status = e.response?.statusCode;
+              // 兼容用户以 Jellyfin 类型连接 Emby 的情况：ISO-8601 返回 400/500 时回退 yyyyMMddHHmmss。
+              if (status == 400 || status == 500) {
+                await postPlayed(_formatEmbyDatePlayed(playedAt));
+              } else {
+                rethrow;
+              }
             }
           }
-        }
-      } else {
-        final positionTicks = positionMillis != null && positionMillis > 0
-            ? positionMillis * 10000
-            : 0;
-        await _dio.post<dynamic>(
-          '$baseUrl$path',
-          data: {
-            'ItemId': trackId,
-            'PositionTicks': positionTicks,
-            'PlayMethod': 'DirectStream',
-          },
-          options: Options(
-            headers: {
-              ..._authHeaders(session.token),
-              'Content-Type': 'application/json',
+        } else {
+          final positionTicks = positionMillis != null && positionMillis > 0
+              ? positionMillis * 10000
+              : 0;
+          await _dio.post<dynamic>(
+            '$baseUrl$targetPath',
+            data: {
+              'ItemId': trackId,
+              'PositionTicks': positionTicks,
+              'PlayMethod': 'DirectStream',
             },
-          ),
-        );
-      }
-      return true;
+            options: Options(
+              headers: {
+                ..._authHeaders(session.token),
+                'Content-Type': 'application/json',
+              },
+            ),
+          );
+        }
+        return targetPath;
+      });
+      return path.isNotEmpty;
     } catch (e) {
-      debugPrint('JellyfinClient.reportPlayback failed ($path): $e');
+      debugPrint('JellyfinClient.reportPlayback failed ($trackId): $e');
       return false;
     }
   }

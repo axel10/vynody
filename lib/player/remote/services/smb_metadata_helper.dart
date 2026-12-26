@@ -69,7 +69,10 @@ class SmbMetadataHelper {
 
       String? savedThumbnailPath;
       try {
-        if (tagData.hasCover && tagData.coverData != null && tagData.coverData!.isNotEmpty) {
+        if (!tagData.readError &&
+            tagData.hasCover &&
+            tagData.coverData != null &&
+            tagData.coverData!.isNotEmpty) {
           final coverBytes = tagData.coverData!;
           final md5Hex = md5.convert(coverBytes).toString();
           final supportDir = await getApplicationSupportDirectory();
@@ -79,7 +82,25 @@ class SmbMetadataHelper {
           }
           final thumbFile = File(p.join(thumbnailsDir.path, '${md5Hex}_thumb.jpg'));
           if (!thumbFile.existsSync()) {
-            await thumbFile.writeAsBytes(coverBytes);
+            // 原子写入：先写唯一临时文件再 rename，避免并发写同一 MD5 缩略图造成截断/损坏。
+            final tempPath =
+                '${thumbFile.path}.${DateTime.now().microsecondsSinceEpoch}.tmp';
+            final tempFile = File(tempPath);
+            try {
+              await tempFile.writeAsBytes(coverBytes, flush: true);
+              if (!thumbFile.existsSync()) {
+                await tempFile.rename(thumbFile.path);
+              } else {
+                await tempFile.delete();
+              }
+            } catch (_) {
+              try {
+                if (tempFile.existsSync()) {
+                  await tempFile.delete();
+                }
+              } catch (_) {}
+              rethrow;
+            }
           }
           savedThumbnailPath = thumbFile.path;
 

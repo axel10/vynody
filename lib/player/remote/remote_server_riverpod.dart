@@ -34,9 +34,11 @@ class RemoteServersNotifier extends AsyncNotifier<List<RemoteServer>> {
 
   Future<void> updateServer(RemoteServer server, {String? newPassword}) async {
     final storage = await ref.read(remoteServerStorageProvider.future);
-    if (newPassword != null && newPassword.isNotEmpty) {
+    if (newPassword != null) {
       await storage.savePassword(server.id, newPassword);
     }
+    JellyfinClient.invalidateSession(server.id);
+    await SmbClient.closeServerPools(server.id);
 
     final currentList = state.asData?.value ?? [];
     final updatedList = currentList.map((s) => s.id == server.id ? server : s).toList();
@@ -328,6 +330,7 @@ class ActiveRemoteSession {
     bool? navidromeHasMoreSongs,
     int? navidromeSongOffset,
     String? webDavHighlightedSongPath,
+    bool clearWebDavHighlightedSongPath = false,
   }) {
     return ActiveRemoteSession(
       server: server ?? this.server,
@@ -366,8 +369,9 @@ class ActiveRemoteSession {
       navidromeHasMoreSongs:
           navidromeHasMoreSongs ?? this.navidromeHasMoreSongs,
       navidromeSongOffset: navidromeSongOffset ?? this.navidromeSongOffset,
-      webDavHighlightedSongPath:
-          webDavHighlightedSongPath ?? this.webDavHighlightedSongPath,
+      webDavHighlightedSongPath: clearWebDavHighlightedSongPath
+          ? null
+          : (webDavHighlightedSongPath ?? this.webDavHighlightedSongPath),
     );
   }
 }
@@ -648,7 +652,7 @@ class ActiveRemoteSessionNotifier extends Notifier<ActiveRemoteSession?> {
 
   void clearWebDavHighlightedSongPath() {
     if (state != null && state!.webDavHighlightedSongPath != null) {
-      state = state!.copyWith(webDavHighlightedSongPath: null);
+      state = state!.copyWith(clearWebDavHighlightedSongPath: true);
     }
   }
 

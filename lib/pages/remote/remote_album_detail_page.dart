@@ -93,7 +93,18 @@ class _RemoteAlbumDetailPageState
     super.didUpdateWidget(oldWidget);
     if (oldWidget.albumId != widget.albumId ||
         oldWidget.server.id != widget.server.id) {
+      cancelSongSelection();
+      setState(() {
+        _albumData = null;
+        _tracks = [];
+        _artistIdBySongPath.clear();
+        _isStarred = false;
+        _isLoading = true;
+        _error = null;
+        _highlightedSongPath = widget.highlightedSongPath;
+      });
       _loadAlbumDetails();
+      return;
     }
     if (widget.highlightedSongPath != null &&
         widget.highlightedSongPath != oldWidget.highlightedSongPath) {

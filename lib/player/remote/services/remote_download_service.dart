@@ -1,5 +1,8 @@
+import 'dart:convert';
 import 'dart:io';
+import 'package:crypto/crypto.dart';
 import 'package:dio/dio.dart';
+import 'package:dio/io.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -117,15 +120,34 @@ class RemoteDownloadTask {
 class RemoteDownloadNotifier extends Notifier<List<RemoteDownloadTask>> {
   static const int _maxConcurrent = 3;
 
-  final Dio _dio = Dio(
-    BaseOptions(
-      connectTimeout: const Duration(seconds: 15),
-      receiveTimeout: const Duration(minutes: 10),
-      sendTimeout: const Duration(seconds: 30),
-      followRedirects: true,
-      maxRedirects: 5,
-    ),
-  );
+  late final Dio _dio = _createDio(ignoreSsl: false);
+  late final Dio _insecureDio = _createDio(ignoreSsl: true);
+
+  static Dio _createDio({required bool ignoreSsl}) {
+    final dio = Dio(
+      BaseOptions(
+        connectTimeout: const Duration(seconds: 15),
+        receiveTimeout: const Duration(minutes: 10),
+        sendTimeout: const Duration(seconds: 30),
+        followRedirects: true,
+        maxRedirects: 5,
+      ),
+    );
+    if (ignoreSsl) {
+      final adapter = dio.httpClientAdapter;
+      if (adapter is IOHttpClientAdapter) {
+        adapter.createHttpClient = () {
+          final client = HttpClient();
+          client.badCertificateCallback = (cert, host, port) => true;
+          return client;
+        };
+      }
+    }
+    return dio;
+  }
+
+  static String _stableKeyHash(String value) =>
+      sha1.convert(utf8.encode(value)).toString().substring(0, 16);
 
   final Map<String, CancelToken> _cancelTokens = {};
   final Map<String, int> _lastBytesMap = {};
@@ -170,6 +192,18 @@ class RemoteDownloadNotifier extends Notifier<List<RemoteDownloadTask>> {
 
   @override
   List<RemoteDownloadTask> build() {
+    ref.onDispose(() {
+      for (final token in _cancelTokens.values) {
+        if (!token.isCancelled) {
+          token.cancel('Download provider disposed');
+        }
+      }
+      _cancelTokens.clear();
+      _lastBytesMap.clear();
+      _lastTimeMap.clear();
+      _dio.close(force: true);
+      _insecureDio.close(force: true);
+    });
     return [];
   }
 
@@ -258,8 +292,23 @@ class RemoteDownloadNotifier extends Notifier<List<RemoteDownloadTask>> {
   }
 
   String _sanitize(String? input, {String fallback = 'Unknown'}) {
-    if (input == null || input.trim().isEmpty) return fallback;
-    return input.trim().replaceAll(RegExp(r'[\\/:*?"<>|]'), '_');
+    if (input == null) return fallback;
+    var cleaned = input.trim().replaceAll(RegExp(r'[\\/:*?"<>|]'), '_');
+    // Strip trailing dots/spaces (invalid on Windows/SMB) and reject dot-segments.
+    cleaned = cleaned.replaceAll(RegExp(r'[.\s]+$'), '');
+    if (cleaned.isEmpty || cleaned == '.' || cleaned == '..') {
+      return fallback;
+    }
+    return cleaned;
+  }
+
+  String _safeJoinWithinBase(String baseFolder, List<String> segments) {
+    final normalizedBase = p.normalize(baseFolder);
+    final joined = p.normalize(p.joinAll([normalizedBase, ...segments]));
+    if (!p.isWithin(normalizedBase, joined)) {
+      throw ArgumentError('Resolved download path escapes base folder: $joined');
+    }
+    return joined;
   }
 
   /// Builds the local destination file path for a remote music track.
@@ -309,12 +358,12 @@ class RemoteDownloadNotifier extends Notifier<List<RemoteDownloadTask>> {
       final segments = relPath
           .split('/')
           .map((s) => s.trim())
-          .where((s) => s.isNotEmpty)
+          .where((s) => s.isNotEmpty && s != '.' && s != '..')
           .map((s) => _sanitize(s, fallback: 'file'))
           .toList();
 
       if (segments.isNotEmpty) {
-        return p.joinAll([baseFolder, ...segments]);
+        return _safeJoinWithinBase(baseFolder, segments);
       }
     }
 
@@ -343,7 +392,7 @@ class RemoteDownloadNotifier extends Notifier<List<RemoteDownloadTask>> {
     final title = _sanitize(song.title ?? song.name, fallback: 'Track');
 
     final filename = '$trackPrefix$title${_resolveExtension(song)}';
-    return p.joinAll([baseFolder, ...folderSegments, filename]);
+    return _safeJoinWithinBase(baseFolder, [...folderSegments, filename]);
   }
 
   /// 解析远端曲目的落盘扩展名。
@@ -575,7 +624,7 @@ class RemoteDownloadNotifier extends Notifier<List<RemoteDownloadTask>> {
       webDavPath: file.path,
     );
 
-    final taskId = 'webdav_${server.id}_${file.path.hashCode}';
+    final taskId = 'webdav_${server.id}_${_stableKeyHash(file.path)}';
 
     // If already in queue, don't duplicate
     final existingIndex = state.indexWhere((t) => t.id == taskId);
@@ -652,6 +701,7 @@ class RemoteDownloadNotifier extends Notifier<List<RemoteDownloadTask>> {
     if (!ready) return [];
 
     final List<RemoteDownloadTask> enqueued = [];
+    final List<RemoteDownloadTask> created = [];
     final progress = remoteTrackLoadProgress;
     final audioFiles =
         files.where((file) => !file.isDirectory && file.isAudio).toList();
@@ -660,6 +710,8 @@ class RemoteDownloadNotifier extends Notifier<List<RemoteDownloadTask>> {
     try {
       for (final file in audioFiles) {
         progress.throwIfCancelled();
+        final taskId = 'webdav_${server.id}_${_stableKeyHash(file.path)}';
+        final existedBefore = state.any((t) => t.id == taskId);
         final task = await enqueueWebDavFile(
           server: server,
           password: password,
@@ -668,11 +720,14 @@ class RemoteDownloadNotifier extends Notifier<List<RemoteDownloadTask>> {
         );
         if (task != null) {
           enqueued.add(task);
+          if (!existedBefore) {
+            created.add(task);
+          }
         }
         progress.advance();
       }
     } on RemoteTrackLoadCancelled {
-      _discardEnqueued(enqueued);
+      _discardEnqueued(created);
       rethrow;
     }
     return enqueued;
@@ -699,7 +754,8 @@ class RemoteDownloadNotifier extends Notifier<List<RemoteDownloadTask>> {
       webDavPath: '${file.share}/${file.path}',
     );
 
-    final taskId = 'smb_${server.id}_${file.share}_${file.path.hashCode}';
+    final taskId =
+        'smb_${server.id}_${_stableKeyHash('${file.share}/${file.path}')}';
 
     final existingIndex = state.indexWhere((t) => t.id == taskId);
     if (existingIndex >= 0) {
@@ -784,6 +840,7 @@ class RemoteDownloadNotifier extends Notifier<List<RemoteDownloadTask>> {
     if (!ready) return [];
 
     final List<RemoteDownloadTask> enqueued = [];
+    final List<RemoteDownloadTask> created = [];
     final progress = remoteTrackLoadProgress;
     final audioFiles =
         files.where((file) => !file.isDirectory && file.isAudio).toList();
@@ -792,6 +849,9 @@ class RemoteDownloadNotifier extends Notifier<List<RemoteDownloadTask>> {
     try {
       for (final file in audioFiles) {
         progress.throwIfCancelled();
+        final taskId =
+            'smb_${server.id}_${_stableKeyHash('${file.share}/${file.path}')}';
+        final existedBefore = state.any((t) => t.id == taskId);
         final task = await enqueueSmbFile(
           server: server,
           file: file,
@@ -799,11 +859,14 @@ class RemoteDownloadNotifier extends Notifier<List<RemoteDownloadTask>> {
         );
         if (task != null) {
           enqueued.add(task);
+          if (!existedBefore) {
+            created.add(task);
+          }
         }
         progress.advance();
       }
     } on RemoteTrackLoadCancelled {
-      _discardEnqueued(enqueued);
+      _discardEnqueued(created);
       rethrow;
     }
     return enqueued;
@@ -851,7 +914,8 @@ class RemoteDownloadNotifier extends Notifier<List<RemoteDownloadTask>> {
       await ScopedFileAccess.withWritableFile<void>(
         task.targetPath,
         (writablePath) async {
-          final response = await _dio.download(
+          final dio = task.server.ignoreSsl ? _insecureDio : _dio;
+          final response = await dio.download(
             task.downloadUrl,
             writablePath,
             cancelToken: cancelToken,
@@ -1209,7 +1273,7 @@ abstract class _StructuredDownloadSource {
   static String fallbackTrackId(MusicFile song) =>
       song.id != null && song.id! > 0
           ? song.id.toString()
-          : 'unknown_${song.path.hashCode}';
+          : 'unknown_${RemoteDownloadNotifier._stableKeyHash(song.path)}';
 }
 
 class _SubsonicDownloadSource extends _StructuredDownloadSource {
