@@ -655,11 +655,15 @@ class _AlbumDetailPageState extends ConsumerState<AlbumDetailPage>
         height: size,
         child: isAnimatingFlip
             ? null
-            : buildDecoratedCover(
-                size: size,
-                borderRadius: borderRadius,
-                shadowBlur: shadowBlur,
-                shadowOffset: shadowOffset,
+            // 绕过外层 ArtworkRevealScope：避免飞行结束将 _coverContentKey 移入槽位时
+            // 被重新登记为未揭示状态而瞬间归零透明再淡入。
+            : ArtworkRevealScope.bypass(
+                child: buildDecoratedCover(
+                  size: size,
+                  borderRadius: borderRadius,
+                  shadowBlur: shadowBlur,
+                  shadowOffset: shadowOffset,
+                ),
               ),
       );
     }

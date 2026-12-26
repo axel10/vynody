@@ -305,6 +305,23 @@ void main() {
     expect(midRect.width, lessThan(260.0));
     expect(tester.element(detailCoverFinder), same(flyingElement));
 
+    // Advance through landing frame and settle; the cover must never dip below
+    // full opacity when handed off from the flight layer into the header slot.
+    for (int i = 0; i < 6; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+      final opacity = tester.widget<AnimatedOpacity>(
+        find.descendant(
+          of: detailCoverFinder,
+          matching: find.byType(AnimatedOpacity),
+        ),
+      );
+      expect(
+        opacity.opacity,
+        1.0,
+        reason: 'step $i: 封面从飞行层落位到页头槽位时不应被隐藏或重播淡入',
+      );
+    }
+
     // Settle into detail page; AppTopNavBar blur is restored once transition completes.
     await tester.pumpAndSettle();
     expect(tester.element(detailCoverFinder), same(flyingElement));
