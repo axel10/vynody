@@ -97,6 +97,7 @@ class _PlaybackPageState extends ConsumerState<PlaybackPage> {
   final Set<String> _loadingPaths = {};
   bool _animateLyricsTransition = false;
   Timer? _lyricsTransitionResetTimer;
+  bool _mountSmallWinBackground = false;
 
   void _resetLyricsTransitionAnimation() {
     _lyricsTransitionResetTimer?.cancel();
@@ -1484,6 +1485,12 @@ class _PlaybackPageState extends ConsumerState<PlaybackPage> {
             MediaQuery.paddingOf(context).left + 8.0,
           );
 
+          if (isDesktop && isSmallWin) {
+            _mountSmallWinBackground = true;
+          }
+          final bool shouldMountSmallWinBackground =
+              isDesktop && (isSmallWin || _mountSmallWinBackground);
+
           final Widget backgroundLayers = ClipRect(
             child: RepaintBoundary(
               child: Stack(
@@ -1516,10 +1523,17 @@ class _PlaybackPageState extends ConsumerState<PlaybackPage> {
                     duration: const Duration(milliseconds: 400),
                     curve: Curves.easeInOut,
                     opacity: isSmallWin ? 1.0 : 0.0,
-                    // 小窗背景层是桌面端专属。移动端原本仅靠 opacity: 0
-                    // 隐藏，但 LayoutBuilder / ClipRect / BackdropFilter 仍
-                    // 参与每帧 build 与 layout，白白吃掉 UI 线程预算。
-                    child: isDesktop
+                    onEnd: () {
+                      if (!isSmallWin && _mountSmallWinBackground && mounted) {
+                        setState(() {
+                          _mountSmallWinBackground = false;
+                        });
+                      }
+                    },
+                    // 小窗背景层仅桌面端且处于小窗（或小窗退场淡出）时按需挂载，
+                    // 避免桌面常规窗口进入播放页首帧时仍构建并布局隐藏的
+                    // LayoutBuilder / 双背景树（含 ImageFiltered / ShaderMask）。
+                    child: shouldMountSmallWinBackground
                         ? Stack(
                             clipBehavior: Clip.none,
                             children: [

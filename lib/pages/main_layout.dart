@@ -2869,14 +2869,13 @@ class _SlidingNavigationRailState extends ConsumerState<SlidingNavigationRail> {
                                   width: pillWidth,
                                   height: pillHeight,
                                   child: IgnorePointer(
-                                    child: AnimatedOpacity(
+                                    child: AnimatedContainer(
                                       duration: const Duration(milliseconds: 180),
-                                      opacity: showPill ? 1.0 : 0.0,
-                                      child: Container(
-                                        decoration: BoxDecoration(
-                                          color: pillColor,
-                                          borderRadius: BorderRadius.circular(10),
-                                        ),
+                                      decoration: BoxDecoration(
+                                        color: showPill
+                                            ? pillColor
+                                            : pillColor.withValues(alpha: 0.0),
+                                        borderRadius: BorderRadius.circular(10),
                                       ),
                                     ),
                                   ),
