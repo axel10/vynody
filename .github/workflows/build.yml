@@ -43,6 +43,11 @@ on:
         required: false
         type: boolean
         default: true
+      carry_over_previous_assets:
+        description: 'Carry over previous release assets for platforms not built in this run'
+        required: false
+        type: boolean
+        default: true
       apple_runner:
         description: 'Runner for macOS & iOS jobs'
         required: false
@@ -348,7 +353,7 @@ jobs:
         if: ${{ (inputs.windows_runner || 'windows-2025-vs2026') != 'self-hosted' }}
         uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.47.9'
+          flutter-version: '3.44.9'
           channel: stable
           cache: true
 
@@ -1175,14 +1180,32 @@ jobs:
 
       - name: Prepare Assets
         run: |
-          mkdir -p artifacts release_assets
-          # Copy all versioned artifacts starting with vynody- to release_assets
-          find artifacts -type f -name "vynody-*" -exec cp {} release_assets/ \;
-          ls -l release_assets
-          if [ -z "$(ls -A release_assets)" ]; then
+          mkdir -p artifacts new_assets release_assets
+          # Copy only newly built versioned artifacts starting with vynody- to new_assets
+          find artifacts -type f -name "vynody-*" -exec cp {} new_assets/ \;
+          ls -l new_assets
+          if [ -z "$(ls -A new_assets)" ]; then
             echo "::error::No release assets found. Enable at least one platform build."
             exit 1
           fi
+          cp new_assets/* release_assets/
+
+      - name: Carry over previous release assets for unbuilt platforms
+        if: ${{ github.event_name != 'workflow_dispatch' || inputs.carry_over_previous_assets != false }}
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG_NAME: ${{ github.event.inputs.tag_name || github.ref_name }}
+          IS_PRERELEASE: ${{ needs.check-version.outputs.is_prerelease }}
+          REPO: ${{ github.repository }}
+        run: |
+          python3 scripts/carry_over_release_assets.py \
+            --new-assets-dir "$PWD/new_assets" \
+            --release-assets-dir "$PWD/release_assets" \
+            --repo "$REPO" \
+            --tag "$TAG_NAME" \
+            --prerelease "$IS_PRERELEASE"
+          echo "Final release_assets contents:"
+          ls -l release_assets
 
       - name: Generate Release Body
         env:
@@ -1198,7 +1221,11 @@ jobs:
           echo "" >> release_notes.md
           
           if ls release_assets/vynody-android-* >/dev/null 2>&1; then
-            echo "### 📱 Android" >> release_notes.md
+            if ls new_assets/vynody-android-* >/dev/null 2>&1; then
+              echo "### 📱 Android" >> release_notes.md
+            else
+              echo "### 📱 Android (Unchanged / 本次未更新)" >> release_notes.md
+            fi
             for f in release_assets/vynody-android-*; do
               fname=$(basename "$f")
               echo "- [$fname](https://github.com/${REPO}/releases/download/${TAG_NAME}/${fname})" >> release_notes.md
@@ -1207,7 +1234,11 @@ jobs:
           fi
           
           if ls release_assets/vynody-windows-* >/dev/null 2>&1; then
-            echo "### 💻 Windows" >> release_notes.md
+            if ls new_assets/vynody-windows-* >/dev/null 2>&1; then
+              echo "### 💻 Windows" >> release_notes.md
+            else
+              echo "### 💻 Windows (Unchanged / 本次未更新)" >> release_notes.md
+            fi
             for f in release_assets/vynody-windows-*; do
               fname=$(basename "$f")
               echo "- [$fname](https://github.com/${REPO}/releases/download/${TAG_NAME}/${fname})" >> release_notes.md
@@ -1216,7 +1247,11 @@ jobs:
           fi
           
           if ls release_assets/vynody-macos-* >/dev/null 2>&1; then
-            echo "### 🍏 macOS" >> release_notes.md
+            if ls new_assets/vynody-macos-* >/dev/null 2>&1; then
+              echo "### 🍏 macOS" >> release_notes.md
+            else
+              echo "### 🍏 macOS (Unchanged / 本次未更新)" >> release_notes.md
+            fi
             for f in release_assets/vynody-macos-*; do
               fname=$(basename "$f")
               echo "- [$fname](https://github.com/${REPO}/releases/download/${TAG_NAME}/${fname})" >> release_notes.md
@@ -1225,7 +1260,11 @@ jobs:
           fi
           
           if ls release_assets/vynody-linux-* >/dev/null 2>&1; then
-            echo "### 🐧 Linux" >> release_notes.md
+            if ls new_assets/vynody-linux-* >/dev/null 2>&1; then
+              echo "### 🐧 Linux" >> release_notes.md
+            else
+              echo "### 🐧 Linux (Unchanged / 本次未更新)" >> release_notes.md
+            fi
             for f in release_assets/vynody-linux-*; do
               fname=$(basename "$f")
               echo "- [$fname](https://github.com/${REPO}/releases/download/${TAG_NAME}/${fname})" >> release_notes.md
@@ -1234,7 +1273,11 @@ jobs:
           fi
           
           if ls release_assets/vynody-ios-* >/dev/null 2>&1; then
-            echo "### 🍎 iOS" >> release_notes.md
+            if ls new_assets/vynody-ios-* >/dev/null 2>&1; then
+              echo "### 🍎 iOS" >> release_notes.md
+            else
+              echo "### 🍎 iOS (Unchanged / 本次未更新)" >> release_notes.md
+            fi
             for f in release_assets/vynody-ios-*; do
               fname=$(basename "$f")
               echo "- [$fname](https://github.com/${REPO}/releases/download/${TAG_NAME}/${fname})" >> release_notes.md
@@ -1276,7 +1319,7 @@ jobs:
 
           python3 scripts/update_manifest.py \
             --manifest "$MANIFEST_REPO_DIR/updates.json" \
-            --assets-dir "$PWD/release_assets" \
+            --assets-dir "$PWD/new_assets" \
             --tag "$TAG_NAME" \
             --repo "$REPO" \
             --channel "$CHANNEL"
@@ -1298,7 +1341,7 @@ jobs:
           TAG_NAME: ${{ github.event.inputs.tag_name || github.ref_name }}
         if: ${{ needs.check-version.outputs.is_prerelease != 'true' && env.AUR_KEY != '' }}
         run: |
-          DEB_FILE=$(ls release_assets/vynody-linux-*-amd64.deb 2>/dev/null | head -n 1)
+          DEB_FILE=$(ls new_assets/vynody-linux-*-amd64.deb 2>/dev/null | head -n 1)
           if [[ -f "$DEB_FILE" ]]; then
             echo "Preparing AUR release for tag $TAG_NAME..."
             mkdir -p ~/.ssh
