@@ -27,6 +27,7 @@ import '../widgets/volume_controls.dart';
 import '../widgets/dynamic_mesh_background.dart';
 import 'package:vynody/player/scanner/scanner_path_utils.dart';
 import '../player/settings/theme_color_helper.dart';
+import 'package:vynody/utils/artwork_signature.dart';
 import 'package:vynody/utils/blur_constants.dart';
 import 'package:vynody/utils/app_surface_palette.dart';
 import 'package:vynody/utils/playback_utils.dart';
@@ -2210,6 +2211,16 @@ class _PlaybackPageState extends ConsumerState<PlaybackPage> {
     );
   }
 
+  String _resolveBackgroundVisualKey({
+    Uint8List? cachedBytes,
+    String? artworkPath,
+    String? videoCoverPath,
+  }) => resolvePlaybackBackgroundVisualKey(
+    cachedBytes: cachedBytes,
+    artworkPath: artworkPath,
+    videoCoverPath: videoCoverPath,
+  );
+
   Widget _buildBlendedArtworkBackground(
     BuildContext context,
     SettingsService settings, {
@@ -2233,7 +2244,6 @@ class _PlaybackPageState extends ConsumerState<PlaybackPage> {
             context,
             isSmallWinValue: false,
           );
-          _activeBlendedSongKey = resolved.songKey;
           final effectiveArtworkPath = _pathExists(resolved.artworkPath)
               ? resolved.artworkPath
               : (_pathExists(resolved.thumbnailPath)
@@ -2241,19 +2251,24 @@ class _PlaybackPageState extends ConsumerState<PlaybackPage> {
                   : null);
           final currentMusic = ref.watch(audioCurrentMusicProvider);
           final scanner = ref.read(scannerServiceProvider);
-          final rawVideoCoverPath = currentMusic == null
-              ? null
-              : (currentMusic.videoCoverPath ??
-                    scanner.metadataMap[currentMusic.path]?.videoCoverPath);
+          final rawVideoCoverPath =
+              scanner.metadataMap[resolved.songKey]?.videoCoverPath ??
+              (currentMusic?.path == resolved.songKey
+                  ? currentMusic?.videoCoverPath
+                  : null);
           final effectiveVideoCoverPath =
-              (rawVideoCoverPath != null &&
-                  rawVideoCoverPath.isNotEmpty &&
-                  currentMusic?.path == resolved.songKey)
+              (rawVideoCoverPath != null && rawVideoCoverPath.isNotEmpty)
               ? ScannerPathUtils.resolveIosSandboxPath(rawVideoCoverPath)
               : null;
+          final String visualKey = _resolveBackgroundVisualKey(
+            cachedBytes: resolved.cachedBytes,
+            artworkPath: effectiveArtworkPath,
+            videoCoverPath: effectiveVideoCoverPath,
+          );
+          _activeBlendedSongKey = visualKey;
           final Widget content = BlendedArtworkBackground(
-            key: ValueKey('${resolved.songKey}_blended_cover_$finalSuffix'),
-            songKey: resolved.songKey,
+            key: ValueKey('${visualKey}_blended_cover_$finalSuffix'),
+            songKey: visualKey,
             isLandscape: isLandscape,
             isLyricsMode: isLyricsMode,
             animateLyricsTransition: _animateLyricsTransition,
@@ -2262,14 +2277,14 @@ class _PlaybackPageState extends ConsumerState<PlaybackPage> {
             artworkPath: effectiveArtworkPath,
             videoCoverPath: effectiveVideoCoverPath,
             onTopLeftBrightnessChanged: (isBright) {
-              if (!mounted || _activeBlendedSongKey != resolved.songKey) return;
+              if (!mounted || _activeBlendedSongKey != visualKey) return;
               if (_blendedTopLeftIsBrightNotifier.value != isBright) {
                 _blendedTopLeftIsBrightNotifier.value = isBright;
               }
             },
           );
           return _SafeBackgroundSwitcher(
-            songKey: resolved.songKey,
+            songKey: visualKey,
             duration: const Duration(milliseconds: 800),
             child: content,
           );
@@ -2313,10 +2328,16 @@ class _PlaybackPageState extends ConsumerState<PlaybackPage> {
                 context,
                 isSmallWinValue: isSmallWinValue,
               );
-              final songKey = resolved.songKey;
               final cachedBytes = resolved.cachedBytes;
               final artworkPath = resolved.artworkPath;
               final thumbnailPath = resolved.thumbnailPath;
+              final effectiveArtworkPath = _pathExists(artworkPath)
+                  ? artworkPath
+                  : (_pathExists(thumbnailPath) ? thumbnailPath : null);
+              final visualKey = _resolveBackgroundVisualKey(
+                cachedBytes: cachedBytes,
+                artworkPath: effectiveArtworkPath,
+              );
 
               // 与 CoverCarousel 保持完全一致的缓存尺寸与 ImageProvider 优先级，
               // 确保 100% 命中 Flutter ImageCache，直接复用已解码显存纹理，杜绝二次解码与重复内存占用。
@@ -2369,27 +2390,23 @@ class _PlaybackPageState extends ConsumerState<PlaybackPage> {
                   content = Transform.scale(scale: 1.2, child: imageWidget);
                 } else {
                   content = Container(
-                    key: ValueKey('bg_empty_${songKey}_$finalSuffix'),
+                    key: ValueKey('bg_empty_${visualKey}_$finalSuffix'),
                     color: Colors.black,
                     width: double.infinity,
                     height: double.infinity,
                   );
                 }
               } else {
-                final effectiveArtworkPath = _pathExists(artworkPath)
-                    ? artworkPath
-                    : (_pathExists(thumbnailPath) ? thumbnailPath : null);
-
                 if ((cachedBytes != null && cachedBytes.isNotEmpty) ||
                     effectiveArtworkPath != null) {
                   content = StaticBlurredArtwork(
-                    key: ValueKey('${songKey}_bg_cover_$finalSuffix'),
-                    songKey: songKey,
+                    key: ValueKey('${visualKey}_bg_cover_$finalSuffix'),
+                    songKey: visualKey,
                     cachedBytes: cachedBytes,
                     artworkPath: effectiveArtworkPath,
                     blurSigma: settings.playbackBlurredArtworkBlurSigma,
                     fallback: Container(
-                      key: ValueKey('bg_empty_${songKey}_$finalSuffix'),
+                      key: ValueKey('bg_empty_${visualKey}_$finalSuffix'),
                       color: Colors.black,
                       width: double.infinity,
                       height: double.infinity,
@@ -2397,7 +2414,7 @@ class _PlaybackPageState extends ConsumerState<PlaybackPage> {
                   );
                 } else {
                   content = Container(
-                    key: ValueKey('bg_empty_${songKey}_$finalSuffix'),
+                    key: ValueKey('bg_empty_${visualKey}_$finalSuffix'),
                     color: Colors.black,
                     width: double.infinity,
                     height: double.infinity,
@@ -2408,7 +2425,7 @@ class _PlaybackPageState extends ConsumerState<PlaybackPage> {
               // 过渡动画逻辑：新封面直接淡入盖在旧封面之上。
               // 这种方式避免了传统的“双向淡入淡出（Cross-fade）”可能导致的背景短暂变暗或跳动。
               return _SafeBackgroundSwitcher(
-                songKey: songKey,
+                songKey: visualKey,
                 duration: const Duration(milliseconds: 1000),
                 child: content,
               );
@@ -2870,4 +2887,27 @@ class _TipOverlayState extends State<_TipOverlay> with SingleTickerProviderState
       },
     );
   }
+}
+
+/// Resolves a stable visual key for playback background switchers.
+///
+/// Switching tracks that share the same static cover (same bytes signature or
+/// file signature) or, when no static cover exists, the same video cover path
+/// yields the identical key so background layers keep their state without
+/// re-animating or flashing.
+@visibleForTesting
+String resolvePlaybackBackgroundVisualKey({
+  Uint8List? cachedBytes,
+  String? artworkPath,
+  String? videoCoverPath,
+}) {
+  final String? coverSig = artworkSignatureOf(
+    bytes: cachedBytes,
+    filePath: artworkPath,
+  );
+  if (coverSig != null) return coverSig;
+  if (videoCoverPath != null && videoCoverPath.isNotEmpty) {
+    return 'v:$videoCoverPath';
+  }
+  return 'no_cover';
 }

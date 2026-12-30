@@ -97,10 +97,14 @@ class _VideoCoverViewState extends State<VideoCoverView>
           unawaited(VynodyVideoPlayerLinux().dispose(info.textureId));
           return;
         }
-        _linuxInfo = info;
         if (_effectivePlay) {
           await VynodyVideoPlayerLinux().play(info.textureId);
+          if (!mounted || gen != _generation) {
+            unawaited(VynodyVideoPlayerLinux().dispose(info.textureId));
+            return;
+          }
         }
+        _linuxInfo = info;
         setState(() => _ready = true);
         return;
       }
@@ -109,18 +113,28 @@ class _VideoCoverViewState extends State<VideoCoverView>
         File(path), // scoped_file_access: allow-private-io
         videoPlayerOptions: VideoPlayerOptions(mixWithOthers: true),
       );
-      await controller.initialize();
-      if (!mounted || gen != _generation) {
-        await controller.dispose();
-        return;
+      var transferred = false;
+      try {
+        await controller.initialize();
+        if (!mounted || gen != _generation) return;
+        await controller.setVolume(0);
+        if (!mounted || gen != _generation) return;
+        await controller.setLooping(true);
+        if (!mounted || gen != _generation) return;
+        if (_effectivePlay) {
+          await controller.play();
+          if (!mounted || gen != _generation) return;
+        }
+        _controller = controller;
+        transferred = true;
+        setState(() => _ready = true);
+      } finally {
+        if (!transferred) {
+          try {
+            await controller.dispose();
+          } catch (_) {}
+        }
       }
-      await controller.setVolume(0);
-      await controller.setLooping(true);
-      if (_effectivePlay) {
-        await controller.play();
-      }
-      _controller = controller;
-      setState(() => _ready = true);
     } catch (e) {
       debugPrint('[VideoCoverView] failed to init $path: $e');
       if (mounted && gen == _generation) {

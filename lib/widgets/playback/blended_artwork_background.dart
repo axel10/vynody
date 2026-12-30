@@ -1071,6 +1071,7 @@ class _BlendedArtworkBackgroundState
   String? _activeSampleKey;
   String? _activeBlurredKey;
   String? _activeCrispKey;
+  String? _lastCoverSignature;
   Uint8List? _fingerprintSource;
   String? _fingerprintValue;
   bool? _lastReportedTopLeftBright;
@@ -1088,6 +1089,7 @@ class _BlendedArtworkBackgroundState
   @override
   void initState() {
     super.initState();
+    _lastCoverSignature = _resolveSignature();
     _scheduleEdgeSample();
     _scheduleBlurredMask();
     _ensureScrimImage();
@@ -1096,14 +1098,13 @@ class _BlendedArtworkBackgroundState
   @override
   void didUpdateWidget(BlendedArtworkBackground oldWidget) {
     super.didUpdateWidget(oldWidget);
-    final bool coverChanged =
-        widget.songKey != oldWidget.songKey ||
-        widget.cachedBytes != oldWidget.cachedBytes ||
-        widget.artworkPath != oldWidget.artworkPath;
-    if (coverChanged) {
+    final String nextSignature = _resolveSignature();
+    final bool signatureChanged = nextSignature != _lastCoverSignature;
+    if (signatureChanged) {
+      _lastCoverSignature = nextSignature;
       _scheduleEdgeSample();
     }
-    if (coverChanged || widget.isLandscape != oldWidget.isLandscape) {
+    if (signatureChanged || widget.isLandscape != oldWidget.isLandscape) {
       _scheduleBlurredMask();
     }
     if (widget.isLandscape && _scrimImage == null) {
@@ -1128,7 +1129,7 @@ class _BlendedArtworkBackgroundState
   }
 
   String _resolveSampleKey() {
-    return '${widget.songKey}_${_resolveSignature()}';
+    return _resolveSignature();
   }
 
   void _ensureScrimImage() {
@@ -1155,9 +1156,12 @@ class _BlendedArtworkBackgroundState
       return;
     }
     final String signature = _resolveSignature();
-    final String rasterizerKey = '${widget.songKey}_sigma_26_$signature';
+    final String rasterizerKey = 'blended_sigma_26_$signature';
     final String orient = widget.isLandscape ? 'h' : 'v';
     final String cacheKey = '${rasterizerKey}_mask_$orient';
+    if (_activeBlurredKey == cacheKey && _blurredMaskedImage != null) {
+      return;
+    }
     _activeBlurredKey = cacheKey;
 
     final cached = BlendedArtworkMaskCache.instance.getCachedBlurred(cacheKey);
@@ -1215,8 +1219,8 @@ class _BlendedArtworkBackgroundState
     final String signature = _resolveSignature();
     final String orient = widget.isLandscape ? 'h' : 'v';
     final String cacheKey =
-        '${widget.songKey}_crisp_${signature}_${orient}_${targetW}x$targetH';
-    if (_activeCrispKey == cacheKey) return;
+        'blended_crisp_${signature}_${orient}_${targetW}x$targetH';
+    if (_activeCrispKey == cacheKey && _crispMaskedImage != null) return;
     _activeCrispKey = cacheKey;
 
     final cached = BlendedArtworkMaskCache.instance.getCachedCrisp(cacheKey);
@@ -1250,6 +1254,9 @@ class _BlendedArtworkBackgroundState
     }
 
     final String key = _resolveSampleKey();
+    if (_activeSampleKey == key && _edgeSample != null) {
+      return;
+    }
     _activeSampleKey = key;
 
     final cached = BlendedArtworkEdgeSampler.instance.getCached(key);

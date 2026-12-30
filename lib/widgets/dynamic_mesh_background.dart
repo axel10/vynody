@@ -200,9 +200,9 @@ class MeshFlowBackground extends ConsumerStatefulWidget {
 
 class _MeshFlowBackgroundState extends ConsumerState<MeshFlowBackground>
     with WidgetsBindingObserver, _PlaybackMeshPaletteMixin {
-  /// 纹理来源曲目路径。只在换曲时重新解析，保证 [MeshFlow] 侧收到的
-  /// `coverBytes` / `image` 身份稳定，否则每次 build 都会重启过渡动画。
-  String? _coverSourcePath;
+  /// 封面微型贴图字节 / 文件来源。只在内容签名变了时重新解析，保证
+  /// [MeshFlow] 侧收到的 `coverBytes` / `image` 身份稳定，否则每次 build
+  /// 都会重启过渡动画。
   Uint8List? _coverBytes;
   ImageProvider? _coverImage;
 
@@ -254,13 +254,12 @@ class _MeshFlowBackgroundState extends ConsumerState<MeshFlowBackground>
   /// 封面文件。
   void _syncCoverSource(MusicFile? music) {
     final String? path = music?.path;
-    if (path != _coverSourcePath) {
-      _coverSourcePath = path;
+    if (path == null || path.isEmpty) {
       _coverBytes = null;
       _coverImage = null;
       _coverSignature = null;
+      return;
     }
-    if (path == null || path.isEmpty) return;
 
     final Uint8List? bytes = _resolveCoverBytes(music, path);
     final String? rawArtworkPath = music?.artworkPath;
@@ -358,10 +357,9 @@ class _MeshFlowBackgroundState extends ConsumerState<MeshFlowBackground>
           ),
           MeshFlow(
             key: const ValueKey('playback_mesh_flow'),
-            // 带上内容签名：同一首歌换封面时 [FileImage] 的 `==` 仍相等
-            // （路径 + scale），只靠 `coverKey` 里的路径判等会让 MeshFlow
-            // 认为封面没变、纹理停在旧图上。
-            coverKey: '${_coverSourcePath}_${_coverSignature ?? 'none'}',
+            // 只按内容签名判等：切到同封面曲目时不重启 GPU 网格过渡；
+            // 同一首歌换封面时签名会变，仍能及时刷新纹理。
+            coverKey: _coverSignature ?? 'none',
             coverBytes: _coverBytes,
             image: _coverImage,
             // 有真实封面时不再传调色盘：主题色会随播放异步刷新，

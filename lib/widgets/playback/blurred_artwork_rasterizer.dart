@@ -313,6 +313,10 @@ class _StaticBlurredArtworkState extends State<StaticBlurredArtwork>
         widget.cachedBytes != oldWidget.cachedBytes ||
         widget.artworkPath != oldWidget.artworkPath ||
         widget.blurSigma != oldWidget.blurSigma) {
+      final nextKey = _resolveCacheKey();
+      if (nextKey == _activeKey && _blurredImage != null) {
+        return;
+      }
       if (kDebugMode) {
         final reasons = <String>[
           if (widget.songKey != oldWidget.songKey) 'songKey',
