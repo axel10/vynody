@@ -36,6 +36,7 @@ class _VideoCoverViewState extends State<VideoCoverView>
   bool _ready = false;
   bool _failed = false;
   bool _appResumed = true;
+  bool _tickerEnabled = true;
   int _generation = 0;
 
   @override
@@ -43,6 +44,16 @@ class _VideoCoverViewState extends State<VideoCoverView>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     unawaited(_initPlayer(widget.videoPath));
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final tickerEnabled = TickerMode.valuesOf(context).enabled;
+    if (_tickerEnabled != tickerEnabled) {
+      _tickerEnabled = tickerEnabled;
+      unawaited(_syncPlaybackState());
+    }
   }
 
   @override
@@ -68,10 +79,7 @@ class _VideoCoverViewState extends State<VideoCoverView>
     }
   }
 
-  bool get _effectivePlay {
-    final tickerEnabled = mounted ? TickerMode.valuesOf(context).enabled : true;
-    return widget.shouldPlay && _appResumed && tickerEnabled;
-  }
+  bool get _effectivePlay => widget.shouldPlay && _appResumed && _tickerEnabled;
 
   Future<void> _initPlayer(String path) async {
     final gen = ++_generation;
