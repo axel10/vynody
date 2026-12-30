@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:crypto/crypto.dart';
@@ -33,6 +34,7 @@ class VideoCoverService {
 
   static const List<String> supportedExtensions = <String>['mp4'];
   static const MethodChannel _channel = MethodChannel('vynody/video_cover');
+  static int _stagingCounter = 0;
 
   @visibleForTesting
   static Future<Uint8List?> Function(String videoPath, int maxDimension)?
@@ -110,7 +112,8 @@ class VideoCoverService {
   }
 
   /// Copies [sourcePath] into the app's private `video_covers` directory,
-  /// deduplicated by content SHA-256 hash.
+  /// deduplicated by content SHA-256 hash. Streams chunks into a temporary
+  /// file so large videos are not buffered whole in memory.
   static Future<String> stageVideoCover(String sourcePath) async {
     final dir = await _resolveVideoCoversDir();
     final normalizedSource = p.normalize(sourcePath);
@@ -119,19 +122,59 @@ class VideoCoverService {
       return normalizedSource;
     }
 
-    final bytes = await ScopedFileAccess.readBytes(sourcePath);
-    if (bytes.isEmpty) {
-      throw StateError('Video cover file is empty: $sourcePath');
-    }
-    final hash = sha256.convert(bytes).toString().substring(0, 32);
     final rawExt = p.extension(sourcePath).toLowerCase();
     final ext = rawExt.isEmpty ? '.mp4' : rawExt;
-    final destPath = p.join(dir.path, '$hash$ext');
-    final destFile = File(destPath); // scoped_file_access: allow-private-io
-    if (!await destFile.exists()) {
-      await destFile.writeAsBytes(bytes, flush: true);
+    final tempPath = p.join(
+      dir.path,
+      '.staging_${DateTime.now().microsecondsSinceEpoch}_${_stagingCounter++}.tmp',
+    );
+    final tempFile = File(tempPath); // scoped_file_access: allow-private-io
+    IOSink? sink;
+    Digest? digest;
+    final hashSink = sha256.startChunkedConversion(
+      _SingleValueSink<Digest>((value) => digest = value),
+    );
+    var totalBytes = 0;
+
+    try {
+      sink = tempFile.openWrite();
+      await for (final chunk in ScopedFileAccess.openRead(sourcePath)) {
+        if (chunk.isEmpty) continue;
+        totalBytes += chunk.length;
+        hashSink.add(chunk);
+        sink.add(chunk);
+      }
+      hashSink.close();
+      await sink.flush();
+      await sink.close();
+      sink = null;
+
+      if (totalBytes == 0 || digest == null) {
+        throw StateError('Video cover file is empty: $sourcePath');
+      }
+
+      final hash = digest!.toString().substring(0, 32);
+      final destPath = p.join(dir.path, '$hash$ext');
+      final destFile = File(destPath); // scoped_file_access: allow-private-io
+      if (await destFile.exists()) {
+        await tempFile.delete();
+        return destPath;
+      }
+      await tempFile.rename(destPath);
+      return destPath;
+    } catch (_) {
+      if (sink != null) {
+        try {
+          await sink.close();
+        } catch (_) {}
+      }
+      try {
+        if (await tempFile.exists()) {
+          await tempFile.delete();
+        }
+      } catch (_) {}
+      rethrow;
     }
-    return destPath;
   }
 
   /// Stages a video cover, extracts its first frame to populate the static
@@ -221,4 +264,16 @@ class VideoCoverService {
       debugPrint('[VideoCoverService] cleanup failed for $videoPath: $e');
     }
   }
+}
+
+class _SingleValueSink<T> implements Sink<T> {
+  _SingleValueSink(this._onValue);
+
+  final void Function(T value) _onValue;
+
+  @override
+  void add(T data) => _onValue(data);
+
+  @override
+  void close() {}
 }

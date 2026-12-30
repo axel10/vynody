@@ -47,16 +47,36 @@ void main() {
       // Re-staging an already managed path returns the same path without copying.
       final stagedAgain = await VideoCoverService.stageVideoCover(stagedA);
       expect(stagedAgain, equals(stagedA));
+
+      // Only one file should exist in video_covers with no leftover temp files.
+      final entries = await Directory(p.join(tempDir.path, 'video_covers')).list().toList();
+      expect(entries.length, equals(1));
+      expect(entries.single.path, equals(stagedA));
     });
 
-    test('stageVideoCover throws for empty file', () async {
+    test('stageVideoCover throws for empty file and cleans up temp file', () async {
       final empty = File(p.join(tempDir.path, 'empty.mp4'));
       await empty.writeAsBytes(const []);
 
-      expect(
+      await expectLater(
         () => VideoCoverService.stageVideoCover(empty.path),
         throwsA(isA<StateError>()),
       );
+
+      final entries = await Directory(p.join(tempDir.path, 'video_covers')).list().toList();
+      expect(entries, isEmpty);
+    });
+
+    test('stageVideoCover streams multi-chunk payload accurately', () async {
+      final large = File(p.join(tempDir.path, 'large.mp4'));
+      final payload = List<int>.generate(256 * 1024 + 137, (i) => i % 251);
+      await large.writeAsBytes(payload);
+
+      final staged = await VideoCoverService.stageVideoCover(large.path);
+      expect(await File(staged).readAsBytes(), equals(payload));
+
+      final entries = await Directory(p.join(tempDir.path, 'video_covers')).list().toList();
+      expect(entries.length, equals(1));
     });
   });
 }

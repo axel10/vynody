@@ -701,6 +701,21 @@ class _SongTagEditSheetState extends State<SongTagEditSheet> {
       }
     }
 
+    String? stagedVideoCoverPath;
+    Uint8List? preExtractedVideoFrameBytes =
+        (_artworkBytes != null && _artworkBytes!.isNotEmpty)
+            ? _artworkBytes
+            : null;
+    if (_isVideoCoverModified &&
+        _videoCoverPath != null &&
+        _videoCoverPath!.isNotEmpty &&
+        widget.effectiveSongs.any((s) => !RemoteMediaResolver.isRemoteUri(s.path))) {
+      stagedVideoCoverPath =
+          await VideoCoverService.stageVideoCover(_videoCoverPath!);
+      preExtractedVideoFrameBytes ??=
+          await VideoCoverService.extractFirstFrameBytes(stagedVideoCoverPath);
+    }
+
     for (final song in widget.effectiveSongs) {
       final songIsRemote = RemoteMediaResolver.isRemoteUri(song.path);
       if (songIsRemote) continue;
@@ -771,10 +786,8 @@ class _SongTagEditSheetState extends State<SongTagEditSheet> {
             final videoResult = await VideoCoverService.importVideoCoverForSong(
               songPath: song.path,
               sourceVideoPath: _videoCoverPath!,
-              preExtractedFrameBytes:
-                  (_artworkBytes != null && _artworkBytes!.isNotEmpty)
-                      ? _artworkBytes
-                      : null,
+              stagedVideoPath: stagedVideoCoverPath,
+              preExtractedFrameBytes: preExtractedVideoFrameBytes,
             );
             effectiveMeta = effectiveMeta.copyWith(
               videoCoverPath: videoResult.videoCoverPath,
