@@ -1075,6 +1075,7 @@ class _BlendedArtworkBackgroundState
   Uint8List? _fingerprintSource;
   String? _fingerprintValue;
   bool? _lastReportedTopLeftBright;
+  bool _isVideoCoverReady = false;
 
   void _reportTopLeftBrightness(bool isBright) {
     final callback = widget.onTopLeftBrightnessChanged;
@@ -1106,6 +1107,9 @@ class _BlendedArtworkBackgroundState
     }
     if (signatureChanged || widget.isLandscape != oldWidget.isLandscape) {
       _scheduleBlurredMask();
+    }
+    if (widget.videoCoverPath != oldWidget.videoCoverPath) {
+      _isVideoCoverReady = false;
     }
     if (widget.isLandscape && _scrimImage == null) {
       _ensureScrimImage();
@@ -1358,6 +1362,10 @@ class _BlendedArtworkBackgroundState
         final ui.Image? blurredMasked = _blurredMaskedImage;
         final ui.Image? crispMasked = _crispMaskedImage;
         final ui.Image? scrimImage = _scrimImage;
+        final String? currentVideoPath = widget.videoCoverPath;
+        final bool hasVideoCover =
+            currentVideoPath != null && currentVideoPath.isNotEmpty;
+        final bool hideStaticArtwork = hasVideoCover && _isVideoCoverReady;
 
         return Stack(
           fit: StackFit.expand,
@@ -1404,12 +1412,16 @@ class _BlendedArtworkBackgroundState
                               left: 0,
                               width: widget.isLandscape ? blurExtent : width,
                               height: widget.isLandscape ? height : blurExtent,
-                              child: RawImage(
-                                image: blurredMasked,
-                                width: double.infinity,
-                                height: double.infinity,
-                                fit: BoxFit.cover,
-                                filterQuality: FilterQuality.low,
+                              child: AnimatedOpacity(
+                                duration: const Duration(milliseconds: 220),
+                                opacity: hideStaticArtwork ? 0.0 : 1.0,
+                                child: RawImage(
+                                  image: blurredMasked,
+                                  width: double.infinity,
+                                  height: double.infinity,
+                                  fit: BoxFit.cover,
+                                  filterQuality: FilterQuality.low,
+                                ),
                               ),
                             ),
                           if (crispMasked != null)
@@ -1418,16 +1430,19 @@ class _BlendedArtworkBackgroundState
                               left: 0,
                               width: crispWidth,
                               height: crispHeight,
-                              child: RawImage(
-                                image: crispMasked,
-                                width: double.infinity,
-                                height: double.infinity,
-                                fit: BoxFit.cover,
-                                filterQuality: FilterQuality.medium,
+                              child: AnimatedOpacity(
+                                duration: const Duration(milliseconds: 220),
+                                opacity: hideStaticArtwork ? 0.0 : 1.0,
+                                child: RawImage(
+                                  image: crispMasked,
+                                  width: double.infinity,
+                                  height: double.infinity,
+                                  fit: BoxFit.cover,
+                                  filterQuality: FilterQuality.medium,
+                                ),
                               ),
                             ),
-                          if (widget.videoCoverPath != null &&
-                              widget.videoCoverPath!.isNotEmpty)
+                          if (hasVideoCover)
                             Positioned(
                               top: 0,
                               left: 0,
@@ -1449,10 +1464,22 @@ class _BlendedArtworkBackgroundState
                                         .toList(growable: false),
                                   ).createShader(bounds),
                                   child: VideoCoverView(
-                                    videoPath: widget.videoCoverPath!,
+                                    videoPath: currentVideoPath,
                                     fallback: const SizedBox.shrink(),
                                     shouldPlay: artworkLayerOpacity > 0.0,
                                     fit: BoxFit.cover,
+                                    onReadyChanged: (ready) {
+                                      if (!mounted ||
+                                          widget.videoCoverPath !=
+                                              currentVideoPath) {
+                                        return;
+                                      }
+                                      if (_isVideoCoverReady != ready) {
+                                        setState(
+                                          () => _isVideoCoverReady = ready,
+                                        );
+                                      }
+                                    },
                                   ),
                                 ),
                               ),

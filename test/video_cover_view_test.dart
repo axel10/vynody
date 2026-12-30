@@ -46,7 +46,9 @@ class _FakeVideoPlayerPlatform extends VideoPlayerPlatform {
   @override
   Future<void> dispose(int playerId) async {
     final controller = _events.remove(playerId);
-    await controller?.close();
+    if (controller != null && !controller.isClosed) {
+      unawaited(controller.close());
+    }
   }
 
   @override
@@ -140,5 +142,41 @@ void main() {
     await tester.pump(const Duration(milliseconds: 50));
 
     expect(fakePlatform.pauseCalls, initialPauseCalls + 1);
+  });
+
+  testWidgets('reports onReadyChanged true when ready and false when switching to missing file', (
+    tester,
+  ) async {
+    final readyEvents = <bool>[];
+    final pathNotifier = ValueNotifier<String>(fakeVideoFile.path);
+    addTearDown(pathNotifier.dispose);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ValueListenableBuilder<String>(
+          valueListenable: pathNotifier,
+          builder: (context, path, _) {
+            return VideoCoverView(
+              videoPath: path,
+              fallback: const SizedBox.shrink(),
+              shouldPlay: false,
+              onReadyChanged: readyEvents.add,
+            );
+          },
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+
+    expect(readyEvents, [true]);
+
+    pathNotifier.value = '${tempDir.path}/missing.mp4';
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+    await tester.pump();
+
+    expect(readyEvents, [true, false]);
   });
 }

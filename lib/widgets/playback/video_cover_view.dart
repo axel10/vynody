@@ -18,12 +18,16 @@ class VideoCoverView extends StatefulWidget {
     required this.fallback,
     this.shouldPlay = true,
     this.fit = BoxFit.cover,
+    this.onReadyChanged,
   });
 
   final String videoPath;
   final Widget fallback;
   final bool shouldPlay;
   final BoxFit fit;
+
+  /// Called when the video transitions between ready and not-ready states.
+  final ValueChanged<bool>? onReadyChanged;
 
   @override
   State<VideoCoverView> createState() => _VideoCoverViewState();
@@ -35,9 +39,16 @@ class _VideoCoverViewState extends State<VideoCoverView>
   LinuxVideoInfo? _linuxInfo;
   bool _ready = false;
   bool _failed = false;
+  bool _lastReportedReady = false;
   bool _appResumed = true;
   bool _tickerEnabled = true;
   int _generation = 0;
+
+  void _reportReady(bool ready) {
+    if (_lastReportedReady == ready) return;
+    _lastReportedReady = ready;
+    widget.onReadyChanged?.call(ready);
+  }
 
   @override
   void initState() {
@@ -90,10 +101,12 @@ class _VideoCoverViewState extends State<VideoCoverView>
       _ready = false;
       _failed = false;
     });
+    _reportReady(false);
 
     if (path.isEmpty || !File(path).existsSync()) { // scoped_file_access: allow-private-io
       if (mounted && gen == _generation) {
         setState(() => _failed = true);
+        _reportReady(false);
       }
       return;
     }
@@ -114,6 +127,7 @@ class _VideoCoverViewState extends State<VideoCoverView>
         }
         _linuxInfo = info;
         setState(() => _ready = true);
+        _reportReady(true);
         return;
       }
 
@@ -136,6 +150,7 @@ class _VideoCoverViewState extends State<VideoCoverView>
         _controller = controller;
         transferred = true;
         setState(() => _ready = true);
+        _reportReady(true);
       } finally {
         if (!transferred) {
           try {
@@ -150,6 +165,7 @@ class _VideoCoverViewState extends State<VideoCoverView>
           _ready = false;
           _failed = true;
         });
+        _reportReady(false);
       }
     }
   }
