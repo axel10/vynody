@@ -359,6 +359,7 @@ class ScannerTreeBuilder {
       id: song.mediaId ?? song.id,
       thumbnailPath: song.thumbnailPath,
       artworkPath: song.artworkPath,
+      videoCoverPath: song.videoCoverPath,
       artworkWidth: song.artworkWidth,
       artworkHeight: song.artworkHeight,
       // 目录树硬性规定：不存二进制列。
@@ -388,6 +389,7 @@ class ScannerTreeBuilder {
       durationMillis: metadata?.duration,
       thumbnailPath: metadata?.thumbnailPath,
       artworkPath: metadata?.artworkPath,
+      videoCoverPath: metadata?.videoCoverPath,
       artworkWidth: metadata?.artworkWidth,
       artworkHeight: metadata?.artworkHeight,
       // 同 musicFileFromSongMetadata：树里不放二进制列。
@@ -517,6 +519,7 @@ class ScannerTreeBuilder {
       mediaUri: entry.uri,
       thumbnailPath: resolvedMetadata?.thumbnailPath,
       artworkPath: resolvedMetadata?.artworkPath,
+      videoCoverPath: resolvedMetadata?.videoCoverPath,
       artworkWidth: resolvedMetadata?.artworkWidth,
       artworkHeight: resolvedMetadata?.artworkHeight,
       // 同前：树里不放二进制列（themeColorsBlob / waveformBlob / artworkBytes）。
@@ -545,6 +548,7 @@ class ScannerTreeBuilder {
       mediaUri: entry.uri,
       thumbnailPath: resolvedMetadata?.thumbnailPath,
       artworkPath: resolvedMetadata?.artworkPath,
+      videoCoverPath: resolvedMetadata?.videoCoverPath,
       artworkWidth: resolvedMetadata?.artworkWidth,
       artworkHeight: resolvedMetadata?.artworkHeight,
       lastModifiedTime: resolvedMetadata?.lastModifiedTime,

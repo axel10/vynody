@@ -1476,6 +1476,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get exportArtworkFailed => 'Failed to export cover';
 
   @override
+  String get importArtwork => 'Import Cover';
+
+  @override
+  String get importArtworkSuccess => 'Cover imported successfully';
+
+  @override
+  String get importArtworkFailed => 'Failed to import cover';
+
+  @override
   String get editSongTagsDescription =>
       'Changes are written back to the source file; if the format cannot be written, they are saved in the app only.';
 

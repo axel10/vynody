@@ -25,6 +25,7 @@ abstract class MusicFile with _$MusicFile {
     String? mediaUri,
     String? thumbnailPath,
     String? artworkPath,
+    String? videoCoverPath,
     int? artworkWidth,
     int? artworkHeight,
     int? durationMillis,
@@ -133,6 +134,7 @@ abstract class MusicFile with _$MusicFile {
         other.mediaUri == mediaUri &&
         other.thumbnailPath == thumbnailPath &&
         other.artworkPath == artworkPath &&
+        other.videoCoverPath == videoCoverPath &&
         other.artworkWidth == artworkWidth &&
         other.artworkHeight == artworkHeight &&
         other.durationMillis == durationMillis &&
@@ -163,6 +165,7 @@ abstract class MusicFile with _$MusicFile {
         mediaUri,
         thumbnailPath,
         artworkPath,
+        videoCoverPath,
         artworkWidth,
         artworkHeight,
         durationMillis,

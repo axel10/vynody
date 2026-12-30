@@ -12,6 +12,7 @@
 #include <cmath>
 #include <memory>
 #include <shobjidl.h>
+#include <wincodec.h>
 #include <winrt/Windows.Foundation.h>
 #include <winrt/Windows.Foundation.Collections.h>
 #include <winrt/Windows.Services.Store.h>
@@ -20,8 +21,77 @@
 #include "utils.h"
 
 #pragma comment(lib, "comctl32.lib")
+#pragma comment(lib, "windowscodecs.lib")
+#pragma comment(lib, "gdi32.lib")
 
 namespace {
+
+bool ExtractVideoFirstFrameJpeg(const std::string& utf8_path,
+                                int max_dimension,
+                                std::vector<uint8_t>* out_bytes) {
+  if (utf8_path.empty() || !out_bytes) return false;
+  int wlen = ::MultiByteToWideChar(CP_UTF8, 0, utf8_path.c_str(), -1, nullptr, 0);
+  if (wlen <= 1) return false;
+  std::wstring wpath(static_cast<size_t>(wlen), L'\0');
+  ::MultiByteToWideChar(CP_UTF8, 0, utf8_path.c_str(), -1, wpath.data(), wlen);
+
+  winrt::com_ptr<IShellItemImageFactory> factory;
+  HRESULT hr = ::SHCreateItemFromParsingName(
+      wpath.c_str(), nullptr, IID_PPV_ARGS(factory.put()));
+  if (FAILED(hr) || !factory) return false;
+
+  int dim = max_dimension > 0 ? max_dimension : 1024;
+  SIZE size = {dim, dim};
+  HBITMAP hbitmap = nullptr;
+  hr = factory->GetImage(size, SIIGBF_RESIZETOFIT | SIIGBF_THUMBNAILONLY, &hbitmap);
+  if (FAILED(hr) || !hbitmap) {
+    hr = factory->GetImage(size, SIIGBF_RESIZETOFIT, &hbitmap);
+    if (FAILED(hr) || !hbitmap) return false;
+  }
+
+  bool ok = false;
+  winrt::com_ptr<IWICImagingFactory> wic;
+  if (SUCCEEDED(::CoCreateInstance(CLSID_WICImagingFactory, nullptr,
+                                   CLSCTX_INPROC_SERVER,
+                                   IID_PPV_ARGS(wic.put()))) && wic) {
+    winrt::com_ptr<IWICBitmap> wic_bitmap;
+    if (SUCCEEDED(wic->CreateBitmapFromHBITMAP(
+            hbitmap, nullptr, WICBitmapIgnoreAlpha, wic_bitmap.put())) && wic_bitmap) {
+      winrt::com_ptr<IStream> stream;
+      if (SUCCEEDED(::CreateStreamOnHGlobal(nullptr, TRUE, stream.put())) && stream) {
+        winrt::com_ptr<IWICBitmapEncoder> encoder;
+        if (SUCCEEDED(wic->CreateEncoder(GUID_ContainerFormatJpeg, nullptr, encoder.put())) && encoder) {
+          if (SUCCEEDED(encoder->Initialize(stream.get(), WICBitmapEncoderNoCache))) {
+            winrt::com_ptr<IWICBitmapFrameEncode> frame;
+            if (SUCCEEDED(encoder->CreateNewFrame(frame.put(), nullptr)) && frame) {
+              if (SUCCEEDED(frame->Initialize(nullptr)) &&
+                  SUCCEEDED(frame->WriteSource(wic_bitmap.get(), nullptr)) &&
+                  SUCCEEDED(frame->Commit()) &&
+                  SUCCEEDED(encoder->Commit())) {
+                STATSTG stat = {};
+                if (SUCCEEDED(stream->Stat(&stat, STATFLAG_NONAME)) &&
+                    stat.cbSize.QuadPart > 0) {
+                  LARGE_INTEGER zero = {};
+                  stream->Seek(zero, STREAM_SEEK_SET, nullptr);
+                  out_bytes->resize(static_cast<size_t>(stat.cbSize.QuadPart));
+                  ULONG read = 0;
+                  if (SUCCEEDED(stream->Read(out_bytes->data(),
+                                             static_cast<ULONG>(out_bytes->size()),
+                                             &read)) && read > 0) {
+                    out_bytes->resize(read);
+                    ok = true;
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+  ::DeleteObject(hbitmap);
+  return ok;
+}
 
 int GetResizeBorderThickness(HWND hwnd) {
   int border_thickness = ::GetSystemMetrics(SM_CYFRAME) + ::GetSystemMetrics(SM_CXPADDEDBORDER);
@@ -112,6 +182,46 @@ bool FlutterWindow::OnCreate() {
   channel_ = std::make_unique<flutter::MethodChannel<flutter::EncodableValue>>(
       flutter_controller_->engine()->messenger(), "vynody/single_instance",
       &flutter::StandardMethodCodec::GetInstance());
+
+  auto video_cover_channel =
+      std::make_unique<flutter::MethodChannel<flutter::EncodableValue>>(
+          flutter_controller_->engine()->messenger(), "vynody/video_cover",
+          &flutter::StandardMethodCodec::GetInstance());
+  video_cover_channel->SetMethodCallHandler(
+      [](const flutter::MethodCall<flutter::EncodableValue>& call,
+         std::unique_ptr<flutter::MethodResult<flutter::EncodableValue>> result) {
+        if (call.method_name() != "extractFirstFrame") {
+          result->NotImplemented();
+          return;
+        }
+        std::string path;
+        int max_dimension = 1024;
+        if (auto args = std::get_if<flutter::EncodableMap>(call.arguments())) {
+          auto pit = args->find(flutter::EncodableValue("path"));
+          if (pit != args->end() && std::holds_alternative<std::string>(pit->second)) {
+            path = std::get<std::string>(pit->second);
+          }
+          auto mit = args->find(flutter::EncodableValue("maxDimension"));
+          if (mit != args->end()) {
+            if (std::holds_alternative<int32_t>(mit->second)) {
+              max_dimension = std::get<int32_t>(mit->second);
+            } else if (std::holds_alternative<int64_t>(mit->second)) {
+              max_dimension = static_cast<int>(std::get<int64_t>(mit->second));
+            }
+          }
+        }
+        if (path.empty()) {
+          result->Error("invalid_args", "Missing 'path'");
+          return;
+        }
+        std::vector<uint8_t> jpeg;
+        if (ExtractVideoFirstFrameJpeg(path, max_dimension, &jpeg)) {
+          result->Success(flutter::EncodableValue(std::move(jpeg)));
+        } else {
+          result->Success(flutter::EncodableValue());
+        }
+      });
+  video_cover_channel.release();
 
   HWND hwnd = GetHandle();
   channel_->SetMethodCallHandler(

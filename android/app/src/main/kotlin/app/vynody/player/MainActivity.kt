@@ -2,6 +2,8 @@ package app.vynody.player
 
 import android.content.Intent
 import android.database.ContentObserver
+import android.graphics.Bitmap
+import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.os.Handler
 import android.os.Looper
@@ -12,11 +14,16 @@ import com.ryanheise.audioservice.AudioServiceActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.EventChannel
 import io.flutter.plugin.common.MethodChannel
+import java.io.ByteArrayOutputStream
+import kotlin.concurrent.thread
+import kotlin.math.max
+import kotlin.math.roundToInt
 
 class MainActivity : AudioServiceActivity() {
     private val MEDIA_OBSERVER_CHANNEL = "app.vynody.player/media_observer"
     private val BATTERY_CHANNEL = "app.vynody.player/battery"
     private val VOLUME_KEY_CHANNEL = "app.vynody.player/volume_key"
+    private val VIDEO_COVER_CHANNEL = "vynody/video_cover"
 
     private var eventSink: EventChannel.EventSink? = null
     private var contentObserver: ContentObserver? = null
@@ -96,6 +103,60 @@ class MainActivity : AudioServiceActivity() {
                 else -> result.notImplemented()
             }
         }
+
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, VIDEO_COVER_CHANNEL)
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "extractFirstFrame" -> {
+                        val path = call.argument<String>("path")
+                        val maxDimension = call.argument<Int>("maxDimension") ?: 1024
+                        if (path.isNullOrEmpty()) {
+                            result.error("invalid_args", "Missing 'path'", null)
+                            return@setMethodCallHandler
+                        }
+                        thread {
+                            val retriever = MediaMetadataRetriever()
+                            try {
+                                if (path.startsWith("content://")) {
+                                    retriever.setDataSource(this, Uri.parse(path))
+                                } else {
+                                    retriever.setDataSource(path)
+                                }
+                                var bitmap = retriever.getFrameAtTime(
+                                    0,
+                                    MediaMetadataRetriever.OPTION_CLOSEST_SYNC
+                                )
+                                if (bitmap == null) {
+                                    runOnUiThread { result.success(null) }
+                                    return@thread
+                                }
+                                if (maxDimension > 0 && max(bitmap.width, bitmap.height) > maxDimension) {
+                                    val scale = maxDimension.toFloat() / max(bitmap.width, bitmap.height).toFloat()
+                                    val dstW = max(1, (bitmap.width * scale).roundToInt())
+                                    val dstH = max(1, (bitmap.height * scale).roundToInt())
+                                    val scaled = Bitmap.createScaledBitmap(bitmap, dstW, dstH, true)
+                                    if (scaled != bitmap) {
+                                        bitmap.recycle()
+                                        bitmap = scaled
+                                    }
+                                }
+                                val out = ByteArrayOutputStream()
+                                bitmap.compress(Bitmap.CompressFormat.JPEG, 92, out)
+                                bitmap.recycle()
+                                val bytes = out.toByteArray()
+                                runOnUiThread { result.success(bytes) }
+                            } catch (e: Exception) {
+                                runOnUiThread { result.error("extract_failed", e.message, null) }
+                            } finally {
+                                try {
+                                    retriever.release()
+                                } catch (_: Exception) {}
+                            }
+                        }
+                    }
+                    else -> result.notImplemented()
+                }
+            }
     }
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {

@@ -26,7 +26,7 @@ class MetadataDriftDatabase extends _$MetadataDriftDatabase {
   static final MetadataDriftDatabase instance = MetadataDriftDatabase._();
 
   @override
-  int get schemaVersion => 53;
+  int get schemaVersion => 54;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -571,6 +571,9 @@ class MetadataDriftDatabase extends _$MetadataDriftDatabase {
         await _addColumnIfMissing(m, 'songs', 'discTotal', 'INTEGER');
         await _addColumnIfMissing(m, 'remote_songs', 'discNumber', 'INTEGER');
         await _addColumnIfMissing(m, 'remote_songs', 'discTotal', 'INTEGER');
+      }
+      if (from < 54) {
+        await _addColumnIfMissing(m, 'songs', 'videoCoverPath', 'TEXT');
       }
     },
   );
@@ -2018,6 +2021,7 @@ class MetadataDriftDatabase extends _$MetadataDriftDatabase {
       ..writeln('  s.duration,')
       ..writeln('  s.artworkPath,')
       ..writeln('  s.thumbnailPath,')
+      ..writeln('  s.videoCoverPath,')
       ..writeln('  s.artworkWidth,')
       ..writeln('  s.artworkHeight,')
       ..writeln('  s.trackNumber,')
@@ -2077,6 +2081,7 @@ class MetadataDriftDatabase extends _$MetadataDriftDatabase {
       ..writeln('  s.duration,')
       ..writeln('  s.artworkPath,')
       ..writeln('  s.thumbnailPath,')
+      ..writeln('  s.videoCoverPath,')
       ..writeln('  s.artworkWidth,')
       ..writeln('  s.artworkHeight,')
       ..writeln('  s.trackNumber,')
@@ -2138,6 +2143,7 @@ class MetadataDriftDatabase extends _$MetadataDriftDatabase {
       ..writeln('  s.duration,')
       ..writeln('  s.artworkPath,')
       ..writeln('  s.thumbnailPath,')
+      ..writeln('  s.videoCoverPath,')
       ..writeln('  s.artworkWidth,')
       ..writeln('  s.artworkHeight,')
       ..writeln('  s.trackNumber,')
@@ -3301,6 +3307,9 @@ class MetadataDriftDatabase extends _$MetadataDriftDatabase {
     final rawPath = row.read<String>('path');
     final rawArtwork = row.read<String?>('artworkPath');
     final rawThumbnail = row.read<String?>('thumbnailPath');
+    final rawVideoCover = row.data.containsKey('videoCoverPath')
+        ? row.read<String?>('videoCoverPath')
+        : null;
 
     final effectivePath = ScopedFileAccess.resolvePathSync(rawPath);
     final effectiveArtwork = rawArtwork != null
@@ -3308,6 +3317,9 @@ class MetadataDriftDatabase extends _$MetadataDriftDatabase {
         : null;
     final effectiveThumbnail = rawThumbnail != null
         ? ScopedFileAccess.resolvePathSync(rawThumbnail)
+        : null;
+    final effectiveVideoCover = rawVideoCover != null
+        ? ScopedFileAccess.resolvePathSync(rawVideoCover)
         : null;
 
     return SongMetadata(
@@ -3321,6 +3333,7 @@ class MetadataDriftDatabase extends _$MetadataDriftDatabase {
       duration: row.read<int?>('duration'),
       artworkPath: effectiveArtwork,
       thumbnailPath: effectiveThumbnail,
+      videoCoverPath: effectiveVideoCover,
       artworkWidth: row.read<int?>('artworkWidth'),
       artworkHeight: row.read<int?>('artworkHeight'),
       trackNumber: row.read<int?>('trackNumber'),
@@ -3362,6 +3375,9 @@ class MetadataDriftDatabase extends _$MetadataDriftDatabase {
     final effectiveThumbnail = row.thumbnailPath != null
         ? ScopedFileAccess.resolvePathSync(row.thumbnailPath!)
         : null;
+    final effectiveVideoCover = row.videoCoverPath != null
+        ? ScopedFileAccess.resolvePathSync(row.videoCoverPath!)
+        : null;
 
     return SongMetadata(
       id: row.id,
@@ -3374,6 +3390,7 @@ class MetadataDriftDatabase extends _$MetadataDriftDatabase {
       duration: row.duration,
       artworkPath: effectiveArtwork,
       thumbnailPath: effectiveThumbnail,
+      videoCoverPath: effectiveVideoCover,
       artworkWidth: row.artworkWidth,
       artworkHeight: row.artworkHeight,
       trackNumber: row.trackNumber,
@@ -3427,6 +3444,7 @@ class MetadataDriftDatabase extends _$MetadataDriftDatabase {
       duration: Value(song.duration),
       artworkPath: Value(song.artworkPath),
       thumbnailPath: Value(song.thumbnailPath),
+      videoCoverPath: Value(song.videoCoverPath),
       artworkWidth: Value(song.artworkWidth),
       artworkHeight: Value(song.artworkHeight),
       trackNumber: Value(song.trackNumber),
@@ -4233,6 +4251,7 @@ class Songs extends Table {
   IntColumn get duration => integer().nullable().named('duration')();
   TextColumn get artworkPath => text().nullable().named('artworkPath')();
   TextColumn get thumbnailPath => text().nullable().named('thumbnailPath')();
+  TextColumn get videoCoverPath => text().nullable().named('videoCoverPath')();
   IntColumn get artworkWidth => integer().nullable().named('artworkWidth')();
   IntColumn get artworkHeight => integer().nullable().named('artworkHeight')();
   IntColumn get trackNumber => integer().nullable().named('trackNumber')();

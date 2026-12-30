@@ -1449,6 +1449,15 @@ class AppLocalizationsKo extends AppLocalizations {
   String get exportArtworkFailed => '커버 내보내기 실패';
 
   @override
+  String get importArtwork => '导入封面';
+
+  @override
+  String get importArtworkSuccess => '封面已成功导入';
+
+  @override
+  String get importArtworkFailed => '导入封面失败';
+
+  @override
   String get editSongTagsDescription =>
       '변경 사항은 원본 파일에 다시 기록되며, 기록할 수 없는 형식이면 앱에만 저장됩니다.';
 

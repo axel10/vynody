@@ -112,6 +112,17 @@ class $SongsTable extends Songs with TableInfo<$SongsTable, Song> {
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _videoCoverPathMeta = const VerificationMeta(
+    'videoCoverPath',
+  );
+  @override
+  late final GeneratedColumn<String> videoCoverPath = GeneratedColumn<String>(
+    'videoCoverPath',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _artworkWidthMeta = const VerificationMeta(
     'artworkWidth',
   );
@@ -463,6 +474,7 @@ class $SongsTable extends Songs with TableInfo<$SongsTable, Song> {
     duration,
     artworkPath,
     thumbnailPath,
+    videoCoverPath,
     artworkWidth,
     artworkHeight,
     trackNumber,
@@ -572,6 +584,15 @@ class $SongsTable extends Songs with TableInfo<$SongsTable, Song> {
         thumbnailPath.isAcceptableOrUnknown(
           data['thumbnailPath']!,
           _thumbnailPathMeta,
+        ),
+      );
+    }
+    if (data.containsKey('videoCoverPath')) {
+      context.handle(
+        _videoCoverPathMeta,
+        videoCoverPath.isAcceptableOrUnknown(
+          data['videoCoverPath']!,
+          _videoCoverPathMeta,
         ),
       );
     }
@@ -849,6 +870,10 @@ class $SongsTable extends Songs with TableInfo<$SongsTable, Song> {
         DriftSqlType.string,
         data['${effectivePrefix}thumbnailPath'],
       ),
+      videoCoverPath: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}videoCoverPath'],
+      ),
       artworkWidth: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}artworkWidth'],
@@ -993,6 +1018,7 @@ class Song extends DataClass implements Insertable<Song> {
   final int? duration;
   final String? artworkPath;
   final String? thumbnailPath;
+  final String? videoCoverPath;
   final int? artworkWidth;
   final int? artworkHeight;
   final int? trackNumber;
@@ -1035,6 +1061,7 @@ class Song extends DataClass implements Insertable<Song> {
     this.duration,
     this.artworkPath,
     this.thumbnailPath,
+    this.videoCoverPath,
     this.artworkWidth,
     this.artworkHeight,
     this.trackNumber,
@@ -1095,6 +1122,9 @@ class Song extends DataClass implements Insertable<Song> {
     }
     if (!nullToAbsent || thumbnailPath != null) {
       map['thumbnailPath'] = Variable<String>(thumbnailPath);
+    }
+    if (!nullToAbsent || videoCoverPath != null) {
+      map['videoCoverPath'] = Variable<String>(videoCoverPath);
     }
     if (!nullToAbsent || artworkWidth != null) {
       map['artworkWidth'] = Variable<int>(artworkWidth);
@@ -1220,6 +1250,9 @@ class Song extends DataClass implements Insertable<Song> {
       thumbnailPath: thumbnailPath == null && nullToAbsent
           ? const Value.absent()
           : Value(thumbnailPath),
+      videoCoverPath: videoCoverPath == null && nullToAbsent
+          ? const Value.absent()
+          : Value(videoCoverPath),
       artworkWidth: artworkWidth == null && nullToAbsent
           ? const Value.absent()
           : Value(artworkWidth),
@@ -1329,6 +1362,7 @@ class Song extends DataClass implements Insertable<Song> {
       duration: serializer.fromJson<int?>(json['duration']),
       artworkPath: serializer.fromJson<String?>(json['artworkPath']),
       thumbnailPath: serializer.fromJson<String?>(json['thumbnailPath']),
+      videoCoverPath: serializer.fromJson<String?>(json['videoCoverPath']),
       artworkWidth: serializer.fromJson<int?>(json['artworkWidth']),
       artworkHeight: serializer.fromJson<int?>(json['artworkHeight']),
       trackNumber: serializer.fromJson<int?>(json['trackNumber']),
@@ -1380,6 +1414,7 @@ class Song extends DataClass implements Insertable<Song> {
       'duration': serializer.toJson<int?>(duration),
       'artworkPath': serializer.toJson<String?>(artworkPath),
       'thumbnailPath': serializer.toJson<String?>(thumbnailPath),
+      'videoCoverPath': serializer.toJson<String?>(videoCoverPath),
       'artworkWidth': serializer.toJson<int?>(artworkWidth),
       'artworkHeight': serializer.toJson<int?>(artworkHeight),
       'trackNumber': serializer.toJson<int?>(trackNumber),
@@ -1427,6 +1462,7 @@ class Song extends DataClass implements Insertable<Song> {
     Value<int?> duration = const Value.absent(),
     Value<String?> artworkPath = const Value.absent(),
     Value<String?> thumbnailPath = const Value.absent(),
+    Value<String?> videoCoverPath = const Value.absent(),
     Value<int?> artworkWidth = const Value.absent(),
     Value<int?> artworkHeight = const Value.absent(),
     Value<int?> trackNumber = const Value.absent(),
@@ -1471,6 +1507,9 @@ class Song extends DataClass implements Insertable<Song> {
     thumbnailPath: thumbnailPath.present
         ? thumbnailPath.value
         : this.thumbnailPath,
+    videoCoverPath: videoCoverPath.present
+        ? videoCoverPath.value
+        : this.videoCoverPath,
     artworkWidth: artworkWidth.present ? artworkWidth.value : this.artworkWidth,
     artworkHeight: artworkHeight.present
         ? artworkHeight.value
@@ -1537,6 +1576,9 @@ class Song extends DataClass implements Insertable<Song> {
       thumbnailPath: data.thumbnailPath.present
           ? data.thumbnailPath.value
           : this.thumbnailPath,
+      videoCoverPath: data.videoCoverPath.present
+          ? data.videoCoverPath.value
+          : this.videoCoverPath,
       artworkWidth: data.artworkWidth.present
           ? data.artworkWidth.value
           : this.artworkWidth,
@@ -1618,6 +1660,7 @@ class Song extends DataClass implements Insertable<Song> {
           ..write('duration: $duration, ')
           ..write('artworkPath: $artworkPath, ')
           ..write('thumbnailPath: $thumbnailPath, ')
+          ..write('videoCoverPath: $videoCoverPath, ')
           ..write('artworkWidth: $artworkWidth, ')
           ..write('artworkHeight: $artworkHeight, ')
           ..write('trackNumber: $trackNumber, ')
@@ -1665,6 +1708,7 @@ class Song extends DataClass implements Insertable<Song> {
     duration,
     artworkPath,
     thumbnailPath,
+    videoCoverPath,
     artworkWidth,
     artworkHeight,
     trackNumber,
@@ -1711,6 +1755,7 @@ class Song extends DataClass implements Insertable<Song> {
           other.duration == this.duration &&
           other.artworkPath == this.artworkPath &&
           other.thumbnailPath == this.thumbnailPath &&
+          other.videoCoverPath == this.videoCoverPath &&
           other.artworkWidth == this.artworkWidth &&
           other.artworkHeight == this.artworkHeight &&
           other.trackNumber == this.trackNumber &&
@@ -1758,6 +1803,7 @@ class SongsCompanion extends UpdateCompanion<Song> {
   final Value<int?> duration;
   final Value<String?> artworkPath;
   final Value<String?> thumbnailPath;
+  final Value<String?> videoCoverPath;
   final Value<int?> artworkWidth;
   final Value<int?> artworkHeight;
   final Value<int?> trackNumber;
@@ -1800,6 +1846,7 @@ class SongsCompanion extends UpdateCompanion<Song> {
     this.duration = const Value.absent(),
     this.artworkPath = const Value.absent(),
     this.thumbnailPath = const Value.absent(),
+    this.videoCoverPath = const Value.absent(),
     this.artworkWidth = const Value.absent(),
     this.artworkHeight = const Value.absent(),
     this.trackNumber = const Value.absent(),
@@ -1843,6 +1890,7 @@ class SongsCompanion extends UpdateCompanion<Song> {
     this.duration = const Value.absent(),
     this.artworkPath = const Value.absent(),
     this.thumbnailPath = const Value.absent(),
+    this.videoCoverPath = const Value.absent(),
     this.artworkWidth = const Value.absent(),
     this.artworkHeight = const Value.absent(),
     this.trackNumber = const Value.absent(),
@@ -1886,6 +1934,7 @@ class SongsCompanion extends UpdateCompanion<Song> {
     Expression<int>? duration,
     Expression<String>? artworkPath,
     Expression<String>? thumbnailPath,
+    Expression<String>? videoCoverPath,
     Expression<int>? artworkWidth,
     Expression<int>? artworkHeight,
     Expression<int>? trackNumber,
@@ -1929,6 +1978,7 @@ class SongsCompanion extends UpdateCompanion<Song> {
       if (duration != null) 'duration': duration,
       if (artworkPath != null) 'artworkPath': artworkPath,
       if (thumbnailPath != null) 'thumbnailPath': thumbnailPath,
+      if (videoCoverPath != null) 'videoCoverPath': videoCoverPath,
       if (artworkWidth != null) 'artworkWidth': artworkWidth,
       if (artworkHeight != null) 'artworkHeight': artworkHeight,
       if (trackNumber != null) 'trackNumber': trackNumber,
@@ -1976,6 +2026,7 @@ class SongsCompanion extends UpdateCompanion<Song> {
     Value<int?>? duration,
     Value<String?>? artworkPath,
     Value<String?>? thumbnailPath,
+    Value<String?>? videoCoverPath,
     Value<int?>? artworkWidth,
     Value<int?>? artworkHeight,
     Value<int?>? trackNumber,
@@ -2019,6 +2070,7 @@ class SongsCompanion extends UpdateCompanion<Song> {
       duration: duration ?? this.duration,
       artworkPath: artworkPath ?? this.artworkPath,
       thumbnailPath: thumbnailPath ?? this.thumbnailPath,
+      videoCoverPath: videoCoverPath ?? this.videoCoverPath,
       artworkWidth: artworkWidth ?? this.artworkWidth,
       artworkHeight: artworkHeight ?? this.artworkHeight,
       trackNumber: trackNumber ?? this.trackNumber,
@@ -2086,6 +2138,9 @@ class SongsCompanion extends UpdateCompanion<Song> {
     }
     if (thumbnailPath.present) {
       map['thumbnailPath'] = Variable<String>(thumbnailPath.value);
+    }
+    if (videoCoverPath.present) {
+      map['videoCoverPath'] = Variable<String>(videoCoverPath.value);
     }
     if (artworkWidth.present) {
       map['artworkWidth'] = Variable<int>(artworkWidth.value);
@@ -2198,6 +2253,7 @@ class SongsCompanion extends UpdateCompanion<Song> {
           ..write('duration: $duration, ')
           ..write('artworkPath: $artworkPath, ')
           ..write('thumbnailPath: $thumbnailPath, ')
+          ..write('videoCoverPath: $videoCoverPath, ')
           ..write('artworkWidth: $artworkWidth, ')
           ..write('artworkHeight: $artworkHeight, ')
           ..write('trackNumber: $trackNumber, ')
@@ -10817,6 +10873,7 @@ typedef $$SongsTableCreateCompanionBuilder =
       Value<int?> duration,
       Value<String?> artworkPath,
       Value<String?> thumbnailPath,
+      Value<String?> videoCoverPath,
       Value<int?> artworkWidth,
       Value<int?> artworkHeight,
       Value<int?> trackNumber,
@@ -10861,6 +10918,7 @@ typedef $$SongsTableUpdateCompanionBuilder =
       Value<int?> duration,
       Value<String?> artworkPath,
       Value<String?> thumbnailPath,
+      Value<String?> videoCoverPath,
       Value<int?> artworkWidth,
       Value<int?> artworkHeight,
       Value<int?> trackNumber,
@@ -10950,6 +11008,11 @@ class $$SongsTableFilterComposer
 
   ColumnFilters<String> get thumbnailPath => $composableBuilder(
     column: $table.thumbnailPath,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get videoCoverPath => $composableBuilder(
+    column: $table.videoCoverPath,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -11168,6 +11231,11 @@ class $$SongsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get videoCoverPath => $composableBuilder(
+    column: $table.videoCoverPath,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get artworkWidth => $composableBuilder(
     column: $table.artworkWidth,
     builder: (column) => ColumnOrderings(column),
@@ -11369,6 +11437,11 @@ class $$SongsTableAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumn<String> get videoCoverPath => $composableBuilder(
+    column: $table.videoCoverPath,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<int> get artworkWidth => $composableBuilder(
     column: $table.artworkWidth,
     builder: (column) => column,
@@ -11535,6 +11608,7 @@ class $$SongsTableTableManager
                 Value<int?> duration = const Value.absent(),
                 Value<String?> artworkPath = const Value.absent(),
                 Value<String?> thumbnailPath = const Value.absent(),
+                Value<String?> videoCoverPath = const Value.absent(),
                 Value<int?> artworkWidth = const Value.absent(),
                 Value<int?> artworkHeight = const Value.absent(),
                 Value<int?> trackNumber = const Value.absent(),
@@ -11577,6 +11651,7 @@ class $$SongsTableTableManager
                 duration: duration,
                 artworkPath: artworkPath,
                 thumbnailPath: thumbnailPath,
+                videoCoverPath: videoCoverPath,
                 artworkWidth: artworkWidth,
                 artworkHeight: artworkHeight,
                 trackNumber: trackNumber,
@@ -11621,6 +11696,7 @@ class $$SongsTableTableManager
                 Value<int?> duration = const Value.absent(),
                 Value<String?> artworkPath = const Value.absent(),
                 Value<String?> thumbnailPath = const Value.absent(),
+                Value<String?> videoCoverPath = const Value.absent(),
                 Value<int?> artworkWidth = const Value.absent(),
                 Value<int?> artworkHeight = const Value.absent(),
                 Value<int?> trackNumber = const Value.absent(),
@@ -11663,6 +11739,7 @@ class $$SongsTableTableManager
                 duration: duration,
                 artworkPath: artworkPath,
                 thumbnailPath: thumbnailPath,
+                videoCoverPath: videoCoverPath,
                 artworkWidth: artworkWidth,
                 artworkHeight: artworkHeight,
                 trackNumber: trackNumber,

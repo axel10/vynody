@@ -1494,6 +1494,15 @@ class AppLocalizationsFr extends AppLocalizations {
   String get exportArtworkFailed => 'Échec de l\'exportation de la pochette';
 
   @override
+  String get importArtwork => '导入封面';
+
+  @override
+  String get importArtworkSuccess => '封面已成功导入';
+
+  @override
+  String get importArtworkFailed => '导入封面失败';
+
+  @override
   String get editSongTagsDescription =>
       'Les modifications sont écrites dans le fichier source ; si le format ne le permet pas, elles sont enregistrées uniquement dans l\'application.';
 

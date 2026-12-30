@@ -17,6 +17,7 @@ import 'package:vynody/player/settings/settings_service.dart';
 import 'package:vynody/utils/memory_trace.dart';
 import 'package:vynody/widgets/playback/playback_cover_flight.dart';
 import 'package:vynody/widgets/playback/song_rating_overlay.dart';
+import 'package:vynody/widgets/playback/video_cover_view.dart';
 import 'package:vynody/widgets/playback_ui_tuning.dart';
 
 import 'package:vynody/utils/app_icons.dart';
@@ -760,6 +761,13 @@ class _CoverItemState extends ConsumerState<_CoverItem> {
         (widget.displaySize == null || widget.displaySize! >= 180) &&
         ref.watch(settingsServiceProvider.select((s) => s.showSongRating));
 
+    final rawVideoCoverPath =
+        widget.musicFile.videoCoverPath ??
+        ref.read(scannerServiceProvider).metadataMap[widget.musicFile.path]?.videoCoverPath;
+    final videoCoverPath = rawVideoCoverPath != null && rawVideoCoverPath.isNotEmpty
+        ? ScannerPathUtils.resolveIosSandboxPath(rawVideoCoverPath)
+        : null;
+
     final cardContent = Stack(
       fit: StackFit.expand,
       children: [
@@ -787,6 +795,26 @@ class _CoverItemState extends ConsumerState<_CoverItem> {
             return Transform.scale(scale: fitScale, child: imgChild);
           },
         ),
+        if (videoCoverPath != null)
+          AnimatedBuilder(
+            animation: widget.animation,
+            builder: (context, _) {
+              final double pageOffset =
+                  widget.itemIndex - widget.animation.value;
+              final bool isCenteredNow = pageOffset.abs() < 0.01;
+              if (!isCenteredNow) {
+                return const SizedBox.shrink();
+              }
+              return VideoCoverView(
+                videoPath: videoCoverPath,
+                fallback: const SizedBox.shrink(),
+                shouldPlay: true,
+                fit: coverDisplayMode == PlaybackCoverDisplayMode.contain
+                    ? BoxFit.contain
+                    : BoxFit.cover,
+              );
+            },
+          ),
         if (showRating)
           AnimatedBuilder(
             animation: Listenable.merge([

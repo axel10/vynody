@@ -15,6 +15,7 @@ import 'package:vynody/models/music_file.dart';
 import 'package:vynody/player/audio/audio_riverpod.dart';
 import 'package:vynody/player/metadata/metadata_database.dart';
 import 'package:vynody/player/metadata/metadata_helper.dart';
+import 'package:vynody/player/metadata/video_cover_service.dart';
 import 'package:vynody/utils/app_log.dart' as app_log;
 import 'package:vynody/utils/app_snack_bar.dart';
 import 'package:audio_core/audio_core.dart';
@@ -174,6 +175,8 @@ class _SongTagEditSheetState extends State<SongTagEditSheet> {
   String? _errorMessage;
   Uint8List? _artworkBytes;
   String? _artworkPath;
+  String? _videoCoverPath;
+  bool _isVideoCoverModified = false;
   bool _isArtworkModified = false;
   bool _isArtworkMixed = false;
   bool _isLoadingArtwork = false;
@@ -277,6 +280,7 @@ class _SongTagEditSheetState extends State<SongTagEditSheet> {
       final source = await _resolveArtworkSource(song);
       if (mounted) {
         setState(() {
+          _videoCoverPath = song.videoCoverPath;
           _artworkPath = source.path;
           _artworkBytes = source.bytes;
           _isLoadingArtwork = false;
@@ -375,22 +379,45 @@ class _SongTagEditSheetState extends State<SongTagEditSheet> {
   Future<void> _pickArtwork({bool fromGallery = false}) async {
     try {
       final path = await FileSelectorHelper.pickFile(
-        label: 'Images',
-        extensions: const ['jpg', 'jpeg', 'png', 'webp', 'bmp'],
+        label: fromGallery ? 'Images' : 'Images / Video',
+        extensions: fromGallery
+            ? const ['jpg', 'jpeg', 'png', 'webp', 'bmp']
+            : const ['jpg', 'jpeg', 'png', 'webp', 'bmp', 'mp4'],
         fileType: fromGallery ? FileType.image : FileType.custom,
       );
 
       if (path != null) {
-        final bytes = await ScopedFileAccess.readBytes(path);
-        setState(() {
-          _artworkPath = path;
-          _artworkBytes = bytes;
-          _isArtworkModified = true;
-          _isArtworkMixed = false;
-        });
+        if (VideoCoverService.isVideoCoverPath(path)) {
+          setState(() => _isLoadingArtwork = true);
+          final frameBytes = await VideoCoverService.extractFirstFrameBytes(path);
+          if (!mounted) return;
+          setState(() {
+            _videoCoverPath = path;
+            _isVideoCoverModified = true;
+            _artworkPath = null;
+            _artworkBytes = frameBytes;
+            _isArtworkModified = frameBytes != null && frameBytes.isNotEmpty;
+            _isArtworkMixed = false;
+            _isLoadingArtwork = false;
+          });
+        } else {
+          final bytes = await ScopedFileAccess.readBytes(path);
+          if (!mounted) return;
+          setState(() {
+            _videoCoverPath = null;
+            _isVideoCoverModified = true;
+            _artworkPath = path;
+            _artworkBytes = bytes;
+            _isArtworkModified = true;
+            _isArtworkMixed = false;
+          });
+        }
       }
     } catch (e) {
       debugPrint('Error picking artwork: $e');
+      if (mounted) {
+        setState(() => _isLoadingArtwork = false);
+      }
     }
   }
 
@@ -547,6 +574,8 @@ class _SongTagEditSheetState extends State<SongTagEditSheet> {
       setState(() {
         _artworkBytes = Uint8List(0);
         _artworkPath = null;
+        _videoCoverPath = null;
+        _isVideoCoverModified = true;
         _isArtworkModified = true;
         _isArtworkMixed = false;
       });
@@ -734,11 +763,33 @@ class _SongTagEditSheetState extends State<SongTagEditSheet> {
       );
 
       if (result != null) {
-        updatedResults.add((
-          result.metadata,
-          result.artworkBytes ??
-              (_isArtworkModified ? _artworkBytes : song.artworkBytes),
-        ));
+        SongMetadata effectiveMeta = result.metadata;
+        Uint8List? effectiveBytes = result.artworkBytes ??
+            (_isArtworkModified ? _artworkBytes : song.artworkBytes);
+        if (_isVideoCoverModified) {
+          if (_videoCoverPath != null && _videoCoverPath!.isNotEmpty) {
+            final videoResult = await VideoCoverService.importVideoCoverForSong(
+              songPath: song.path,
+              sourceVideoPath: _videoCoverPath!,
+              preExtractedFrameBytes:
+                  (_artworkBytes != null && _artworkBytes!.isNotEmpty)
+                      ? _artworkBytes
+                      : null,
+            );
+            effectiveMeta = effectiveMeta.copyWith(
+              videoCoverPath: videoResult.videoCoverPath,
+              artworkPath: videoResult.artworkPath ?? effectiveMeta.artworkPath,
+              thumbnailPath:
+                  videoResult.thumbnailPath ?? effectiveMeta.thumbnailPath,
+              hasArtwork: true,
+            );
+            effectiveBytes = videoResult.firstFrameBytes ?? effectiveBytes;
+          } else {
+            await VideoCoverService.clearVideoCoverForSong(song.path);
+            effectiveMeta = effectiveMeta.copyWith(videoCoverPath: null);
+          }
+        }
+        updatedResults.add((effectiveMeta, effectiveBytes));
         if (result.wroteToFile) {
           writtenCount++;
         } else {
@@ -884,9 +935,44 @@ class _SongTagEditSheetState extends State<SongTagEditSheet> {
                                                 : _artworkBytes != null &&
                                                         _artworkBytes!
                                                             .isNotEmpty
-                                                    ? Image.memory(
-                                                        _artworkBytes!,
-                                                        fit: BoxFit.cover,
+                                                    ? Stack(
+                                                        fit: StackFit.expand,
+                                                        children: [
+                                                          Image.memory(
+                                                            _artworkBytes!,
+                                                            fit: BoxFit.cover,
+                                                          ),
+                                                          if (_videoCoverPath !=
+                                                                  null &&
+                                                              _videoCoverPath!
+                                                                  .isNotEmpty)
+                                                            Positioned(
+                                                              right: 6,
+                                                              bottom: 6,
+                                                              child: Container(
+                                                                padding:
+                                                                    const EdgeInsets
+                                                                        .all(4),
+                                                                decoration:
+                                                                    BoxDecoration(
+                                                                  color: Colors
+                                                                      .black54,
+                                                                  borderRadius:
+                                                                      BorderRadius
+                                                                          .circular(
+                                                                              6),
+                                                                ),
+                                                                child:
+                                                                    const Icon(
+                                                                  Icons
+                                                                      .videocam_rounded,
+                                                                  size: 14,
+                                                                  color: Colors
+                                                                      .white,
+                                                                ),
+                                                              ),
+                                                            ),
+                                                        ],
                                                       )
                                                     : _isArtworkMixed
                                                         ? Center(

@@ -1478,6 +1478,15 @@ class AppLocalizationsTr extends AppLocalizations {
   String get exportArtworkFailed => 'Kapak dışa aktarılamadı';
 
   @override
+  String get importArtwork => '导入封面';
+
+  @override
+  String get importArtworkSuccess => '封面已成功导入';
+
+  @override
+  String get importArtworkFailed => '导入封面失败';
+
+  @override
   String get editSongTagsDescription =>
       'Değişiklikler kaynak dosyaya yazılır; format yazılamıyorsa yalnızca uygulamaya kaydedilir.';
 

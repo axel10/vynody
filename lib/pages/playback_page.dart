@@ -2239,6 +2239,18 @@ class _PlaybackPageState extends ConsumerState<PlaybackPage> {
               : (_pathExists(resolved.thumbnailPath)
                   ? resolved.thumbnailPath
                   : null);
+          final currentMusic = ref.watch(audioCurrentMusicProvider);
+          final scanner = ref.read(scannerServiceProvider);
+          final rawVideoCoverPath = currentMusic == null
+              ? null
+              : (currentMusic.videoCoverPath ??
+                    scanner.metadataMap[currentMusic.path]?.videoCoverPath);
+          final effectiveVideoCoverPath =
+              (rawVideoCoverPath != null &&
+                  rawVideoCoverPath.isNotEmpty &&
+                  currentMusic?.path == resolved.songKey)
+              ? ScannerPathUtils.resolveIosSandboxPath(rawVideoCoverPath)
+              : null;
           final Widget content = BlendedArtworkBackground(
             key: ValueKey('${resolved.songKey}_blended_cover_$finalSuffix'),
             songKey: resolved.songKey,
@@ -2248,6 +2260,7 @@ class _PlaybackPageState extends ConsumerState<PlaybackPage> {
             showLandscapeLeftScrim: showLandscapeLeftScrim,
             cachedBytes: resolved.cachedBytes,
             artworkPath: effectiveArtworkPath,
+            videoCoverPath: effectiveVideoCoverPath,
             onTopLeftBrightnessChanged: (isBright) {
               if (!mounted || _activeBlendedSongKey != resolved.songKey) return;
               if (_blendedTopLeftIsBrightNotifier.value != isBright) {

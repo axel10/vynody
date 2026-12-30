@@ -1493,6 +1493,15 @@ class AppLocalizationsEs extends AppLocalizations {
   String get exportArtworkFailed => 'Error al exportar carátula';
 
   @override
+  String get importArtwork => '导入封面';
+
+  @override
+  String get importArtworkSuccess => '封面已成功导入';
+
+  @override
+  String get importArtworkFailed => '导入封面失败';
+
+  @override
   String get editSongTagsDescription =>
       'Los cambios se escriben en el archivo de origen; si el formato no se puede escribir, se guardan solo en la app.';
 

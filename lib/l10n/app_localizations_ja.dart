@@ -1444,6 +1444,15 @@ class AppLocalizationsJa extends AppLocalizations {
   String get exportArtworkFailed => 'カバーのエクスポートに失敗しました';
 
   @override
+  String get importArtwork => '导入封面';
+
+  @override
+  String get importArtworkSuccess => '封面已成功导入';
+
+  @override
+  String get importArtworkFailed => '导入封面失败';
+
+  @override
   String get editSongTagsDescription =>
       '変更内容はソースファイルに書き戻されます。書き込めない形式の場合はアプリ内にのみ保存されます。';
 

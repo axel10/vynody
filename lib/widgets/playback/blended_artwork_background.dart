@@ -12,6 +12,7 @@ import 'package:vynody/player/settings/theme_color_helper.dart';
 import 'package:vynody/utils/app_icons.dart';
 import 'package:vynody/utils/artwork_signature.dart';
 import 'package:vynody/widgets/playback/blurred_artwork_rasterizer.dart';
+import 'package:vynody/widgets/playback/video_cover_view.dart';
 import 'package:vynody/widgets/playback_ui_tuning.dart';
 
 /// 播放页背景类型：大屏融合封面（Apple Music TV 风格）。
@@ -1040,6 +1041,7 @@ class BlendedArtworkBackground extends ConsumerStatefulWidget {
     required this.showLandscapeLeftScrim,
     this.cachedBytes,
     this.artworkPath,
+    this.videoCoverPath,
     this.onTopLeftBrightnessChanged,
   });
 
@@ -1050,6 +1052,7 @@ class BlendedArtworkBackground extends ConsumerStatefulWidget {
   final bool showLandscapeLeftScrim;
   final Uint8List? cachedBytes;
   final String? artworkPath;
+  final String? videoCoverPath;
 
   /// 当左上角区域（返回按钮下方）是否处于高亮背景的状态变化时触发。
   final ValueChanged<bool>? onTopLeftBrightnessChanged;
@@ -1414,6 +1417,37 @@ class _BlendedArtworkBackgroundState
                                 height: double.infinity,
                                 fit: BoxFit.cover,
                                 filterQuality: FilterQuality.medium,
+                              ),
+                            ),
+                          if (widget.videoCoverPath != null &&
+                              widget.videoCoverPath!.isNotEmpty)
+                            Positioned(
+                              top: 0,
+                              left: 0,
+                              width: crispWidth,
+                              height: crispHeight,
+                              child: IgnorePointer(
+                                child: ShaderMask(
+                                  blendMode: BlendMode.dstIn,
+                                  shaderCallback: (bounds) => LinearGradient(
+                                    begin: beginAlign,
+                                    end: endAlign,
+                                    stops: kBlendedCrispMaskStops,
+                                    colors: kBlendedCrispMaskAlphas
+                                        .map(
+                                          (a) => Colors.white.withValues(
+                                            alpha: a,
+                                          ),
+                                        )
+                                        .toList(growable: false),
+                                  ).createShader(bounds),
+                                  child: VideoCoverView(
+                                    videoPath: widget.videoCoverPath!,
+                                    fallback: const SizedBox.shrink(),
+                                    shouldPlay: artworkLayerOpacity > 0.0,
+                                    fit: BoxFit.cover,
+                                  ),
+                                ),
                               ),
                             ),
                         ],

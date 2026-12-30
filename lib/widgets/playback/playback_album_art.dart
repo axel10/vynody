@@ -4,11 +4,17 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:pasteboard/pasteboard.dart';
+import 'package:scoped_file_access/scoped_file_access.dart';
 import 'package:vynody/models/music_file.dart';
 import 'package:vynody/player/audio/audio_riverpod.dart';
+import 'package:vynody/player/metadata/artwork_resolver.dart';
+import 'package:vynody/player/metadata/metadata_database.dart';
+import 'package:vynody/player/metadata/metadata_helper.dart';
+import 'package:vynody/player/metadata/video_cover_service.dart';
 import 'package:vynody/utils/app_icons.dart';
 import 'package:vynody/utils/app_snack_bar.dart';
 import 'package:vynody/utils/artwork_export_helper.dart';
+import 'package:vynody/utils/file_selector_helper.dart';
 import 'package:vynody/widgets/cover_carousel.dart';
 import 'package:vynody/widgets/app_context_menu.dart';
 import '../../l10n/app_localizations.dart';
@@ -64,6 +70,13 @@ class PlaybackAlbumArt extends ConsumerWidget {
           context: context,
         ),
         buildContextMenuItem<String>(
+          value: 'import_cover',
+          enabled: true,
+          label: l10n.importArtwork,
+          icon: AppIcons.pick(AppIcons.folder, Icons.add_photo_alternate_outlined),
+          context: context,
+        ),
+        buildContextMenuItem<String>(
           value: 'export_cover',
           enabled: hasCover,
           label: l10n.exportArtwork,
@@ -104,6 +117,113 @@ class PlaybackAlbumArt extends ConsumerWidget {
             context,
             ref,
             SnackBar(content: Text(l10n.copyCoverFailed)),
+          );
+        }
+      }
+    } else if (selected == 'import_cover') {
+      try {
+        final pickedPath = await FileSelectorHelper.pickFile(
+          label: 'Images / Video',
+          extensions: const ['jpg', 'jpeg', 'png', 'webp', 'bmp', 'mp4'],
+          fileType: FileType.custom,
+        );
+        if (pickedPath == null || !context.mounted) return;
+
+        if (VideoCoverService.isVideoCoverPath(pickedPath)) {
+          final importResult = await VideoCoverService.importVideoCoverForSong(
+            songPath: currentMusic.path,
+            sourceVideoPath: pickedPath,
+          );
+          final updatedMeta =
+              await MetadataDatabase().getSongMetadata(currentMusic.path);
+          if (updatedMeta != null) {
+            await audioService.applyUpdatedSongMetadata(
+              updatedMeta,
+              artworkBytes:
+                  importResult.firstFrameBytes ?? currentMusic.artworkBytes,
+            );
+            ref.read(scannerServiceProvider).updateMetadataForPath(
+                  updatedMeta,
+                  artworkBytes:
+                      importResult.firstFrameBytes ?? currentMusic.artworkBytes,
+                );
+          }
+          if (context.mounted) {
+            AppSnackBar.show(
+              context,
+              ref,
+              SnackBar(content: Text(l10n.importArtworkSuccess)),
+            );
+          }
+        } else {
+          final imgBytes = await ScopedFileAccess.readBytes(pickedPath);
+          if (imgBytes.isEmpty) {
+            if (context.mounted) {
+              AppSnackBar.show(
+                context,
+                ref,
+                SnackBar(content: Text(l10n.importArtworkFailed)),
+              );
+            }
+            return;
+          }
+          final info = await MetadataHelper.saveArtworkAndThumbnail(
+            currentMusic.path,
+            imgBytes,
+            saveLarge: true,
+          );
+          final newArtPath = info?['artworkPath'] as String?;
+          final newThumbPath = info?['thumbnailPath'] as String?;
+          final db = MetadataDatabase();
+          final existing = await db.getSongMetadata(currentMusic.path);
+          if (existing != null) {
+            final oldVideo = existing.videoCoverPath;
+            final updatedMeta = existing.copyWith(
+              artworkPath: newArtPath ?? existing.artworkPath,
+              thumbnailPath: newThumbPath ?? existing.thumbnailPath,
+              videoCoverPath: null,
+              hasArtwork: true,
+              isAppModified: true,
+            );
+            await db.insertOrUpdateSong(updatedMeta);
+            ref.read(scannerServiceProvider).updateMetadataForPath(
+                  updatedMeta,
+                  artworkBytes: imgBytes,
+                );
+            if (oldVideo != null && oldVideo.isNotEmpty) {
+              await VideoCoverService.deleteIfUnreferenced(oldVideo);
+            }
+          }
+          ArtworkResolver.invalidateCacheForPath(currentMusic.path);
+          if (newThumbPath != null && newThumbPath.isNotEmpty) {
+            ArtworkResolver.recordCachedThumbnail(
+              currentMusic.path,
+              newThumbPath,
+            );
+          }
+          final latestMeta =
+              await db.getSongMetadata(currentMusic.path);
+          if (latestMeta != null) {
+            await audioService.applyUpdatedSongMetadata(
+              latestMeta,
+              artworkBytes: imgBytes,
+            );
+          }
+          if (context.mounted) {
+            AppSnackBar.show(
+              context,
+              ref,
+              SnackBar(content: Text(l10n.importArtworkSuccess)),
+            );
+          }
+        }
+      } catch (e) {
+        debugPrint('Failed to import cover: $e');
+        if (context.mounted) {
+          AppSnackBar.show(
+            context,
+            ref,
+            SnackBar(content: Text(l10n.importArtworkFailed)),
           );
         }
       }

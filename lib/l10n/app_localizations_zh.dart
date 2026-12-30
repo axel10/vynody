@@ -1432,6 +1432,15 @@ class AppLocalizationsZh extends AppLocalizations {
   String get exportArtworkFailed => '导出封面失败';
 
   @override
+  String get importArtwork => '导入封面';
+
+  @override
+  String get importArtworkSuccess => '封面已成功导入';
+
+  @override
+  String get importArtworkFailed => '导入封面失败';
+
+  @override
   String get editSongTagsDescription => '修改后会写回源文件；当前格式无法写入时自动保存到 App。';
 
   @override
