@@ -413,6 +413,14 @@ class AppUpdateService {
     }
 
     final currentVersion = await _getCurrentVersion();
+    // The user can leave the beta channel while the request is in flight.
+    // Never offer that release for installation after they opt out.
+    if (info.isPrerelease && !isIncludePrereleaseEnabled) {
+      return const AppUpdateCheckResult(
+        status: AppUpdateCheckStatus.idle,
+        skipped: true,
+      );
+    }
     if (compareVersions(currentVersion, info.version) < 0) {
       if (!manual && getIgnoredVersion() == info.version) {
         return const AppUpdateCheckResult(

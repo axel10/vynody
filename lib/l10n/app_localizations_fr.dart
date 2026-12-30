@@ -7135,6 +7135,33 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
+  String get updateNow => 'Mettre à jour';
+
+  @override
+  String get updateOnExit => 'Mettre à jour en quittant';
+
+  @override
+  String get updateRestartNow => 'Redémarrer et mettre à jour';
+
+  @override
+  String get updateScheduled =>
+      'La mise à jour sera installée à la fermeture de Vynody. Réduire la fenêtre laisse l’application ouverte.';
+
+  @override
+  String get updateUnavailable =>
+      'Mise à jour intégrée indisponible. Téléchargez cette version depuis GitHub Releases.';
+
+  @override
+  String get updateReady => 'Mise à jour téléchargée et vérifiée.';
+
+  @override
+  String get updateNotes => 'Notes de version';
+
+  @override
+  String get updateAttemptFailed =>
+      'Échec de la mise à jour. Réessayez ou téléchargez-la depuis GitHub Releases.';
+
+  @override
   String get cloudBackupRestoreSourceFallback => 'Appareil inconnu';
 
   @override

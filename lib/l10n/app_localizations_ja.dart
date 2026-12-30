@@ -6806,6 +6806,32 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
+  String get updateNow => '今すぐ更新';
+
+  @override
+  String get updateOnExit => '終了時に更新';
+
+  @override
+  String get updateRestartNow => '今すぐ再起動して更新';
+
+  @override
+  String get updateScheduled => 'Vynody の終了時に更新します。タスクトレイに最小化しても更新は始まりません。';
+
+  @override
+  String get updateUnavailable =>
+      'アプリ内で更新できません。GitHub Releases からダウンロードしてください。';
+
+  @override
+  String get updateReady => '更新のダウンロードと検証が完了しました。';
+
+  @override
+  String get updateNotes => 'リリースノート';
+
+  @override
+  String get updateAttemptFailed =>
+      '更新に失敗しました。再試行するか、GitHub Releases からダウンロードしてください。';
+
+  @override
   String get cloudBackupRestoreSourceFallback => '不明なデバイス';
 
   @override

@@ -35,7 +35,7 @@ class AppUpdateState {
 }
 
 final appUpdateServiceProvider = Provider<AppUpdateService>((ref) {
-  final prefs = ref.watch(settingsServiceProvider).prefs;
+  final prefs = ref.watch(settingsServiceProvider.select((s) => s.prefs));
   return AppUpdateService(prefs: prefs);
 });
 

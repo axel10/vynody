@@ -4,14 +4,17 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:vynody/dialogs/upgrade_to_pro_dialog.dart';
 import 'package:vynody/l10n/app_localizations.dart';
+import 'package:vynody/main.dart' show performCleanExit;
 import 'package:vynody/player/pro/app_channel.dart';
 import 'package:vynody/player/pro/pro_license_service.dart';
 import 'package:vynody/player/update/app_update_provider.dart';
 import 'package:vynody/player/update/app_update_service.dart';
+import 'package:vynody/player/update/windows_update_controller.dart';
 import 'package:vynody/utils/app_log.dart';
 import 'package:vynody/utils/file_selector_helper.dart';
 import 'package:vynody/widgets/pro/pro_badge.dart';
 import '../widgets/settings_section_header.dart';
+import 'windows_update_panel.dart';
 import 'package:vynody/utils/app_snack_bar.dart';
 
 import 'package:vynody/utils/app_icons.dart';
@@ -105,7 +108,10 @@ class _AboutSectionState extends ConsumerState<AboutSection> {
   }
 
   Future<void> _launchReleaseUrl(String releaseUrl) async {
-    final uri = Uri.tryParse(releaseUrl);
+    final uri = usesWindowsUpdater &&
+            !releaseUrl.startsWith('https://github.com/axel10/vynody/releases/')
+        ? AppUpdateService.latestReleaseUri
+        : Uri.tryParse(releaseUrl);
     if (uri == null) return;
     try {
       await launchUrl(uri, mode: LaunchMode.externalApplication);
@@ -166,6 +172,29 @@ class _AboutSectionState extends ConsumerState<AboutSection> {
           context: context,
           builder: (dialogContext) {
             final dialogL10n = AppLocalizations.of(dialogContext)!;
+            if (usesWindowsUpdater) {
+              return AlertDialog(
+                scrollable: true,
+                title: Text(
+                  update.isPrerelease
+                      ? dialogL10n.betaUpdateAvailableToast(update.version)
+                      : dialogL10n.updateAvailableToast(update.version),
+                ),
+                content: SizedBox(
+                  width: 420,
+                  child: WindowsUpdatePanel(
+                    onRestart: () => performCleanExit(restartForUpdate: true),
+                    onOpenRelease: () => _launchReleaseUrl(update.releaseUrl),
+                  ),
+                ),
+                actions: [
+                  TextButton(
+                    onPressed: () => Navigator.of(dialogContext).pop(),
+                    child: Text(dialogL10n.close),
+                  ),
+                ],
+              );
+            }
             return AlertDialog(
               title: Row(
                 children: [
@@ -875,27 +904,36 @@ class _UpdateAvailableBanner extends StatelessWidget {
           if (currentVersion.isNotEmpty) ...[
             const SizedBox(height: 6),
             Text(
-              l10n.updateAvailableBannerSubtitle(currentVersion),
+              usesWindowsUpdater
+                  ? '${l10n.currentVersion} v$currentVersion'
+                  : l10n.updateAvailableBannerSubtitle(currentVersion),
               style: theme.textTheme.bodySmall?.copyWith(
                 color: colorScheme.onSurfaceVariant,
               ),
             ),
           ],
           const SizedBox(height: 10),
-          Wrap(
-            spacing: 8,
-            runSpacing: 6,
-            children: [
-              FilledButton.tonal(
-                onPressed: onOpenRelease,
-                child: Text(l10n.openRelease),
-              ),
-              TextButton(
-                onPressed: onIgnore,
-                child: Text(l10n.ignoreThisVersion),
-              ),
-            ],
-          ),
+          if (usesWindowsUpdater)
+            WindowsUpdatePanel(
+              onRestart: () => performCleanExit(restartForUpdate: true),
+              onOpenRelease: onOpenRelease,
+              onIgnore: onIgnore,
+            )
+          else
+            Wrap(
+              spacing: 8,
+              runSpacing: 6,
+              children: [
+                FilledButton.tonal(
+                  onPressed: onOpenRelease,
+                  child: Text(l10n.openRelease),
+                ),
+                TextButton(
+                  onPressed: onIgnore,
+                  child: Text(l10n.ignoreThisVersion),
+                ),
+              ],
+            ),
         ],
       ),
     );

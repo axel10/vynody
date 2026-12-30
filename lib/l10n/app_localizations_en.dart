@@ -7018,6 +7018,33 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get updateNow => 'Update now';
+
+  @override
+  String get updateOnExit => 'Update on exit';
+
+  @override
+  String get updateRestartNow => 'Restart and update now';
+
+  @override
+  String get updateScheduled =>
+      'The update will install when you quit Vynody. Minimizing to the tray keeps the app running.';
+
+  @override
+  String get updateUnavailable =>
+      'In-app update unavailable. Download this version from GitHub Releases.';
+
+  @override
+  String get updateReady => 'Update downloaded and verified.';
+
+  @override
+  String get updateNotes => 'Release notes';
+
+  @override
+  String get updateAttemptFailed =>
+      'Update failed. Try again or download from GitHub Releases.';
+
+  @override
   String get cloudBackupRestoreSourceFallback => 'Unknown device';
 
   @override

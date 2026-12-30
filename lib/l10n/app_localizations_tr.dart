@@ -7057,6 +7057,33 @@ class AppLocalizationsTr extends AppLocalizations {
   }
 
   @override
+  String get updateNow => 'Şimdi güncelle';
+
+  @override
+  String get updateOnExit => 'Çıkışta güncelle';
+
+  @override
+  String get updateRestartNow => 'Şimdi yeniden başlat ve güncelle';
+
+  @override
+  String get updateScheduled =>
+      'Güncelleme Vynody kapatıldığında yüklenecek. Sistem tepsisine küçültmek uygulamayı açık tutar.';
+
+  @override
+  String get updateUnavailable =>
+      'Uygulama içi güncelleme kullanılamıyor. Bu sürümü GitHub Releases üzerinden indirin.';
+
+  @override
+  String get updateReady => 'Güncelleme indirildi ve doğrulandı.';
+
+  @override
+  String get updateNotes => 'Sürüm notları';
+
+  @override
+  String get updateAttemptFailed =>
+      'Güncelleme başarısız oldu. Tekrar deneyin veya GitHub Releases üzerinden indirin.';
+
+  @override
   String get cloudBackupRestoreSourceFallback => 'Bilinmeyen cihaz';
 
   @override

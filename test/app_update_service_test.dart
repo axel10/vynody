@@ -315,6 +315,29 @@ void main() {
       expect(winRes.update?.isPrerelease, isTrue);
     });
 
+    test('leaving beta during a check suppresses the pending offer', () async {
+      late AppUpdateService service;
+      service = AppUpdateService(
+        prefs: await SharedPreferences.getInstance(),
+        platformKey: 'windows',
+        isGitHubRelease: true,
+        getCurrentVersion: () async => '3.12.0',
+        fetchManifest: (_, _) async {
+          await service.setIncludePrereleaseEnabled(false);
+          return _encodeManifest(beta: {
+            'windows': {
+              'version': '3.13.0-beta.1',
+              'url': 'https://github.com/axel10/vynody/releases/tag/3.13.0-beta.1',
+            },
+          });
+        },
+      );
+      await service.setIncludePrereleaseEnabled(true);
+      final result = await service.checkForUpdates(manual: true);
+      expect(result.skipped, isTrue);
+      expect(result.update, isNull);
+    });
+
     test('falls back to latest redirect only when prerelease is disabled', () async {
       final prefs = await SharedPreferences.getInstance();
       var redirectCalls = 0;

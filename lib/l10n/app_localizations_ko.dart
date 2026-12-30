@@ -6815,6 +6815,33 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
+  String get updateNow => '지금 업데이트';
+
+  @override
+  String get updateOnExit => '종료할 때 업데이트';
+
+  @override
+  String get updateRestartNow => '지금 다시 시작하고 업데이트';
+
+  @override
+  String get updateScheduled =>
+      'Vynody를 종료할 때 업데이트가 설치됩니다. 트레이로 최소화하면 앱이 계속 실행됩니다.';
+
+  @override
+  String get updateUnavailable =>
+      '앱에서 업데이트할 수 없습니다. GitHub Releases에서 이 버전을 다운로드하세요.';
+
+  @override
+  String get updateReady => '업데이트 다운로드 및 검증이 완료되었습니다.';
+
+  @override
+  String get updateNotes => '릴리스 노트';
+
+  @override
+  String get updateAttemptFailed =>
+      '업데이트하지 못했습니다. 다시 시도하거나 GitHub Releases에서 다운로드하세요.';
+
+  @override
   String get cloudBackupRestoreSourceFallback => '알 수 없는 기기';
 
   @override
