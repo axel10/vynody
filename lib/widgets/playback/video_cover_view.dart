@@ -57,7 +57,11 @@ class _VideoCoverViewState extends State<VideoCoverView>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    final resumed = state == AppLifecycleState.resumed;
+    final isDesktop =
+        Platform.isWindows || Platform.isMacOS || Platform.isLinux;
+    final resumed =
+        state == AppLifecycleState.resumed ||
+        (isDesktop && state == AppLifecycleState.inactive);
     if (_appResumed != resumed) {
       _appResumed = resumed;
       unawaited(_syncPlaybackState());
