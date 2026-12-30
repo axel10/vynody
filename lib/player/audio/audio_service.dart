@@ -42,6 +42,7 @@ import 'package:vynody/player/scanner/scanner_path_utils.dart';
 import 'package:vynody/player/library/playlist_service.dart';
 import 'package:vynody/player/metadata/metadata_helper.dart';
 import 'package:vynody/utils/memory_trace.dart';
+import 'package:vynody/utils/startup_gate.dart';
 import 'package:vynody/player/lyrics/lyrics_controller.dart';
 import 'package:vynody/player/lyrics/lyrics_controller_state.dart';
 import 'package:vynody/player/lyrics/lyrics_controller_dependencies.dart';
@@ -794,8 +795,10 @@ class AudioService extends Notifier<AudioSnapshot> {
       loudnessBackfillNotifier.setOnSongUpdatedCallback(null);
     });
     ref.onDispose(_dispose);
-    unawaited(
-      _player.initialize().then((_) async {
+    void startPlayerInit() {
+      if (_disposed) return;
+      unawaited(
+        _player.initialize().then((_) async {
         if (_disposed) return;
         final bandCount = settingsService.equalizerBandCount;
         final isProUnlocked = ref.read(isProUnlockedProvider);
@@ -871,7 +874,20 @@ class AudioService extends Notifier<AudioSnapshot> {
           mirrorToConsole: true,
         );
       }),
-    );
+      );
+    }
+
+    if (Platform.isWindows) {
+      // RustLib.init() 会同步 LoadLibrary 加载 audio_core.dll 及 FFmpeg 依赖库，
+      // 冷启动时可达 2~3 秒；等主窗口真正 show() 并完成一帧呈现后再执行。
+      unawaited(
+        StartupGate.whenWindowShown().then((_) {
+          startPlayerInit();
+        }),
+      );
+    } else {
+      startPlayerInit();
+    }
     return snapshot;
   }
 

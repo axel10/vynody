@@ -27,6 +27,7 @@ import 'utils/app_log.dart';
 import 'utils/app_orientation_manager.dart';
 import 'utils/app_surface_palette.dart';
 import 'utils/memory_trace.dart';
+import 'utils/startup_gate.dart';
 import 'utils/startup_profiler.dart';
 import 'package:vynody/player/sharing/security/tls_certificate_service.dart';
 import 'widgets/dock_reset_navigator_observer.dart';
@@ -344,6 +345,9 @@ void main(List<String> args) async {
       titleBarStyle: TitleBarStyle.hidden,
       title: 'Vynody',
     );
+    if (Platform.isWindows) {
+      StartupGate.expectWindowShow();
+    }
     windowManager.waitUntilReadyToShow(windowOptions, () async {
       AppLog.log('window ready to show', mirrorToConsole: true);
       MemoryTrace.snapshot('main:window-ready');
@@ -353,6 +357,7 @@ void main(List<String> args) async {
         await windowManager.maximize();
       }
       await windowManager.focus();
+      StartupGate.markWindowShown();
     });
   }
 

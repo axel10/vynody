@@ -9,6 +9,7 @@ import 'package:window_manager/window_manager.dart';
 import 'package:vynody/models/music_file.dart';
 import 'package:vynody/player/audio/audio_service.dart';
 import 'package:vynody/utils/app_log.dart';
+import 'package:vynody/utils/startup_gate.dart';
 
 typedef RegGetValueWNative = Int32 Function(
   IntPtr hkey,
@@ -54,7 +55,14 @@ class WindowsIntegrationService with WindowListener, WidgetsBindingObserver {
     WidgetsBinding.instance.addObserver(this);
     _scheduleInitialTaskbarSetup();
     _startArtworkServer();
-    unawaited(_initSmtc());
+    // SMTCWindows.initialize() 内部会同步加载 smtc_windows.dll；等主窗口真正
+    // show() 并完成一帧呈现后再执行，避免抢跑阻塞 UI 线程。
+    unawaited(
+      StartupGate.whenWindowShown().then((_) async {
+        if (_disposed) return;
+        await _initSmtc();
+      }),
+    );
   }
 
   Future<void> _initSmtc() async {

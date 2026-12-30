@@ -8,6 +8,7 @@ import 'package:vynody/utils/localized_text.dart';
 import 'package:path/path.dart' as path;
 import 'package:vynody/main.dart';
 import 'package:vynody/utils/app_log.dart';
+import 'package:vynody/utils/startup_gate.dart';
 import 'package:flutter_desktop_tray/flutter_desktop_tray.dart' as ft;
 
 class DesktopTrayService with WindowListener {
@@ -15,6 +16,7 @@ class DesktopTrayService with WindowListener {
   final AudioService audioService;
   final SettingsService settingsService;
   bool _initialized = false;
+  bool _disposed = false;
   bool? _lastIsPlaying;
   bool? _lastIsMuted;
   bool? _lastIsWindowVisible;
@@ -40,7 +42,16 @@ class DesktopTrayService with WindowListener {
     if (!kIsWeb && (Platform.isWindows || Platform.isLinux || Platform.isMacOS)) {
       settingsService.addListener(_handleSettingsChange);
       windowManager.addListener(this);
-      _syncTrayState();
+      if (Platform.isWindows) {
+        unawaited(
+          StartupGate.whenWindowShown().then((_) async {
+            if (_disposed) return;
+            await _syncTrayState();
+          }),
+        );
+      } else {
+        _syncTrayState();
+      }
     }
   }
 
@@ -316,6 +327,7 @@ class DesktopTrayService with WindowListener {
   }
 
   void dispose() {
+    _disposed = true;
     if (!kIsWeb && (Platform.isWindows || Platform.isLinux || Platform.isMacOS)) {
       settingsService.removeListener(_handleSettingsChange);
       windowManager.removeListener(this);
