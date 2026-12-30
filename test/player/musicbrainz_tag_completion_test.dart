@@ -13,6 +13,7 @@ class _MockNetworkClient implements NetworkClient {
   final FutureOr<Response<dynamic>> Function(
     String path,
     Map<String, dynamic>? queryParameters,
+    CancelToken? cancelToken,
   )
   _handler;
 
@@ -25,11 +26,12 @@ class _MockNetworkClient implements NetworkClient {
     CancelToken? cancelToken,
     void Function(int, int)? onReceiveProgress,
   }) async {
-    final res = await _handler(path, queryParameters);
+    final res = await _handler(path, queryParameters, cancelToken);
     return Response<T>(
       requestOptions: res.requestOptions,
       data: res.data as T?,
       statusCode: res.statusCode,
+      headers: res.headers,
     );
   }
 
@@ -51,7 +53,7 @@ void main() {
     test('skips network call and returns empty list when all terms are disabled or unknown', () async {
       var called = false;
       final service = MusicBrainzTagCompletionService(
-        client: _MockNetworkClient((path, query) {
+        client: _MockNetworkClient((path, query, _) {
           called = true;
           return Response(requestOptions: RequestOptions(path: path), data: {});
         }),
@@ -84,7 +86,7 @@ void main() {
     test('escapes Lucene special characters and constructs clamped duration range', () async {
       String? capturedQuery;
       final service = MusicBrainzTagCompletionService(
-        client: _MockNetworkClient((path, query) {
+        client: _MockNetworkClient((path, query, _) {
           capturedQuery = query?['query'] as String?;
           return Response(
             requestOptions: RequestOptions(path: path),
@@ -115,7 +117,7 @@ void main() {
 
     test('sorts searchMatches by releases count -> score -> duration diff -> title', () async {
       final service = MusicBrainzTagCompletionService(
-        client: _MockNetworkClient((path, query) {
+        client: _MockNetworkClient((path, query, _) {
           return Response(
             requestOptions: RequestOptions(path: path),
             statusCode: 200,
@@ -220,18 +222,178 @@ void main() {
       expect(groups[1].title, 'Single EP');
       expect(groups[1].releases.map((r) => r.id), ['r2']);
     });
+    test('retries on HTTP 503 using Retry-After header and succeeds', () async {
+      var attempts = 0;
+      final recordedDelays = <Duration>[];
+      final service = MusicBrainzTagCompletionService(
+        client: _MockNetworkClient((path, query, _) {
+          attempts++;
+          if (attempts < 3) {
+            final req = RequestOptions(path: path);
+            throw DioException.badResponse(
+              statusCode: 503,
+              requestOptions: req,
+              response: Response(
+                requestOptions: req,
+                statusCode: 503,
+                headers: Headers.fromMap({
+                  'retry-after': [attempts == 1 ? '2' : 'invalid'],
+                }),
+              ),
+            );
+          }
+          return Response(
+            requestOptions: RequestOptions(path: path),
+            statusCode: 200,
+            data: {
+              'count': 1,
+              'recordings': [
+                {'id': 'ok-after-retry', 'title': 'Grenade', 'score': 100},
+              ],
+            },
+          );
+        }),
+        sleep: (duration) async {
+          recordedDelays.add(duration);
+        },
+      );
+
+      final matches = await service.searchMatches(
+        songPath: '/music/test.flac',
+        title: 'Grenade',
+        artist: 'Bruno Mars',
+        album: null,
+        durationMillis: null,
+      );
+
+      expect(attempts, 3);
+      expect(recordedDelays, [
+        const Duration(seconds: 2),
+        const Duration(milliseconds: 3000),
+      ]);
+      expect(matches.single.recordingId, 'ok-after-retry');
+    });
+
+    test('retries on HTTP 429 up to max attempts and then rethrows', () async {
+      var attempts = 0;
+      final service = MusicBrainzTagCompletionService(
+        client: _MockNetworkClient((path, query, _) {
+          attempts++;
+          final req = RequestOptions(path: path);
+          throw DioException.badResponse(
+            statusCode: 429,
+            requestOptions: req,
+            response: Response(requestOptions: req, statusCode: 429),
+          );
+        }),
+        sleep: (_) async {},
+      );
+
+      await expectLater(
+        service.searchMatches(
+          songPath: '/music/test.flac',
+          title: 'TooMany',
+          artist: null,
+          album: null,
+          durationMillis: null,
+        ),
+        throwsA(isA<DioException>()),
+      );
+      expect(attempts, 4);
+    });
+
+    test('does not retry on non-retryable HTTP 404', () async {
+      var attempts = 0;
+      final service = MusicBrainzTagCompletionService(
+        client: _MockNetworkClient((path, query, _) {
+          attempts++;
+          final req = RequestOptions(path: path);
+          throw DioException.badResponse(
+            statusCode: 404,
+            requestOptions: req,
+            response: Response(requestOptions: req, statusCode: 404),
+          );
+        }),
+        sleep: (_) async {},
+      );
+
+      await expectLater(
+        service.searchMatches(
+          songPath: '/music/test.flac',
+          title: 'Missing',
+          artist: null,
+          album: null,
+          durationMillis: null,
+        ),
+        throwsA(isA<DioException>()),
+      );
+      expect(attempts, 1);
+    });
+
+    test('stops retrying when CancelToken is cancelled during backoff', () async {
+      var attempts = 0;
+      final cancelToken = CancelToken();
+      final sleepStarted = Completer<void>();
+
+      final service = MusicBrainzTagCompletionService(
+        client: _MockNetworkClient((path, query, _) {
+          attempts++;
+          final req = RequestOptions(path: path);
+          throw DioException.badResponse(
+            statusCode: 503,
+            requestOptions: req,
+            response: Response(requestOptions: req, statusCode: 503),
+          );
+        }),
+        sleep: (_) {
+          sleepStarted.complete();
+          return Completer<void>().future;
+        },
+      );
+
+      final future = service.searchMatches(
+        songPath: '/music/test.flac',
+        title: 'Cancelled',
+        artist: null,
+        album: null,
+        durationMillis: null,
+        cancelToken: cancelToken,
+      );
+
+      await sleepStarted.future;
+      cancelToken.cancel('user switched query');
+
+      await expectLater(
+        future,
+        throwsA(
+          isA<DioException>().having(
+            (e) => e.type,
+            'type',
+            DioExceptionType.cancel,
+          ),
+        ),
+      );
+      expect(attempts, 1);
+    });
   });
 
   group('SongTagCompletionController', () {
     test('discards stale MusicBrainz query responses when a newer request starts', () async {
       final firstCompleter = Completer<Response<dynamic>>();
       final secondCompleter = Completer<Response<dynamic>>();
+      final firstStarted = Completer<void>();
+      final capturedTokens = <CancelToken?>[];
       var callCount = 0;
 
       final service = MusicBrainzTagCompletionService(
-        client: _MockNetworkClient((path, query) {
+        client: _MockNetworkClient((path, query, cancelToken) {
           callCount++;
-          return callCount == 1 ? firstCompleter.future : secondCompleter.future;
+          capturedTokens.add(cancelToken);
+          if (callCount == 1) {
+            firstStarted.complete();
+            return firstCompleter.future;
+          }
+          return secondCompleter.future;
         }),
       );
 
@@ -251,6 +413,9 @@ void main() {
         enableAlbumQuery: false,
         enableDurationQuery: false,
       );
+
+      // Ensure the first request has entered the client before superseding it.
+      await firstStarted.future;
 
       final secondFuture = controller.loadMusicBrainzMatches(
         title: 'New Query',
@@ -295,12 +460,15 @@ void main() {
       await firstFuture;
 
       expect(controller.musicBrainzMatches.single.recordingId, 'new-id');
+      expect(capturedTokens, hasLength(2));
+      expect(capturedTokens[0]?.isCancelled, isTrue);
+      expect(capturedTokens[1]?.isCancelled, isFalse);
       controller.dispose();
     });
 
     test('sets musicBrainzErrorMessage and clears loading on search error', () async {
       final service = MusicBrainzTagCompletionService(
-        client: _MockNetworkClient((path, query) {
+        client: _MockNetworkClient((path, query, _) {
           throw DioException(requestOptions: RequestOptions(path: path));
         }),
       );

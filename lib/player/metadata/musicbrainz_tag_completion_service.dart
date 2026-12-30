@@ -263,31 +263,176 @@ abstract class MusicBrainzTagSelectionResult
 }
 
 class MusicBrainzTagCompletionService {
-  MusicBrainzTagCompletionService({NetworkClient? client})
-    : _client = client ?? NetworkClient.instance;
+  MusicBrainzTagCompletionService({
+    NetworkClient? client,
+    Future<void> Function(Duration)? sleep,
+  }) : _client = client ?? NetworkClient.instance,
+       _sleep = sleep ?? Future<void>.delayed;
 
   final NetworkClient _client;
+  final Future<void> Function(Duration) _sleep;
+
+  static const int _maxRetryAttempts = 3;
+  static const List<Duration> _defaultRetryBackoff = <Duration>[
+    Duration(milliseconds: 1500),
+    Duration(milliseconds: 3000),
+    Duration(milliseconds: 5000),
+  ];
 
   static final Map<String, List<MusicBrainzTrackMatch>> _searchCache = {};
   static final Map<String, _CoverArtResult> _coverCache = {};
+  static Future<void> _rateLimitQueue = Future<void>.value();
 
   @visibleForTesting
   static void resetCacheForTest() {
     _searchCache.clear();
     _coverCache.clear();
     _lastRequestAt = DateTime.fromMillisecondsSinceEpoch(0);
+    _rateLimitQueue = Future<void>.value();
   }
 
-  static Future<void> _rateLimit() async {
-    final now = DateTime.now();
-    final elapsed = now.difference(_lastRequestAt);
-    if (elapsed < const Duration(seconds: 1)) {
-      await Future.delayed(const Duration(seconds: 1) - elapsed);
-    }
-    _lastRequestAt = DateTime.now();
+  static Future<void> _rateLimit() {
+    final completer = Completer<void>();
+    final previous = _rateLimitQueue;
+    _rateLimitQueue = completer.future;
+
+    return previous.then((_) async {
+      try {
+        final now = DateTime.now();
+        final elapsed = now.difference(_lastRequestAt);
+        if (elapsed < const Duration(seconds: 1)) {
+          await Future<void>.delayed(const Duration(seconds: 1) - elapsed);
+        }
+        _lastRequestAt = DateTime.now();
+      } finally {
+        completer.complete();
+      }
+    });
   }
 
   static DateTime _lastRequestAt = DateTime.fromMillisecondsSinceEpoch(0);
+
+  static bool _isRetryableStatus(int? statusCode) {
+    return statusCode == 503 || statusCode == 429;
+  }
+
+  static Duration? _parseRetryAfter(Response<dynamic>? response) {
+    final raw = response?.headers.value('retry-after')?.trim();
+    if (raw == null || raw.isEmpty) return null;
+    final seconds = int.tryParse(raw);
+    if (seconds == null || seconds <= 0) return null;
+    return Duration(seconds: seconds.clamp(1, 10));
+  }
+
+  Future<void> _sleepWithCancel(
+    Duration duration,
+    CancelToken? cancelToken,
+    String path,
+  ) async {
+    if (cancelToken == null) {
+      await _sleep(duration);
+      return;
+    }
+    if (cancelToken.isCancelled) {
+      throw DioException.requestCancelled(
+        requestOptions: RequestOptions(path: path),
+        reason: cancelToken.cancelError?.error,
+      );
+    }
+
+    final completer = Completer<void>();
+    var finished = false;
+
+    unawaited(
+      _sleep(duration).then((_) {
+        if (!finished) {
+          finished = true;
+          completer.complete();
+        }
+      }),
+    );
+
+    unawaited(
+      cancelToken.whenCancel.then((error) {
+        if (!finished) {
+          finished = true;
+          completer.completeError(error);
+        }
+      }),
+    );
+
+    await completer.future;
+  }
+
+  Future<Response<T>> _getWithRetry<T>(
+    String path, {
+    Map<String, dynamic>? queryParameters,
+    Options? options,
+    CancelToken? cancelToken,
+  }) async {
+    for (var attempt = 0; ; attempt++) {
+      if (cancelToken?.isCancelled == true) {
+        throw DioException.requestCancelled(
+          requestOptions: RequestOptions(path: path),
+          reason: cancelToken?.cancelError?.error,
+        );
+      }
+
+      await _rateLimit();
+
+      if (cancelToken?.isCancelled == true) {
+        throw DioException.requestCancelled(
+          requestOptions: RequestOptions(path: path),
+          reason: cancelToken?.cancelError?.error,
+        );
+      }
+
+      try {
+        final response = await _client.get<T>(
+          path,
+          queryParameters: queryParameters,
+          options: options,
+          cancelToken: cancelToken,
+        );
+        if (_isRetryableStatus(response.statusCode) &&
+            attempt < _maxRetryAttempts) {
+          final delay =
+              _parseRetryAfter(response) ??
+              _defaultRetryBackoff[attempt.clamp(
+                0,
+                _defaultRetryBackoff.length - 1,
+              )];
+          debugPrint(
+            'MusicBrainz request returned ${response.statusCode} for $path; '
+            'retrying (${attempt + 1}/$_maxRetryAttempts) in ${delay.inMilliseconds}ms',
+          );
+          await _sleepWithCancel(delay, cancelToken, path);
+          continue;
+        }
+        return response;
+      } on DioException catch (e) {
+        if (e.type == DioExceptionType.cancel) {
+          rethrow;
+        }
+        final statusCode = e.response?.statusCode;
+        if (_isRetryableStatus(statusCode) && attempt < _maxRetryAttempts) {
+          final delay =
+              _parseRetryAfter(e.response) ??
+              _defaultRetryBackoff[attempt.clamp(
+                0,
+                _defaultRetryBackoff.length - 1,
+              )];
+          debugPrint(
+            'MusicBrainz request failed with $statusCode for $path; '
+            'retrying (${attempt + 1}/$_maxRetryAttempts) in ${delay.inMilliseconds}ms',
+          );
+          await _sleepWithCancel(delay, cancelToken, path);
+          continue;
+        }
+        rethrow;
+      }
+    }
+  }
 
   Future<List<MusicBrainzTrackMatch>> searchMatches({
     required String songPath,
@@ -300,6 +445,7 @@ class MusicBrainzTagCompletionService {
     bool enableAlbumQuery = true,
     bool enableDurationQuery = true,
     int limit = 12,
+    CancelToken? cancelToken,
   }) async {
     final desiredCount = limit.clamp(1, 50).toInt();
     final query = _buildQuery(
@@ -313,7 +459,12 @@ class MusicBrainzTagCompletionService {
       return const [];
     }
 
-    final page = await _searchWithCache(query, limit: desiredCount, offset: 0);
+    final page = await _searchWithCache(
+      query,
+      limit: desiredCount,
+      offset: 0,
+      cancelToken: cancelToken,
+    );
 
     final results = page.matches.toList()
       ..sort((a, b) {
@@ -415,6 +566,7 @@ class MusicBrainzTagCompletionService {
     String query, {
     required int limit,
     required int offset,
+    CancelToken? cancelToken,
   }) async {
     final cacheKey = '${query.trim()}|limit=$limit|offset=$offset';
     if (_searchCache.containsKey(cacheKey)) {
@@ -426,8 +578,7 @@ class MusicBrainzTagCompletionService {
     }
 
     try {
-      await _rateLimit();
-      final response = await _client.get(
+      final response = await _getWithRetry(
         'https://musicbrainz.org/ws/2/recording/',
         queryParameters: {
           'query': query,
@@ -436,6 +587,7 @@ class MusicBrainzTagCompletionService {
           'limit': '$limit',
           'offset': '$offset',
         },
+        cancelToken: cancelToken,
       );
       final data = response.data;
       final count = data is Map<String, dynamic>
@@ -522,9 +674,8 @@ class MusicBrainzTagCompletionService {
       Uint8List? bytes;
       for (final imageUrl in candidateUrls) {
         try {
-          await _rateLimit();
           debugPrint('MusicBrainz cover image download: $imageUrl');
-          final bytesResponse = await _client.get<List<int>>(
+          final bytesResponse = await _getWithRetry<List<int>>(
             imageUrl,
             options: Options(responseType: ResponseType.bytes),
           );

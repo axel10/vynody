@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/legacy.dart';
 
@@ -48,6 +49,7 @@ class SongTagCompletionController extends ChangeNotifier {
   String? acoustidClientErrorMessage;
 
   int _musicBrainzQueryRevision = 0;
+  CancelToken? _musicBrainzCancelToken;
   bool _disposed = false;
 
   void _emit() {
@@ -59,6 +61,8 @@ class SongTagCompletionController extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    _musicBrainzCancelToken?.cancel('disposed');
+    _musicBrainzCancelToken = null;
     super.dispose();
   }
 
@@ -73,6 +77,10 @@ class SongTagCompletionController extends ChangeNotifier {
     required bool enableDurationQuery,
   }) async {
     if (_disposed) return;
+
+    _musicBrainzCancelToken?.cancel('superseded');
+    final cancelToken = CancelToken();
+    _musicBrainzCancelToken = cancelToken;
 
     final revision = ++_musicBrainzQueryRevision;
     isMusicBrainzLoading = true;
@@ -91,6 +99,7 @@ class SongTagCompletionController extends ChangeNotifier {
         enableArtistQuery: enableArtistQuery,
         enableAlbumQuery: enableAlbumQuery,
         enableDurationQuery: enableDurationQuery,
+        cancelToken: cancelToken,
       );
 
       if (_disposed || revision != _musicBrainzQueryRevision) return;
@@ -99,8 +108,11 @@ class SongTagCompletionController extends ChangeNotifier {
       musicBrainzErrorMessage = null;
       _emit();
     } catch (e) {
+      if (e is DioException && e.type == DioExceptionType.cancel) {
+        return;
+      }
       if (_disposed || revision != _musicBrainzQueryRevision) return;
-      musicBrainzErrorMessage = _l10n().musicBrainzQueryFailed;
+      musicBrainzErrorMessage = _l10n().musicBrainzNetworkErrorHint;
       isMusicBrainzLoading = false;
       _emit();
     }

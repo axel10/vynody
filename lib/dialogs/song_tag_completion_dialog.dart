@@ -941,6 +941,62 @@ class _SongTagCompletionSheetState
           hasFilteredMusicBrainzMatches) {
         children.add(const SizedBox(height: 10));
       }
+    } else if (controller.musicBrainzErrorMessage != null) {
+      children.add(
+        Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            decoration: BoxDecoration(
+              color: theme.colorScheme.errorContainer.withValues(
+                alpha: isDark ? 0.28 : 0.55,
+              ),
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(
+                color: theme.colorScheme.error.withValues(alpha: 0.25),
+              ),
+            ),
+            child: Row(
+              children: [
+                Icon(
+                  AppIcons.pick(AppIcons.wifiSlash, Icons.wifi_off_rounded),
+                  size: 18,
+                  color: theme.colorScheme.error,
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    l10n.musicBrainzQueryFailed,
+                    style: TextStyle(
+                      color: isDark
+                          ? Colors.white.withValues(alpha: 0.88)
+                          : theme.colorScheme.onSurface,
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                TextButton(
+                  onPressed: _loadMatches,
+                  style: TextButton.styleFrom(
+                    visualDensity: VisualDensity.compact,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 4,
+                    ),
+                  ),
+                  child: Text(l10n.retry),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      if (controller.acoustidResults.isNotEmpty ||
+          hasFilteredMusicBrainzMatches) {
+        children.add(const SizedBox(height: 10));
+      }
     }
 
     if (controller.isAcoustIDLoading) {
