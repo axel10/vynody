@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:vynody/l10n/app_localizations.dart';
+import 'package:vynody/player/update/app_update_provider.dart';
 import 'package:vynody/player/update/windows_update_controller.dart';
 
 /// Shared by the startup banner and the result of a manual check.
@@ -23,10 +24,12 @@ class WindowsUpdatePanel extends ConsumerWidget {
     final controller = ref.read(windowsUpdateProvider.notifier);
     final state = asyncState.asData?.value;
     final phase = state?.phase;
-    final notes = state?.release.displayNotes(
-      chinese: Localizations.localeOf(context).languageCode == 'zh',
+    final release = ref.watch(
+      appUpdateProvider.select((s) => s.availableUpdate?.windows),
     );
-    final canDownload = state?.release.asset != null;
+    final chinese = Localizations.localeOf(context).languageCode == 'zh';
+    final notes = (chinese ? release?.zh : release?.en) ?? '';
+    final canDownload = state?.asset != null;
     final busy = asyncState.isLoading || phase == UpdatePhase.starting;
     final colorScheme = Theme.of(context).colorScheme;
     final linkStyle = TextButton.styleFrom(
@@ -37,7 +40,7 @@ class WindowsUpdatePanel extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        if (notes != null && notes.isNotEmpty) ...[
+        if (notes.isNotEmpty) ...[
           Text(l10n.updateNotes, style: Theme.of(context).textTheme.labelLarge),
           const SizedBox(height: 4),
           ConstrainedBox(

@@ -6,7 +6,6 @@ import 'package:crypto/crypto.dart';
 import 'package:dio/dio.dart' show Dio, ResponseBody, ResponseType;
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
-import 'package:vynody/player/update/app_update_service.dart';
 import 'package:vynody/player/update/windows_release.dart';
 import 'package:vynody/player/update/windows_update_handoff.dart';
 import 'package:vynody/utils/app_log.dart';
@@ -35,31 +34,13 @@ class WindowsUpdateService {
   Future<bool>? _cleaning;
   static const _timeout = Duration(seconds: 20);
 
-  Future<WindowsRelease> describe(
-    AppUpdateInfo update,
-    CancelToken cancel,
-  ) async {
-    final response = await _dio.getUri<String>(
-      WindowsRelease.apiUri(update),
-      cancelToken: cancel,
-      options: Options(
-        followRedirects: false,
-        responseType: ResponseType.plain,
-        connectTimeout: _timeout,
-        receiveTimeout: _timeout,
-      ),
-    );
-    WindowsInstallKind? kind;
-    if (await _helper.exists()) {
-      final probe = await Process.run(_helper.path, [
-        '--detect',
-      ]).timeout(_timeout);
-      if (probe.exitCode == 0) {
-        kind = WindowsInstallKind.values
-            .asNameMap()[probe.stdout.toString().trim()];
-      }
-    }
-    return WindowsRelease.parse(response.data!, update, kind);
+  Future<WindowsInstallKind?> detectInstallKind() async {
+    if (!await _helper.exists()) return null;
+    final command = Process.run(_helper.path, ['--detect']);
+    final probe = await command.timeout(_timeout);
+    if (probe.exitCode != 0) return null;
+    final kind = probe.stdout.toString().trim();
+    return WindowsInstallKind.values.asNameMap()[kind];
   }
 
   // Only the official release endpoint and GitHub's asset CDN may serve bytes.

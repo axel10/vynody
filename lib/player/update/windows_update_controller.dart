@@ -19,12 +19,12 @@ enum UpdatePhase { idle, downloading, ready, scheduled, starting, failed }
 
 class WindowsUpdateState {
   const WindowsUpdateState(
-    this.release, [
+    this.asset, [
     this.phase = UpdatePhase.idle,
     this.progress = 0,
   ]);
 
-  final WindowsRelease release;
+  final WindowsUpdateAsset? asset;
   final UpdatePhase phase;
   final double progress;
 }
@@ -47,13 +47,19 @@ class WindowsUpdateController extends AsyncNotifier<WindowsUpdateState?> {
       appUpdateProvider.select((s) => s.availableUpdate),
     );
     if (update == null) return null;
-    final service = ref.watch(windowsUpdateServiceProvider);
-    final request = CancelToken();
-    ref.onDispose(() {
-      request.cancel();
-      _discard();
+    ref.onDispose(_discard);
+    final release = update.windows;
+    if (release?.portable == null && release?.setup == null) {
+      return const WindowsUpdateState(null);
+    }
+    final kind = await ref
+        .watch(windowsUpdateServiceProvider)
+        .detectInstallKind();
+    return WindowsUpdateState(switch (kind) {
+      WindowsInstallKind.portable => release?.portable,
+      WindowsInstallKind.setup => release?.setup,
+      null => null,
     });
-    return WindowsUpdateState(await service.describe(update, request));
   }
 
   void _discard() {
@@ -71,11 +77,10 @@ class WindowsUpdateController extends AsyncNotifier<WindowsUpdateState?> {
             current.phase != UpdatePhase.failed)) {
       return;
     }
-    final release = current.release;
-    final asset = release.asset;
+    final asset = current.asset;
     if (asset == null) return;
     final token = _transfer = CancelToken();
-    state = AsyncData(WindowsUpdateState(release, UpdatePhase.downloading));
+    state = AsyncData(WindowsUpdateState(asset, UpdatePhase.downloading));
     try {
       var percent = 0;
       final job = await ref.read(windowsUpdateServiceProvider).download(
@@ -86,7 +91,7 @@ class WindowsUpdateController extends AsyncNotifier<WindowsUpdateState?> {
           if (token.isCancelled || next == percent) return;
           percent = next;
           state = AsyncData(
-            WindowsUpdateState(release, UpdatePhase.downloading, value),
+            WindowsUpdateState(asset, UpdatePhase.downloading, value),
           );
         },
       );
@@ -95,11 +100,11 @@ class WindowsUpdateController extends AsyncNotifier<WindowsUpdateState?> {
         return;
       }
       _job = job;
-      state = AsyncData(WindowsUpdateState(release, UpdatePhase.ready));
+      state = AsyncData(WindowsUpdateState(asset, UpdatePhase.ready));
     } catch (error) {
       if (token.isCancelled) return;
       AppLog.log('[update] Download failed: $error');
-      state = AsyncData(WindowsUpdateState(release, UpdatePhase.failed));
+      state = AsyncData(WindowsUpdateState(asset, UpdatePhase.failed));
     } finally {
       if (identical(token, _transfer)) _transfer = null;
     }
@@ -109,14 +114,14 @@ class WindowsUpdateController extends AsyncNotifier<WindowsUpdateState?> {
     final current = state.asData?.value;
     if (current == null || current.phase == UpdatePhase.starting) return;
     _discard();
-    state = AsyncData(WindowsUpdateState(current.release));
+    state = AsyncData(WindowsUpdateState(current.asset));
   }
 
   void schedule() {
     final current = state.asData?.value;
     if (current?.phase != UpdatePhase.ready) return;
     state = AsyncData(
-      WindowsUpdateState(current!.release, UpdatePhase.scheduled),
+      WindowsUpdateState(current!.asset, UpdatePhase.scheduled),
     );
   }
 
@@ -134,20 +139,18 @@ class WindowsUpdateController extends AsyncNotifier<WindowsUpdateState?> {
       return !restart;
     }
     _job = null;
-    state = AsyncData(
-      WindowsUpdateState(current.release, UpdatePhase.starting),
-    );
+    state = AsyncData(WindowsUpdateState(current.asset, UpdatePhase.starting));
     try {
       await ref
           .read(windowsUpdateServiceProvider)
-          .handOff(job, current.release.asset!, restart: restart);
+          .handOff(job, current.asset!, restart: restart);
       return true;
     } catch (error) {
       AppLog.log('[update] Could not start updater: $error');
       await WindowsUpdateService.discard(job);
       if (ref.mounted) {
         state = AsyncData(
-          WindowsUpdateState(current.release, UpdatePhase.failed),
+          WindowsUpdateState(current.asset, UpdatePhase.failed),
         );
       }
       return false;

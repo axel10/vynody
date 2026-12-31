@@ -9,29 +9,32 @@ import 'package:vynody/player/update/app_update_service.dart';
 import 'package:vynody/player/update/windows_release.dart';
 import 'package:vynody/player/update/windows_update_service.dart';
 
-const _update = AppUpdateInfo(
-  version: '3.12.2',
-  releaseUrl: 'https://github.com/axel10/vynody/releases/tag/v3.12.2',
-);
+const _base = 'https://github.com/axel10/vynody/releases';
 const _bytes = [11, 22, 33, 44];
-
-Map<String, Object> _asset(String name, [String tag = 'v3.12.2']) => {
-  'name': name,
-  'browser_download_url':
-      'https://github.com/axel10/vynody/releases/download/$tag/$name',
+final _file = {
   'size': _bytes.length,
-  'state': 'uploaded',
-  'digest': 'sha256:${sha256.convert(_bytes)}',
+  'sha256': sha256.convert(_bytes).toString(),
+};
+final _entry = {
+  'version': '3.12.2',
+  'url': '$_base/tag/v3.12.2',
+  'assets': {'portable': _file, 'setup': _file},
+  'releaseNotes': {'zh': '更新', 'en': 'Update'},
 };
 
-Map<String, Object> _release(List<Object> assets) => {
-  'tag_name': 'v3.12.2',
-  'draft': false,
-  'prerelease': false,
-  'body':
-      "## What's New / 更新日志\n### 🇬🇧 English\n#### Added:\n- A\n### 🇨🇳 中文\n#### 新增：\n- 甲\n---\n## 📦 Downloads / 下载\nfile",
-  'assets': assets,
-};
+AppUpdateInfo parse(Map<String, Object?> changes, {bool beta = false}) {
+  final entry = {..._entry, ...changes};
+  final manifest = {
+    'channels': {
+      beta ? 'beta' : 'stable': {'windows': entry},
+    },
+  };
+  return AppUpdateService.parseManifestAndSelectUpdate(
+    jsonEncode(manifest),
+    platformKey: 'windows',
+    includePrerelease: beta,
+  )!;
+}
 
 class _Adapter implements HttpClientAdapter {
   _Adapter(this.respond);
@@ -44,6 +47,7 @@ class _Adapter implements HttpClientAdapter {
     Future<void>? cancelFuture,
   ) async {
     expect(options.followRedirects, isFalse);
+    expect(options.uri.host, isNot('api.github.com'));
     return respond(options);
   }
 
@@ -52,120 +56,68 @@ class _Adapter implements HttpClientAdapter {
 }
 
 void main() {
-  const zip = 'vynody-windows-3.12.2.zip';
-  const exe = 'vynody-windows-3.12.2-setup.exe';
-  final payload = _release([
-    _asset('vynody-windows-3.12.0.zip'),
-    _asset('vynody-android-3.12.2.apk'),
-    _asset(zip),
-    _asset(exe),
-  ]);
+  final release = parse({}).windows!;
+  final zip = release.portable!;
 
-  WindowsRelease parse(
-    Object data, [
-    WindowsInstallKind? kind = WindowsInstallKind.portable,
-  ]) => WindowsRelease.parse(jsonEncode(data), _update, kind);
-
-  test('selects the exact version, deployment format and localized notes', () {
-    expect(
-      WindowsRelease.apiUri(_update).toString(),
-      'https://api.github.com/repos/axel10/vynody/releases/tags/v3.12.2',
-    );
-    final portable = parse(payload);
-    expect(portable.asset!.url.pathSegments.last, zip);
-    expect(
-      parse(payload, WindowsInstallKind.setup).asset!.url.pathSegments.last,
-      exe,
-    );
-    expect(portable.displayNotes(chinese: true), '新增：\n• 甲');
-    expect(portable.displayNotes(chinese: false), 'Added:\n• A');
-    expect(parse(payload, null).asset, isNull);
+  test('derives official links and reads both languages from the manifest', () {
+    const url = '$_base/download/v3.12.2/vynody-windows-3.12.2';
+    expect(zip.url.toString(), '$url.zip');
+    expect(release.setup!.url.toString(), '$url-setup.exe');
+    expect(release.zh, '更新');
+    expect(release.en, 'Update');
+    final zhOnly = {'zh': '甲'};
+    expect(parse({'releaseNotes': zhOnly}).windows!.en, '甲');
   });
 
-  test(
-    'reads the previous bilingual format and falls back to available notes',
-    () {
-      const legacy = WindowsRelease(
-        notes:
-            '# Release Notes\r\n\r\n#### Fixes:\r\n- Audio\r\n\r\n#### 修复：\r\n- 音频',
-        asset: null,
-      );
-      expect(legacy.displayNotes(chinese: true), '修复：\r\n• 音频');
-      expect(legacy.displayNotes(chinese: false), 'Fixes:\r\n• Audio');
-      const single = WindowsRelease(
-        notes: "## What's New / 更新日志\n### 🇨🇳 中文\n#### 新增：\n- 甲\n---",
-        asset: null,
-      );
-      expect(single.displayNotes(chinese: false), '新增：\n• 甲');
-    },
-  );
+  test('preserves the full beta tag but normalizes the filename', () {
+    const version = '3.13.0-beta.2';
+    const tag = 'v$version+7';
+    final entry = {'version': version, 'url': '$_base/tag/$tag'};
+    final info = parse(entry, beta: true);
+    expect(info.isPrerelease, isTrue);
+    expect(
+      info.windows!.portable!.url.toString(),
+      '$_base/download/$tag/vynody-windows-$version.zip',
+    );
+  });
 
-  test(
-    'rejects foreign sources, mismatched tags, drafts and unexpected beta releases',
-    () {
-      for (final url in [
-        'https://example.org/axel10/vynody/releases/tag/v3.12.2',
-        'https://github.com/other/vynody/releases/tag/v3.12.2',
-        '${_update.releaseUrl}?query=1',
-        '${_update.releaseUrl}-beta.1',
-      ]) {
-        expect(
-          () => WindowsRelease.apiUri(
-            AppUpdateInfo(version: '3.12.2', releaseUrl: url),
-          ),
-          throwsFormatException,
-        );
-      }
-      for (final changes in [
-        {'tag_name': 'v3.12.0'},
-        {'draft': true},
-        {'prerelease': true},
-      ]) {
-        expect(() => parse({...payload, ...changes}), throwsFormatException);
-      }
-    },
-  );
+  test('foreign or mismatched tags can never supply an installer', () {
+    for (final url in [
+      'https://example.org/axel10/vynody/releases/tag/v3.12.2',
+      'https://github.com/other/vynody/releases/tag/v3.12.2',
+      '$_base/tag/v3.12.2?query=1',
+      '$_base/tag/3.12.2-beta.1',
+    ]) {
+      expect(parse({'url': url}).windows, isNull);
+    }
+  });
 
-  test(
-    'a beta tag with build metadata still uses the platform version in the filename',
-    () {
-      const tag = '3.13.0-beta.2+7';
-      const update = AppUpdateInfo(
-        version: '3.13.0-beta.2',
-        isPrerelease: true,
-        releaseUrl: 'https://github.com/axel10/vynody/releases/tag/$tag',
-      );
-      final info = WindowsRelease.parse(
-        jsonEncode({
-          ...payload,
-          'prerelease': true,
-          'tag_name': tag,
-          'assets': [_asset('vynody-windows-3.13.0-beta.2.zip', tag)],
-        }),
-        update,
-        WindowsInstallKind.portable,
-      );
-      expect(info.asset, isNotNull);
-    },
-  );
+  test('old or malformed metadata still allows a manual release', () {
+    final legacy = parse({'assets': null, 'releaseNotes': null});
+    expect(legacy.releaseUrl, _entry['url']);
+    expect(legacy.windows, isNull);
+    for (final file in [
+      null,
+      'bad',
+      {},
+      {..._file, 'size': 0},
+      {..._file, 'size': 1 << 30},
+      {..._file, 'sha256': 'abc'},
+      {..._file, 'size': 1.5},
+    ]) {
+      final assets = {'portable': file, 'setup': _file};
+      final info = parse({'assets': assets});
+      expect(info.windows!.portable, isNull);
+      expect(info.windows!.setup, isNotNull);
+    }
+  });
 
-  test(
-    'missing, ambiguous, truncated or untrusted asset metadata stays manual',
-    () {
-      for (final assets in <List<Object>>[
-        [],
-        [_asset(exe)],
-        [_asset(zip), _asset(zip)],
-        [_asset(zip)..remove('digest')],
-        [_asset(zip)..['size'] = 0],
-        [_asset(zip)..['digest'] = 'sha256:123'],
-        [_asset(zip)..['state'] = 'pending'],
-        [_asset(zip)..['browser_download_url'] = 'https://example.org/$zip'],
-      ]) {
-        expect(parse(_release(assets)).asset, isNull);
-      }
-    },
-  );
+  test('only a changed digest invalidates an identical offer', () {
+    final changed = {..._file, 'sha256': 'a' * 64};
+    final assets = {'portable': changed, 'setup': _file};
+    expect(parse({}), parse({}));
+    expect(parse({'assets': assets}), isNot(parse({})));
+  });
 
   group('verified download', () {
     late Directory cache;
@@ -185,8 +137,8 @@ void main() {
     test(
       'follows a GitHub CDN redirect and verifies the on-disk bytes',
       () async {
-        for (final kind in WindowsInstallKind.values) {
-          final asset = parse(payload, kind).asset!;
+        for (final asset in [zip, release.setup!]) {
+          final kind = asset.kind;
           final progress = <double>[];
           dio.httpClientAdapter = _Adapter((options) {
             if (options.uri == asset.url) {
@@ -243,7 +195,7 @@ void main() {
             return response;
           });
           await expectLater(
-            service.download(parse(payload).asset!, CancelToken(), (_) {}),
+            service.download(zip, CancelToken(), (_) {}),
             throwsFormatException,
           );
           expect(await cache.list().isEmpty, isTrue);
@@ -257,7 +209,7 @@ void main() {
         (_) => ResponseBody.fromBytes(_bytes, 200),
       );
       await expectLater(
-        service.download(parse(payload).asset!, token, (_) => token.cancel()),
+        service.download(zip, token, (_) => token.cancel()),
         throwsA(isA<DioException>()),
       );
       expect(await cache.list().isEmpty, isTrue);

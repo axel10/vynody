@@ -14,12 +14,25 @@ import 'package:vynody/player/update/windows_update_controller.dart';
 import 'package:vynody/player/update/windows_update_service.dart';
 
 class _Updates extends AppUpdateNotifier {
+  static const version = '3.13.0-beta.1';
+  static const url = 'https://github.com/axel10/vynody/releases/tag/$version';
+
   @override
-  AppUpdateState build() => const AppUpdateState(
+  AppUpdateState build() => AppUpdateState(
     availableUpdate: AppUpdateInfo(
-      version: '3.13.0-beta.1',
-      releaseUrl: 'https://github.com/axel10/vynody/releases/tag/3.13.0-beta.1',
+      version: version,
+      releaseUrl: url,
       isPrerelease: true,
+      windows: parseWindowsRelease(
+        {
+          'releaseNotes': {'en': 'Fix playback'},
+          'assets': {
+            'portable': {'size': 9, 'sha256': 'a' * 64},
+          },
+        },
+        version,
+        url,
+      ),
     ),
   );
 
@@ -38,20 +51,8 @@ class _Service implements WindowsUpdateService {
   Future<bool> cleanUpPreviousJobs() async => false;
 
   @override
-  Future<WindowsRelease> describe(
-    AppUpdateInfo update,
-    CancelToken cancel,
-  ) async => WindowsRelease(
-    notes: 'Fix playback',
-    asset: manual
-        ? null
-        : WindowsUpdateAsset(
-            kind: WindowsInstallKind.portable,
-            url: Uri.parse(update.releaseUrl),
-            sha256: 'test',
-            size: 9,
-          ),
-  );
+  Future<WindowsInstallKind?> detectInstallKind() async =>
+      manual ? WindowsInstallKind.setup : WindowsInstallKind.portable;
 
   @override
   Future<Directory> download(
@@ -157,19 +158,16 @@ void main() {
     },
   );
 
-  test(
-    'no installation when the release only supports manual download',
-    () async {
-      service.manual = true;
-      container.invalidate(windowsUpdateProvider);
-      await container.read(windowsUpdateProvider.future);
-      final current = container.read(windowsUpdateProvider.notifier);
-      await current.download();
-      expect(service.downloads, 0);
-      expect(await current.prepareExit(restart: true), isFalse);
-      expect(service.restart, isNull);
-    },
-  );
+  test('a setup installation never falls back to the portable ZIP', () async {
+    service.manual = true;
+    container.invalidate(windowsUpdateProvider);
+    await container.read(windowsUpdateProvider.future);
+    final current = container.read(windowsUpdateProvider.notifier);
+    await current.download();
+    expect(service.downloads, 0);
+    expect(await current.prepareExit(restart: true), isFalse);
+    expect(service.restart, isNull);
+  });
 
   test(
     'ignoring the release or leaving beta invalidates a pending transfer',
