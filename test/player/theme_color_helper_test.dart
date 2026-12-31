@@ -95,4 +95,53 @@ void main() {
       expect(settings.playbackMeshBackgroundAutoDarkLayer, false);
     });
   });
+
+  group('ThemeColorHelper - palette source & AI lock', () {
+    test('serializes AI source marker without polluting blobToColors map', () {
+      const colors = {
+        'mesh1': Color(0xFF102030),
+        'mesh2': Color(0xFF203040),
+        'mesh3': Color(0xFF304050),
+        'mesh4': Color(0xFF405060),
+        ThemeColorHelper.blendedLandscapeNearKey: Color(0xFF112233),
+        ThemeColorHelper.blendedLandscapeFarKey: Color(0xFF223344),
+        ThemeColorHelper.blendedPortraitNearKey: Color(0xFF334455),
+        ThemeColorHelper.blendedPortraitFarKey: Color(0xFF445566),
+      };
+
+      final blob = ThemeColorHelper.colorsMapToBlob(
+        colors,
+        source: ThemeColorHelper.paletteSourceAi,
+      );
+
+      expect(
+        ThemeColorHelper.readPaletteSource(blob),
+        ThemeColorHelper.paletteSourceAi,
+      );
+      expect(ThemeColorHelper.isAiLockedPaletteBlob(blob), isTrue);
+
+      final parsed = ThemeColorHelper.blobToColors(blob);
+      expect(parsed.containsKey(ThemeColorHelper.paletteSourceKey), isFalse);
+      expect(parsed['mesh1'], const Color(0xFF102030));
+      expect(
+        parsed[ThemeColorHelper.blendedLandscapeNearKey],
+        const Color(0xFF112233),
+      );
+      expect(
+        parsed[ThemeColorHelper.blendedPortraitFarKey],
+        const Color(0xFF445566),
+      );
+    });
+
+    test('returns null source and false lock for legacy blobs without marker', () {
+      final legacyBlob = ThemeColorHelper.colorsMapToBlob(const {
+        'dominant': Color(0xFF111111),
+      });
+
+      expect(ThemeColorHelper.readPaletteSource(legacyBlob), isNull);
+      expect(ThemeColorHelper.isAiLockedPaletteBlob(legacyBlob), isFalse);
+      expect(ThemeColorHelper.readPaletteSource(null), isNull);
+      expect(ThemeColorHelper.isAiLockedPaletteBlob(null), isFalse);
+    });
+  });
 }

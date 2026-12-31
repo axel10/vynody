@@ -1,0 +1,677 @@
+import 'dart:typed_data';
+
+import 'package:dio/dio.dart' show CancelToken;
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:vynody/dialogs/ai_guide_dialog.dart';
+import 'package:vynody/l10n/app_localizations.dart';
+import 'package:vynody/models/music_file.dart';
+import 'package:vynody/player/ai/ai_palette_service.dart';
+import 'package:vynody/player/audio/audio_riverpod.dart';
+import 'package:vynody/player/pro/app_channel.dart';
+import 'package:vynody/player/settings/theme_color_helper.dart';
+import 'package:vynody/utils/app_icons.dart';
+import 'package:vynody/utils/app_snack_bar.dart';
+import 'package:vynody/utils/app_surface_palette.dart';
+import 'package:vynody/utils/artwork_export_helper.dart';
+import 'package:vynody/widgets/playback/blended_artwork_background.dart';
+
+/// 触发当前曲目的「AI 配色建议」完整流程：
+/// 检查封面 → 确保视觉模型与凭证已配置 → 打开三套方案预览与选择弹窗。
+Future<void> showAiPaletteSuggestionDialog(
+  BuildContext context,
+  WidgetRef ref,
+  MusicFile song,
+) async {
+  if (!AppFeatures.enableAi) return;
+
+  final l10n = AppLocalizations.of(context)!;
+  final audioService = ref.read(audioServiceProvider);
+  final rawBytes =
+      song.artworkBytes ?? audioService.getCachedArtwork(song.path);
+  final coverPath = song.artworkPath ?? song.thumbnailPath;
+  final resolvedBytes = await ArtworkExportHelper.resolveCoverBytes(
+    bytes: rawBytes,
+    filePath: coverPath,
+  );
+  if (!context.mounted) return;
+  if (resolvedBytes == null || resolvedBytes.isEmpty) {
+    AppSnackBar.show(
+      context,
+      ref,
+      SnackBar(content: Text(l10n.aiPaletteNoCover)),
+    );
+    return;
+  }
+
+  final configured = await ensurePaletteAiConfigured(context, ref);
+  if (!configured || !context.mounted) return;
+
+  final edgeSample = await BlendedArtworkEdgeSampler.instance.getOrSample(
+    key: 'ai_palette_${song.path}',
+    artworkBytes: resolvedBytes,
+    artworkPath: coverPath,
+  );
+  if (!context.mounted) return;
+
+  final originalColors = Map<String, Color>.from(
+    ref.read(audioCurrentThemeColorsMapProvider),
+  );
+  final isAiLocked = ThemeColorHelper.isAiLockedPaletteBlob(
+    song.themeColorsBlob,
+  );
+
+  await showDialog<void>(
+    context: context,
+    barrierColor: Colors.black.withValues(alpha: 0.35),
+    builder: (dialogContext) {
+      return _AiPaletteSuggestionDialog(
+        song: song,
+        coverBytes: resolvedBytes,
+        edgeSample: edgeSample,
+        originalColors: originalColors,
+        isCurrentlyAiLocked: isAiLocked,
+      );
+    },
+  );
+}
+
+/// 恢复当前曲目的默认算法取色并弹出结果提示。
+Future<void> resetSongPaletteToDefaultWithFeedback(
+  BuildContext context,
+  WidgetRef ref,
+  MusicFile song,
+) async {
+  final l10n = AppLocalizations.of(context)!;
+  final audioService = ref.read(audioServiceProvider);
+  final ok = await audioService.resetSongThemeColorsToDefault(
+    songPath: song.path,
+  );
+  if (!context.mounted) return;
+  AppSnackBar.show(
+    context,
+    ref,
+    SnackBar(
+      content: Text(ok ? l10n.aiPaletteResetSuccess : l10n.aiPaletteResetFailed),
+    ),
+  );
+}
+
+class _AiPaletteSuggestionDialog extends ConsumerStatefulWidget {
+  const _AiPaletteSuggestionDialog({
+    required this.song,
+    required this.coverBytes,
+    required this.edgeSample,
+    required this.originalColors,
+    required this.isCurrentlyAiLocked,
+  });
+
+  final MusicFile song;
+  final Uint8List coverBytes;
+  final BlendedArtworkEdgeSample? edgeSample;
+  final Map<String, Color> originalColors;
+  final bool isCurrentlyAiLocked;
+
+  @override
+  ConsumerState<_AiPaletteSuggestionDialog> createState() =>
+      _AiPaletteSuggestionDialogState();
+}
+
+class _AiPaletteSuggestionDialogState
+    extends ConsumerState<_AiPaletteSuggestionDialog> {
+  final AiPaletteService _service = AiPaletteService();
+  CancelToken? _cancelToken;
+  bool _isLoading = true;
+  bool _isApplying = false;
+  bool _applied = false;
+  bool _applyToSameAlbum = false;
+  String? _errorMessage;
+  List<AiPaletteScheme> _schemes = const [];
+  int _selectedIndex = 0;
+
+  bool get _canApplyToSameAlbum {
+    final album = widget.song.album?.trim() ?? '';
+    return album.isNotEmpty &&
+        album.toLowerCase() != 'unknown album' &&
+        album.toLowerCase() != 'unknown';
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _fetchSuggestions();
+    });
+  }
+
+  @override
+  void dispose() {
+    _cancelToken?.cancel();
+    if (!_applied) {
+      final audioService = ref.read(audioServiceProvider);
+      if (audioService.currentMusic?.path == widget.song.path) {
+        audioService.previewThemeColors(widget.originalColors);
+      }
+    }
+    super.dispose();
+  }
+
+  Future<void> _fetchSuggestions() async {
+    _cancelToken?.cancel();
+    final cancelToken = CancelToken();
+    _cancelToken = cancelToken;
+
+    setState(() {
+      _isLoading = true;
+      _errorMessage = null;
+    });
+
+    final settings = ref.read(settingsServiceProvider);
+    final selection = settings.palettePrimaryModel;
+    final localeCode = Localizations.localeOf(context).languageCode;
+    final currentMeshColors = ThemeColorHelper.resolveMeshColors(
+      widget.originalColors,
+    );
+
+    try {
+      final schemes = await _service.suggestPalettes(
+        coverBytes: widget.coverBytes,
+        selection: selection,
+        settings: settings,
+        cancelToken: cancelToken,
+        context: AiPaletteRequestContext(
+          songTitle: widget.song.title,
+          artist: widget.song.artist,
+          album: widget.song.album,
+          rightEdgeColor: widget.edgeSample?.rightEdgeColor,
+          bottomEdgeColor: widget.edgeSample?.bottomEdgeColor,
+          currentMeshColors: currentMeshColors,
+          languageCode: localeCode,
+        ),
+      );
+      if (!mounted || cancelToken.isCancelled) return;
+      setState(() {
+        _isLoading = false;
+        _schemes = schemes;
+        _selectedIndex = 0;
+      });
+      _previewScheme(0);
+    } catch (e) {
+      if (!mounted || cancelToken.isCancelled) return;
+      setState(() {
+        _isLoading = false;
+        _errorMessage = e is AiPaletteException ? e.message : e.toString();
+      });
+    }
+  }
+
+  void _previewScheme(int index) {
+    if (index < 0 || index >= _schemes.length) return;
+    final audioService = ref.read(audioServiceProvider);
+    if (audioService.currentMusic?.path != widget.song.path) return;
+    final merged = <String, Color>{
+      ...widget.originalColors,
+      ..._schemes[index].toThemeColorsMap(),
+    };
+    audioService.previewThemeColors(merged);
+  }
+
+  Future<void> _applySelected() async {
+    if (_schemes.isEmpty || _isApplying) return;
+    final scheme = _schemes[_selectedIndex];
+    final l10n = AppLocalizations.of(context)!;
+    setState(() {
+      _isApplying = true;
+    });
+
+    try {
+      final audioService = ref.read(audioServiceProvider);
+      final count = await audioService.applyAiPaletteToSong(
+        songPath: widget.song.path,
+        paletteColors: scheme.toThemeColorsMap(),
+        applyToSameAlbum: _canApplyToSameAlbum && _applyToSameAlbum,
+      );
+      _applied = true;
+      if (!mounted) return;
+      Navigator.of(context).pop();
+      AppSnackBar.show(
+        context,
+        ref,
+        SnackBar(
+          content: Text(
+            count > 1
+                ? l10n.aiPaletteAppliedToAlbum(count)
+                : l10n.aiPaletteAppliedSuccess,
+          ),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _isApplying = false;
+      });
+      AppSnackBar.show(
+        context,
+        ref,
+        SnackBar(content: Text(e.toString())),
+      );
+    }
+  }
+
+  Future<void> _resetToDefault() async {
+    if (_isApplying) return;
+    setState(() {
+      _isApplying = true;
+    });
+    _applied = true;
+    final l10n = AppLocalizations.of(context)!;
+    final audioService = ref.read(audioServiceProvider);
+    final ok = await audioService.resetSongThemeColorsToDefault(
+      songPath: widget.song.path,
+    );
+    if (!mounted) return;
+    Navigator.of(context).pop();
+    AppSnackBar.show(
+      context,
+      ref,
+      SnackBar(
+        content: Text(
+          ok ? l10n.aiPaletteResetSuccess : l10n.aiPaletteResetFailed,
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final settings = ref.read(settingsServiceProvider);
+    final modelLabel = settings.palettePrimaryModel.modelId.trim();
+
+    return AlertDialog(
+      backgroundColor: AppSurfacePalette.elevatedSurface(colorScheme),
+      title: Row(
+        children: [
+          Icon(
+            AppIcons.pick(AppIcons.palette, Icons.palette_outlined),
+            size: 20,
+            color: colorScheme.primary,
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  l10n.aiPaletteSuggestionTitle,
+                  style: theme.textTheme.titleMedium,
+                ),
+                if (modelLabel.isNotEmpty)
+                  Text(
+                    modelLabel,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: colorScheme.onSurfaceVariant,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
+      content: SizedBox(
+        width: 520,
+        child: SingleChildScrollView(
+          child: _isLoading
+              ? Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 36),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const CircularProgressIndicator(),
+                      const SizedBox(height: 16),
+                      Text(
+                        l10n.aiPaletteGenerating,
+                        style: theme.textTheme.bodyMedium,
+                        textAlign: TextAlign.center,
+                      ),
+                    ],
+                  ),
+                )
+              : _errorMessage != null
+              ? Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 20),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        AppIcons.pick(
+                          AppIcons.warning,
+                          Icons.error_outline_rounded,
+                        ),
+                        size: 36,
+                        color: colorScheme.error,
+                      ),
+                      const SizedBox(height: 12),
+                      Text(
+                        l10n.aiPaletteGenerateFailed,
+                        style: theme.textTheme.titleSmall,
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        _errorMessage!,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: colorScheme.onSurfaceVariant,
+                        ),
+                        textAlign: TextAlign.center,
+                      ),
+                      const SizedBox(height: 16),
+                      FilledButton.tonalIcon(
+                        onPressed: _fetchSuggestions,
+                        icon: Icon(
+                          AppIcons.pick(
+                            AppIcons.refresh,
+                            Icons.refresh_rounded,
+                          ),
+                          size: 16,
+                        ),
+                        label: Text(l10n.retry),
+                      ),
+                    ],
+                  ),
+                )
+              : Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      l10n.aiPalettePreviewHint,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    for (int i = 0; i < _schemes.length; i++) ...[
+                      _PaletteSchemeCard(
+                        scheme: _schemes[i],
+                        selected: i == _selectedIndex,
+                        rightEdgeColor: widget.edgeSample?.rightEdgeColor,
+                        bottomEdgeColor: widget.edgeSample?.bottomEdgeColor,
+                        onTap: () {
+                          setState(() {
+                            _selectedIndex = i;
+                          });
+                          _previewScheme(i);
+                        },
+                      ),
+                      if (i != _schemes.length - 1) const SizedBox(height: 10),
+                    ],
+                    if (_canApplyToSameAlbum) ...[
+                      const SizedBox(height: 10),
+                      InkWell(
+                        borderRadius: BorderRadius.circular(8),
+                        onTap: () {
+                          setState(() {
+                            _applyToSameAlbum = !_applyToSameAlbum;
+                          });
+                        },
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 4,
+                            vertical: 4,
+                          ),
+                          child: Row(
+                            children: [
+                              SizedBox(
+                                height: 24,
+                                width: 24,
+                                child: Checkbox(
+                                  value: _applyToSameAlbum,
+                                  onChanged: (value) {
+                                    setState(() {
+                                      _applyToSameAlbum = value ?? false;
+                                    });
+                                  },
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  l10n.aiPaletteApplyToSameAlbum,
+                                  style: theme.textTheme.bodyMedium,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+        ),
+      ),
+      actionsAlignment: MainAxisAlignment.spaceBetween,
+      actions: [
+        if (widget.isCurrentlyAiLocked)
+          TextButton(
+            onPressed: _isApplying ? null : _resetToDefault,
+            child: Text(l10n.aiPaletteResetToDefault),
+          )
+        else
+          const SizedBox.shrink(),
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (!_isLoading && _schemes.isNotEmpty)
+              TextButton.icon(
+                onPressed: _isApplying ? null : _fetchSuggestions,
+                icon: Icon(
+                  AppIcons.pick(AppIcons.refresh, Icons.refresh_rounded),
+                  size: 16,
+                ),
+                label: Text(l10n.aiPaletteRegenerate),
+              ),
+            TextButton(
+              onPressed: _isApplying
+                  ? null
+                  : () => Navigator.of(context).pop(),
+              child: Text(l10n.cancel),
+            ),
+            if (!_isLoading && _schemes.isNotEmpty)
+              FilledButton(
+                onPressed: _isApplying ? null : _applySelected,
+                child: _isApplying
+                    ? const SizedBox(
+                        width: 14,
+                        height: 14,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : Text(l10n.aiPaletteApply),
+              ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+class _PaletteSchemeCard extends StatelessWidget {
+  const _PaletteSchemeCard({
+    required this.scheme,
+    required this.selected,
+    required this.rightEdgeColor,
+    required this.bottomEdgeColor,
+    required this.onTap,
+  });
+
+  final AiPaletteScheme scheme;
+  final bool selected;
+  final Color? rightEdgeColor;
+  final Color? bottomEdgeColor;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+
+    return Material(
+      color: selected
+          ? colorScheme.primaryContainer.withValues(alpha: 0.32)
+          : colorScheme.surfaceContainerHighest.withValues(alpha: 0.35),
+      borderRadius: BorderRadius.circular(12),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(
+              color: selected
+                  ? colorScheme.primary
+                  : colorScheme.outlineVariant.withValues(alpha: 0.5),
+              width: selected ? 1.5 : 1.0,
+            ),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Icon(
+                    selected
+                        ? Icons.radio_button_checked_rounded
+                        : Icons.radio_button_off_rounded,
+                    size: 18,
+                    color: selected
+                        ? colorScheme.primary
+                        : colorScheme.onSurfaceVariant,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      scheme.name,
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                  for (final color in scheme.meshColors) ...[
+                    const SizedBox(width: 4),
+                    Tooltip(
+                      message: AiPaletteService.colorToHex(color),
+                      child: Container(
+                        width: 16,
+                        height: 16,
+                        decoration: BoxDecoration(
+                          color: color,
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: Colors.white.withValues(alpha: 0.35),
+                            width: 0.8,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+              if (scheme.description.isNotEmpty) ...[
+                const SizedBox(height: 4),
+                Padding(
+                  padding: const EdgeInsets.only(left: 26),
+                  child: Text(
+                    scheme.description,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+              ],
+              const SizedBox(height: 10),
+              // Mesh 4 色渐变预览条
+              _GradientPreviewBar(
+                label: l10n.aiPaletteMeshLabel,
+                colors: scheme.meshColors,
+              ),
+              const SizedBox(height: 6),
+              Row(
+                children: [
+                  Expanded(
+                    child: _GradientPreviewBar(
+                      label: l10n.aiPaletteBlendedLandscapeLabel,
+                      colors: [
+                        ?rightEdgeColor,
+                        scheme.blendedLandscapeNear,
+                        scheme.blendedLandscapeFar,
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: _GradientPreviewBar(
+                      label: l10n.aiPaletteBlendedPortraitLabel,
+                      colors: [
+                        ?bottomEdgeColor,
+                        scheme.blendedPortraitNear,
+                        scheme.blendedPortraitFar,
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _GradientPreviewBar extends StatelessWidget {
+  const _GradientPreviewBar({
+    required this.label,
+    required this.colors,
+  });
+
+  final String label;
+  final List<Color> colors;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: theme.textTheme.labelSmall?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+        ),
+        const SizedBox(height: 3),
+        Container(
+          height: 18,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(6),
+            gradient: LinearGradient(
+              colors: colors.length >= 2
+                  ? colors
+                  : [colors.first, colors.first],
+            ),
+            border: Border.all(
+              color: Colors.white.withValues(alpha: 0.14),
+              width: 0.6,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}

@@ -10,6 +10,7 @@ import 'package:vynody/player/metadata/metadata_helper.dart';
 import 'package:vynody/player/metadata/artwork_constants.dart';
 import 'package:vynody/player/remote/proxy/remote_media_resolver.dart';
 import 'package:vynody/player/remote/remote_server_storage.dart';
+import 'package:vynody/player/settings/theme_color_helper.dart';
 
 class TrackArtworkThemeResult {
   const TrackArtworkThemeResult({
@@ -126,6 +127,7 @@ class TrackArtworkThemeService {
     int thumbnailSize = vynodyArtworkThumbnailSize,
     bool saveToDatabase = true,
     SongMetadata? existingMetadata,
+    bool forceRecompute = false,
   }) async {
     final normalizedPath = path.trim();
     if (normalizedPath.isEmpty) return null;
@@ -135,11 +137,11 @@ class TrackArtworkThemeService {
       normalizedPath,
       cached,
     );
-    if (cachedResult != null && cachedResult.hasCompleteData) {
+    if (!forceRecompute && cachedResult != null && cachedResult.hasCompleteData) {
       return cachedResult;
     }
 
-    if (cached != null) {
+    if (!forceRecompute && cached != null) {
       final lastModified = cached.lastModifiedTime;
       final hasArtwork =
           (cached.artworkPath?.isNotEmpty ?? false) ||
@@ -178,6 +180,7 @@ class TrackArtworkThemeService {
       thumbnailSize: thumbnailSize,
       cached: cached,
       saveToDatabase: saveToDatabase,
+      forceRecompute: forceRecompute,
     );
 
     _inFlight[normalizedPath] = future;
@@ -198,6 +201,7 @@ class TrackArtworkThemeService {
     required int thumbnailSize,
     required SongMetadata? cached,
     bool saveToDatabase = true,
+    bool forceRecompute = false,
   }) async {
     final baseMetadata =
         cached ??
@@ -307,13 +311,17 @@ class TrackArtworkThemeService {
         return TrackArtworkThemeResult.fromMetadata(path, resolvedMetadata);
       }
 
+      final preserveAiPalette =
+          !forceRecompute &&
+          ThemeColorHelper.isAiLockedPaletteBlob(baseMetadata.themeColorsBlob);
       final resolvedMetadata = baseMetadata.copyWith(
         artworkPath: artwork.artworkPath ?? baseMetadata.artworkPath,
         thumbnailPath: artwork.thumbnailPath ?? baseMetadata.thumbnailPath,
         artworkWidth: artwork.artworkWidth ?? baseMetadata.artworkWidth,
         artworkHeight: artwork.artworkHeight ?? baseMetadata.artworkHeight,
-        themeColorsBlob:
-            artwork.themeColorsBlob ?? baseMetadata.themeColorsBlob,
+        themeColorsBlob: preserveAiPalette
+            ? baseMetadata.themeColorsBlob
+            : (artwork.themeColorsBlob ?? baseMetadata.themeColorsBlob),
         metadataImgScanned: lastModified,
       );
 

@@ -5,12 +5,15 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:pasteboard/pasteboard.dart';
 import 'package:scoped_file_access/scoped_file_access.dart';
+import 'package:vynody/dialogs/ai_palette_suggestion_dialog.dart';
 import 'package:vynody/models/music_file.dart';
 import 'package:vynody/player/audio/audio_riverpod.dart';
 import 'package:vynody/player/metadata/artwork_resolver.dart';
 import 'package:vynody/player/metadata/metadata_database.dart';
 import 'package:vynody/player/metadata/metadata_helper.dart';
 import 'package:vynody/player/metadata/video_cover_service.dart';
+import 'package:vynody/player/pro/app_channel.dart';
+import 'package:vynody/player/settings/theme_color_helper.dart';
 import 'package:vynody/utils/app_icons.dart';
 import 'package:vynody/utils/app_snack_bar.dart';
 import 'package:vynody/utils/artwork_export_helper.dart';
@@ -58,6 +61,10 @@ class PlaybackAlbumArt extends ConsumerWidget {
         (bytes != null && bytes.isNotEmpty) ||
         (path != null && File(path).existsSync());
 
+    final bool isAiLockedPalette = ThemeColorHelper.isAiLockedPaletteBlob(
+      currentMusic.themeColorsBlob,
+    );
+
     final selected = await AppContextMenu.show<String>(
       context: context,
       position: globalPosition,
@@ -83,6 +90,23 @@ class PlaybackAlbumArt extends ConsumerWidget {
           icon: AppIcons.pick(AppIcons.download, Icons.file_download_outlined),
           context: context,
         ),
+        if (AppFeatures.enableAi) ...[
+          buildContextMenuItem<String>(
+            value: 'ai_palette',
+            enabled: hasCover,
+            label: l10n.aiPaletteMenuAction,
+            icon: AppIcons.pick(AppIcons.palette, Icons.palette_outlined),
+            context: context,
+          ),
+          if (isAiLockedPalette)
+            buildContextMenuItem<String>(
+              value: 'reset_palette',
+              enabled: true,
+              label: l10n.aiPaletteResetToDefault,
+              icon: AppIcons.pick(AppIcons.refresh, Icons.restore_rounded),
+              context: context,
+            ),
+        ],
       ],
     );
 
@@ -269,6 +293,10 @@ class PlaybackAlbumArt extends ConsumerWidget {
           );
         }
       }
+    } else if (selected == 'ai_palette') {
+      await showAiPaletteSuggestionDialog(context, ref, currentMusic);
+    } else if (selected == 'reset_palette') {
+      await resetSongPaletteToDefaultWithFeedback(context, ref, currentMusic);
     }
   }
 

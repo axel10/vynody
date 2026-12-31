@@ -149,6 +149,9 @@ class _LyricsModelPickerDialogState
   void initState() {
     super.initState();
     final settings = ref.read(settingsServiceProvider);
+    if (widget.purpose == LyricsAiModelPurpose.palette) {
+      _showRecommendedOnly = false;
+    }
     final availableChannels = _buildAvailableChannels(settings, null);
     _channel = _resolveInitialChannel(settings, availableChannels);
     _selection = widget.initialSelection.copyWith(
@@ -466,6 +469,7 @@ class _LyricsModelPickerDialogState
           LyricsAiModelPurpose.generation => l10n.lyricsGenerationModel,
           LyricsAiModelPurpose.karaoke => l10n.lyricsKaraokeModel,
           LyricsAiModelPurpose.translation => l10n.lyricsTranslationModel,
+          LyricsAiModelPurpose.palette => l10n.aiPaletteModelTitle,
         },
       ),
       content: SizedBox(
@@ -530,7 +534,8 @@ class _LyricsModelPickerDialogState
                     _statusText,
                     style: theme.textTheme.bodyMedium,
                   ),
-                  if (_channel.provider != LyricsAiProvider.deepseek &&
+                  if (widget.purpose != LyricsAiModelPurpose.palette &&
+                      _channel.provider != LyricsAiProvider.deepseek &&
                       _channel.provider != LyricsAiProvider.custom)
                     InkWell(
                       borderRadius: BorderRadius.circular(4),

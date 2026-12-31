@@ -343,6 +343,7 @@ class LyricsModelCatalogService {
             LyricsAiModelPurpose.karaoke => looksLikeGeneration,
             LyricsAiModelPurpose.translation =>
               looksLikeTranslation || looksLikeGeneration,
+            LyricsAiModelPurpose.palette => looksLikeGeneration,
           };
           if (!shouldInclude) {
             return null;
@@ -400,6 +401,9 @@ class LyricsModelCatalogService {
             LyricsAiModelPurpose.translation =>
               inputModalities.contains('text') &&
                   outputModalities.contains('text'),
+            LyricsAiModelPurpose.palette =>
+              inputModalities.contains('image') &&
+                  outputModalities.contains('text'),
           };
           if (!supportsPurpose) {
             return null;
@@ -450,6 +454,10 @@ class LyricsModelCatalogService {
               lowerId.contains('seed') || lowerId.contains('doubao'),
             LyricsAiModelPurpose.translation =>
               lowerId.contains('seed') || lowerId.contains('doubao'),
+            LyricsAiModelPurpose.palette =>
+              lowerId.contains('seed') ||
+                  lowerId.contains('doubao') ||
+                  lowerId.contains('vision'),
           };
           if (!supportsPurpose) {
             return null;

@@ -543,9 +543,11 @@ Future<bool> _ensureCustomProviderAndModel(
     );
   }
 
-  final currentSelection = purpose == LyricsAiModelPurpose.translation
-      ? settings.translationPrimaryModel
-      : settings.generationPrimaryModel;
+  final currentSelection = switch (purpose) {
+    LyricsAiModelPurpose.translation => settings.translationPrimaryModel,
+    LyricsAiModelPurpose.palette => settings.palettePrimaryModel,
+    _ => settings.generationPrimaryModel,
+  };
   if (currentSelection.modelId.trim().isNotEmpty &&
       settings.hasApiKeyForSelection(currentSelection)) {
     return true;
@@ -573,12 +575,71 @@ Future<bool> _ensureCustomProviderAndModel(
     return false;
   }
 
-  if (purpose == LyricsAiModelPurpose.translation) {
-    settings.translationPrimaryModel = selected;
-  } else {
-    settings.generationPrimaryModel = selected;
+  switch (purpose) {
+    case LyricsAiModelPurpose.translation:
+      settings.translationPrimaryModel = selected;
+    case LyricsAiModelPurpose.palette:
+      settings.palettePrimaryModel = selected;
+    case LyricsAiModelPurpose.generation:
+    case LyricsAiModelPurpose.karaoke:
+      settings.generationPrimaryModel = selected;
   }
   return true;
+}
+
+/// 确保「AI 配色建议」所需的视觉模型及 API 凭证已配置完成。
+///
+/// - 若已选定有效模型且对应凭证已保存，直接返回 `true`；
+/// - 若尚未配置可用通道（或仅限自定义通道模式下尚未选定模型），弹出配置向导；
+/// - 若已有内置通道但尚未选定配色模型，则打开模型选择器供用户指定支持图像输入的模型。
+Future<bool> ensurePaletteAiConfigured(
+  BuildContext context,
+  WidgetRef ref,
+) async {
+  if (AppFeatures.aiCustomProviderOnly) {
+    return _ensureCustomProviderAndModel(
+      context,
+      ref,
+      purpose: LyricsAiModelPurpose.palette,
+    );
+  }
+  final settings = ref.read(settingsServiceProvider);
+  if (settings.hasPaletteAiConfigured) {
+    return true;
+  }
+
+  final hasAnyVisionProvider =
+      settings.hasApiKeyForProvider(LyricsAiProvider.googleAiStudio) ||
+      settings.hasApiKeyForProvider(LyricsAiProvider.openRouter) ||
+      settings.hasApiKeyForProvider(LyricsAiProvider.doubao) ||
+      settings.configuredCustomProviders.isNotEmpty;
+  if (!hasAnyVisionProvider) {
+    final wizardOk = await _showLyricsApiKeyWizard(
+      context,
+      ref,
+      purpose: LyricsAiModelPurpose.palette,
+    );
+    if (!wizardOk) return false;
+    return settings.hasPaletteAiConfigured;
+  }
+
+  if (!context.mounted) return false;
+  final selected = await showDialog<LyricsAiModelSelection>(
+    context: context,
+    builder: (dialogContext) {
+      return LyricsModelPickerDialog(
+        ref: ref,
+        purpose: LyricsAiModelPurpose.palette,
+        slot: LyricsAiModelSlot.primary,
+        initialSelection: settings.palettePrimaryModel,
+      );
+    },
+  );
+  if (selected == null || selected.modelId.trim().isEmpty) {
+    return false;
+  }
+  settings.palettePrimaryModel = selected;
+  return settings.hasPaletteAiConfigured;
 }
 
 Future<bool> ensureLyricsGenerationApiKey(
@@ -870,6 +931,17 @@ class _LyricsApiKeyWizardDialogState
         provider: provider,
         modelId: '',
       );
+    } else if (widget.purpose == LyricsAiModelPurpose.palette) {
+      settings.palettePrimaryModel = LyricsAiModelSelection(
+        provider: provider,
+        modelId: provider == LyricsAiProvider.googleAiStudio
+            ? SettingsService.defaultPalettePrimaryModelId
+            : provider == LyricsAiProvider.openRouter
+            ? SettingsService.defaultOpenRouterPaletteModelId
+            : provider == LyricsAiProvider.doubao
+            ? SettingsService.defaultDoubaoPaletteModelId
+            : '',
+      );
     }
 
     Navigator.of(context).pop(true);
@@ -908,6 +980,7 @@ class _LyricsApiKeyWizardDialogState
 
   Widget _buildIntroPage(BuildContext context) {
     final isGeneration = widget.purpose == LyricsAiModelPurpose.generation;
+    final isPalette = widget.purpose == LyricsAiModelPurpose.palette;
     final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
     return Column(
@@ -915,12 +988,20 @@ class _LyricsApiKeyWizardDialogState
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
-          isGeneration ? l10n.whatAreAiLyrics : l10n.whatIsAiLyricTranslation,
+          isPalette
+              ? l10n.whatIsAiPaletteTitle
+              : (isGeneration
+                    ? l10n.whatAreAiLyrics
+                    : l10n.whatIsAiLyricTranslation),
           style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
         ),
         const SizedBox(height: 8),
         Text(
-          isGeneration ? l10n.aiLyricsIntroGeneration : l10n.aiLyricsIntroTranslation,
+          isPalette
+              ? l10n.aiPaletteIntroDescription
+              : (isGeneration
+                    ? l10n.aiLyricsIntroGeneration
+                    : l10n.aiLyricsIntroTranslation),
           style: const TextStyle(fontSize: 14, height: 1.4),
         ),
         const SizedBox(height: 16),
@@ -966,7 +1047,8 @@ class _LyricsApiKeyWizardDialogState
       if (p == LyricsAiProvider.custom) {
         return false;
       }
-      if (widget.purpose == LyricsAiModelPurpose.generation) {
+      if (widget.purpose == LyricsAiModelPurpose.generation ||
+          widget.purpose == LyricsAiModelPurpose.palette) {
         return p != LyricsAiProvider.deepseek;
       }
       return true;
@@ -1374,7 +1456,11 @@ class _LyricsApiKeyWizardDialogState
     List<Widget> actions;
 
     if (_currentPage == 1) {
-      title = isGeneration ? l10n.enableAiLyricGeneration : l10n.enableAiLyricTranslation;
+      title = widget.purpose == LyricsAiModelPurpose.palette
+          ? l10n.enableAiPaletteTitle
+          : (isGeneration
+                ? l10n.enableAiLyricGeneration
+                : l10n.enableAiLyricTranslation);
       content = _buildIntroPage(context);
       actions = [
         TextButton(

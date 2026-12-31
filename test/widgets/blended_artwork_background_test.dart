@@ -687,4 +687,50 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   });
+
+  group('BlendedArtworkPalette.resolve - AI palette overrides', () {
+    test('keeps sampled seamColor while applying orientation-specific AI near/far colors', () {
+      const rightEdge = Color(0xFF1A2B3C);
+      const bottomEdge = Color(0xFF3C2B1A);
+      const themeColors = {
+        'blendedLandscapeNear': Color(0xFF102030),
+        'blendedLandscapeFar': Color(0xFF203850),
+        'blendedPortraitNear': Color(0xFF302010),
+        'blendedPortraitFar': Color(0xFF503020),
+      };
+
+      final landscape = BlendedArtworkPalette.resolve(
+        edgeColor: rightEdge,
+        themeColors: themeColors,
+        isLandscape: true,
+      );
+      expect(landscape.seamColor, rightEdge);
+      expect(landscape.settledNearColor, const Color(0xFF102030));
+      expect(landscape.farColor, const Color(0xFF203850));
+
+      final portrait = BlendedArtworkPalette.resolve(
+        edgeColor: bottomEdge,
+        themeColors: themeColors,
+        isLandscape: false,
+      );
+      expect(portrait.seamColor, bottomEdge);
+      expect(portrait.settledNearColor, const Color(0xFF302010));
+      expect(portrait.farColor, const Color(0xFF503020));
+    });
+
+    test('clamps overly bright AI blended colors for white lyric readability', () {
+      final palette = BlendedArtworkPalette.resolve(
+        edgeColor: const Color(0xFF222222),
+        themeColors: const {
+          'blendedLandscapeNear': Color(0xFFFFFFFF),
+          'blendedLandscapeFar': Color(0xFFEEEEEE),
+        },
+        isLandscape: true,
+      );
+
+      expect(palette.seamColor, const Color(0xFF222222));
+      expect(palette.settledNearColor.computeLuminance(), lessThanOrEqualTo(0.45));
+      expect(palette.farColor.computeLuminance(), lessThanOrEqualTo(0.45));
+    });
+  });
 }

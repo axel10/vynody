@@ -99,6 +99,14 @@ final List<SettingSearchItem> settingsSearchRegistry = [
     title: (l10n) => l10n.playbackButtonLayoutTitle,
     description: (l10n) => l10n.playbackButtonLayoutDescription,
   ),
+  if (AppFeatures.enableAi)
+    SettingSearchItem(
+      id: 'general.ai_palette',
+      section: SettingsSection.general,
+      icon: AppIcons.pick(AppIcons.palette, Icons.palette_outlined),
+      title: (l10n) => l10n.aiPaletteSettingsGroup,
+      description: (l10n) => l10n.aiPaletteVisionModelHint,
+    ),
   SettingSearchItem(
     id: 'general.developer_options',
     section: SettingsSection.general,

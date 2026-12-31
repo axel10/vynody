@@ -186,6 +186,13 @@ class CustomAiEndpoints {
     return '${googleVersionedBaseUrl(baseUrl)}/models/$modelId:streamGenerateContent';
   }
 
+  static String googleGenerateContentUrl(
+    String baseUrl,
+    String modelId,
+  ) {
+    return '${googleVersionedBaseUrl(baseUrl)}/models/$modelId:generateContent';
+  }
+
   static String googleUploadFilesUrl(String baseUrl) {
     final versioned = googleVersionedBaseUrl(baseUrl);
     final lower = versioned.toLowerCase();

@@ -174,14 +174,33 @@ class BlendedArtworkPalette {
   }
 
   /// 根据封面边缘采样色、整图主题调色盘与兜底强调色解析双色近远端调色盘。
+  ///
+  /// 若 [themeColors] 中包含对应方向的 AI 融合封面色键，则保留真实采样的
+  /// [seamColor] 用于零色差咬合，并使用 AI 配色作为近端底色与远端氛围色
+  /// （仍会经过亮度上限夹取以保障白色文字可读性）。
   factory BlendedArtworkPalette.resolve({
     required Color? edgeColor,
     required Map<String, Color> themeColors,
     Color? fallbackAccent,
+    bool isLandscape = true,
   }) {
     final Color seamColor = (edgeColor ?? defaultPalette.seamColor).withAlpha(
       255,
     );
+    final Color? customNear = isLandscape
+        ? themeColors[ThemeColorHelper.blendedLandscapeNearKey]
+        : themeColors[ThemeColorHelper.blendedPortraitNearKey];
+    final Color? customFar = isLandscape
+        ? themeColors[ThemeColorHelper.blendedLandscapeFarKey]
+        : themeColors[ThemeColorHelper.blendedPortraitFarKey];
+    if (customNear != null && customFar != null) {
+      return BlendedArtworkPalette(
+        seamColor: seamColor,
+        settledNearColor: clampLuminanceMax(customNear, 0.44),
+        farColor: clampLuminanceMax(customFar, 0.44),
+      );
+    }
+
     final double seamLum = seamColor.computeLuminance();
     final HSVColor seamHsv = HSVColor.fromColor(seamColor);
 
@@ -1298,6 +1317,7 @@ class _BlendedArtworkBackgroundState
       edgeColor: edgeColor,
       themeColors: themeColors,
       fallbackAccent: fallbackAccent,
+      isLandscape: widget.isLandscape,
     );
 
     final bool hasCover =

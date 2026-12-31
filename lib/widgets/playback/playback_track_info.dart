@@ -3,11 +3,13 @@ import 'dart:ui';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:vynody/dialogs/ai_palette_suggestion_dialog.dart';
 import 'package:vynody/models/music_file.dart';
 import 'package:vynody/player/audio/audio_riverpod.dart';
 import 'package:vynody/player/audio/app_playback_mode.dart';
 import 'package:vynody/player/lyrics/lyrics_riverpod.dart';
 import 'package:vynody/player/pro/app_channel.dart';
+import 'package:vynody/player/settings/theme_color_helper.dart';
 import 'package:vynody/utils/app_icons.dart';
 import 'package:vynody/utils/playback_utils.dart';
 import 'package:vynody/utils/song_context_menu_utils.dart';
@@ -675,6 +677,24 @@ class PlaybackTrackInfo extends ConsumerWidget {
                       case 'effects':
                         onEqualizerTap?.call();
                         break;
+                      case 'ai_palette':
+                        if (currentMusic != null) {
+                          await showAiPaletteSuggestionDialog(
+                            context,
+                            ref,
+                            currentMusic!,
+                          );
+                        }
+                        break;
+                      case 'reset_palette':
+                        if (currentMusic != null) {
+                          await resetSongPaletteToDefaultWithFeedback(
+                            context,
+                            ref,
+                            currentMusic!,
+                          );
+                        }
+                        break;
                     }
                   },
                   itemBuilder: (context) => [
@@ -767,6 +787,29 @@ class PlaybackTrackInfo extends ConsumerWidget {
                           ? Theme.of(context).colorScheme.primary
                           : null,
                     ),
+                    if (AppFeatures.enableAi && currentMusic != null) ...[
+                      buildContextMenuItem<String>(
+                        value: 'ai_palette',
+                        label: l10n.aiPaletteMenuAction,
+                        icon: AppIcons.pick(
+                          AppIcons.palette,
+                          Icons.palette_outlined,
+                        ),
+                        context: context,
+                      ),
+                      if (ThemeColorHelper.isAiLockedPaletteBlob(
+                        currentMusic!.themeColorsBlob,
+                      ))
+                        buildContextMenuItem<String>(
+                          value: 'reset_palette',
+                          label: l10n.aiPaletteResetToDefault,
+                          icon: AppIcons.pick(
+                            AppIcons.refresh,
+                            Icons.restore_rounded,
+                          ),
+                          context: context,
+                        ),
+                    ],
                     buildContextMenuItem<String>(
                       value: 'effects',
                       label: l10n.effects,

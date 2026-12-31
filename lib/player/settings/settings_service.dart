@@ -45,7 +45,7 @@ AppLocalizations _l10n() => currentAppL10n;
 
 enum LyricsAiProvider { googleAiStudio, openRouter, doubao, deepseek, custom }
 
-enum LyricsAiModelPurpose { generation, karaoke, translation }
+enum LyricsAiModelPurpose { generation, karaoke, translation, palette }
 
 enum LyricsAiModelSlot { primary, fallback }
 
@@ -611,6 +611,12 @@ class SettingsService extends ChangeNotifier {
   static const String defaultDoubaoTranslationModelId =
       'doubao-seed-2-0-lite-260428';
   static const String defaultDeepSeekTranslationModelId = 'deepseek-v4-flash';
+  static const String defaultPalettePrimaryModelId =
+      defaultGenerationPrimaryModelId;
+  static const String defaultOpenRouterPaletteModelId =
+      defaultOpenRouterGenerationModelId;
+  static const String defaultDoubaoPaletteModelId =
+      defaultDoubaoGenerationModelId;
   static const Color defaultAppThemeColor = Color(0xFF39C5BB);
   static const String _keyThemeColor = 'custom_theme_color';
   static const List<Color> presetThemeColors = [
@@ -779,6 +785,10 @@ class SettingsService extends ChangeNotifier {
       'lyrics_translation_fallback_model_id';
   static const String _keyTranslationFallbackCustomProviderId =
       'lyrics_translation_fallback_custom_provider_id';
+  static const String _keyPalettePrimaryProvider = 'palette_primary_provider';
+  static const String _keyPalettePrimaryModelId = 'palette_primary_model_id';
+  static const String _keyPalettePrimaryCustomProviderId =
+      'palette_primary_custom_provider_id';
   static const String _keyIgnoreNonRecommendedLyricsModelWarning =
       'ignore_non_recommended_lyrics_model_warning';
   static const String _legacyKeyLyricsAiProvider = 'lyrics_ai_provider';
@@ -2278,6 +2288,37 @@ class SettingsService extends ChangeNotifier {
         onChanged: notifyListeners,
       );
 
+  late final _palettePrimaryProviderProperty =
+      SettingProperty<LyricsAiProvider>(
+        key: _keyPalettePrimaryProvider,
+        defaultValue: LyricsAiProvider.googleAiStudio,
+        prefs: _prefs,
+        onChanged: notifyListeners,
+        customRead: (prefs, key, def) => _initialLyricsProvider(
+          prefs,
+          key: key,
+          legacyKey: _keyGenerationPrimaryProvider,
+          defaultValue: def,
+        ),
+        customWrite: (prefs, key, val) =>
+            prefs.setString(key, val.storageValue),
+      );
+
+  late final _palettePrimaryModelIdProperty = SettingProperty<String>(
+    key: _keyPalettePrimaryModelId,
+    defaultValue: '',
+    prefs: _prefs,
+    onChanged: notifyListeners,
+  );
+
+  late final _palettePrimaryCustomProviderIdProperty =
+      SettingProperty<String>(
+        key: _keyPalettePrimaryCustomProviderId,
+        defaultValue: '',
+        prefs: _prefs,
+        onChanged: notifyListeners,
+      );
+
   late final _ignoreNonRecommendedLyricsModelWarningProperty =
       SettingProperty<bool>(
     key: _keyIgnoreNonRecommendedLyricsModelWarning,
@@ -3610,6 +3651,21 @@ class SettingsService extends ChangeNotifier {
     _translationFallbackCustomProviderIdProperty.value = _customIdForWrite(value);
   }
 
+  LyricsAiModelSelection get palettePrimaryModel => _effectiveModelSelection(
+    _palettePrimaryProviderProperty.value,
+    _palettePrimaryModelIdProperty.value,
+    _palettePrimaryCustomProviderIdProperty.value,
+  );
+  set palettePrimaryModel(LyricsAiModelSelection value) {
+    _palettePrimaryProviderProperty.value = value.provider;
+    _palettePrimaryModelIdProperty.value = value.modelId.trim();
+    _palettePrimaryCustomProviderIdProperty.value = _customIdForWrite(value);
+  }
+
+  bool get hasPaletteAiConfigured =>
+      palettePrimaryModel.modelId.trim().isNotEmpty &&
+      hasApiKeyForSelection(palettePrimaryModel);
+
   bool get ignoreNonRecommendedLyricsModelWarning =>
       _ignoreNonRecommendedLyricsModelWarningProperty.value;
   set ignoreNonRecommendedLyricsModelWarning(bool value) {
@@ -3880,6 +3936,22 @@ class SettingsService extends ChangeNotifier {
         );
       }
     }
+
+    if (_isModelSelectionNotSet(palettePrimaryModel)) {
+      final defaultModelId = switch (provider) {
+        LyricsAiProvider.googleAiStudio => defaultPalettePrimaryModelId,
+        LyricsAiProvider.openRouter => defaultOpenRouterPaletteModelId,
+        LyricsAiProvider.doubao => defaultDoubaoPaletteModelId,
+        LyricsAiProvider.deepseek => '',
+        LyricsAiProvider.custom => '',
+      };
+      if (defaultModelId.isNotEmpty) {
+        palettePrimaryModel = LyricsAiModelSelection(
+          provider: provider,
+          modelId: defaultModelId,
+        );
+      }
+    }
   }
 
   void _cleanupModelSelectionsForCustomProvider(String customProviderId) {
@@ -3908,6 +3980,9 @@ class SettingsService extends ChangeNotifier {
     }
     if (matches(translationFallbackModel)) {
       translationFallbackModel = fallbackSelection;
+    }
+    if (matches(palettePrimaryModel)) {
+      palettePrimaryModel = fallbackSelection;
     }
   }
 
@@ -3960,6 +4035,9 @@ class SettingsService extends ChangeNotifier {
     }
     if (translationFallbackModel.provider == provider) {
       translationFallbackModel = fallback;
+    }
+    if (palettePrimaryModel.provider == provider) {
+      palettePrimaryModel = fallback;
     }
   }
 

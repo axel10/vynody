@@ -6858,4 +6858,83 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String get cloudBackupOAuthHint =>
       '\'연결 테스트\'를 누르면 시스템 브라우저가 열려 계정 인증을 진행합니다. 인증 토큰은 이 기기에 암호화되어 저장됩니다. 지금 저장한 뒤 첫 백업이나 복원 시 인증할 수도 있습니다.';
+
+  @override
+  String get aiPaletteSettingsGroup => 'AI 配色建议';
+
+  @override
+  String get aiPaletteModelTitle => '视觉识别模型';
+
+  @override
+  String get aiPaletteNotConfiguredStatus => '尚未配置可用模型';
+
+  @override
+  String get aiPaletteVisionModelHint =>
+      '请选择支持图像识别的多模态模型；若已配置 AI 歌词服务商，可直接复用现有凭据。';
+
+  @override
+  String get aiPaletteConfigure => '配置';
+
+  @override
+  String get aiPaletteMenuAction => 'AI 配色建议';
+
+  @override
+  String get aiPaletteSuggestionTitle => 'AI 配色建议';
+
+  @override
+  String get aiPaletteNoCover => '当前曲目暂无可用封面，无法生成配色建议。';
+
+  @override
+  String get aiPaletteGenerating => '正在解析封面色彩与构图，构思明暗两套配色方案…';
+
+  @override
+  String get aiPaletteGenerateFailed => '配色方案生成失败';
+
+  @override
+  String get aiPalettePreviewHint => '点击下方方案可实时预览播放页背景效果，确认后点击「应用配色」保存。';
+
+  @override
+  String get aiPaletteMeshLabel => '流变背景（4 色）';
+
+  @override
+  String get aiPaletteBlendedLandscapeLabel => '融合封面 · 横屏';
+
+  @override
+  String get aiPaletteBlendedPortraitLabel => '融合封面 · 竖屏';
+
+  @override
+  String get aiPaletteApplyToSameAlbum => '同时应用至同专辑曲目';
+
+  @override
+  String get aiPaletteRegenerate => '重新生成';
+
+  @override
+  String get aiPaletteApply => '应用配色';
+
+  @override
+  String get aiPaletteAppliedSuccess => '已应用所选 AI 配色方案';
+
+  @override
+  String aiPaletteAppliedToAlbum(int count) {
+    return '已将所选 AI 配色方案应用至同专辑 $count 首曲目';
+  }
+
+  @override
+  String get aiPaletteResetToDefault => '恢复默认取色';
+
+  @override
+  String get aiPaletteResetSuccess => '已恢复默认算法取色';
+
+  @override
+  String get aiPaletteResetFailed => '未能恢复默认取色，请确认封面文件可访问。';
+
+  @override
+  String get enableAiPaletteTitle => '启用 AI 配色建议';
+
+  @override
+  String get whatIsAiPaletteTitle => '什么是 AI 配色建议？';
+
+  @override
+  String get aiPaletteIntroDescription =>
+      '当您对当前曲目的自动取色效果不满意时，AI 配色建议可将专辑封面与真实边缘采样色提交至视觉模型，一次生成深邃暗调与明快亮调两套流变背景及横竖屏融合封面方案，供您预览并择优应用。';
 }

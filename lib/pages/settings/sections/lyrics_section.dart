@@ -643,6 +643,7 @@ class LyricsSection extends ConsumerWidget {
         settings.translationPrimaryModel,
       (LyricsAiModelPurpose.translation, LyricsAiModelSlot.fallback) =>
         settings.translationFallbackModel,
+      (LyricsAiModelPurpose.palette, _) => settings.palettePrimaryModel,
     };
   }
 
@@ -665,6 +666,8 @@ class LyricsSection extends ConsumerWidget {
         settings.translationPrimaryModel = selection;
       case (LyricsAiModelPurpose.translation, LyricsAiModelSlot.fallback):
         settings.translationFallbackModel = selection;
+      case (LyricsAiModelPurpose.palette, _):
+        settings.palettePrimaryModel = selection;
     }
   }
 

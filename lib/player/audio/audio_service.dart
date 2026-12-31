@@ -3171,12 +3171,169 @@ class AudioService extends Notifier<AudioSnapshot> {
         (colors['vibrant']?.withValues(alpha: 0.8)) ?? colors['muted'];
   }
 
-  Future<void> saveCurrentSongThemeColors(Map<String, Color> colors) async {
+  /// 临时预览配色（仅更新内存中的播放页配色流，不写入数据库）。
+  ///
+  /// 用于 AI 配色建议弹窗中的实时预览；取消时调用方应传回原始配色以恢复。
+  void previewThemeColors(Map<String, Color> colors) {
+    _applyThemeColors(colors);
+    notifyListeners();
+  }
+
+  /// 将 AI 生成的配色方案保存至当前曲目（可选同时应用至同专辑曲目），并标记为 AI 锁定。
+  Future<int> applyAiPaletteToSong({
+    required String songPath,
+    required Map<String, Color> paletteColors,
+    bool applyToSameAlbum = false,
+  }) async {
+    final targetPaths = <String>{songPath};
+    final seedMeta = await _db.getSongMetadata(songPath);
+    if (applyToSameAlbum && seedMeta != null) {
+      final album = seedMeta.album.trim();
+      final artist = (seedMeta.albumArtist?.trim().isNotEmpty ?? false)
+          ? seedMeta.albumArtist!.trim()
+          : seedMeta.artist.trim();
+      final isValidAlbum =
+          album.isNotEmpty &&
+          album.toLowerCase() != 'unknown album' &&
+          album.toLowerCase() != 'unknown';
+      if (isValidAlbum) {
+        final allSongs = await _db.getAllSongMetadata();
+        for (final candidate in allSongs) {
+          if (candidate.album.trim() != album) continue;
+          final candidateArtist =
+              (candidate.albumArtist?.trim().isNotEmpty ?? false)
+              ? candidate.albumArtist!.trim()
+              : candidate.artist.trim();
+          if (artist.isNotEmpty &&
+              artist.toLowerCase() != 'unknown artist' &&
+              candidateArtist != artist) {
+            continue;
+          }
+          targetPaths.add(candidate.path);
+        }
+      }
+    }
+
+    int appliedCount = 0;
+    for (final path in targetPaths) {
+      final existing = path == songPath
+          ? seedMeta
+          : await _db.getSongMetadata(path);
+      final baseColors = <String, Color>{
+        if (existing?.themeColorsBlob != null &&
+            existing!.themeColorsBlob!.isNotEmpty)
+          ...ThemeColorHelper.blobToColors(existing.themeColorsBlob!),
+        ...paletteColors,
+      };
+      final blob = ThemeColorHelper.colorsMapToBlob(
+        baseColors,
+        source: ThemeColorHelper.paletteSourceAi,
+      );
+
+      if (existing != null) {
+        final updatedMeta = existing.copyWith(themeColorsBlob: blob);
+        await _db.insertOrUpdateSong(updatedMeta);
+        _scannerService?.updateMetadataForPath(updatedMeta);
+        await _playlistService?.updateSongMetadataByPath(
+          updatedMeta,
+          artworkBytes: currentMusic?.path == path
+              ? currentMusic?.artworkBytes
+              : null,
+        );
+      }
+
+      final queueMatch = _queue.where((s) => s.path == path).firstOrNull;
+      if (queueMatch != null) {
+        _replaceQueueSongsByPath(path, queueMatch.copyWith(themeColorsBlob: blob));
+      }
+      if (currentMusic?.path == path) {
+        _applyThemeColors(baseColors);
+      }
+      appliedCount++;
+    }
+
+    notifyListeners();
+    return appliedCount;
+  }
+
+  /// 解除 AI 配色锁定，并重新使用默认算法从封面取色并保存。
+  Future<bool> resetSongThemeColorsToDefault({required String songPath}) async {
+    final existing = await _db.getSongMetadata(songPath);
+    final artworkThemeService = TrackArtworkThemeService(db: _db);
+    final artworkTheme = await artworkThemeService.getTrackArtworkTheme(
+      songPath,
+      controller: _player,
+      saveLargeArtwork: false,
+      thumbnailSize: vynodyArtworkThumbnailSize,
+      forceRecompute: true,
+    );
+
+    final blob = artworkTheme?.themeColorsBlob;
+    if (blob == null || blob.isEmpty) {
+      if (existing != null &&
+          ThemeColorHelper.isAiLockedPaletteBlob(existing.themeColorsBlob)) {
+        final clearedMeta = existing.copyWith(themeColorsBlob: null);
+        await _db.insertOrUpdateSong(clearedMeta);
+        _scannerService?.updateMetadataForPath(clearedMeta);
+        await _playlistService?.updateSongMetadataByPath(clearedMeta);
+        if (currentMusic?.path == songPath) {
+          _applyThemeColors(const {});
+          final current = currentMusic;
+          if (current != null) {
+            _replaceQueueSongsByPath(
+              songPath,
+              current.copyWith(themeColorsBlob: null),
+            );
+          }
+          notifyListeners();
+        }
+        return true;
+      }
+      return false;
+    }
+
+    final colors = ThemeColorHelper.blobToColors(blob);
+    final cleanBlob = ThemeColorHelper.colorsMapToBlob(colors);
+    if (existing != null) {
+      final updatedMeta = existing.copyWith(themeColorsBlob: cleanBlob);
+      await _db.insertOrUpdateSong(updatedMeta);
+      _scannerService?.updateMetadataForPath(updatedMeta);
+      await _playlistService?.updateSongMetadataByPath(
+        updatedMeta,
+        artworkBytes: currentMusic?.path == songPath
+            ? currentMusic?.artworkBytes
+            : null,
+      );
+    }
+    final queueMatch = _queue.where((s) => s.path == songPath).firstOrNull;
+    if (queueMatch != null) {
+      _replaceQueueSongsByPath(
+        songPath,
+        queueMatch.copyWith(themeColorsBlob: cleanBlob),
+      );
+    }
+    if (currentMusic?.path == songPath) {
+      _applyThemeColors(colors);
+    }
+    notifyListeners();
+    return true;
+  }
+
+  Future<void> saveCurrentSongThemeColors(
+    Map<String, Color> colors, {
+    String? source,
+  }) async {
     final current = currentMusic;
     if (current == null) return;
     final existingMetadata = await _db.getSongMetadata(current.path);
+    final resolvedSource =
+        source ??
+        ThemeColorHelper.readPaletteSource(existingMetadata?.themeColorsBlob);
 
-    final themeColorsBlob = ThemeColorHelper.colorsMapToBlob(colors);
+    final themeColorsBlob = ThemeColorHelper.colorsMapToBlob(
+      colors,
+      source: resolvedSource,
+    );
     final updatedSong = current.copyWith(themeColorsBlob: themeColorsBlob);
 
     // 必须以数据库里的现成记录为基准做增量更新：insertOrUpdateSong 是整行写入，
@@ -3229,6 +3386,7 @@ class AudioService extends Notifier<AudioSnapshot> {
 
   Future<void> recomputeThemeColorsWithMaster({
     required String songPath,
+    bool forceRecompute = false,
   }) async {
     if (_themePaletteRecomputeInProgressPath == songPath) {
       return;
@@ -3236,6 +3394,11 @@ class AudioService extends Notifier<AudioSnapshot> {
 
     final current = currentMusic;
     if (current == null || current.path != songPath) {
+      return;
+    }
+
+    if (!forceRecompute &&
+        ThemeColorHelper.isAiLockedPaletteBlob(current.themeColorsBlob)) {
       return;
     }
 
@@ -3247,6 +3410,7 @@ class AudioService extends Notifier<AudioSnapshot> {
         controller: _player,
         saveLargeArtwork: false,
         thumbnailSize: vynodyArtworkThumbnailSize,
+        forceRecompute: forceRecompute,
       );
 
       if (currentMusic?.path != songPath ||
@@ -3255,8 +3419,18 @@ class AudioService extends Notifier<AudioSnapshot> {
         return;
       }
 
+      if (!forceRecompute &&
+          ThemeColorHelper.isAiLockedPaletteBlob(
+            currentMusic?.themeColorsBlob,
+          )) {
+        return;
+      }
+
       await saveCurrentSongThemeColors(
         ThemeColorHelper.blobToColors(artworkTheme.themeColorsBlob!),
+        source: forceRecompute
+            ? null
+            : ThemeColorHelper.readPaletteSource(artworkTheme.themeColorsBlob),
       );
     } catch (e) {
       debugPrint('Error recomputing theme colors for $songPath: $e');

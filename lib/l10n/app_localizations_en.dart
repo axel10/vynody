@@ -7061,4 +7061,89 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get cloudBackupOAuthHint =>
       'Tap Test connection to open your browser and authorize your account. The token is stored encrypted on this device. You can also save now and authorize on the first backup or restore.';
+
+  @override
+  String get aiPaletteSettingsGroup => 'AI Palette Suggestions';
+
+  @override
+  String get aiPaletteModelTitle => 'Vision Model';
+
+  @override
+  String get aiPaletteNotConfiguredStatus => 'Not configured';
+
+  @override
+  String get aiPaletteVisionModelHint =>
+      'Select a multimodal model with image understanding. Existing AI lyrics provider credentials can be reused.';
+
+  @override
+  String get aiPaletteConfigure => 'Configure';
+
+  @override
+  String get aiPaletteMenuAction => 'AI Palette Suggestions';
+
+  @override
+  String get aiPaletteSuggestionTitle => 'AI Palette Suggestions';
+
+  @override
+  String get aiPaletteNoCover =>
+      'No artwork is available for this track to generate palette suggestions.';
+
+  @override
+  String get aiPaletteGenerating =>
+      'Analyzing the artwork and composing dark and bright palette options…';
+
+  @override
+  String get aiPaletteGenerateFailed =>
+      'Failed to generate palette suggestions';
+
+  @override
+  String get aiPalettePreviewHint =>
+      'Select an option to preview it live behind this dialog, then choose Apply to save.';
+
+  @override
+  String get aiPaletteMeshLabel => 'Mesh Gradient (4 colors)';
+
+  @override
+  String get aiPaletteBlendedLandscapeLabel => 'Blended · Landscape';
+
+  @override
+  String get aiPaletteBlendedPortraitLabel => 'Blended · Portrait';
+
+  @override
+  String get aiPaletteApplyToSameAlbum =>
+      'Also apply to tracks in the same album';
+
+  @override
+  String get aiPaletteRegenerate => 'Regenerate';
+
+  @override
+  String get aiPaletteApply => 'Apply Palette';
+
+  @override
+  String get aiPaletteAppliedSuccess => 'Applied the selected AI palette';
+
+  @override
+  String aiPaletteAppliedToAlbum(int count) {
+    return 'Applied the selected AI palette to $count tracks in this album';
+  }
+
+  @override
+  String get aiPaletteResetToDefault => 'Restore Default Palette';
+
+  @override
+  String get aiPaletteResetSuccess => 'Restored the default extracted palette';
+
+  @override
+  String get aiPaletteResetFailed =>
+      'Unable to restore the default palette. Please verify artwork access.';
+
+  @override
+  String get enableAiPaletteTitle => 'Enable AI Palette Suggestions';
+
+  @override
+  String get whatIsAiPaletteTitle => 'What are AI Palette Suggestions?';
+
+  @override
+  String get aiPaletteIntroDescription =>
+      'When automatic color extraction falls short, AI Palette Suggestions sends the album artwork and sampled edge colors to a vision model to propose two contrasted schemes—one dark/immersive and one bright/airy—for both the mesh background and landscape/portrait blended artwork modes.';
 }

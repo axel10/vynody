@@ -32,6 +32,7 @@ import 'package:vynody/player/metadata/artwork_constants.dart';
 import 'package:vynody/player/metadata/artwork_resolver.dart';
 import 'package:vynody/player/library/music_file_utils.dart';
 import 'package:vynody/player/settings/settings_service.dart';
+import 'package:vynody/player/settings/theme_color_helper.dart';
 import 'package:vynody/player/settings/track_artwork_theme_service.dart';
 import 'package:vynody/utils/localized_text.dart';
 import 'package:vynody/utils/linux_mount_helper.dart';
@@ -4525,8 +4526,12 @@ class ScannerService extends ChangeNotifier with WidgetsBindingObserver {
                 artworkHeight:
                     artwork.artworkHeight ?? existingMetadata?.artworkHeight,
                 themeColorsBlob:
-                    artwork.themeColorsBlob ??
-                    existingMetadata?.themeColorsBlob,
+                    ThemeColorHelper.isAiLockedPaletteBlob(
+                      existingMetadata?.themeColorsBlob,
+                    )
+                    ? existingMetadata?.themeColorsBlob
+                    : (artwork.themeColorsBlob ??
+                          existingMetadata?.themeColorsBlob),
                 lastModifiedTime: lastModified,
                 metadataImgScanned: lastModified,
                 createdAt: existingMetadata?.createdAt ?? now,
