@@ -1604,6 +1604,9 @@ class _PlaybackHeroCardState extends ConsumerState<PlaybackHeroCard>
     final double blendedControlsTop =
         blendedInfoTop + lLyricsInfoHeight + lLyricsInfoControlsSpacing;
     final double blendedCoverTapHeight = math.max(0.0, blendedInfoTop - 12.0);
+    final double blendedLandscapeCoverExtent = math.min(height, width * 0.56);
+    final double blendedPortraitCoverExtent =
+        math.min(width * 1.02, height * 0.50);
 
     final double effectiveLLyricsInfoTop = isBlendedCoverMode
         ? blendedInfoTop
@@ -1622,15 +1625,39 @@ class _PlaybackHeroCardState extends ConsumerState<PlaybackHeroCard>
     final double effectiveLLyricsPanelWidth =
         isCompactLandscapeLyrics ? compactLyricsWidth : lLyricsLyricsWidth;
 
+    final double blendedLandscapeLyricsHitWidth = math.max(
+      0.0,
+      math.min(blendedLandscapeCoverExtent, effectiveLLyricsPanelLeft),
+    );
+    final double blendedLandscapeNormalHitWidth = math.max(
+      0.0,
+      math.min(
+        blendedLandscapeCoverExtent,
+        math.min(lNormalInfoLeftAdjusted, lNormalControlsLeft) - 12.0,
+      ),
+    );
+    final double blendedPortraitNormalHitHeight = math.max(
+      0.0,
+      math.min(blendedPortraitCoverExtent, pNormalInfoTop - 12.0),
+    );
+
     final cover = _lerpPane(
       context,
-      pNormal: _PlaybackPaneLayout(
-        top: pNormalCoverTop,
-        left: (width - pNormalCoverSide) / 2,
-        width: pNormalCoverSide,
-        height: pNormalCoverSide,
-        opacity: isBlendedCoverMode ? 0.0 : 1.0,
-      ),
+      pNormal: isBlendedCoverMode
+          ? _PlaybackPaneLayout(
+              top: 0.0,
+              left: 0.0,
+              width: width,
+              height: blendedPortraitNormalHitHeight,
+              opacity: 0.0,
+            )
+          : _PlaybackPaneLayout(
+              top: pNormalCoverTop,
+              left: (width - pNormalCoverSide) / 2,
+              width: pNormalCoverSide,
+              height: pNormalCoverSide,
+              opacity: 1.0,
+            ),
       pLyrics: _PlaybackPaneLayout(
         top: pLyricsCoverTop,
         left: pLyricsCoverLeft,
@@ -1638,19 +1665,27 @@ class _PlaybackHeroCardState extends ConsumerState<PlaybackHeroCard>
         height: pLyricsCoverSide,
         opacity: 1.0,
       ),
-      lNormal: _PlaybackPaneLayout(
-        top: lNormalCoverTop,
-        left: lNormalCoverLeft,
-        width: lNormalCoverSide,
-        height: lNormalCoverSide,
-        opacity: isBlendedCoverMode ? 0.0 : 1.0,
-      ),
+      lNormal: isBlendedCoverMode
+          ? _PlaybackPaneLayout(
+              top: 0.0,
+              left: 0.0,
+              width: blendedLandscapeNormalHitWidth,
+              height: height,
+              opacity: 0.0,
+            )
+          : _PlaybackPaneLayout(
+              top: lNormalCoverTop,
+              left: lNormalCoverLeft,
+              width: lNormalCoverSide,
+              height: lNormalCoverSide,
+              opacity: 1.0,
+            ),
       lLyrics: isCompactLandscapeLyrics
           ? (isBlendedCoverMode
               ? _PlaybackPaneLayout(
                   top: 0.0,
                   left: 0.0,
-                  width: lLyricsColumnWidth,
+                  width: blendedLandscapeLyricsHitWidth,
                   height: height,
                   opacity: 0.0,
                 )
@@ -1665,7 +1700,7 @@ class _PlaybackHeroCardState extends ConsumerState<PlaybackHeroCard>
               ? _PlaybackPaneLayout(
                   top: 0.0,
                   left: 0.0,
-                  width: lLyricsColumnWidth,
+                  width: blendedLandscapeLyricsHitWidth,
                   height: blendedCoverTapHeight,
                   opacity: 0.0,
                 )
