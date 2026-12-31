@@ -44,9 +44,12 @@ void main() {
       expect(prompt, contains('#445566'));
       expect(prompt, contains('#101010'));
       expect(prompt, contains('Simplified Chinese'));
-      expect(prompt, contains('STRICTLY 2 schemes'));
+      expect(prompt, contains('STRICTLY 6 schemes'));
       expect(prompt, contains('Dark / Deep Immersive'));
       expect(prompt, contains('Bright / Airy'));
+      expect(prompt, contains('"tone": "dark"'));
+      expect(prompt, contains('"tone": "bright"'));
+      expect(prompt, contains('"isPrimary": true'));
       expect(prompt, contains('blendedLandscape'));
       expect(prompt, contains('blendedPortrait'));
     });
@@ -98,6 +101,121 @@ Here are your palettes:
         map[ThemeColorHelper.blendedPortraitFarKey],
         const Color(0xFF263B59),
       );
+    });
+
+    test('parses 3 dark + 3 bright schemes, promotes primary first, and normalizes priorities', () {
+      const responseText = '''
+{
+  "schemes": [
+    {
+      "name": "暗调备选A",
+      "description": "d1",
+      "tone": "dark",
+      "isPrimary": false,
+      "mesh": ["#0F172A", "#1E293B", "#172554", "#312E81"],
+      "blendedLandscape": { "near": "#101A2C", "far": "#1E3A5F" },
+      "blendedPortrait": { "near": "#131C30", "far": "#263B59" }
+    },
+    {
+      "name": "暗调首选",
+      "description": "d0",
+      "tone": "dark",
+      "isPrimary": true,
+      "mesh": ["#0C1322", "#162033", "#1A2942", "#223350"],
+      "blendedLandscape": { "near": "#0E1628", "far": "#1C2E4C" },
+      "blendedPortrait": { "near": "#10192D", "far": "#203455" }
+    },
+    {
+      "name": "暗调备选B",
+      "description": "d2",
+      "tone": "dark",
+      "isPrimary": true,
+      "mesh": ["#121826", "#1C2536", "#232F46", "#2B3A54"],
+      "blendedLandscape": { "near": "#141B2B", "far": "#24324A" },
+      "blendedPortrait": { "near": "#161E30", "far": "#283750" }
+    },
+    {
+      "name": "亮调A",
+      "description": "b0",
+      "tone": "bright",
+      "isPrimary": false,
+      "mesh": ["#4F7CAC", "#5E8EC0", "#6B9BD2", "#78A9DF"],
+      "blendedLandscape": { "near": "#46709E", "far": "#5A88B8" },
+      "blendedPortrait": { "near": "#4A75A4", "far": "#608FBF" }
+    },
+    {
+      "name": "亮调B",
+      "description": "b1",
+      "tone": "bright",
+      "isPrimary": false,
+      "mesh": ["#5A7D7C", "#6A8F8E", "#7AA1A0", "#89B3B2"],
+      "blendedLandscape": { "near": "#507271", "far": "#638887" },
+      "blendedPortrait": { "near": "#547776", "far": "#688E8D" }
+    },
+    {
+      "name": "亮调C",
+      "description": "b2",
+      "tone": "bright",
+      "isPrimary": false,
+      "mesh": ["#7A6C9D", "#8A7CAF", "#9A8CC1", "#AA9CD3"],
+      "blendedLandscape": { "near": "#6E6091", "far": "#8172A6" },
+      "blendedPortrait": { "near": "#736596", "far": "#8677AB" }
+    }
+  ]
+}
+''';
+
+      final schemes = AiPaletteService.parseSchemesFromText(responseText);
+      expect(schemes, hasLength(6));
+
+      final darks = schemes.where((s) => s.tone == PaletteTone.dark).toList();
+      final brights = schemes
+          .where((s) => s.tone == PaletteTone.bright)
+          .toList();
+      expect(darks, hasLength(3));
+      expect(brights, hasLength(3));
+
+      // First marked primary in dark group stays first & primary; duplicate is demoted.
+      expect(darks.first.name, '暗调首选');
+      expect(darks.first.isPrimary, isTrue);
+      expect(darks.where((s) => s.isPrimary), hasLength(1));
+
+      // When no primary is specified in bright group, first one is promoted.
+      expect(brights.first.name, '亮调A');
+      expect(brights.first.isPrimary, isTrue);
+      expect(brights.where((s) => s.isPrimary), hasLength(1));
+    });
+
+    test('infers tone from average mesh HSV value when omitted', () {
+      const responseText = '''
+{
+  "schemes": [
+    {
+      "name": "无标记亮",
+      "description": "",
+      "mesh": ["#6699CC", "#77AADD", "#88BBEE", "#99CCFF"],
+      "blendedLandscape": { "near": "#5588BB", "far": "#6699CC" },
+      "blendedPortrait": { "near": "#5588BB", "far": "#6699CC" }
+    },
+    {
+      "name": "无标记暗",
+      "description": "",
+      "mesh": ["#0A1020", "#10182C", "#162038", "#1C2844"],
+      "blendedLandscape": { "near": "#0D1426", "far": "#152038" },
+      "blendedPortrait": { "near": "#0D1426", "far": "#152038" }
+    }
+  ]
+}
+''';
+
+      final schemes = AiPaletteService.parseSchemesFromText(responseText);
+      expect(schemes, hasLength(2));
+      expect(schemes[0].name, '无标记暗');
+      expect(schemes[0].tone, PaletteTone.dark);
+      expect(schemes[0].isPrimary, isTrue);
+      expect(schemes[1].name, '无标记亮');
+      expect(schemes[1].tone, PaletteTone.bright);
+      expect(schemes[1].isPrimary, isTrue);
     });
 
     test('throws FormatException when no valid schemes exist', () {

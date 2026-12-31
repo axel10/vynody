@@ -8,6 +8,9 @@ enum PaletteBackgroundMode { mesh, blended }
 /// 单个背景模式当前启用的配色方案类型。
 enum PaletteChoice { algorithm, ai }
 
+/// AI 配色方案的明暗基调分组。
+enum PaletteTone { dark, bright }
+
 /// 融合封面模式的横/竖屏双色配色组。
 @immutable
 class BlendedPaletteColors {
@@ -77,6 +80,8 @@ class SavedMeshPaletteScheme {
     required this.name,
     this.description = '',
     required this.colors,
+    this.tone,
+    this.isPrimary = false,
   });
 
   final String name;
@@ -84,6 +89,8 @@ class SavedMeshPaletteScheme {
 
   /// 固定长度为 4，依次对应 `mesh1` ~ `mesh4`。
   final List<Color> colors;
+  final PaletteTone? tone;
+  final bool isPrimary;
 
   Map<String, dynamic> toJson() => <String, dynamic>{
     'name': name,
@@ -92,6 +99,9 @@ class SavedMeshPaletteScheme {
         .take(4)
         .map((c) => c.withAlpha(255).toARGB32())
         .toList(growable: false),
+    if (tone != null)
+      'tone': tone == PaletteTone.bright ? 'bright' : 'dark',
+    if (isPrimary) 'isPrimary': true,
   };
 
   static SavedMeshPaletteScheme? fromJson(dynamic raw) {
@@ -106,10 +116,19 @@ class SavedMeshPaletteScheme {
     }
     final name = raw['name']?.toString().trim() ?? '';
     final description = raw['description']?.toString().trim() ?? '';
+    final rawTone = raw['tone']?.toString().toLowerCase();
+    final PaletteTone? tone = switch (rawTone) {
+      'dark' => PaletteTone.dark,
+      'bright' || 'light' => PaletteTone.bright,
+      _ => null,
+    };
+    final isPrimary = raw['isPrimary'] == true;
     return SavedMeshPaletteScheme(
       name: name,
       description: description,
       colors: List<Color>.unmodifiable(colors),
+      tone: tone,
+      isPrimary: isPrimary,
     );
   }
 }
@@ -121,16 +140,23 @@ class SavedBlendedPaletteScheme {
     required this.name,
     this.description = '',
     required this.colors,
+    this.tone,
+    this.isPrimary = false,
   });
 
   final String name;
   final String description;
   final BlendedPaletteColors colors;
+  final PaletteTone? tone;
+  final bool isPrimary;
 
   Map<String, dynamic> toJson() => <String, dynamic>{
     'name': name,
     'description': description,
     'colors': colors.toJson(),
+    if (tone != null)
+      'tone': tone == PaletteTone.bright ? 'bright' : 'dark',
+    if (isPrimary) 'isPrimary': true,
   };
 
   static SavedBlendedPaletteScheme? fromJson(dynamic raw) {
@@ -139,10 +165,19 @@ class SavedBlendedPaletteScheme {
     if (colors == null) return null;
     final name = raw['name']?.toString().trim() ?? '';
     final description = raw['description']?.toString().trim() ?? '';
+    final rawTone = raw['tone']?.toString().toLowerCase();
+    final PaletteTone? tone = switch (rawTone) {
+      'dark' => PaletteTone.dark,
+      'bright' || 'light' => PaletteTone.bright,
+      _ => null,
+    };
+    final isPrimary = raw['isPrimary'] == true;
     return SavedBlendedPaletteScheme(
       name: name,
       description: description,
       colors: colors,
+      tone: tone,
+      isPrimary: isPrimary,
     );
   }
 }

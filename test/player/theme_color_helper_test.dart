@@ -325,11 +325,15 @@ void main() {
             name: '暗夜沉静',
             description: '深邃暗调',
             colors: darkMesh,
+            tone: PaletteTone.dark,
+            isPrimary: true,
           ),
           SavedMeshPaletteScheme(
             name: '晴空明朗',
             description: '明快亮调',
             colors: brightMesh,
+            tone: PaletteTone.bright,
+            isPrimary: false,
           ),
         ],
         activeAiMeshIndex: 0,
@@ -342,7 +346,11 @@ void main() {
       final parsed = ThemeColorHelper.readPaletteProfile(blob);
       expect(parsed.aiMeshSchemes.length, 2);
       expect(parsed.activeAiMeshIndex, 0);
+      expect(parsed.aiMeshSchemes[0].tone, PaletteTone.dark);
+      expect(parsed.aiMeshSchemes[0].isPrimary, isTrue);
       expect(parsed.aiMeshSchemes[1].name, '晴空明朗');
+      expect(parsed.aiMeshSchemes[1].tone, PaletteTone.bright);
+      expect(parsed.aiMeshSchemes[1].isPrimary, isFalse);
 
       final switched = parsed.copyWith(activeAiMeshIndex: 1);
       final switchedBlob = ThemeColorHelper.buildPaletteBlob(const {}, switched);

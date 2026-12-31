@@ -324,84 +324,18 @@ class _PaletteSchemePickerDialogState
                 },
               ),
               const SizedBox(height: 10),
-              // AI 配色卡片（完整展示所有已保存候选方案）
-              if (hasAiForTab) ...[
-                if (isMeshTab)
-                  for (
-                    var i = 0;
-                    i < widget.profile.aiMeshSchemes.length;
-                    i++
-                  ) ...[
-                    Builder(
-                      builder: (context) {
-                        final scheme = widget.profile.aiMeshSchemes[i];
-                        final title = scheme.name.isNotEmpty
-                            ? '${l10n.aiPaletteAiSchemeTitle} · ${scheme.name}'
-                            : '${l10n.aiPaletteAiSchemeTitle} ${i + 1}';
-                        return _SchemeOptionCard(
-                          title: title,
-                          description: scheme.description.isNotEmpty
-                              ? scheme.description
-                              : l10n.aiPalettePreviewHint,
-                          selected:
-                              currentChoice == PaletteChoice.ai &&
-                              currentAiIndex == i,
-                          preview: _SchemePreviewBar(
-                            label: l10n.aiPaletteMeshLabel,
-                            colors: scheme.colors,
-                          ),
-                          onTap: () {
-                            setState(() {
-                              _meshChoice = PaletteChoice.ai;
-                              _meshAiIndex = i;
-                            });
-                            _previewCurrentSelection();
-                          },
-                        );
-                      },
-                    ),
-                    if (i != widget.profile.aiMeshSchemes.length - 1)
-                      const SizedBox(height: 10),
-                  ]
-                else
-                  for (
-                    var i = 0;
-                    i < widget.profile.aiBlendedSchemes.length;
-                    i++
-                  ) ...[
-                    Builder(
-                      builder: (context) {
-                        final scheme = widget.profile.aiBlendedSchemes[i];
-                        final title = scheme.name.isNotEmpty
-                            ? '${l10n.aiPaletteAiSchemeTitle} · ${scheme.name}'
-                            : '${l10n.aiPaletteAiSchemeTitle} ${i + 1}';
-                        return _SchemeOptionCard(
-                          title: title,
-                          description: scheme.description.isNotEmpty
-                              ? scheme.description
-                              : l10n.aiPalettePreviewHint,
-                          selected:
-                              currentChoice == PaletteChoice.ai &&
-                              currentAiIndex == i,
-                          preview: _BlendedPreviewRow(
-                            rightEdgeColor: widget.edgeSample?.rightEdgeColor,
-                            bottomEdgeColor: widget.edgeSample?.bottomEdgeColor,
-                            blended: scheme.colors,
-                          ),
-                          onTap: () {
-                            setState(() {
-                              _blendedChoice = PaletteChoice.ai;
-                              _blendedAiIndex = i;
-                            });
-                            _previewCurrentSelection();
-                          },
-                        );
-                      },
-                    ),
-                    if (i != widget.profile.aiBlendedSchemes.length - 1)
-                      const SizedBox(height: 10),
-                  ],
-              ] else
+              // AI 配色卡片（按暗调 / 亮调分组展示全部已保存方案及首选/备选标记）
+              if (hasAiForTab)
+                ..._buildGroupedAiSchemeCards(
+                  context: context,
+                  l10n: l10n,
+                  theme: theme,
+                  colorScheme: colorScheme,
+                  isMeshTab: isMeshTab,
+                  currentChoice: currentChoice,
+                  currentAiIndex: currentAiIndex,
+                )
+              else
                 Container(
                   padding: const EdgeInsets.all(14),
                   decoration: BoxDecoration(
@@ -518,6 +452,147 @@ class _PaletteSchemePickerDialogState
       ],
     );
   }
+  List<Widget> _buildGroupedAiSchemeCards({
+    required BuildContext context,
+    required AppLocalizations l10n,
+    required ThemeData theme,
+    required ColorScheme colorScheme,
+    required bool isMeshTab,
+    required PaletteChoice currentChoice,
+    required int currentAiIndex,
+  }) {
+    final count = isMeshTab
+        ? widget.profile.aiMeshSchemes.length
+        : widget.profile.aiBlendedSchemes.length;
+    PaletteTone? toneAt(int i) => isMeshTab
+        ? widget.profile.aiMeshSchemes[i].tone
+        : widget.profile.aiBlendedSchemes[i].tone;
+
+    Widget buildCard(int i) {
+      if (isMeshTab) {
+        final scheme = widget.profile.aiMeshSchemes[i];
+        final title = scheme.name.isNotEmpty
+            ? scheme.name
+            : '${l10n.aiPaletteAiSchemeTitle} ${i + 1}';
+        final showBadge = scheme.tone != null || scheme.isPrimary;
+        return _SchemeOptionCard(
+          title: title,
+          description: scheme.description.isNotEmpty
+              ? scheme.description
+              : l10n.aiPalettePreviewHint,
+          badgeLabel: showBadge
+              ? (scheme.isPrimary
+                    ? l10n.aiPalettePrimaryBadge
+                    : l10n.aiPaletteAlternativeBadge)
+              : null,
+          isPrimaryBadge: scheme.isPrimary,
+          selected: currentChoice == PaletteChoice.ai && currentAiIndex == i,
+          preview: _SchemePreviewBar(
+            label: l10n.aiPaletteMeshLabel,
+            colors: scheme.colors,
+          ),
+          onTap: () {
+            setState(() {
+              _meshChoice = PaletteChoice.ai;
+              _meshAiIndex = i;
+            });
+            _previewCurrentSelection();
+          },
+        );
+      }
+      final scheme = widget.profile.aiBlendedSchemes[i];
+      final title = scheme.name.isNotEmpty
+          ? scheme.name
+          : '${l10n.aiPaletteAiSchemeTitle} ${i + 1}';
+      final showBadge = scheme.tone != null || scheme.isPrimary;
+      return _SchemeOptionCard(
+        title: title,
+        description: scheme.description.isNotEmpty
+            ? scheme.description
+            : l10n.aiPalettePreviewHint,
+        badgeLabel: showBadge
+            ? (scheme.isPrimary
+                  ? l10n.aiPalettePrimaryBadge
+                  : l10n.aiPaletteAlternativeBadge)
+            : null,
+        isPrimaryBadge: scheme.isPrimary,
+        selected: currentChoice == PaletteChoice.ai && currentAiIndex == i,
+        preview: _BlendedPreviewRow(
+          rightEdgeColor: widget.edgeSample?.rightEdgeColor,
+          bottomEdgeColor: widget.edgeSample?.bottomEdgeColor,
+          blended: scheme.colors,
+        ),
+        onTap: () {
+          setState(() {
+            _blendedChoice = PaletteChoice.ai;
+            _blendedAiIndex = i;
+          });
+          _previewCurrentSelection();
+        },
+      );
+    }
+
+    final hasAnyTone = List<int>.generate(count, (i) => i).any(
+      (i) => toneAt(i) != null,
+    );
+    if (!hasAnyTone) {
+      return [
+        for (var i = 0; i < count; i++) ...[
+          buildCard(i),
+          if (i != count - 1) const SizedBox(height: 10),
+        ],
+      ];
+    }
+
+    final darkIndices = <int>[
+      for (var i = 0; i < count; i++)
+        if (toneAt(i) == PaletteTone.dark) i,
+    ];
+    final brightIndices = <int>[
+      for (var i = 0; i < count; i++)
+        if (toneAt(i) == PaletteTone.bright) i,
+    ];
+    final untonedIndices = <int>[
+      for (var i = 0; i < count; i++)
+        if (toneAt(i) == null) i,
+    ];
+
+    Widget sectionHeader(String label) => Padding(
+      padding: const EdgeInsets.only(top: 6, bottom: 6, left: 2),
+      child: Text(
+        label,
+        style: theme.textTheme.labelMedium?.copyWith(
+          color: colorScheme.onSurfaceVariant,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+    );
+
+    final widgets = <Widget>[];
+    void appendGroup(String? header, List<int> indices) {
+      if (indices.isEmpty) return;
+      if (header != null) {
+        widgets.add(sectionHeader(header));
+      }
+      for (var idx = 0; idx < indices.length; idx++) {
+        widgets.add(buildCard(indices[idx]));
+        if (idx != indices.length - 1) {
+          widgets.add(const SizedBox(height: 8));
+        }
+      }
+    }
+
+    appendGroup(l10n.aiPaletteToneDarkGroup, darkIndices);
+    if (darkIndices.isNotEmpty && brightIndices.isNotEmpty) {
+      widgets.add(const SizedBox(height: 6));
+    }
+    appendGroup(l10n.aiPaletteToneBrightGroup, brightIndices);
+    if (untonedIndices.isNotEmpty) {
+      if (widgets.isNotEmpty) widgets.add(const SizedBox(height: 8));
+      appendGroup(null, untonedIndices);
+    }
+    return widgets;
+  }
 }
 
 class _SchemeOptionCard extends StatelessWidget {
@@ -526,6 +601,8 @@ class _SchemeOptionCard extends StatelessWidget {
     required this.description,
     required this.selected,
     required this.onTap,
+    this.badgeLabel,
+    this.isPrimaryBadge = false,
     this.preview,
   });
 
@@ -533,6 +610,8 @@ class _SchemeOptionCard extends StatelessWidget {
   final String description;
   final bool selected;
   final VoidCallback onTap;
+  final String? badgeLabel;
+  final bool isPrimaryBadge;
   final Widget? preview;
 
   @override
@@ -575,11 +654,49 @@ class _SchemeOptionCard extends StatelessWidget {
                   ),
                   const SizedBox(width: 8),
                   Expanded(
-                    child: Text(
-                      title,
-                      style: theme.textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w600,
-                      ),
+                    child: Row(
+                      children: [
+                        Flexible(
+                          child: Text(
+                            title,
+                            style: theme.textTheme.titleSmall?.copyWith(
+                              fontWeight: FontWeight.w600,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                        if (badgeLabel != null) ...[
+                          const SizedBox(width: 6),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 6,
+                              vertical: 2,
+                            ),
+                            decoration: BoxDecoration(
+                              color: isPrimaryBadge
+                                  ? colorScheme.primaryContainer.withValues(
+                                      alpha: 0.9,
+                                    )
+                                  : colorScheme.surfaceContainerHighest
+                                        .withValues(alpha: 0.7),
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                            child: Text(
+                              badgeLabel!,
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                color: isPrimaryBadge
+                                    ? colorScheme.onPrimaryContainer
+                                    : colorScheme.onSurfaceVariant,
+                                fontWeight: isPrimaryBadge
+                                    ? FontWeight.w600
+                                    : FontWeight.w500,
+                                height: 1.1,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ],
                     ),
                   ),
                 ],

@@ -7153,6 +7153,24 @@ class AppLocalizationsEn extends AppLocalizations {
   String get aiPaletteSchemeSwitchedSuccess => 'Updated palette scheme';
 
   @override
+  String get aiPaletteToneDark => 'Dark';
+
+  @override
+  String get aiPaletteToneBright => 'Bright';
+
+  @override
+  String get aiPaletteToneDarkGroup => 'Dark Schemes';
+
+  @override
+  String get aiPaletteToneBrightGroup => 'Bright Schemes';
+
+  @override
+  String get aiPalettePrimaryBadge => 'Primary';
+
+  @override
+  String get aiPaletteAlternativeBadge => 'Alternative';
+
+  @override
   String aiPaletteSchemeSwitchedAlbum(int count) {
     return 'Updated palette scheme for $count tracks in this album';
   }

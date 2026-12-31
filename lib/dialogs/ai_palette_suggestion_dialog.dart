@@ -134,6 +134,7 @@ class _AiPaletteSuggestionDialogState
   late bool _applyToBlended;
   String? _errorMessage;
   List<AiPaletteScheme> _schemes = const [];
+  PaletteTone _activeTone = PaletteTone.dark;
   int _selectedIndex = 0;
 
   bool get _canApplyToSameAlbum {
@@ -211,6 +212,7 @@ class _AiPaletteSuggestionDialogState
       setState(() {
         _isLoading = false;
         _schemes = schemes;
+        _activeTone = schemes.first.tone;
         _selectedIndex = 0;
       });
       _previewScheme(0);
@@ -276,6 +278,8 @@ class _AiPaletteSuggestionDialogState
                     colors: List<Color>.unmodifiable(
                       s.meshColors.take(4).map((c) => c.withAlpha(255)),
                     ),
+                    tone: s.tone,
+                    isPrimary: s.isPrimary,
                   ),
                 )
                 .toList(growable: false)
@@ -292,6 +296,8 @@ class _AiPaletteSuggestionDialogState
                       portraitNear: s.blendedPortraitNear,
                       portraitFar: s.blendedPortraitFar,
                     ),
+                    tone: s.tone,
+                    isPrimary: s.isPrimary,
                   ),
                 )
                 .toList(growable: false)
@@ -447,21 +453,83 @@ class _AiPaletteSuggestionDialogState
                       ),
                     ),
                     const SizedBox(height: 12),
-                    for (int i = 0; i < _schemes.length; i++) ...[
-                      _PaletteSchemeCard(
-                        scheme: _schemes[i],
-                        selected: i == _selectedIndex,
-                        rightEdgeColor: widget.edgeSample?.rightEdgeColor,
-                        bottomEdgeColor: widget.edgeSample?.bottomEdgeColor,
-                        onTap: () {
-                          setState(() {
-                            _selectedIndex = i;
-                          });
-                          _previewScheme(i);
-                        },
-                      ),
-                      if (i != _schemes.length - 1) const SizedBox(height: 10),
-                    ],
+                    ...() {
+                      final darkIndices = <int>[
+                        for (var i = 0; i < _schemes.length; i++)
+                          if (_schemes[i].tone == PaletteTone.dark) i,
+                      ];
+                      final brightIndices = <int>[
+                        for (var i = 0; i < _schemes.length; i++)
+                          if (_schemes[i].tone == PaletteTone.bright) i,
+                      ];
+                      final hasBothTones =
+                          darkIndices.isNotEmpty && brightIndices.isNotEmpty;
+                      final visibleIndices = hasBothTones
+                          ? (_activeTone == PaletteTone.bright
+                                ? brightIndices
+                                : darkIndices)
+                          : List<int>.generate(_schemes.length, (i) => i);
+
+                      return <Widget>[
+                        if (hasBothTones) ...[
+                          SegmentedButton<PaletteTone>(
+                            showSelectedIcon: false,
+                            segments: [
+                              ButtonSegment(
+                                value: PaletteTone.dark,
+                                label: Text(
+                                  '${l10n.aiPaletteToneDark} (${darkIndices.length})',
+                                ),
+                              ),
+                              ButtonSegment(
+                                value: PaletteTone.bright,
+                                label: Text(
+                                  '${l10n.aiPaletteToneBright} (${brightIndices.length})',
+                                ),
+                              ),
+                            ],
+                            selected: {_activeTone},
+                            onSelectionChanged: (selection) {
+                              if (selection.isEmpty) return;
+                              final nextTone = selection.first;
+                              final nextIndices = nextTone == PaletteTone.bright
+                                  ? brightIndices
+                                  : darkIndices;
+                              final nextSelected = nextIndices.first;
+                              setState(() {
+                                _activeTone = nextTone;
+                                _selectedIndex = nextSelected;
+                              });
+                              _previewScheme(nextSelected);
+                            },
+                          ),
+                          const SizedBox(height: 12),
+                        ],
+                        for (var v = 0; v < visibleIndices.length; v++) ...[
+                          Builder(
+                            builder: (context) {
+                              final i = visibleIndices[v];
+                              return _PaletteSchemeCard(
+                                scheme: _schemes[i],
+                                selected: i == _selectedIndex,
+                                rightEdgeColor:
+                                    widget.edgeSample?.rightEdgeColor,
+                                bottomEdgeColor:
+                                    widget.edgeSample?.bottomEdgeColor,
+                                onTap: () {
+                                  setState(() {
+                                    _selectedIndex = i;
+                                  });
+                                  _previewScheme(i);
+                                },
+                              );
+                            },
+                          ),
+                          if (v != visibleIndices.length - 1)
+                            const SizedBox(height: 10),
+                        ],
+                      ];
+                    }(),
                     const SizedBox(height: 12),
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 4),
@@ -652,11 +720,26 @@ class _PaletteSchemeCard extends StatelessWidget {
                   ),
                   const SizedBox(width: 8),
                   Expanded(
-                    child: Text(
-                      scheme.name,
-                      style: theme.textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w600,
-                      ),
+                    child: Row(
+                      children: [
+                        Flexible(
+                          child: Text(
+                            scheme.name,
+                            style: theme.textTheme.titleSmall?.copyWith(
+                              fontWeight: FontWeight.w600,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        _SchemePriorityBadge(
+                          label: scheme.isPrimary
+                              ? l10n.aiPalettePrimaryBadge
+                              : l10n.aiPaletteAlternativeBadge,
+                          isPrimary: scheme.isPrimary,
+                        ),
+                      ],
                     ),
                   ),
                   for (final color in scheme.meshColors) ...[
@@ -725,6 +808,41 @@ class _PaletteSchemeCard extends StatelessWidget {
               ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+class _SchemePriorityBadge extends StatelessWidget {
+  const _SchemePriorityBadge({
+    required this.label,
+    required this.isPrimary,
+  });
+
+  final String label;
+  final bool isPrimary;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+      decoration: BoxDecoration(
+        color: isPrimary
+            ? colorScheme.primaryContainer.withValues(alpha: 0.9)
+            : colorScheme.surfaceContainerHighest.withValues(alpha: 0.7),
+        borderRadius: BorderRadius.circular(6),
+      ),
+      child: Text(
+        label,
+        style: theme.textTheme.labelSmall?.copyWith(
+          color: isPrimary
+              ? colorScheme.onPrimaryContainer
+              : colorScheme.onSurfaceVariant,
+          fontWeight: isPrimary ? FontWeight.w600 : FontWeight.w500,
+          height: 1.1,
         ),
       ),
     );

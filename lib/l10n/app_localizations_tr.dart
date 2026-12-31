@@ -7129,7 +7129,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get aiPaletteNoCover => '当前曲目暂无可用封面，无法生成配色建议。';
 
   @override
-  String get aiPaletteGenerating => '正在解析封面色彩与构图，构思明暗两套配色方案…';
+  String get aiPaletteGenerating => '正在解析封面色彩与构图，构思暗调与亮调多套配色方案…';
 
   @override
   String get aiPaletteGenerateFailed => '配色方案生成失败';
@@ -7184,6 +7184,24 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get aiPaletteSchemeSwitchedSuccess => '已更新配色方案';
+
+  @override
+  String get aiPaletteToneDark => '暗调';
+
+  @override
+  String get aiPaletteToneBright => '亮调';
+
+  @override
+  String get aiPaletteToneDarkGroup => '暗调方案';
+
+  @override
+  String get aiPaletteToneBrightGroup => '亮调方案';
+
+  @override
+  String get aiPalettePrimaryBadge => '首选';
+
+  @override
+  String get aiPaletteAlternativeBadge => '备选';
 
   @override
   String aiPaletteSchemeSwitchedAlbum(int count) {

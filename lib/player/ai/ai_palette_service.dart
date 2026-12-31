@@ -21,6 +21,8 @@ class AiPaletteScheme {
     required this.blendedLandscapeFar,
     required this.blendedPortraitNear,
     required this.blendedPortraitFar,
+    this.tone = PaletteTone.dark,
+    this.isPrimary = false,
   });
 
   final String name;
@@ -40,6 +42,29 @@ class AiPaletteScheme {
 
   /// 竖屏融合封面远端（底部氛围区）底色。
   final Color blendedPortraitFar;
+
+  /// 所属明暗基调分组（暗调 / 亮调）。
+  final PaletteTone tone;
+
+  /// 是否为所属明暗分组的首选推荐方案。
+  final bool isPrimary;
+
+  AiPaletteScheme copyWith({
+    PaletteTone? tone,
+    bool? isPrimary,
+  }) {
+    return AiPaletteScheme(
+      name: name,
+      description: description,
+      meshColors: meshColors,
+      blendedLandscapeNear: blendedLandscapeNear,
+      blendedLandscapeFar: blendedLandscapeFar,
+      blendedPortraitNear: blendedPortraitNear,
+      blendedPortraitFar: blendedPortraitFar,
+      tone: tone ?? this.tone,
+      isPrimary: isPrimary ?? this.isPrimary,
+    );
+  }
 
   /// 转换为可直接写入 `themeColorsBlob` 的颜色键映射。
   Map<String, Color> toThemeColorsMap() {
@@ -205,13 +230,13 @@ class AiPaletteService {
         '- Prioritize white lyric legibility: avoid near-white, washed-out pastel, or neon backgrounds. Keep colors rich, harmonious, and free of muddy gray-brown artifacts.',
       )
       ..writeln(
-        '- Return STRICTLY 2 schemes with clear overall brightness contrast:',
+        '- Return STRICTLY 6 schemes split into 2 tone groups (3 per group):',
       )
       ..writeln(
-        '  1. Dark / Deep Immersive: low luminance/value (roughly HSV V 0.12–0.32), calm and enveloping, providing high contrast for white lyrics.',
+        '  1. Dark / Deep Immersive ("tone": "dark"): low luminance/value (roughly HSV V 0.12–0.32), calm and enveloping, providing high contrast for white lyrics. Provide 3 distinct schemes: mark EXACTLY 1 as "isPrimary": true (your best primary recommendation) and 2 as "isPrimary": false (distinct artistic alternatives).',
       )
       ..writeln(
-        '  2. Bright / Airy: medium-high luminance/value (roughly HSV V 0.42–0.68), vivid and open to preserve the cover\'s bright mood while still keeping white lyrics clearly legible (no near-white tones).',
+        '  2. Bright / Airy ("tone": "bright"): medium-high luminance/value (roughly HSV V 0.42–0.68), vivid and open to preserve the cover\'s bright mood while still keeping white lyrics clearly legible (no near-white tones). Provide 3 distinct schemes: mark EXACTLY 1 as "isPrimary": true (your best primary recommendation) and 2 as "isPrimary": false (distinct artistic alternatives).',
       )
       ..writeln(
         '- For blendedLandscapeNear/Far, flow naturally from the sampled right edge color so landscape feels seamless.',
@@ -262,6 +287,8 @@ class AiPaletteService {
     {
       "name": "...",
       "description": "...",
+      "tone": "dark",
+      "isPrimary": true,
       "mesh": ["#RRGGBB", "#RRGGBB", "#RRGGBB", "#RRGGBB"],
       "blendedLandscape": { "near": "#RRGGBB", "far": "#RRGGBB" },
       "blendedPortrait": { "near": "#RRGGBB", "far": "#RRGGBB" }
@@ -389,6 +416,24 @@ class AiPaletteService {
 
       final name = item['name']?.toString().trim() ?? '';
       final description = item['description']?.toString().trim() ?? '';
+      final rawTone = item['tone']?.toString().trim().toLowerCase();
+      final PaletteTone tone;
+      if (rawTone == 'dark') {
+        tone = PaletteTone.dark;
+      } else if (rawTone == 'bright' || rawTone == 'light') {
+        tone = PaletteTone.bright;
+      } else {
+        final avgValue =
+            meshColors
+                .map((c) => HSVColor.fromColor(c).value)
+                .reduce((a, b) => a + b) /
+            meshColors.length;
+        tone = avgValue < 0.38 ? PaletteTone.dark : PaletteTone.bright;
+      }
+      final isPrimary =
+          item['isPrimary'] == true ||
+          item['recommended'] == true ||
+          item['priority']?.toString().trim().toLowerCase() == 'primary';
       schemes.add(
         AiPaletteScheme(
           name: name.isNotEmpty ? name : 'Scheme ${schemes.length + 1}',
@@ -398,6 +443,8 @@ class AiPaletteService {
           blendedLandscapeFar: landFar,
           blendedPortraitNear: portNear,
           blendedPortraitFar: portFar,
+          tone: tone,
+          isPrimary: isPrimary,
         ),
       );
     }
@@ -405,7 +452,28 @@ class AiPaletteService {
     if (schemes.isEmpty) {
       throw const FormatException('All returned palette schemes were invalid.');
     }
-    return schemes;
+
+    List<AiPaletteScheme> normalizeToneGroup(List<AiPaletteScheme> group) {
+      if (group.isEmpty) return const [];
+      var primaryIndex = group.indexWhere((s) => s.isPrimary);
+      if (primaryIndex < 0) primaryIndex = 0;
+      final normalized = <AiPaletteScheme>[
+        group[primaryIndex].copyWith(isPrimary: true),
+        for (var i = 0; i < group.length; i++)
+          if (i != primaryIndex) group[i].copyWith(isPrimary: false),
+      ];
+      return normalized;
+    }
+
+    final darkGroup = normalizeToneGroup(
+      schemes.where((s) => s.tone == PaletteTone.dark).toList(growable: false),
+    );
+    final brightGroup = normalizeToneGroup(
+      schemes
+          .where((s) => s.tone == PaletteTone.bright)
+          .toList(growable: false),
+    );
+    return <AiPaletteScheme>[...darkGroup, ...brightGroup];
   }
 
   static String? _extractJsonPayload(String rawText) {
