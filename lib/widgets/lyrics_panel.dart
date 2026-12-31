@@ -596,11 +596,6 @@ class _LyricsPanelState extends rpod.ConsumerState<LyricsPanel> {
     final l10n = AppLocalizations.of(context)!;
 
     final currentSong = ref.read(audioCurrentMusicProvider);
-    final availableSources = currentSong != null
-        ? await _lyricsControllerActions.getAvailableLyricRecords(currentSong)
-        : const <LyricsCacheRecord>[];
-    if (!context.mounted || !mounted) return;
-
     final displayLyrics = _lyricsForDisplay();
     final effectiveLang = ref
         .read(lyricsControllerProvider.notifier)
@@ -741,7 +736,7 @@ class _LyricsPanelState extends rpod.ConsumerState<LyricsPanel> {
             icon: AppIcons.pick(AppIcons.download, Icons.save_alt_rounded),
             context: context,
           ),
-        if (!requeryOnly && availableSources.length > 1)
+        if (!requeryOnly)
           buildContextMenuItem<String>(
             value: 'select_lyrics_source',
             enabled: hasCurrentSong,
@@ -828,7 +823,7 @@ class _LyricsPanelState extends rpod.ConsumerState<LyricsPanel> {
               label: l10n.requery,
               icon: AppIcons.pick(AppIcons.refresh, Icons.refresh_rounded),
             ),
-            if (!requeryOnly && availableSources.length > 1)
+            if (!requeryOnly)
               LyricsOptionItem(
                 value: 'select_lyrics_source',
                 enabled: hasCurrentSong,
@@ -1163,7 +1158,7 @@ class _LyricsPanelState extends rpod.ConsumerState<LyricsPanel> {
       }
     } else if (selected == 'select_lyrics_source') {
       if (currentSong != null) {
-        await _showSelectLyricsSourceDialog(currentSong, availableSources);
+        await _showSelectLyricsSourceDialog(currentSong);
       }
     } else if (selected == 'requery') {
       await _lyricsControllerActions.requeryLyricsForCurrentSong();
@@ -2555,88 +2550,161 @@ class _LyricsPanelState extends rpod.ConsumerState<LyricsPanel> {
   //   return '-${value.abs()}';
   // }
 
-  Future<void> _showSelectLyricsSourceDialog(
-    MusicFile song,
-    List<LyricsCacheRecord> sources,
-  ) async {
+  Future<void> _showSelectLyricsSourceDialog(MusicFile song) async {
     final l10n = AppLocalizations.of(context)!;
-    final query = await _lyricsControllerActions.buildLyricsQueryForSong(song);
-    final cacheKey = query?.cacheKey.trim() ?? '';
-    if (cacheKey.isEmpty) return;
+    final dataFuture = () async {
+      final query = await _lyricsControllerActions.buildLyricsQueryForSong(song);
+      final cacheKey = query?.cacheKey.trim() ?? '';
+      if (cacheKey.isEmpty) {
+        return (
+          cacheKey: '',
+          sources: const <LyricsCacheRecord>[],
+          activeSource: LyricsCacheSource.none,
+        );
+      }
 
-    final activePreference =
-        await _lyricsControllerActions.getSelectedLyricSource(cacheKey);
+      final sources =
+          await _lyricsControllerActions.getAvailableLyricRecords(song);
+      final activePreference =
+          await _lyricsControllerActions.getSelectedLyricSource(cacheKey);
 
-    // 与 `_syncLyricsCacheWatch` 共用同一个挑选函数：面板实际显示哪条，
-    // 弹窗就打勾哪条。此前这里自己遍历一遍顺序表，preference 指向的来源
-    // 已不在候选里时会一项都不打勾。
-    final activeRecord = pickPreferredLyricsRecord(
-      sources,
-      preference: activePreference,
-    );
-    final LyricsCacheSource activeSource =
-        activeRecord?.source ?? LyricsCacheSource.none;
-
-    if (!mounted) return;
+      // 与 `_syncLyricsCacheWatch` 共用同一个挑选函数：面板实际显示哪条，
+      // 弹窗就打勾哪条。此前这里自己遍历一遍顺序表，preference 指向的来源
+      // 已不在候选里时会一项都不打勾。
+      final activeRecord = pickPreferredLyricsRecord(
+        sources,
+        preference: activePreference,
+      );
+      return (
+        cacheKey: cacheKey,
+        sources: sources,
+        activeSource: activeRecord?.source ?? LyricsCacheSource.none,
+      );
+    }();
 
     await showDialog(
       context: context,
-      builder: (context) {
-        final theme = Theme.of(context);
+      builder: (dialogContext) {
+        final theme = Theme.of(dialogContext);
         return AlertDialog(
           title: Text(l10n.selectLyricSource),
-          content: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: sources.map((record) {
-                final isSelected = record.source == activeSource;
-                String title = '';
-                IconData icon;
-                switch (record.source) {
-                  case LyricsCacheSource.external:
-                    title = l10n.externalLrcFile;
-                    icon = AppIcons.pick(AppIcons.fileText, Icons.file_present_rounded);
-                    break;
-                  case LyricsCacheSource.embedded:
-                    title = l10n.embeddedLyrics;
-                    icon = AppIcons.pick(AppIcons.song, Icons.music_note_rounded);
-                    break;
-                  case LyricsCacheSource.manualAdjust:
-                    title = l10n.manuallyAdjustedLyrics;
-                    icon = AppIcons.pick(AppIcons.edit, Icons.edit_note_rounded);
-                    break;
-                  case LyricsCacheSource.lrclib:
-                    title = l10n.lrclibOnlineLyrics;
-                    icon = AppIcons.pick(AppIcons.cloudActive, Icons.cloud_done_rounded);
-                    break;
-                  default:
-                    if (record.source.isAiSource) {
-                      title = l10n.aiGeneratedLyrics;
-                      icon = AppIcons.pick(AppIcons.sparkle, Icons.auto_awesome_rounded);
-                    } else {
-                      title = record.source.dbValue;
-                      icon = AppIcons.pick(AppIcons.lyrics, Icons.lyrics_rounded);
-                    }
-                }
-
-                return ListTile(
-                  leading: Icon(icon, color: isSelected ? theme.colorScheme.primary : null),
-                  title: Text(title, style: theme.textTheme.bodyMedium?.copyWith(fontWeight: isSelected ? FontWeight.bold : null)),
-                  trailing: isSelected ? Icon(AppIcons.pick(AppIcons.checkCircle, Icons.check_circle_rounded), color: theme.colorScheme.primary) : null,
-                  onTap: () async {
-                    Navigator.pop(context);
-                    await _lyricsControllerActions.setSelectedLyricSource(
-                      cacheKey,
-                      record.source,
-                    );
-                  },
+          content: FutureBuilder<({
+            String cacheKey,
+            List<LyricsCacheRecord> sources,
+            LyricsCacheSource activeSource,
+          })>(
+            future: dataFuture,
+            builder: (context, snapshot) {
+              if (snapshot.connectionState != ConnectionState.done) {
+                return const SizedBox(
+                  height: 72,
+                  child: Center(child: CircularProgressIndicator()),
                 );
-              }).toList(),
-            ),
+              }
+              final data = snapshot.data;
+              if (data == null || data.cacheKey.isEmpty || data.sources.isEmpty) {
+                return Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  child: Text(
+                    l10n.noLyrics,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                );
+              }
+              final cacheKey = data.cacheKey;
+              final sources = data.sources;
+              final activeSource = data.activeSource;
+
+              return SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: sources.map((record) {
+                    final isSelected = record.source == activeSource;
+                    String title = '';
+                    IconData icon;
+                    switch (record.source) {
+                      case LyricsCacheSource.external:
+                        title = l10n.externalLrcFile;
+                        icon = AppIcons.pick(
+                          AppIcons.fileText,
+                          Icons.file_present_rounded,
+                        );
+                        break;
+                      case LyricsCacheSource.embedded:
+                        title = l10n.embeddedLyrics;
+                        icon = AppIcons.pick(
+                          AppIcons.song,
+                          Icons.music_note_rounded,
+                        );
+                        break;
+                      case LyricsCacheSource.manualAdjust:
+                        title = l10n.manuallyAdjustedLyrics;
+                        icon = AppIcons.pick(
+                          AppIcons.edit,
+                          Icons.edit_note_rounded,
+                        );
+                        break;
+                      case LyricsCacheSource.lrclib:
+                        title = l10n.lrclibOnlineLyrics;
+                        icon = AppIcons.pick(
+                          AppIcons.cloudActive,
+                          Icons.cloud_done_rounded,
+                        );
+                        break;
+                      default:
+                        if (record.source.isAiSource) {
+                          title = l10n.aiGeneratedLyrics;
+                          icon = AppIcons.pick(
+                            AppIcons.sparkle,
+                            Icons.auto_awesome_rounded,
+                          );
+                        } else {
+                          title = record.source.dbValue;
+                          icon = AppIcons.pick(
+                            AppIcons.lyrics,
+                            Icons.lyrics_rounded,
+                          );
+                        }
+                    }
+
+                    return ListTile(
+                      leading: Icon(
+                        icon,
+                        color: isSelected ? theme.colorScheme.primary : null,
+                      ),
+                      title: Text(
+                        title,
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          fontWeight: isSelected ? FontWeight.bold : null,
+                        ),
+                      ),
+                      trailing: isSelected
+                          ? Icon(
+                              AppIcons.pick(
+                                AppIcons.checkCircle,
+                                Icons.check_circle_rounded,
+                              ),
+                              color: theme.colorScheme.primary,
+                            )
+                          : null,
+                      onTap: () async {
+                        Navigator.pop(dialogContext);
+                        await _lyricsControllerActions.setSelectedLyricSource(
+                          cacheKey,
+                          record.source,
+                        );
+                      },
+                    );
+                  }).toList(),
+                ),
+              );
+            },
           ),
           actions: [
             TextButton(
-              onPressed: () => Navigator.pop(context),
+              onPressed: () => Navigator.pop(dialogContext),
               child: Text(l10n.cancel),
             ),
           ],

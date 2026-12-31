@@ -170,7 +170,9 @@ dependencies:
   video_player_win: ^3.3.2
   video_player: ^2.14.1
   vynody_video_player_linux:
-    path: ./vynody_video_player_linux
+    git:
+      url: https://github.com/axel10/vynody_video_player_linux
+      ref: master
 
 dev_dependencies:
   flutter_test:
