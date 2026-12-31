@@ -6,6 +6,7 @@ import 'package:dio/dio.dart' show ResponseType;
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:vynody/player/pro/app_channel.dart';
+import 'package:vynody/player/update/windows_release.dart';
 import 'package:vynody/utils/app_log.dart';
 import 'package:vynody/utils/network_client.dart';
 
@@ -15,11 +16,13 @@ class AppUpdateInfo {
     required this.version,
     required this.releaseUrl,
     this.isPrerelease = false,
+    this.windows,
   });
 
   final String version;
   final String releaseUrl;
   final bool isPrerelease;
+  final WindowsRelease? windows;
 
   @override
   bool operator ==(Object other) =>
@@ -28,10 +31,11 @@ class AppUpdateInfo {
           runtimeType == other.runtimeType &&
           version == other.version &&
           releaseUrl == other.releaseUrl &&
-          isPrerelease == other.isPrerelease;
+          isPrerelease == other.isPrerelease &&
+          windows == other.windows;
 
   @override
-  int get hashCode => Object.hash(version, releaseUrl, isPrerelease);
+  int get hashCode => Object.hash(version, releaseUrl, isPrerelease, windows);
 }
 
 enum AppUpdateCheckStatus {
@@ -356,6 +360,9 @@ class AppUpdateService {
       version: version,
       releaseUrl: url,
       isPrerelease: isBetaChannel || isPrereleaseVersion(version),
+      windows: platformKey == 'windows'
+          ? parseWindowsRelease(entry, version, url)
+          : null,
     );
   }
 
@@ -413,6 +420,14 @@ class AppUpdateService {
     }
 
     final currentVersion = await _getCurrentVersion();
+    // The user can leave the beta channel while the request is in flight.
+    // Never offer that release for installation after they opt out.
+    if (info.isPrerelease && !isIncludePrereleaseEnabled) {
+      return const AppUpdateCheckResult(
+        status: AppUpdateCheckStatus.idle,
+        skipped: true,
+      );
+    }
     if (compareVersions(currentVersion, info.version) < 0) {
       if (!manual && getIgnoredVersion() == info.version) {
         return const AppUpdateCheckResult(

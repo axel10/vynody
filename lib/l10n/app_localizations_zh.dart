@@ -6693,6 +6693,30 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String get updateNow => '立即更新';
+
+  @override
+  String get updateOnExit => '退出时更新';
+
+  @override
+  String get updateRestartNow => '立即重启更新';
+
+  @override
+  String get updateScheduled => '将在下次退出 Vynody 时安装更新。最小化到托盘不会触发安装。';
+
+  @override
+  String get updateUnavailable => '此版本暂时无法在应用内更新，请前往 GitHub Releases 手动下载。';
+
+  @override
+  String get updateReady => '更新已下载并通过校验。';
+
+  @override
+  String get updateNotes => '更新日志';
+
+  @override
+  String get updateAttemptFailed => '更新失败，请重试或前往 GitHub Releases 手动下载。';
+
+  @override
   String get cloudBackupRestoreSourceFallback => '未知设备';
 
   @override
@@ -13615,6 +13639,30 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String cloudBackupRemoteFileSize(String size, String time) {
     return '$size · $time';
   }
+
+  @override
+  String get updateNow => '立即更新';
+
+  @override
+  String get updateOnExit => '結束時更新';
+
+  @override
+  String get updateRestartNow => '立即重新啟動並更新';
+
+  @override
+  String get updateScheduled => '下次結束 Vynody 時將安裝更新。最小化至系統匣不會觸發安裝。';
+
+  @override
+  String get updateUnavailable => '此版本暫時無法在應用程式內更新，請前往 GitHub Releases 手動下載。';
+
+  @override
+  String get updateReady => '更新已下載並通過驗證。';
+
+  @override
+  String get updateNotes => '更新紀錄';
+
+  @override
+  String get updateAttemptFailed => '更新失敗，請重試或前往 GitHub Releases 手動下載。';
 
   @override
   String get cloudBackupRestoreSourceFallback => '未知裝置';

@@ -28,7 +28,6 @@ import 'utils/app_orientation_manager.dart';
 import 'utils/app_surface_palette.dart';
 import 'utils/memory_trace.dart';
 import 'utils/startup_gate.dart';
-import 'utils/startup_profiler.dart';
 import 'package:vynody/player/sharing/security/tls_certificate_service.dart';
 import 'widgets/dock_reset_navigator_observer.dart';
 import 'package:vynody/player/metadata/metadata_database.dart';
@@ -38,6 +37,8 @@ import 'package:vynody/player/lyrics/custom_font_service.dart';
 import 'package:vynody/player/pro/iap_service.dart';
 import 'package:vynody/player/pro/pro_license_service.dart';
 import 'package:vynody/player/pro/app_channel.dart';
+import 'package:vynody/player/update/windows_update_controller.dart';
+import 'package:vynody/utils/app_snack_bar.dart';
 import 'widgets/app_global_shortcuts.dart';
 import 'widgets/volume_controls.dart';
 import 'pages/main_layout_riverpod.dart';
@@ -404,11 +405,30 @@ class MyApp extends ConsumerStatefulWidget {
 
 bool isExplicitAppExit = false;
 
-Future<void> performCleanExit() async {
+Future<void> performCleanExit({bool restartForUpdate = false}) async {
   if (isExplicitAppExit) {
     return;
   }
   isExplicitAppExit = true;
+  if (usesWindowsUpdater) {
+    final context = navigatorKey.currentContext;
+    final container = context == null
+        ? null
+        : ProviderScope.containerOf(context, listen: false);
+    if (container != null && container.read(windowsUpdateProvider.exists)) {
+      final ready = await container
+          .read(windowsUpdateProvider.notifier)
+          .prepareExit(restart: restartForUpdate);
+      if (!ready) {
+        isExplicitAppExit = false;
+        await windowManager.show();
+        return;
+      }
+    } else if (restartForUpdate) {
+      isExplicitAppExit = false;
+      return;
+    }
+  }
   AppLog.log(
     'Explicit exit requested, closing database cleanly...',
     mirrorToConsole: true,
@@ -500,6 +520,7 @@ class _MyAppState extends ConsumerState<MyApp>
     super.initState();
     ref.read(audioServiceWiringProvider);
     ref.read(iapServiceProvider);
+    if (usesWindowsUpdater) unawaited(_checkPreviousUpdate());
     WidgetsBinding.instance.addObserver(this);
     if (Platform.isWindows || Platform.isLinux || Platform.isMacOS) {
       windowManager.addListener(this);
@@ -507,6 +528,17 @@ class _MyAppState extends ConsumerState<MyApp>
       if (Platform.isLinux) {
         _syncWindowState();
       }
+    }
+  }
+
+  Future<void> _checkPreviousUpdate() async {
+    final failed = await ref.read(windowsUpdateServiceProvider).cleanUpPreviousJobs();
+    if (!failed || !mounted) return;
+    await WidgetsBinding.instance.endOfFrame;
+    final context = navigatorKey.currentContext;
+    if (mounted && context != null && context.mounted) {
+      final message = AppLocalizations.of(context)!.updateAttemptFailed;
+      AppSnackBar.show(context, ref, SnackBar(content: Text(message)));
     }
   }
 
@@ -603,7 +635,7 @@ class _MyAppState extends ConsumerState<MyApp>
       mirrorToConsole: true,
     );
     await performCleanExit();
-    return AppExitResponse.exit;
+    return isExplicitAppExit ? AppExitResponse.exit : AppExitResponse.cancel;
   }
 
   Future<void> _syncWindowState() async {
