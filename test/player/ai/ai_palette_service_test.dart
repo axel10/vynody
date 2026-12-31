@@ -21,7 +21,7 @@ void main() {
   });
 
   group('AiPaletteService.buildPrompt', () {
-    test('includes sampled edge colors, unsatisfactory mesh colors, and language hint', () {
+    test('includes sampled edge colors and language hint without current mesh colors', () {
       final prompt = AiPaletteService.buildPrompt(
         const AiPaletteRequestContext(
           songTitle: 'Blue Hour',
@@ -38,22 +38,19 @@ void main() {
         ),
       );
 
-      expect(prompt, contains('rightEdgeColor'));
-      expect(prompt, contains('#112233'));
-      expect(prompt, contains('bottomEdgeColor'));
-      expect(prompt, contains('#445566'));
-      expect(prompt, contains('#101010'));
-      expect(prompt, contains('Simplified Chinese'));
-      expect(prompt, contains('STRICTLY 6 schemes'));
-      expect(prompt, contains('Dark / Deep Immersive'));
-      expect(prompt, contains('Bright / Airy'));
-      expect(prompt, contains('"tone": "dark"'));
-      expect(prompt, contains('"tone": "bright"'));
-      expect(prompt, contains('"isPrimary": true'));
+      expect(prompt, isNot(contains('\n')));
+      expect(prompt, contains('rightEdgeColor=#112233'));
+      expect(prompt, contains('bottomEdgeColor=#445566'));
+      expect(prompt, isNot(contains('#101010')));
+      expect(prompt, contains('简体中文'));
+      expect(prompt, contains('严格返回6套方案'));
+      expect(prompt, contains('"tone":"dark"'));
+      expect(prompt, contains('"tone":"bright"'));
+      expect(prompt, contains('"isPrimary":true'));
       expect(prompt, contains('blendedLandscape'));
       expect(prompt, contains('blendedPortrait'));
       expect(prompt, contains('Apple Music'));
-      expect(prompt, contains('solid color'));
+      expect(prompt, contains('纯色'));
     });
   });
 

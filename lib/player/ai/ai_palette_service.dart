@@ -185,135 +185,45 @@ class AiPaletteService {
     return Color(parsed).withAlpha(255);
   }
 
-  /// 构建结构化的多模态配色提示词。
+  /// 构建简洁的单行中文多模态配色提示词。
   static String buildPrompt(AiPaletteRequestContext ctx) {
     final isZh = ctx.languageCode.toLowerCase().startsWith('zh');
-    final metaLines = <String>[
-      if (ctx.songTitle?.trim().isNotEmpty ?? false)
-        'Title: ${ctx.songTitle!.trim()}',
-      if (ctx.artist?.trim().isNotEmpty ?? false)
-        'Artist: ${ctx.artist!.trim()}',
-      if (ctx.album?.trim().isNotEmpty ?? false) 'Album: ${ctx.album!.trim()}',
+    final parts = <String>[
+      '请根据专辑封面设计6套全屏背景配色（前景为白色歌词白色控件，所有颜色均为背景色而非按钮强调色，为了视觉效果可以牺牲一点可读性，在不同方案里可以做出区别）。注意配色要考虑总体的搭配度，不要显得发灰发脏，根据封面的内容判断色彩的饱和度，如果是二次元之类的内容活泼的封面则多用高饱和度的颜色',
+      '采用Apple Music克制审美：mesh为4个带微妙层次的流动背景色；blendedLandscape/blendedPortrait分别衔接封面右边缘/底边缘色至near（歌词区）和far（外围），纯色极简封面主推可与边缘色几乎一致（若边缘色过亮近白则略微压暗），复杂封面做柔和过渡。',
+      '严格返回6套方案：3套"tone":"dark"（HSV明度约0.12-0.32）与3套"tone":"bright"（HSV明度约0.42-0.68），每组恰好1套"isPrimary":true（最佳主推）和2套false（差异化备选）。',
     ];
-    final rightEdgeHex = ctx.rightEdgeColor != null
-        ? colorToHex(ctx.rightEdgeColor!)
-        : null;
-    final bottomEdgeHex = ctx.bottomEdgeColor != null
-        ? colorToHex(ctx.bottomEdgeColor!)
-        : null;
-    final currentMeshHexes = ctx.currentMeshColors
-        .take(4)
-        .map(colorToHex)
-        .toList(growable: false);
 
-    final buffer = StringBuffer()
-      ..writeln(
-        'You are a senior visual designer crafting full-screen music player background palettes based on an album cover image.',
-      )
-      ..writeln()
-      ..writeln('Player UI context:')
-      ..writeln(
-        '- The app has two background modes that both place WHITE lyrics and translucent frosted controls on top:',
-      )
-      ..writeln(
-        '  1. Flowing Mesh Background: 4 soft colors (mesh1..mesh4) blended across the entire screen. Even for minimalist covers, keep subtle tonal variation across the 4 colors so the animated mesh breathes softly.',
-      )
-      ..writeln(
-        '  2. Blended Artwork Background (Apple Music TV style): the artwork sits on the left edge (landscape) or top edge (portrait). The app keeps the real sampled cover edge color strictly at the seam to avoid any visible gap, then transitions into "near" (text area) and "far" (outer ambient area).',
-      )
-      ..writeln()
-      ..writeln('Aesthetic direction (Apple Music editorial restraint):')
-      ..writeln(
-        '- Embrace Apple Music\'s refined, restrained editorial aesthetic: honor the cover\'s original visual language and negative space instead of forcing showy multi-hue gradients.',
-      )
-      ..writeln(
-        '- For Blended Artwork Background, a visible gradient is NOT required. If the cover features a large solid color block or minimalist flat backdrop (and its luminance keeps white lyrics legible), let "near" and "far" be IDENTICAL or nearly identical to the sampled edge color so the right/bottom panel extends cleanly as a seamless solid color field.',
-      )
-      ..writeln(
-        '- Exception for near-white / very pale solid backdrops: do NOT leave the panel near-white; gently settle from the bright seam into a slightly deeper, harmonious solid or subtly shaded tone so white lyrics remain clearly legible.',
-      )
-      ..writeln(
-        '- When the cover is visually complex or richly lit, use a smooth, restrained tonal transition between "near" and "far".',
-      )
-      ..writeln(
-        '- On solid-color covers, prefer the faithful flat/near-flat solid continuation for the primary recommendation ("isPrimary": true), while the 2 alternatives ("isPrimary": false) may explore subtle ambient gradients or secondary cover hues.',
-      )
-      ..writeln()
-      ..writeln('Hard constraints:')
-      ..writeln(
-        '- ALL 8 colors per scheme are FULL-BLEED BACKGROUND tones, NOT UI accent/button colors.',
-      )
-      ..writeln(
-        '- Prioritize white lyric legibility: avoid near-white, washed-out pastel, or neon backgrounds. Keep colors rich, harmonious, and free of muddy gray-brown artifacts.',
-      )
-      ..writeln(
-        '- Return STRICTLY 6 schemes split into 2 tone groups (3 per group):',
-      )
-      ..writeln(
-        '  1. Dark / Deep Immersive ("tone": "dark"): low luminance/value (roughly HSV V 0.12–0.32), calm and enveloping, providing high contrast for white lyrics. Provide 3 distinct schemes: mark EXACTLY 1 as "isPrimary": true (your best primary recommendation) and 2 as "isPrimary": false (distinct artistic alternatives).',
-      )
-      ..writeln(
-        '  2. Bright / Airy ("tone": "bright"): medium-high luminance/value (roughly HSV V 0.42–0.68), vivid and open to preserve the cover\'s bright mood while still keeping white lyrics clearly legible (no near-white tones). Provide 3 distinct schemes: mark EXACTLY 1 as "isPrimary": true (your best primary recommendation) and 2 as "isPrimary": false (distinct artistic alternatives).',
-      )
-      ..writeln(
-        '- For blendedLandscapeNear/Far, flow naturally from the sampled right edge color so landscape feels seamless.',
-      )
-      ..writeln(
-        '- For blendedPortraitNear/Far, flow naturally from the sampled bottom edge color so portrait feels seamless.',
-      );
-
-    if (metaLines.isNotEmpty) {
-      buffer
-        ..writeln()
-        ..writeln('Track metadata:')
-        ..writeln(metaLines.join(' | '));
+    final meta = <String>[
+      if (ctx.songTitle?.trim().isNotEmpty ?? false)
+        '歌名:${ctx.songTitle!.trim()}',
+      if (ctx.artist?.trim().isNotEmpty ?? false) '艺人:${ctx.artist!.trim()}',
+      if (ctx.album?.trim().isNotEmpty ?? false) '专辑:${ctx.album!.trim()}',
+    ];
+    if (meta.isNotEmpty) {
+      parts.add('曲目：${meta.join('，')}。');
     }
 
-    if (rightEdgeHex != null || bottomEdgeHex != null) {
-      buffer
-        ..writeln()
-        ..writeln('Real sampled artwork edge colors (kept at the seam):');
-      if (rightEdgeHex != null) {
-        buffer.writeln('- rightEdgeColor (landscape seam): $rightEdgeHex');
-      }
-      if (bottomEdgeHex != null) {
-        buffer.writeln('- bottomEdgeColor (portrait seam): $bottomEdgeHex');
-      }
+    final edges = <String>[
+      if (ctx.rightEdgeColor != null)
+        '右边缘(横屏接缝)rightEdgeColor=${colorToHex(ctx.rightEdgeColor!)}',
+      if (ctx.bottomEdgeColor != null)
+        '底边缘(竖屏接缝)bottomEdgeColor=${colorToHex(ctx.bottomEdgeColor!)}',
+    ];
+    if (edges.isNotEmpty) {
+      parts.add('采样边缘色：${edges.join('，')}。');
     }
 
-    if (currentMeshHexes.isNotEmpty) {
-      buffer
-        ..writeln()
-        ..writeln(
-          'Current algorithm mesh colors (user is NOT satisfied with these; avoid simply repeating them): ${currentMeshHexes.join(', ')}',
-        );
-    }
+    parts.add(
+      isZh
+          ? 'name（2-6字）与description（一句简练中文）使用简体中文。'
+          : 'Write name (2-4 words) and description (one concise sentence) in English.',
+    );
+    parts.add(
+      '仅输出合法JSON（不要Markdown说明）：{"schemes":[{"name":"...","description":"...","tone":"dark","isPrimary":true,"mesh":["#RRGGBB","#RRGGBB","#RRGGBB","#RRGGBB"],"blendedLandscape":{"near":"#RRGGBB","far":"#RRGGBB"},"blendedPortrait":{"near":"#RRGGBB","far":"#RRGGBB"}}]}',
+    );
 
-    final langHint = isZh
-        ? 'Write "name" (2-6 Chinese characters) and "description" (one concise, refined Chinese sentence) in Simplified Chinese.'
-        : 'Write "name" (2-4 words) and "description" (one concise sentence) in English.';
-
-    buffer
-      ..writeln()
-      ..writeln(langHint)
-      ..writeln()
-      ..writeln('Respond ONLY with valid JSON matching this exact schema (no markdown commentary):')
-      ..writeln('''
-{
-  "schemes": [
-    {
-      "name": "...",
-      "description": "...",
-      "tone": "dark",
-      "isPrimary": true,
-      "mesh": ["#RRGGBB", "#RRGGBB", "#RRGGBB", "#RRGGBB"],
-      "blendedLandscape": { "near": "#RRGGBB", "far": "#RRGGBB" },
-      "blendedPortrait": { "near": "#RRGGBB", "far": "#RRGGBB" }
-    }
-  ]
-}''');
-
-    return buffer.toString();
+    return parts.join('');
   }
 
   /// 构造 Google AI Studio `generateContent` 请求体（便于单元测试验证）。
