@@ -1320,6 +1320,7 @@ jobs:
           python3 scripts/update_manifest.py \
             --manifest "$MANIFEST_REPO_DIR/updates.json" \
             --assets-dir "$PWD/new_assets" \
+            --release-notes "$PWD/release_notes.md" \
             --tag "$TAG_NAME" \
             --repo "$REPO" \
             --channel "$CHANNEL"

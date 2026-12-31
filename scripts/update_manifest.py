@@ -11,7 +11,9 @@ from __future__ import annotations
 
 import argparse
 import datetime as dt
+import hashlib
 import json
+import re
 from pathlib import Path
 from typing import Any
 
@@ -52,6 +54,40 @@ def detect_platforms(assets_dir: Path) -> list[str]:
                 break
 
     return [p for p in SUPPORTED_PLATFORMS if p in found]
+
+
+def windows_assets(directory: Path, tag: str) -> dict[str, Any]:
+    """Only advertise exact, newly built packages, never carried-over releases."""
+    assets = {}
+    for kind, suffix in (("portable", ".zip"), ("setup", "-setup.exe")):
+        path = directory / f"vynody-windows-{normalize_version(tag)}{suffix}"
+        if not path.is_file():
+            continue
+        size = path.stat().st_size
+        if not 0 < size <= 512 * 1024 * 1024:
+            raise ValueError(f"Invalid update size for {path.name}")
+        digest = hashlib.sha256()
+        with path.open("rb") as source:
+            for chunk in iter(lambda: source.read(1024 * 1024), b""):
+                digest.update(chunk)
+        assets[kind] = {"size": size, "sha256": digest.hexdigest()}
+    return assets
+
+
+def release_notes(path: Path) -> dict[str, str]:
+    """Read the bilingual release body without the appended download links."""
+    body = path.read_text(encoding="utf-8").partition("## 📦 Downloads")[0]
+    sections = re.split(
+        r"^### 🇨🇳 中文\s*$|(?=^#### +[\u4e00-\u9fff])", body, maxsplit=1, flags=re.M
+    )
+    notes = {}
+    for lang, text in zip(("en", "zh"), sections):
+        text = re.sub(r"^(?:#{1,3} .+|---)\s*$", "", text, flags=re.M)
+        text = re.sub(r"^#### +", "", text, flags=re.M)
+        text = re.sub(r"^- +", "• ", text, flags=re.M).strip()
+        if text:
+            notes[lang] = text
+    return notes
 
 
 def load_manifest(manifest_path: Path) -> dict[str, Any]:
@@ -153,9 +189,13 @@ def main(argv: list[str] | None = None) -> int:
         default=None,
         help="Target channel (defaults to inferring from tag)",
     )
+    parser.add_argument("--release-notes", type=Path, help="Generated release_notes.md")
     args = parser.parse_args(argv)
 
     platforms = detect_platforms(args.assets_dir)
+    assets = windows_assets(args.assets_dir, args.tag)
+    if "windows" in platforms and not assets:
+        platforms.remove("windows")
     if not platforms:
         print(
             f"No updatable platform assets found in {args.assets_dir}; skipping manifest update."
@@ -171,13 +211,19 @@ def main(argv: list[str] | None = None) -> int:
         channel=args.channel,
     )
 
+    resolved_channel = args.channel or infer_channel(args.tag)
+    if assets:
+        windows = updated["channels"][resolved_channel]["windows"]
+        windows["assets"] = assets
+        if args.release_notes and (notes := release_notes(args.release_notes)):
+            windows["releaseNotes"] = notes
+
     args.manifest.parent.mkdir(parents=True, exist_ok=True)
     args.manifest.write_text(
         json.dumps(updated, indent=2, ensure_ascii=False) + "\n",
         encoding="utf-8",
     )
 
-    resolved_channel = args.channel or infer_channel(args.tag)
     print(
         f"Updated {args.manifest} [{resolved_channel}] for platforms: {', '.join(platforms)} -> {normalize_version(args.tag)}"
     )
