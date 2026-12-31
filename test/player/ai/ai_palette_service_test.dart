@@ -52,6 +52,8 @@ void main() {
       expect(prompt, contains('"isPrimary": true'));
       expect(prompt, contains('blendedLandscape'));
       expect(prompt, contains('blendedPortrait'));
+      expect(prompt, contains('Apple Music'));
+      expect(prompt, contains('solid color'));
     });
   });
 

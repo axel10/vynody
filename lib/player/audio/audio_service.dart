@@ -3328,13 +3328,16 @@ class AudioService extends Notifier<AudioSnapshot> {
     return appliedCount;
   }
 
-  /// 按模式独立切换「算法配色」与「已保存的 AI 配色」，不会丢弃已生成的 AI 配色，也不影响另一模式。
+  /// 按模式独立切换「算法配色」、「已保存的 AI 配色」与「手动自定义配色」，
+  /// 不会丢弃已生成的 AI 或手动配色，也不影响另一模式。
   Future<int> applyPaletteChoicesToSong({
     required String songPath,
     PaletteChoice? meshChoice,
     int? meshAiIndex,
+    List<Color>? customMeshColors,
     PaletteChoice? blendedChoice,
     int? blendedAiIndex,
+    BlendedPaletteColors? customBlendedColors,
     bool applyToSameAlbum = false,
   }) async {
     final seedMeta = await _db.getSongMetadata(songPath);
@@ -3356,8 +3359,24 @@ class AudioService extends Notifier<AudioSnapshot> {
           : <String, Color>{};
       final currentProfile = ThemeColorHelper.readPaletteProfile(existingBlob);
 
+      final hasIncomingCustomMesh =
+          customMeshColors != null && customMeshColors.length >= 4;
       List<Color>? algoMeshBackup = currentProfile.algoMeshColors;
-      if (meshChoice == PaletteChoice.algorithm && algoMeshBackup == null) {
+      if (hasIncomingCustomMesh &&
+          algoMeshBackup == null &&
+          currentProfile.meshActive == PaletteChoice.algorithm &&
+          baseColors.containsKey('mesh1') &&
+          baseColors.containsKey('mesh2') &&
+          baseColors.containsKey('mesh3') &&
+          baseColors.containsKey('mesh4')) {
+        algoMeshBackup = List<Color>.unmodifiable([
+          baseColors['mesh1']!.withAlpha(255),
+          baseColors['mesh2']!.withAlpha(255),
+          baseColors['mesh3']!.withAlpha(255),
+          baseColors['mesh4']!.withAlpha(255),
+        ]);
+      } else if (meshChoice == PaletteChoice.algorithm &&
+          algoMeshBackup == null) {
         final recomputed = await artworkThemeService.getTrackArtworkTheme(
           path,
           controller: _player,
@@ -3388,14 +3407,35 @@ class AudioService extends Notifier<AudioSnapshot> {
         }
       }
 
+      final List<Color>? effectiveCustomMesh = hasIncomingCustomMesh
+          ? List<Color>.unmodifiable(
+              customMeshColors.take(4).map((c) => c.withAlpha(255)),
+            )
+          : currentProfile.customMeshColors;
+      final BlendedPaletteColors? effectiveCustomBlended =
+          customBlendedColors != null
+          ? BlendedPaletteColors(
+              landscapeNear: customBlendedColors.landscapeNear.withAlpha(255),
+              landscapeFar: customBlendedColors.landscapeFar.withAlpha(255),
+              portraitNear: customBlendedColors.portraitNear.withAlpha(255),
+              portraitFar: customBlendedColors.portraitFar.withAlpha(255),
+            )
+          : currentProfile.customBlendedColors;
+
       final nextMeshActive = switch (meshChoice) {
         PaletteChoice.algorithm => PaletteChoice.algorithm,
         PaletteChoice.ai when currentProfile.hasAiMesh => PaletteChoice.ai,
+        PaletteChoice.custom
+            when effectiveCustomMesh != null &&
+                effectiveCustomMesh.length >= 4 =>
+          PaletteChoice.custom,
         _ => currentProfile.meshActive,
       };
       final nextBlendedActive = switch (blendedChoice) {
         PaletteChoice.algorithm => PaletteChoice.algorithm,
         PaletteChoice.ai when currentProfile.hasAiBlended => PaletteChoice.ai,
+        PaletteChoice.custom when effectiveCustomBlended != null =>
+          PaletteChoice.custom,
         _ => currentProfile.blendedActive,
       };
 
@@ -3413,6 +3453,8 @@ class AudioService extends Notifier<AudioSnapshot> {
         activeAiMeshIndex: nextMeshAiIndex,
         blendedActive: nextBlendedActive,
         activeAiBlendedIndex: nextBlendedAiIndex,
+        customMeshColors: effectiveCustomMesh,
+        customBlendedColors: effectiveCustomBlended,
       );
 
       final blob = ThemeColorHelper.buildPaletteBlob(

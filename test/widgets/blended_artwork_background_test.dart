@@ -718,8 +718,8 @@ void main() {
       expect(portrait.farColor, const Color(0xFF503020));
     });
 
-    test('clamps overly bright AI blended colors for white lyric readability', () {
-      final palette = BlendedArtworkPalette.resolve(
+    test('clamps overly bright AI blended colors with relaxed luminance cap while preserving airy bright tones', () {
+      final whitePalette = BlendedArtworkPalette.resolve(
         edgeColor: const Color(0xFF222222),
         themeColors: const {
           'blendedLandscapeNear': Color(0xFFFFFFFF),
@@ -728,9 +728,34 @@ void main() {
         isLandscape: true,
       );
 
-      expect(palette.seamColor, const Color(0xFF222222));
-      expect(palette.settledNearColor.computeLuminance(), lessThanOrEqualTo(0.45));
-      expect(palette.farColor.computeLuminance(), lessThanOrEqualTo(0.45));
+      expect(whitePalette.seamColor, const Color(0xFF222222));
+      expect(
+        whitePalette.settledNearColor.computeLuminance(),
+        lessThanOrEqualTo(BlendedArtworkPalette.aiCustomMaxLuminance + 0.01),
+      );
+      expect(
+        whitePalette.farColor.computeLuminance(),
+        lessThanOrEqualTo(BlendedArtworkPalette.aiCustomMaxLuminance + 0.01),
+      );
+
+      // A bright airy color between algorithm cap (0.44) and AI cap (0.54)
+      // should not be darkened when chosen via AI palette.
+      const airyColor = Color(0xFFBAC0C6); // luminance ~0.51
+      expect(airyColor.computeLuminance(), greaterThan(0.44));
+      expect(
+        airyColor.computeLuminance(),
+        lessThanOrEqualTo(BlendedArtworkPalette.aiCustomMaxLuminance),
+      );
+      final airyPalette = BlendedArtworkPalette.resolve(
+        edgeColor: const Color(0xFF222222),
+        themeColors: const {
+          'blendedLandscapeNear': airyColor,
+          'blendedLandscapeFar': airyColor,
+        },
+        isLandscape: true,
+      );
+      expect(airyPalette.settledNearColor, airyColor);
+      expect(airyPalette.farColor, airyColor);
     });
 
     test('uses algoMesh1/algoMesh2 when blended is in algorithm mode to avoid AI mesh leakage', () {

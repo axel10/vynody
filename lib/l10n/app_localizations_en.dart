@@ -7130,7 +7130,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get aiPaletteSchemePanelHint =>
-      'Choose between algorithmic extraction and your saved AI palette independently for each background mode.';
+      'Choose independently among algorithmic extraction, your custom palette, and saved AI palettes for each background mode.';
 
   @override
   String get aiPaletteAlgorithmSchemeTitle => 'Algorithmic Palette';
@@ -7208,4 +7208,56 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get aiPaletteIntroDescription =>
       'When automatic color extraction falls short, AI Palette Suggestions sends the album artwork and sampled edge colors to a vision model to propose two contrasted schemes—one dark/immersive and one bright/airy—for both the mesh background and landscape/portrait blended artwork modes.';
+
+  @override
+  String get paletteCustomSchemeTitle => 'Custom Palette';
+
+  @override
+  String get paletteCustomSchemeDesc =>
+      'Pick colors from the artwork or enter hex codes';
+
+  @override
+  String get paletteCustomNotConfigured =>
+      'No custom palette configured for this mode yet';
+
+  @override
+  String get paletteCustomPickAction => 'Pick Colors';
+
+  @override
+  String get paletteCustomEditAction => 'Edit';
+
+  @override
+  String get paletteCustomEditorTitle => 'Manual Color Picker';
+
+  @override
+  String get paletteCustomCoverHint =>
+      'Click or drag anywhere on the artwork to sample a color';
+
+  @override
+  String get paletteCustomNoCoverHint =>
+      'No artwork available for this track. Enter a hex code or use the color wheel instead.';
+
+  @override
+  String get paletteCustomHexLabel => 'Hex Color';
+
+  @override
+  String get paletteCustomHexInvalid =>
+      'Enter a 6-digit hex code, e.g. #1E293B';
+
+  @override
+  String get paletteCustomColorWheel => 'Color Wheel';
+
+  @override
+  String paletteCustomMeshSlot(int index) {
+    return 'Color $index';
+  }
+
+  @override
+  String get paletteCustomNearColor => 'Near Base';
+
+  @override
+  String get paletteCustomFarColor => 'Far Accent';
+
+  @override
+  String get paletteCustomConfirm => 'Use Palette';
 }

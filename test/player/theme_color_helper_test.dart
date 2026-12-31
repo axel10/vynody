@@ -426,4 +426,177 @@ void main() {
       );
     });
   });
+
+  group('ThemeColorHelper - custom palette & hex helpers', () {
+    test('serializes and restores independent custom mesh and blended palettes', () {
+      const algoMesh = [
+        Color(0xFF111111),
+        Color(0xFF222222),
+        Color(0xFF333333),
+        Color(0xFF444444),
+      ];
+      const customMesh = [
+        Color(0xFF1A2B3C),
+        Color(0xFF2B3C4D),
+        Color(0xFF3C4D5E),
+        Color(0xFF4D5E6F),
+      ];
+      const customBlended = BlendedPaletteColors(
+        landscapeNear: Color(0xFF102030),
+        landscapeFar: Color(0xFF203040),
+        portraitNear: Color(0xFF304050),
+        portraitFar: Color(0xFF405060),
+      );
+
+      // Mesh custom only
+      const meshOnly = SongPaletteProfile(
+        meshActive: PaletteChoice.custom,
+        blendedActive: PaletteChoice.algorithm,
+        algoMeshColors: algoMesh,
+        customMeshColors: customMesh,
+      );
+      final meshBlob = ThemeColorHelper.buildPaletteBlob(const {}, meshOnly);
+      expect(
+        ThemeColorHelper.readPaletteSource(meshBlob),
+        ThemeColorHelper.paletteSourceCustom,
+      );
+      expect(ThemeColorHelper.isAiLockedPaletteBlob(meshBlob), isTrue);
+      expect(ThemeColorHelper.hasSavedAiPalette(meshBlob), isFalse);
+
+      final meshColors = ThemeColorHelper.blobToColors(meshBlob);
+      expect(meshColors['mesh1'], customMesh[0]);
+      expect(meshColors['mesh4'], customMesh[3]);
+      expect(meshColors[ThemeColorHelper.algoMesh1Key], algoMesh[0]);
+      expect(meshColors[ThemeColorHelper.algoMesh2Key], algoMesh[1]);
+      expect(
+        meshColors.containsKey(ThemeColorHelper.blendedLandscapeNearKey),
+        isFalse,
+      );
+
+      final parsedMeshOnly = ThemeColorHelper.readPaletteProfile(meshBlob);
+      expect(parsedMeshOnly.meshActive, PaletteChoice.custom);
+      expect(parsedMeshOnly.blendedActive, PaletteChoice.algorithm);
+      expect(parsedMeshOnly.customMeshColors, customMesh);
+      expect(parsedMeshOnly.customBlendedColors, isNull);
+
+      // Blended custom only
+      const blendedOnly = SongPaletteProfile(
+        meshActive: PaletteChoice.algorithm,
+        blendedActive: PaletteChoice.custom,
+        algoMeshColors: algoMesh,
+        customBlendedColors: customBlended,
+      );
+      final blendedBlob = ThemeColorHelper.buildPaletteBlob(
+        const {},
+        blendedOnly,
+      );
+      expect(ThemeColorHelper.isAiLockedPaletteBlob(blendedBlob), isTrue);
+      final blendedColors = ThemeColorHelper.blobToColors(blendedBlob);
+      expect(blendedColors['mesh1'], algoMesh[0]);
+      expect(
+        blendedColors[ThemeColorHelper.blendedLandscapeNearKey],
+        customBlended.landscapeNear,
+      );
+      expect(
+        blendedColors[ThemeColorHelper.blendedPortraitFarKey],
+        customBlended.portraitFar,
+      );
+      final parsedBlendedOnly = ThemeColorHelper.readPaletteProfile(
+        blendedBlob,
+      );
+      expect(parsedBlendedOnly.meshActive, PaletteChoice.algorithm);
+      expect(parsedBlendedOnly.blendedActive, PaletteChoice.custom);
+      expect(
+        parsedBlendedOnly.customBlendedColors!.portraitNear,
+        customBlended.portraitNear,
+      );
+    });
+
+    test('coexists with AI schemes without overwriting when switching modes', () {
+      const algoMesh = [
+        Color(0xFF111111),
+        Color(0xFF222222),
+        Color(0xFF333333),
+        Color(0xFF444444),
+      ];
+      const aiMesh = [
+        Color(0xFFAA1111),
+        Color(0xFFBB2222),
+        Color(0xFFCC3333),
+        Color(0xFFDD4444),
+      ];
+      const customMesh = [
+        Color(0xFF11AA22),
+        Color(0xFF22BB33),
+        Color(0xFF33CC44),
+        Color(0xFF44DD55),
+      ];
+
+      const profile = SongPaletteProfile(
+        meshActive: PaletteChoice.custom,
+        algoMeshColors: algoMesh,
+        aiMeshSchemes: [SavedMeshPaletteScheme(name: 'AI', colors: aiMesh)],
+        customMeshColors: customMesh,
+      );
+      final blob = ThemeColorHelper.buildPaletteBlob(const {}, profile);
+      expect(
+        ThemeColorHelper.readPaletteSource(blob),
+        ThemeColorHelper.paletteSourceAi,
+      );
+      expect(ThemeColorHelper.isAiLockedPaletteBlob(blob), isTrue);
+
+      final parsed = ThemeColorHelper.readPaletteProfile(blob);
+      expect(parsed.meshActive, PaletteChoice.custom);
+      expect(parsed.aiMeshColors, aiMesh);
+      expect(parsed.customMeshColors, customMesh);
+
+      final aiActive = ThemeColorHelper.resolveActiveColors(
+        const {},
+        parsed.copyWith(meshActive: PaletteChoice.ai),
+      );
+      expect(aiActive['mesh1'], aiMesh[0]);
+      expect(aiActive[ThemeColorHelper.algoMesh1Key], algoMesh[0]);
+
+      final algoActive = ThemeColorHelper.resolveActiveColors(
+        const {},
+        parsed.copyWith(meshActive: PaletteChoice.algorithm),
+      );
+      expect(algoActive['mesh1'], algoMesh[0]);
+      expect(algoActive.containsKey(ThemeColorHelper.algoMesh1Key), isFalse);
+    });
+
+    test('falls back to algorithm when active choice lacks saved custom colors', () {
+      final raw = Uint8List.fromList(
+        utf8.encode(
+          jsonEncode({
+            ThemeColorHelper.meshActiveKey: 'custom',
+            ThemeColorHelper.blendedActiveKey: 'custom',
+            'mesh1': const Color(0xFF112233).toARGB32(),
+            'mesh2': const Color(0xFF223344).toARGB32(),
+            'mesh3': const Color(0xFF334455).toARGB32(),
+            'mesh4': const Color(0xFF445566).toARGB32(),
+          }),
+        ),
+      );
+      final parsed = ThemeColorHelper.readPaletteProfile(raw);
+      expect(parsed.meshActive, PaletteChoice.algorithm);
+      expect(parsed.blendedActive, PaletteChoice.algorithm);
+    });
+
+    test('formatHexRgb and parseHexColor handle edge cases', () {
+      expect(ThemeColorHelper.formatHexRgb(const Color(0x801A2B3C)), '#1A2B3C');
+      expect(ThemeColorHelper.formatHexRgb(const Color(0xFF00050A)), '#00050A');
+
+      expect(ThemeColorHelper.parseHexColor('#1e293b'), const Color(0xFF1E293B));
+      expect(ThemeColorHelper.parseHexColor('  1E293B  '), const Color(0xFF1E293B));
+      expect(ThemeColorHelper.parseHexColor('#abc'), const Color(0xFFAABBCC));
+      expect(ThemeColorHelper.parseHexColor('f0a'), const Color(0xFFFF00AA));
+
+      expect(ThemeColorHelper.parseHexColor(''), isNull);
+      expect(ThemeColorHelper.parseHexColor('#12345'), isNull);
+      expect(ThemeColorHelper.parseHexColor('#1234567'), isNull);
+      expect(ThemeColorHelper.parseHexColor('#GGGGGG'), isNull);
+      expect(ThemeColorHelper.parseHexColor('not-a-color'), isNull);
+    });
+  });
 }

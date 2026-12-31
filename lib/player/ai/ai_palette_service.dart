@@ -216,10 +216,27 @@ class AiPaletteService {
         '- The app has two background modes that both place WHITE lyrics and translucent frosted controls on top:',
       )
       ..writeln(
-        '  1. Flowing Mesh Background: 4 soft colors (mesh1..mesh4) blended across the entire screen.',
+        '  1. Flowing Mesh Background: 4 soft colors (mesh1..mesh4) blended across the entire screen. Even for minimalist covers, keep subtle tonal variation across the 4 colors so the animated mesh breathes softly.',
       )
       ..writeln(
-        '  2. Blended Artwork Background (Apple Music TV style): the artwork sits on the left edge (landscape) or top edge (portrait). The app keeps the real sampled cover edge color strictly at the seam to avoid any visible gap, then smoothly gradients into "near" (text area) and "far" (outer ambient area).',
+        '  2. Blended Artwork Background (Apple Music TV style): the artwork sits on the left edge (landscape) or top edge (portrait). The app keeps the real sampled cover edge color strictly at the seam to avoid any visible gap, then transitions into "near" (text area) and "far" (outer ambient area).',
+      )
+      ..writeln()
+      ..writeln('Aesthetic direction (Apple Music editorial restraint):')
+      ..writeln(
+        '- Embrace Apple Music\'s refined, restrained editorial aesthetic: honor the cover\'s original visual language and negative space instead of forcing showy multi-hue gradients.',
+      )
+      ..writeln(
+        '- For Blended Artwork Background, a visible gradient is NOT required. If the cover features a large solid color block or minimalist flat backdrop (and its luminance keeps white lyrics legible), let "near" and "far" be IDENTICAL or nearly identical to the sampled edge color so the right/bottom panel extends cleanly as a seamless solid color field.',
+      )
+      ..writeln(
+        '- Exception for near-white / very pale solid backdrops: do NOT leave the panel near-white; gently settle from the bright seam into a slightly deeper, harmonious solid or subtly shaded tone so white lyrics remain clearly legible.',
+      )
+      ..writeln(
+        '- When the cover is visually complex or richly lit, use a smooth, restrained tonal transition between "near" and "far".',
+      )
+      ..writeln(
+        '- On solid-color covers, prefer the faithful flat/near-flat solid continuation for the primary recommendation ("isPrimary": true), while the 2 alternatives ("isPrimary": false) may explore subtle ambient gradients or secondary cover hues.',
       )
       ..writeln()
       ..writeln('Hard constraints:')
@@ -508,7 +525,7 @@ class AiPaletteService {
     return null;
   }
 
-  /// 向用户配置的视觉模型发起请求，生成一暗一亮 2 套配色方案。
+  /// 向用户配置的视觉模型发起请求，生成暗调与亮调共 6 套配色方案。
   Future<List<AiPaletteScheme>> suggestPalettes({
     required Uint8List coverBytes,
     required LyricsAiModelSelection selection,

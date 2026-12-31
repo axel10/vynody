@@ -14,7 +14,6 @@ import 'package:vynody/player/metadata/metadata_database.dart';
 import 'package:vynody/player/metadata/metadata_helper.dart';
 import 'package:vynody/player/metadata/video_cover_service.dart';
 import 'package:vynody/player/pro/app_channel.dart';
-import 'package:vynody/player/settings/theme_color_helper.dart';
 import 'package:vynody/utils/app_icons.dart';
 import 'package:vynody/utils/app_snack_bar.dart';
 import 'package:vynody/utils/artwork_export_helper.dart';
@@ -62,10 +61,6 @@ class PlaybackAlbumArt extends ConsumerWidget {
         (bytes != null && bytes.isNotEmpty) ||
         (path != null && File(path).existsSync());
 
-    final bool hasSavedAiPalette = ThemeColorHelper.hasSavedAiPalette(
-      currentMusic.themeColorsBlob,
-    );
-
     final selected = await AppContextMenu.show<String>(
       context: context,
       position: globalPosition,
@@ -99,15 +94,14 @@ class PlaybackAlbumArt extends ConsumerWidget {
             icon: AppIcons.pick(AppIcons.palette, Icons.palette_outlined),
             context: context,
           ),
-          if (hasSavedAiPalette)
-            buildContextMenuItem<String>(
-              value: 'palette_schemes',
-              enabled: true,
-              label: l10n.aiPaletteSchemePanelAction,
-              icon: AppIcons.pick(AppIcons.sliders, Icons.tune_rounded),
-              context: context,
-            ),
         ],
+        buildContextMenuItem<String>(
+          value: 'palette_schemes',
+          enabled: true,
+          label: l10n.aiPaletteSchemePanelAction,
+          icon: AppIcons.pick(AppIcons.sliders, Icons.tune_rounded),
+          context: context,
+        ),
       ],
     );
 

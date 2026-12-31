@@ -6799,7 +6799,8 @@ class AppLocalizationsZh extends AppLocalizations {
   String get aiPaletteSchemePanelTitle => '配色方案';
 
   @override
-  String get aiPaletteSchemePanelHint => '可分别为不同背景模式选择算法取色或已生成的 AI 配色，互不影响。';
+  String get aiPaletteSchemePanelHint =>
+      '可分别为不同背景模式选择算法取色、手动自定义配色或已生成的 AI 配色，互不影响。';
 
   @override
   String get aiPaletteAlgorithmSchemeTitle => '算法配色';
@@ -6874,6 +6875,53 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String get aiPaletteIntroDescription =>
       '当您对当前曲目的自动取色效果不满意时，AI 配色建议可将专辑封面与真实边缘采样色提交至视觉模型，一次生成深邃暗调与明快亮调两套流变背景及横竖屏融合封面方案，供您预览并择优应用。';
+
+  @override
+  String get paletteCustomSchemeTitle => '手动配色';
+
+  @override
+  String get paletteCustomSchemeDesc => '从封面取色或输入色号自定义背景色彩';
+
+  @override
+  String get paletteCustomNotConfigured => '该背景模式尚未自定义配色';
+
+  @override
+  String get paletteCustomPickAction => '手动取色';
+
+  @override
+  String get paletteCustomEditAction => '编辑配色';
+
+  @override
+  String get paletteCustomEditorTitle => '手动取色';
+
+  @override
+  String get paletteCustomCoverHint => '点击或拖动封面任意位置即可实时取色';
+
+  @override
+  String get paletteCustomNoCoverHint => '当前曲目暂无可用封面，可直接输入色号或使用色盘调色';
+
+  @override
+  String get paletteCustomHexLabel => '十六进制色号';
+
+  @override
+  String get paletteCustomHexInvalid => '请输入 6 位十六进制色号，例如 #1E293B';
+
+  @override
+  String get paletteCustomColorWheel => '色盘微调';
+
+  @override
+  String paletteCustomMeshSlot(int index) {
+    return '流变色 $index';
+  }
+
+  @override
+  String get paletteCustomNearColor => '近端底色';
+
+  @override
+  String get paletteCustomFarColor => '远端氛围色';
+
+  @override
+  String get paletteCustomConfirm => '使用此配色';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).

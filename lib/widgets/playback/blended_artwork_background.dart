@@ -115,6 +115,9 @@ class BlendedArtworkPalette {
     farColor: Color(0xFF1E2128),
   );
 
+  /// AI 融合封面配色的相对亮度上限（相较算法模式的 0.44 适度放宽，以保留亮调通透感同时防止纯白吞字）。
+  static const double aiCustomMaxLuminance = 1;
+
   /// 将颜色的相对亮度压制到不超过 [maxLuminance]，尽量保留原色相与饱和度。
   static Color clampLuminanceMax(Color color, double maxLuminance) {
     final Color opaque = color.withAlpha(255);
@@ -196,8 +199,8 @@ class BlendedArtworkPalette {
     if (customNear != null && customFar != null) {
       return BlendedArtworkPalette(
         seamColor: seamColor,
-        settledNearColor: clampLuminanceMax(customNear, 0.44),
-        farColor: clampLuminanceMax(customFar, 0.44),
+        settledNearColor: clampLuminanceMax(customNear, aiCustomMaxLuminance),
+        farColor: clampLuminanceMax(customFar, aiCustomMaxLuminance),
       );
     }
 

@@ -6,7 +6,7 @@ import 'package:flutter/material.dart';
 enum PaletteBackgroundMode { mesh, blended }
 
 /// 单个背景模式当前启用的配色方案类型。
-enum PaletteChoice { algorithm, ai }
+enum PaletteChoice { algorithm, ai, custom }
 
 /// AI 配色方案的明暗基调分组。
 enum PaletteTone { dark, bright }
@@ -182,7 +182,7 @@ class SavedBlendedPaletteScheme {
   }
 }
 
-/// 单曲配色档案：同时保存算法原色备份、已保存的 AI 配色列表与各模式当前启用项。
+/// 单曲配色档案：同时保存算法原色备份、已保存的 AI 配色列表、手动配色与各模式当前启用项。
 @immutable
 class SongPaletteProfile {
   const SongPaletteProfile({
@@ -193,6 +193,8 @@ class SongPaletteProfile {
     this.activeAiMeshIndex = 0,
     this.aiBlendedSchemes = const [],
     this.activeAiBlendedIndex = 0,
+    this.customMeshColors,
+    this.customBlendedColors,
   });
 
   final PaletteChoice meshActive;
@@ -209,9 +211,20 @@ class SongPaletteProfile {
   final List<SavedBlendedPaletteScheme> aiBlendedSchemes;
   final int activeAiBlendedIndex;
 
+  /// 用户手动自定义的动态流变 4 色配色（与 AI 方案独立存储）。
+  final List<Color>? customMeshColors;
+
+  /// 用户手动自定义的融合封面横/竖屏双色配色（与 AI 方案独立存储）。
+  final BlendedPaletteColors? customBlendedColors;
+
   bool get hasAiMesh => aiMeshSchemes.isNotEmpty;
   bool get hasAiBlended => aiBlendedSchemes.isNotEmpty;
   bool get hasSavedAiPalette => hasAiMesh || hasAiBlended;
+  bool get hasCustomMesh =>
+      customMeshColors != null && customMeshColors!.length >= 4;
+  bool get hasCustomBlended => customBlendedColors != null;
+  bool get hasSavedCustomPalette => hasCustomMesh || hasCustomBlended;
+  bool get hasSavedLockedPalette => hasSavedAiPalette || hasSavedCustomPalette;
   bool get isAnyAiActive =>
       (meshActive == PaletteChoice.ai && hasAiMesh) ||
       (blendedActive == PaletteChoice.ai && hasAiBlended);
@@ -241,6 +254,8 @@ class SongPaletteProfile {
     int? activeAiMeshIndex,
     List<SavedBlendedPaletteScheme>? aiBlendedSchemes,
     int? activeAiBlendedIndex,
+    List<Color>? customMeshColors,
+    BlendedPaletteColors? customBlendedColors,
   }) {
     return SongPaletteProfile(
       meshActive: meshActive ?? this.meshActive,
@@ -250,6 +265,8 @@ class SongPaletteProfile {
       activeAiMeshIndex: activeAiMeshIndex ?? this.activeAiMeshIndex,
       aiBlendedSchemes: aiBlendedSchemes ?? this.aiBlendedSchemes,
       activeAiBlendedIndex: activeAiBlendedIndex ?? this.activeAiBlendedIndex,
+      customMeshColors: customMeshColors ?? this.customMeshColors,
+      customBlendedColors: customBlendedColors ?? this.customBlendedColors,
     );
   }
 }
@@ -260,6 +277,9 @@ class ThemeColorHelper {
 
   /// 配色来源值：由 AI 配色建议生成并锁定，自动扫描/重算不得覆盖。
   static const String paletteSourceAi = 'ai';
+
+  /// 配色来源值：由用户手动自定义并锁定，自动扫描/重算不得覆盖。
+  static const String paletteSourceCustom = 'custom';
 
   /// 融合封面横屏近端 / 远端 AI 配色键。
   static const String blendedLandscapeNearKey = 'blendedLandscapeNear';
@@ -286,12 +306,49 @@ class ThemeColorHelper {
   static const String aiMeshActiveIndexKey = '__aiMeshActiveIndex';
   static const String aiBlendedSchemesKey = '__aiBlendedSchemes';
   static const String aiBlendedActiveIndexKey = '__aiBlendedActiveIndex';
+  static const String customMeshKey = '__customMesh';
+  static const String customBlendedKey = '__customBlended';
 
-  static String _choiceToWire(PaletteChoice choice) =>
-      choice == PaletteChoice.ai ? 'ai' : 'algorithm';
+  static String _choiceToWire(PaletteChoice choice) => switch (choice) {
+    PaletteChoice.ai => 'ai',
+    PaletteChoice.custom => 'custom',
+    PaletteChoice.algorithm => 'algorithm',
+  };
 
-  static PaletteChoice _choiceFromWire(dynamic raw) =>
-      raw == 'ai' ? PaletteChoice.ai : PaletteChoice.algorithm;
+  static PaletteChoice _choiceFromWire(dynamic raw) => switch (raw) {
+    'ai' => PaletteChoice.ai,
+    'custom' => PaletteChoice.custom,
+    _ => PaletteChoice.algorithm,
+  };
+
+  /// 将颜色格式化为大写 `#RRGGBB` 十六进制字符串。
+  static String formatHexRgb(Color color) {
+    final value = color.toARGB32() & 0x00FFFFFF;
+    return '#${value.toRadixString(16).padLeft(6, '0').toUpperCase()}';
+  }
+
+  /// 解析用户输入的十六进制色号（支持可选前导 `#`、6 位 `RRGGBB` 或 3 位 `RGB` 简写）。
+  /// 输入不合法时返回 `null`。
+  static Color? parseHexColor(String raw) {
+    var cleaned = raw.trim();
+    if (cleaned.startsWith('#')) {
+      cleaned = cleaned.substring(1);
+    }
+    if (cleaned.length == 3) {
+      final buffer = StringBuffer();
+      for (var i = 0; i < 3; i++) {
+        buffer
+          ..write(cleaned[i])
+          ..write(cleaned[i]);
+      }
+      cleaned = buffer.toString();
+    }
+    if (cleaned.length != 6) return null;
+    if (!RegExp(r'^[0-9a-fA-F]{6}$').hasMatch(cleaned)) return null;
+    final rgb = int.tryParse(cleaned, radix: 16);
+    if (rgb == null) return null;
+    return Color(0xFF000000 | rgb);
+  }
 
   static List<Color>? _parseColorList(dynamic raw, {int minLength = 4}) {
     if (raw is! List || raw.length < minLength) return null;
@@ -365,7 +422,9 @@ class ThemeColorHelper {
           map.containsKey(aiMeshKey) ||
           map.containsKey(aiBlendedKey) ||
           map.containsKey(aiMeshSchemesKey) ||
-          map.containsKey(aiBlendedSchemesKey);
+          map.containsKey(aiBlendedSchemesKey) ||
+          map.containsKey(customMeshKey) ||
+          map.containsKey(customBlendedKey);
 
       if (hasProfileKeys) {
         final meshActive = _choiceFromWire(map[meshActiveKey]);
@@ -428,18 +487,29 @@ class ThemeColorHelper {
             ? rawBlendedIndex.clamp(0, aiBlendedSchemes.length - 1)
             : 0;
 
+        final customMeshColors = _parseColorList(map[customMeshKey]);
+        final customBlendedColors = BlendedPaletteColors.fromJson(
+          map[customBlendedKey],
+        );
+
         if (algoMesh == null && meshActive == PaletteChoice.algorithm) {
           algoMesh = _extractMeshFromMap(map);
         }
+        final resolvedMeshActive = switch (meshActive) {
+          PaletteChoice.ai when aiMeshSchemes.isNotEmpty => PaletteChoice.ai,
+          PaletteChoice.custom when customMeshColors != null =>
+            PaletteChoice.custom,
+          _ => PaletteChoice.algorithm,
+        };
+        final resolvedBlendedActive = switch (blendedActive) {
+          PaletteChoice.ai when aiBlendedSchemes.isNotEmpty => PaletteChoice.ai,
+          PaletteChoice.custom when customBlendedColors != null =>
+            PaletteChoice.custom,
+          _ => PaletteChoice.algorithm,
+        };
         return SongPaletteProfile(
-          meshActive:
-              (meshActive == PaletteChoice.ai && aiMeshSchemes.isNotEmpty)
-              ? PaletteChoice.ai
-              : PaletteChoice.algorithm,
-          blendedActive:
-              (blendedActive == PaletteChoice.ai && aiBlendedSchemes.isNotEmpty)
-              ? PaletteChoice.ai
-              : PaletteChoice.algorithm,
+          meshActive: resolvedMeshActive,
+          blendedActive: resolvedBlendedActive,
           algoMeshColors: algoMesh,
           aiMeshSchemes: List<SavedMeshPaletteScheme>.unmodifiable(
             aiMeshSchemes,
@@ -449,6 +519,8 @@ class ThemeColorHelper {
             aiBlendedSchemes,
           ),
           activeAiBlendedIndex: activeAiBlendedIndex,
+          customMeshColors: customMeshColors,
+          customBlendedColors: customBlendedColors,
         );
       }
 
@@ -484,9 +556,13 @@ class ThemeColorHelper {
   static bool hasSavedAiPalette(Uint8List? blob) =>
       readPaletteProfile(blob).hasSavedAiPalette;
 
-  /// 判断配色 blob 是否为 AI 锁定配色（包含仅保存但暂时切回算法模式的情形）。
-  static bool isAiLockedPaletteBlob(Uint8List? blob) =>
-      readPaletteSource(blob) == paletteSourceAi || hasSavedAiPalette(blob);
+  /// 判断配色 blob 是否为锁定配色（AI 或用户手动配色，包含仅保存但暂时切回算法模式的情形）。
+  static bool isAiLockedPaletteBlob(Uint8List? blob) {
+    final source = readPaletteSource(blob);
+    return source == paletteSourceAi ||
+        source == paletteSourceCustom ||
+        readPaletteProfile(blob).hasSavedLockedPalette;
+  }
 
   /// 根据当前档案解析顶层激活色值映射，确保流变与融合封面互不串味。
   static Map<String, Color> resolveActiveColors(
@@ -512,6 +588,18 @@ class ThemeColorHelper {
         resolved[algoMesh1Key] = profile.algoMeshColors![0].withAlpha(255);
         resolved[algoMesh2Key] = profile.algoMeshColors![1].withAlpha(255);
       }
+    } else if (profile.meshActive == PaletteChoice.custom &&
+        profile.hasCustomMesh) {
+      final customMesh = profile.customMeshColors!;
+      resolved['mesh1'] = customMesh[0].withAlpha(255);
+      resolved['mesh2'] = customMesh[1].withAlpha(255);
+      resolved['mesh3'] = customMesh[2].withAlpha(255);
+      resolved['mesh4'] = customMesh[3].withAlpha(255);
+      if (profile.algoMeshColors != null &&
+          profile.algoMeshColors!.length >= 2) {
+        resolved[algoMesh1Key] = profile.algoMeshColors![0].withAlpha(255);
+        resolved[algoMesh2Key] = profile.algoMeshColors![1].withAlpha(255);
+      }
     } else if (profile.algoMeshColors != null &&
         profile.algoMeshColors!.length >= 4) {
       final algoMesh = profile.algoMeshColors!;
@@ -523,6 +611,13 @@ class ThemeColorHelper {
 
     if (profile.blendedActive == PaletteChoice.ai && profile.hasAiBlended) {
       final blended = profile.aiBlendedColors!;
+      resolved[blendedLandscapeNearKey] = blended.landscapeNear.withAlpha(255);
+      resolved[blendedLandscapeFarKey] = blended.landscapeFar.withAlpha(255);
+      resolved[blendedPortraitNearKey] = blended.portraitNear.withAlpha(255);
+      resolved[blendedPortraitFarKey] = blended.portraitFar.withAlpha(255);
+    } else if (profile.blendedActive == PaletteChoice.custom &&
+        profile.hasCustomBlended) {
+      final blended = profile.customBlendedColors!;
       resolved[blendedLandscapeNearKey] = blended.landscapeNear.withAlpha(255);
       resolved[blendedLandscapeFarKey] = blended.landscapeFar.withAlpha(255);
       resolved[blendedPortraitNearKey] = blended.portraitNear.withAlpha(255);
@@ -568,8 +663,19 @@ class ThemeColorHelper {
         profile.aiBlendedSchemes.length - 1,
       );
     }
+    if (profile.hasCustomMesh) {
+      jsonMap[customMeshKey] = profile.customMeshColors!
+          .take(4)
+          .map((c) => c.withAlpha(255).toARGB32())
+          .toList(growable: false);
+    }
+    if (profile.hasCustomBlended) {
+      jsonMap[customBlendedKey] = profile.customBlendedColors!.toJson();
+    }
     if (profile.hasSavedAiPalette) {
       jsonMap[paletteSourceKey] = paletteSourceAi;
+    } else if (profile.hasSavedCustomPalette) {
+      jsonMap[paletteSourceKey] = paletteSourceCustom;
     }
     return Uint8List.fromList(utf8.encode(jsonEncode(jsonMap)));
   }

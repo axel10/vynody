@@ -1,6 +1,9 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:vynody/dialogs/ai_palette_suggestion_dialog.dart';
+import 'package:vynody/dialogs/custom_palette_editor_dialog.dart';
 import 'package:vynody/l10n/app_localizations.dart';
 import 'package:vynody/models/music_file.dart';
 import 'package:vynody/player/audio/audio_riverpod.dart';
@@ -54,6 +57,7 @@ Future<void> showPaletteSchemePickerDialog(
         song: song,
         profile: profile,
         edgeSample: edgeSample,
+        coverBytes: resolvedBytes,
         originalColors: originalColors,
         initialMode: initialMode,
       );
@@ -70,6 +74,7 @@ class _PaletteSchemePickerDialog extends ConsumerStatefulWidget {
     required this.song,
     required this.profile,
     required this.edgeSample,
+    required this.coverBytes,
     required this.originalColors,
     required this.initialMode,
   });
@@ -77,6 +82,7 @@ class _PaletteSchemePickerDialog extends ConsumerStatefulWidget {
   final MusicFile song;
   final SongPaletteProfile profile;
   final BlendedArtworkEdgeSample? edgeSample;
+  final Uint8List? coverBytes;
   final Map<String, Color> originalColors;
   final PaletteBackgroundMode initialMode;
 
@@ -92,6 +98,8 @@ class _PaletteSchemePickerDialogState
   late int _meshAiIndex;
   late PaletteChoice _blendedChoice;
   late int _blendedAiIndex;
+  List<Color>? _customMeshColors;
+  BlendedPaletteColors? _customBlendedColors;
   bool _applyToSameAlbum = false;
   bool _isApplying = false;
   bool _applied = false;
@@ -111,6 +119,8 @@ class _PaletteSchemePickerDialogState
     _meshAiIndex = widget.profile.activeAiMeshIndex;
     _blendedChoice = widget.profile.blendedActive;
     _blendedAiIndex = widget.profile.activeAiBlendedIndex;
+    _customMeshColors = widget.profile.customMeshColors;
+    _customBlendedColors = widget.profile.customBlendedColors;
   }
 
   @override
@@ -130,7 +140,75 @@ class _PaletteSchemePickerDialogState
       activeAiMeshIndex: _meshAiIndex,
       blendedActive: _blendedChoice,
       activeAiBlendedIndex: _blendedAiIndex,
+      customMeshColors: _customMeshColors,
+      customBlendedColors: _customBlendedColors,
     );
+  }
+
+  List<Color> _resolveCurrentMeshColorsForEdit() {
+    if (_meshChoice == PaletteChoice.custom &&
+        _customMeshColors != null &&
+        _customMeshColors!.length >= 4) {
+      return _customMeshColors!.take(4).toList(growable: false);
+    }
+    if (_meshChoice == PaletteChoice.ai && widget.profile.hasAiMesh) {
+      final index = _meshAiIndex.clamp(
+        0,
+        widget.profile.aiMeshSchemes.length - 1,
+      );
+      return widget.profile.aiMeshSchemes[index].colors
+          .take(4)
+          .toList(growable: false);
+    }
+    final algo = _resolveAlgorithmMeshPreviewColors();
+    if (algo.length >= 4) return algo;
+    return ThemeColorHelper.resolveMeshColors(widget.originalColors);
+  }
+
+  BlendedPaletteColors _resolveCurrentBlendedColorsForEdit() {
+    if (_blendedChoice == PaletteChoice.custom &&
+        _customBlendedColors != null) {
+      return _customBlendedColors!;
+    }
+    if (_blendedChoice == PaletteChoice.ai && widget.profile.hasAiBlended) {
+      final index = _blendedAiIndex.clamp(
+        0,
+        widget.profile.aiBlendedSchemes.length - 1,
+      );
+      return widget.profile.aiBlendedSchemes[index].colors;
+    }
+    return _resolveAlgorithmBlendedPreview();
+  }
+
+  Future<void> _openCustomEditor(PaletteBackgroundMode mode) async {
+    final result = await showCustomPaletteEditorDialog(
+      context: context,
+      ref: ref,
+      song: widget.song,
+      mode: mode,
+      coverBytes: widget.coverBytes,
+      edgeSample: widget.edgeSample,
+      initialMeshColors: _resolveCurrentMeshColorsForEdit(),
+      initialBlendedColors: _resolveCurrentBlendedColorsForEdit(),
+      originalThemeColors: widget.originalColors,
+      baseProfile: _buildPreviewProfile(),
+    );
+    if (!mounted) return;
+    if (result == null) {
+      _previewCurrentSelection();
+      return;
+    }
+    setState(() {
+      if (mode == PaletteBackgroundMode.mesh && result.meshColors != null) {
+        _customMeshColors = result.meshColors;
+        _meshChoice = PaletteChoice.custom;
+      } else if (mode == PaletteBackgroundMode.blended &&
+          result.blendedColors != null) {
+        _customBlendedColors = result.blendedColors;
+        _blendedChoice = PaletteChoice.custom;
+      }
+    });
+    _previewCurrentSelection();
   }
 
   void _previewCurrentSelection() {
@@ -193,8 +271,10 @@ class _PaletteSchemePickerDialogState
         songPath: widget.song.path,
         meshChoice: _meshChoice,
         meshAiIndex: _meshAiIndex,
+        customMeshColors: _customMeshColors,
         blendedChoice: _blendedChoice,
         blendedAiIndex: _blendedAiIndex,
+        customBlendedColors: _customBlendedColors,
         applyToSameAlbum: _canApplyToSameAlbum && _applyToSameAlbum,
       );
       _applied = true;
@@ -323,6 +403,76 @@ class _PaletteSchemePickerDialogState
                   _previewCurrentSelection();
                 },
               ),
+              const SizedBox(height: 10),
+              // 手动自定义配色卡片
+              if (isMeshTab
+                  ? (_customMeshColors != null && _customMeshColors!.length >= 4)
+                  : _customBlendedColors != null)
+                _SchemeOptionCard(
+                  title: l10n.paletteCustomSchemeTitle,
+                  description: l10n.paletteCustomSchemeDesc,
+                  selected: currentChoice == PaletteChoice.custom,
+                  trailing: TextButton.icon(
+                    onPressed: _isApplying
+                        ? null
+                        : () => _openCustomEditor(_activeMode),
+                    icon: const Icon(Icons.colorize_rounded, size: 16),
+                    label: Text(l10n.paletteCustomEditAction),
+                  ),
+                  preview: isMeshTab
+                      ? _SchemePreviewBar(
+                          label: l10n.aiPaletteMeshLabel,
+                          colors: _customMeshColors!,
+                        )
+                      : _BlendedPreviewRow(
+                          rightEdgeColor: widget.edgeSample?.rightEdgeColor,
+                          bottomEdgeColor: widget.edgeSample?.bottomEdgeColor,
+                          blended: _customBlendedColors!,
+                        ),
+                  onTap: () {
+                    setState(() {
+                      if (isMeshTab) {
+                        _meshChoice = PaletteChoice.custom;
+                      } else {
+                        _blendedChoice = PaletteChoice.custom;
+                      }
+                    });
+                    _previewCurrentSelection();
+                  },
+                )
+              else
+                Container(
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: colorScheme.surfaceContainerHighest.withValues(
+                      alpha: 0.25,
+                    ),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: colorScheme.outlineVariant.withValues(alpha: 0.4),
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          l10n.paletteCustomNotConfigured,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      FilledButton.tonalIcon(
+                        onPressed: _isApplying
+                            ? null
+                            : () => _openCustomEditor(_activeMode),
+                        icon: const Icon(Icons.colorize_rounded, size: 16),
+                        label: Text(l10n.paletteCustomPickAction),
+                      ),
+                    ],
+                  ),
+                ),
               const SizedBox(height: 10),
               // AI 配色卡片（按暗调 / 亮调分组展示全部已保存方案及首选/备选标记）
               if (hasAiForTab)
@@ -603,6 +753,7 @@ class _SchemeOptionCard extends StatelessWidget {
     required this.onTap,
     this.badgeLabel,
     this.isPrimaryBadge = false,
+    this.trailing,
     this.preview,
   });
 
@@ -612,6 +763,7 @@ class _SchemeOptionCard extends StatelessWidget {
   final VoidCallback onTap;
   final String? badgeLabel;
   final bool isPrimaryBadge;
+  final Widget? trailing;
   final Widget? preview;
 
   @override
@@ -699,6 +851,10 @@ class _SchemeOptionCard extends StatelessWidget {
                       ],
                     ),
                   ),
+                  if (trailing != null) ...[
+                    const SizedBox(width: 6),
+                    trailing!,
+                  ],
                 ],
               ),
               const SizedBox(height: 4),
@@ -746,11 +902,11 @@ class _BlendedPreviewRow extends StatelessWidget {
               ?rightEdgeColor,
               BlendedArtworkPalette.clampLuminanceMax(
                 blended.landscapeNear,
-                0.44,
+                BlendedArtworkPalette.aiCustomMaxLuminance,
               ),
               BlendedArtworkPalette.clampLuminanceMax(
                 blended.landscapeFar,
-                0.44,
+                BlendedArtworkPalette.aiCustomMaxLuminance,
               ),
             ],
           ),
@@ -763,11 +919,11 @@ class _BlendedPreviewRow extends StatelessWidget {
               ?bottomEdgeColor,
               BlendedArtworkPalette.clampLuminanceMax(
                 blended.portraitNear,
-                0.44,
+                BlendedArtworkPalette.aiCustomMaxLuminance,
               ),
               BlendedArtworkPalette.clampLuminanceMax(
                 blended.portraitFar,
-                0.44,
+                BlendedArtworkPalette.aiCustomMaxLuminance,
               ),
             ],
           ),

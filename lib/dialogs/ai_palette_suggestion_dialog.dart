@@ -788,8 +788,14 @@ class _PaletteSchemeCard extends StatelessWidget {
                       label: l10n.aiPaletteBlendedLandscapeLabel,
                       colors: [
                         ?rightEdgeColor,
-                        scheme.blendedLandscapeNear,
-                        scheme.blendedLandscapeFar,
+                        BlendedArtworkPalette.clampLuminanceMax(
+                          scheme.blendedLandscapeNear,
+                          BlendedArtworkPalette.aiCustomMaxLuminance,
+                        ),
+                        BlendedArtworkPalette.clampLuminanceMax(
+                          scheme.blendedLandscapeFar,
+                          BlendedArtworkPalette.aiCustomMaxLuminance,
+                        ),
                       ],
                     ),
                   ),
@@ -799,8 +805,14 @@ class _PaletteSchemeCard extends StatelessWidget {
                       label: l10n.aiPaletteBlendedPortraitLabel,
                       colors: [
                         ?bottomEdgeColor,
-                        scheme.blendedPortraitNear,
-                        scheme.blendedPortraitFar,
+                        BlendedArtworkPalette.clampLuminanceMax(
+                          scheme.blendedPortraitNear,
+                          BlendedArtworkPalette.aiCustomMaxLuminance,
+                        ),
+                        BlendedArtworkPalette.clampLuminanceMax(
+                          scheme.blendedPortraitFar,
+                          BlendedArtworkPalette.aiCustomMaxLuminance,
+                        ),
                       ],
                     ),
                   ),

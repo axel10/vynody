@@ -11,7 +11,6 @@ import 'package:vynody/player/audio/audio_riverpod.dart';
 import 'package:vynody/player/audio/app_playback_mode.dart';
 import 'package:vynody/player/lyrics/lyrics_riverpod.dart';
 import 'package:vynody/player/pro/app_channel.dart';
-import 'package:vynody/player/settings/theme_color_helper.dart';
 import 'package:vynody/utils/app_icons.dart';
 import 'package:vynody/utils/playback_utils.dart';
 import 'package:vynody/utils/song_context_menu_utils.dart';
@@ -812,19 +811,16 @@ class PlaybackTrackInfo extends ConsumerWidget {
                         ),
                         context: context,
                       ),
-                      if (ThemeColorHelper.hasSavedAiPalette(
-                        currentMusic!.themeColorsBlob,
-                      ))
-                        buildContextMenuItem<String>(
-                          value: 'palette_schemes',
-                          label: l10n.aiPaletteSchemePanelAction,
-                          icon: AppIcons.pick(
-                            AppIcons.sliders,
-                            Icons.tune_rounded,
-                          ),
-                          context: context,
-                        ),
                     ],
+                    buildContextMenuItem<String>(
+                      value: 'palette_schemes',
+                      label: l10n.aiPaletteSchemePanelAction,
+                      icon: AppIcons.pick(
+                        AppIcons.sliders,
+                        Icons.tune_rounded,
+                      ),
+                      context: context,
+                    ),
                     buildContextMenuItem<String>(
                       value: 'effects',
                       label: l10n.effects,
