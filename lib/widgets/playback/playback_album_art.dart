@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:pasteboard/pasteboard.dart';
 import 'package:scoped_file_access/scoped_file_access.dart';
 import 'package:vynody/dialogs/ai_palette_suggestion_dialog.dart';
+import 'package:vynody/dialogs/palette_scheme_picker_dialog.dart';
 import 'package:vynody/models/music_file.dart';
 import 'package:vynody/player/audio/audio_riverpod.dart';
 import 'package:vynody/player/metadata/artwork_resolver.dart';
@@ -61,7 +62,7 @@ class PlaybackAlbumArt extends ConsumerWidget {
         (bytes != null && bytes.isNotEmpty) ||
         (path != null && File(path).existsSync());
 
-    final bool isAiLockedPalette = ThemeColorHelper.isAiLockedPaletteBlob(
+    final bool hasSavedAiPalette = ThemeColorHelper.hasSavedAiPalette(
       currentMusic.themeColorsBlob,
     );
 
@@ -98,12 +99,12 @@ class PlaybackAlbumArt extends ConsumerWidget {
             icon: AppIcons.pick(AppIcons.palette, Icons.palette_outlined),
             context: context,
           ),
-          if (isAiLockedPalette)
+          if (hasSavedAiPalette)
             buildContextMenuItem<String>(
-              value: 'reset_palette',
+              value: 'palette_schemes',
               enabled: true,
-              label: l10n.aiPaletteResetToDefault,
-              icon: AppIcons.pick(AppIcons.refresh, Icons.restore_rounded),
+              label: l10n.aiPaletteSchemePanelAction,
+              icon: AppIcons.pick(AppIcons.sliders, Icons.tune_rounded),
               context: context,
             ),
         ],
@@ -295,8 +296,8 @@ class PlaybackAlbumArt extends ConsumerWidget {
       }
     } else if (selected == 'ai_palette') {
       await showAiPaletteSuggestionDialog(context, ref, currentMusic);
-    } else if (selected == 'reset_palette') {
-      await resetSongPaletteToDefaultWithFeedback(context, ref, currentMusic);
+    } else if (selected == 'palette_schemes') {
+      await showPaletteSchemePickerDialog(context, ref, currentMusic);
     }
   }
 

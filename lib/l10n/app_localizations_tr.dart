@@ -7150,6 +7150,47 @@ class AppLocalizationsTr extends AppLocalizations {
   String get aiPaletteApplyToSameAlbum => '同时应用至同专辑曲目';
 
   @override
+  String get aiPaletteApplyScopeLabel => '应用范围';
+
+  @override
+  String get aiPaletteScopeMesh => '动态流变';
+
+  @override
+  String get aiPaletteScopeBlended => '融合封面';
+
+  @override
+  String get aiPaletteSchemePanelAction => '配色方案';
+
+  @override
+  String get aiPaletteSchemePanelTitle => '配色方案';
+
+  @override
+  String get aiPaletteSchemePanelHint => '可分别为不同背景模式选择算法取色或已生成的 AI 配色，互不影响。';
+
+  @override
+  String get aiPaletteAlgorithmSchemeTitle => '算法配色';
+
+  @override
+  String get aiPaletteAlgorithmSchemeDesc => '依据封面主色调与边缘色彩自动提取';
+
+  @override
+  String get aiPaletteAiSchemeTitle => 'AI 配色';
+
+  @override
+  String get aiPaletteNotGeneratedForMode => '该背景模式尚未生成 AI 配色';
+
+  @override
+  String get aiPaletteGenerateNow => '立即生成';
+
+  @override
+  String get aiPaletteSchemeSwitchedSuccess => '已更新配色方案';
+
+  @override
+  String aiPaletteSchemeSwitchedAlbum(int count) {
+    return '已为同专辑 $count 首曲目更新配色方案';
+  }
+
+  @override
   String get aiPaletteRegenerate => '重新生成';
 
   @override

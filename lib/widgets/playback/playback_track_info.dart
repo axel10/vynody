@@ -1,9 +1,11 @@
+import 'dart:io';
 import 'dart:math' as math;
 import 'dart:ui';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:vynody/dialogs/ai_palette_suggestion_dialog.dart';
+import 'package:vynody/dialogs/palette_scheme_picker_dialog.dart';
 import 'package:vynody/models/music_file.dart';
 import 'package:vynody/player/audio/audio_riverpod.dart';
 import 'package:vynody/player/audio/app_playback_mode.dart';
@@ -686,9 +688,9 @@ class PlaybackTrackInfo extends ConsumerWidget {
                           );
                         }
                         break;
-                      case 'reset_palette':
+                      case 'palette_schemes':
                         if (currentMusic != null) {
-                          await resetSongPaletteToDefaultWithFeedback(
+                          await showPaletteSchemePickerDialog(
                             context,
                             ref,
                             currentMusic!,
@@ -790,6 +792,19 @@ class PlaybackTrackInfo extends ConsumerWidget {
                     if (AppFeatures.enableAi && currentMusic != null) ...[
                       buildContextMenuItem<String>(
                         value: 'ai_palette',
+                        enabled: () {
+                          final bytes =
+                              currentMusic!.artworkBytes ??
+                              ref
+                                  .read(audioServiceProvider)
+                                  .getCachedArtwork(currentMusic!.path);
+                          final coverPath =
+                              currentMusic!.artworkPath ??
+                              currentMusic!.thumbnailPath;
+                          return (bytes != null && bytes.isNotEmpty) ||
+                              (coverPath != null &&
+                                  File(coverPath).existsSync());
+                        }(),
                         label: l10n.aiPaletteMenuAction,
                         icon: AppIcons.pick(
                           AppIcons.palette,
@@ -797,15 +812,15 @@ class PlaybackTrackInfo extends ConsumerWidget {
                         ),
                         context: context,
                       ),
-                      if (ThemeColorHelper.isAiLockedPaletteBlob(
+                      if (ThemeColorHelper.hasSavedAiPalette(
                         currentMusic!.themeColorsBlob,
                       ))
                         buildContextMenuItem<String>(
-                          value: 'reset_palette',
-                          label: l10n.aiPaletteResetToDefault,
+                          value: 'palette_schemes',
+                          label: l10n.aiPaletteSchemePanelAction,
                           icon: AppIcons.pick(
-                            AppIcons.refresh,
-                            Icons.restore_rounded,
+                            AppIcons.sliders,
+                            Icons.tune_rounded,
                           ),
                           context: context,
                         ),

@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -142,6 +145,277 @@ void main() {
       expect(ThemeColorHelper.isAiLockedPaletteBlob(legacyBlob), isFalse);
       expect(ThemeColorHelper.readPaletteSource(null), isNull);
       expect(ThemeColorHelper.isAiLockedPaletteBlob(null), isFalse);
+    });
+
+    test('mode-scoped AI mesh only preserves algoMesh backup and isolates blended mode', () {
+      const algoMesh = [
+        Color(0xFF111111),
+        Color(0xFF222222),
+        Color(0xFF333333),
+        Color(0xFF444444),
+      ];
+      const aiMesh = [
+        Color(0xFFAA1111),
+        Color(0xFFBB2222),
+        Color(0xFFCC3333),
+        Color(0xFFDD4444),
+      ];
+      const baseColors = {
+        'dominant': Color(0xFF010203),
+        'mesh1': Color(0xFF111111),
+        'mesh2': Color(0xFF222222),
+        'mesh3': Color(0xFF333333),
+        'mesh4': Color(0xFF444444),
+      };
+
+      const profile = SongPaletteProfile(
+        meshActive: PaletteChoice.ai,
+        blendedActive: PaletteChoice.algorithm,
+        algoMeshColors: algoMesh,
+        aiMeshSchemes: [
+          SavedMeshPaletteScheme(
+            name: '深海暗调',
+            description: '沉稳深蓝',
+            colors: aiMesh,
+          ),
+        ],
+      );
+      final blob = ThemeColorHelper.buildPaletteBlob(baseColors, profile);
+
+      final parsedColors = ThemeColorHelper.blobToColors(blob);
+      expect(parsedColors['mesh1'], aiMesh[0]);
+      expect(parsedColors['mesh4'], aiMesh[3]);
+      expect(parsedColors[ThemeColorHelper.algoMesh1Key], algoMesh[0]);
+      expect(parsedColors[ThemeColorHelper.algoMesh2Key], algoMesh[1]);
+      expect(
+        parsedColors.containsKey(ThemeColorHelper.blendedLandscapeNearKey),
+        isFalse,
+      );
+      expect(
+        parsedColors.containsKey(ThemeColorHelper.blendedPortraitFarKey),
+        isFalse,
+      );
+
+      final roundTripped = ThemeColorHelper.readPaletteProfile(blob);
+      expect(roundTripped.meshActive, PaletteChoice.ai);
+      expect(roundTripped.blendedActive, PaletteChoice.algorithm);
+      expect(roundTripped.algoMeshColors, algoMesh);
+      expect(roundTripped.aiMeshColors, aiMesh);
+      expect(roundTripped.aiMeshName, '深海暗调');
+      expect(roundTripped.aiMeshSchemes.first.description, '沉稳深蓝');
+      expect(roundTripped.hasAiBlended, isFalse);
+      expect(ThemeColorHelper.isAiLockedPaletteBlob(blob), isTrue);
+    });
+
+    test('mode-scoped AI blended only leaves mesh in algorithm mode', () {
+      const algoMesh = [
+        Color(0xFF123456),
+        Color(0xFF234567),
+        Color(0xFF345678),
+        Color(0xFF456789),
+      ];
+      const aiBlended = BlendedPaletteColors(
+        landscapeNear: Color(0xFF102030),
+        landscapeFar: Color(0xFF203040),
+        portraitNear: Color(0xFF304050),
+        portraitFar: Color(0xFF405060),
+      );
+      const baseColors = {
+        'mesh1': Color(0xFF123456),
+        'mesh2': Color(0xFF234567),
+        'mesh3': Color(0xFF345678),
+        'mesh4': Color(0xFF456789),
+      };
+
+      const profile = SongPaletteProfile(
+        meshActive: PaletteChoice.algorithm,
+        blendedActive: PaletteChoice.ai,
+        algoMeshColors: algoMesh,
+        aiBlendedSchemes: [
+          SavedBlendedPaletteScheme(name: '暮光亮调', colors: aiBlended),
+        ],
+      );
+      final blob = ThemeColorHelper.buildPaletteBlob(baseColors, profile);
+      final parsedColors = ThemeColorHelper.blobToColors(blob);
+
+      expect(parsedColors['mesh1'], algoMesh[0]);
+      expect(parsedColors['mesh2'], algoMesh[1]);
+      expect(parsedColors.containsKey(ThemeColorHelper.algoMesh1Key), isFalse);
+      expect(
+        parsedColors[ThemeColorHelper.blendedLandscapeNearKey],
+        aiBlended.landscapeNear,
+      );
+      expect(
+        parsedColors[ThemeColorHelper.blendedPortraitFarKey],
+        aiBlended.portraitFar,
+      );
+
+      final roundTripped = ThemeColorHelper.readPaletteProfile(blob);
+      expect(roundTripped.meshActive, PaletteChoice.algorithm);
+      expect(roundTripped.blendedActive, PaletteChoice.ai);
+      expect(roundTripped.aiBlendedName, '暮光亮调');
+    });
+
+    test('switching mesh back to algorithm keeps saved AI palettes and lock', () {
+      const algoMesh = [
+        Color(0xFF111111),
+        Color(0xFF222222),
+        Color(0xFF333333),
+        Color(0xFF444444),
+      ];
+      const aiMesh = [
+        Color(0xFFAA1111),
+        Color(0xFFBB2222),
+        Color(0xFFCC3333),
+        Color(0xFFDD4444),
+      ];
+      const aiBlended = BlendedPaletteColors(
+        landscapeNear: Color(0xFF102030),
+        landscapeFar: Color(0xFF203040),
+        portraitNear: Color(0xFF304050),
+        portraitFar: Color(0xFF405060),
+      );
+      const switchedBack = SongPaletteProfile(
+        meshActive: PaletteChoice.algorithm,
+        blendedActive: PaletteChoice.ai,
+        algoMeshColors: algoMesh,
+        aiMeshSchemes: [SavedMeshPaletteScheme(name: '', colors: aiMesh)],
+        aiBlendedSchemes: [
+          SavedBlendedPaletteScheme(name: '', colors: aiBlended),
+        ],
+      );
+
+      final blob = ThemeColorHelper.buildPaletteBlob(const {}, switchedBack);
+      final colors = ThemeColorHelper.blobToColors(blob);
+      expect(colors['mesh1'], algoMesh[0]);
+      expect(colors[ThemeColorHelper.blendedLandscapeNearKey], aiBlended.landscapeNear);
+      expect(ThemeColorHelper.hasSavedAiPalette(blob), isTrue);
+      expect(ThemeColorHelper.isAiLockedPaletteBlob(blob), isTrue);
+
+      // Even if both modes are switched back to algorithm, lock & saved AI remain.
+      final bothAlgo = switchedBack.copyWith(blendedActive: PaletteChoice.algorithm);
+      final bothAlgoBlob = ThemeColorHelper.buildPaletteBlob(const {}, bothAlgo);
+      final bothAlgoColors = ThemeColorHelper.blobToColors(bothAlgoBlob);
+      expect(bothAlgoColors['mesh1'], algoMesh[0]);
+      expect(
+        bothAlgoColors.containsKey(ThemeColorHelper.blendedLandscapeNearKey),
+        isFalse,
+      );
+      expect(ThemeColorHelper.hasSavedAiPalette(bothAlgoBlob), isTrue);
+      expect(ThemeColorHelper.isAiLockedPaletteBlob(bothAlgoBlob), isTrue);
+    });
+
+    test('preserves both dark and bright AI schemes and switches active index', () {
+      const darkMesh = [
+        Color(0xFF101828),
+        Color(0xFF182438),
+        Color(0xFF203048),
+        Color(0xFF283C58),
+      ];
+      const brightMesh = [
+        Color(0xFF406898),
+        Color(0xFF5078A8),
+        Color(0xFF6088B8),
+        Color(0xFF7098C8),
+      ];
+      const profile = SongPaletteProfile(
+        meshActive: PaletteChoice.ai,
+        aiMeshSchemes: [
+          SavedMeshPaletteScheme(
+            name: '暗夜沉静',
+            description: '深邃暗调',
+            colors: darkMesh,
+          ),
+          SavedMeshPaletteScheme(
+            name: '晴空明朗',
+            description: '明快亮调',
+            colors: brightMesh,
+          ),
+        ],
+        activeAiMeshIndex: 0,
+      );
+
+      final blob = ThemeColorHelper.buildPaletteBlob(const {}, profile);
+      final colors0 = ThemeColorHelper.blobToColors(blob);
+      expect(colors0['mesh1'], darkMesh[0]);
+
+      final parsed = ThemeColorHelper.readPaletteProfile(blob);
+      expect(parsed.aiMeshSchemes.length, 2);
+      expect(parsed.activeAiMeshIndex, 0);
+      expect(parsed.aiMeshSchemes[1].name, '晴空明朗');
+
+      final switched = parsed.copyWith(activeAiMeshIndex: 1);
+      final switchedBlob = ThemeColorHelper.buildPaletteBlob(const {}, switched);
+      final colors1 = ThemeColorHelper.blobToColors(switchedBlob);
+      expect(colors1['mesh1'], brightMesh[0]);
+
+      final parsedSwitched = ThemeColorHelper.readPaletteProfile(switchedBlob);
+      expect(parsedSwitched.aiMeshSchemes.length, 2);
+      expect(parsedSwitched.activeAiMeshIndex, 1);
+      expect(parsedSwitched.aiMeshSchemes[0].colors, darkMesh);
+    });
+
+    test('reads legacy single-slot __aiMesh/__aiBlended blob format', () {
+      final legacyBlob = ThemeColorHelper.colorsMapToBlob(const {
+        'mesh1': Color(0xFF112233),
+        'mesh2': Color(0xFF223344),
+        'mesh3': Color(0xFF334455),
+        'mesh4': Color(0xFF445566),
+      });
+      final decoded = jsonDecode(utf8.decode(legacyBlob)) as Map<String, dynamic>;
+      decoded[ThemeColorHelper.meshActiveKey] = 'ai';
+      decoded[ThemeColorHelper.blendedActiveKey] = 'ai';
+      decoded[ThemeColorHelper.aiMeshKey] = [
+        const Color(0xFFAA1111).toARGB32(),
+        const Color(0xFFBB2222).toARGB32(),
+        const Color(0xFFCC3333).toARGB32(),
+        const Color(0xFFDD4444).toARGB32(),
+      ];
+      decoded[ThemeColorHelper.aiMeshNameKey] = '旧版方案';
+      decoded[ThemeColorHelper.aiBlendedKey] = const BlendedPaletteColors(
+        landscapeNear: Color(0xFF102030),
+        landscapeFar: Color(0xFF203040),
+        portraitNear: Color(0xFF304050),
+        portraitFar: Color(0xFF405060),
+      ).toJson();
+      decoded[ThemeColorHelper.aiBlendedNameKey] = '旧版融合';
+      final bytes = Uint8List.fromList(utf8.encode(jsonEncode(decoded)));
+
+      final profile = ThemeColorHelper.readPaletteProfile(bytes);
+      expect(profile.meshActive, PaletteChoice.ai);
+      expect(profile.blendedActive, PaletteChoice.ai);
+      expect(profile.aiMeshSchemes.length, 1);
+      expect(profile.aiMeshName, '旧版方案');
+      expect(profile.aiBlendedSchemes.length, 1);
+      expect(profile.aiBlendedName, '旧版融合');
+    });
+
+    test('reads legacy AI blob without new profile keys for backward compatibility', () {
+      final legacyAiBlob = ThemeColorHelper.colorsMapToBlob(
+        const {
+          'mesh1': Color(0xFF102030),
+          'mesh2': Color(0xFF203040),
+          'mesh3': Color(0xFF304050),
+          'mesh4': Color(0xFF405060),
+          ThemeColorHelper.blendedLandscapeNearKey: Color(0xFF112233),
+          ThemeColorHelper.blendedLandscapeFarKey: Color(0xFF223344),
+          ThemeColorHelper.blendedPortraitNearKey: Color(0xFF334455),
+          ThemeColorHelper.blendedPortraitFarKey: Color(0xFF445566),
+        },
+        source: ThemeColorHelper.paletteSourceAi,
+      );
+
+      final profile = ThemeColorHelper.readPaletteProfile(legacyAiBlob);
+      expect(profile.meshActive, PaletteChoice.ai);
+      expect(profile.blendedActive, PaletteChoice.ai);
+      expect(profile.algoMeshColors, isNull);
+      expect(profile.hasAiMesh, isTrue);
+      expect(profile.hasAiBlended, isTrue);
+      expect(profile.aiMeshColors![0], const Color(0xFF102030));
+      expect(
+        profile.aiBlendedColors!.portraitFar,
+        const Color(0xFF445566),
+      );
     });
   });
 }

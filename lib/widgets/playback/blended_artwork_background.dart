@@ -211,10 +211,10 @@ class BlendedArtworkPalette {
     final List<Color?> candidates = <Color?>[
       themeColors['vibrant'],
       themeColors['lightVibrant'],
-      themeColors['mesh2'],
+      themeColors[ThemeColorHelper.algoMesh2Key] ?? themeColors['mesh2'],
       themeColors['muted'],
       themeColors['darkVibrant'],
-      themeColors['mesh1'],
+      themeColors[ThemeColorHelper.algoMesh1Key] ?? themeColors['mesh1'],
       fallbackAccent,
       themeColors['dominant'],
     ];

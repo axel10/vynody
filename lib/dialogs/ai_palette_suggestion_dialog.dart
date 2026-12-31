@@ -4,6 +4,7 @@ import 'package:dio/dio.dart' show CancelToken;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:vynody/dialogs/ai_guide_dialog.dart';
+import 'package:vynody/dialogs/palette_scheme_picker_dialog.dart';
 import 'package:vynody/l10n/app_localizations.dart';
 import 'package:vynody/models/music_file.dart';
 import 'package:vynody/player/ai/ai_palette_service.dart';
@@ -17,7 +18,7 @@ import 'package:vynody/utils/artwork_export_helper.dart';
 import 'package:vynody/widgets/playback/blended_artwork_background.dart';
 
 /// 触发当前曲目的「AI 配色建议」完整流程：
-/// 检查封面 → 确保视觉模型与凭证已配置 → 打开三套方案预览与选择弹窗。
+/// 检查封面 → 确保视觉模型与凭证已配置 → 打开两套方案预览与选择弹窗。
 Future<void> showAiPaletteSuggestionDialog(
   BuildContext context,
   WidgetRef ref,
@@ -57,11 +58,11 @@ Future<void> showAiPaletteSuggestionDialog(
   final originalColors = Map<String, Color>.from(
     ref.read(audioCurrentThemeColorsMapProvider),
   );
-  final isAiLocked = ThemeColorHelper.isAiLockedPaletteBlob(
+  final hasSavedAiPalette = ThemeColorHelper.hasSavedAiPalette(
     song.themeColorsBlob,
   );
 
-  await showDialog<void>(
+  final openSchemePicker = await showDialog<bool>(
     context: context,
     barrierColor: Colors.black.withValues(alpha: 0.35),
     builder: (dialogContext) {
@@ -70,10 +71,14 @@ Future<void> showAiPaletteSuggestionDialog(
         coverBytes: resolvedBytes,
         edgeSample: edgeSample,
         originalColors: originalColors,
-        isCurrentlyAiLocked: isAiLocked,
+        hasSavedAiPalette: hasSavedAiPalette,
       );
     },
   );
+
+  if (openSchemePicker == true && context.mounted) {
+    await showPaletteSchemePickerDialog(context, ref, song);
+  }
 }
 
 /// 恢复当前曲目的默认算法取色并弹出结果提示。
@@ -103,14 +108,14 @@ class _AiPaletteSuggestionDialog extends ConsumerStatefulWidget {
     required this.coverBytes,
     required this.edgeSample,
     required this.originalColors,
-    required this.isCurrentlyAiLocked,
+    required this.hasSavedAiPalette,
   });
 
   final MusicFile song;
   final Uint8List coverBytes;
   final BlendedArtworkEdgeSample? edgeSample;
   final Map<String, Color> originalColors;
-  final bool isCurrentlyAiLocked;
+  final bool hasSavedAiPalette;
 
   @override
   ConsumerState<_AiPaletteSuggestionDialog> createState() =>
@@ -125,6 +130,8 @@ class _AiPaletteSuggestionDialogState
   bool _isApplying = false;
   bool _applied = false;
   bool _applyToSameAlbum = false;
+  late bool _applyToMesh;
+  late bool _applyToBlended;
   String? _errorMessage;
   List<AiPaletteScheme> _schemes = const [];
   int _selectedIndex = 0;
@@ -139,6 +146,17 @@ class _AiPaletteSuggestionDialogState
   @override
   void initState() {
     super.initState();
+    final bgType = ref.read(settingsServiceProvider).playbackBackgroundType;
+    if (bgType == kPlaybackBackgroundBlendedArtwork) {
+      _applyToMesh = false;
+      _applyToBlended = true;
+    } else if (bgType == 1 || bgType == 4) {
+      _applyToMesh = true;
+      _applyToBlended = false;
+    } else {
+      _applyToMesh = true;
+      _applyToBlended = true;
+    }
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _fetchSuggestions();
     });
@@ -209,16 +227,39 @@ class _AiPaletteSuggestionDialogState
     if (index < 0 || index >= _schemes.length) return;
     final audioService = ref.read(audioServiceProvider);
     if (audioService.currentMusic?.path != widget.song.path) return;
-    final merged = <String, Color>{
-      ...widget.originalColors,
-      ..._schemes[index].toThemeColorsMap(),
-    };
+    final scheme = _schemes[index];
+    final merged = Map<String, Color>.from(widget.originalColors);
+    if (_applyToMesh) {
+      if (!merged.containsKey(ThemeColorHelper.algoMesh1Key) &&
+          widget.originalColors['mesh1'] != null) {
+        merged[ThemeColorHelper.algoMesh1Key] = widget.originalColors['mesh1']!;
+      }
+      if (!merged.containsKey(ThemeColorHelper.algoMesh2Key) &&
+          widget.originalColors['mesh2'] != null) {
+        merged[ThemeColorHelper.algoMesh2Key] = widget.originalColors['mesh2']!;
+      }
+      merged['mesh1'] = scheme.meshColors[0].withAlpha(255);
+      merged['mesh2'] = scheme.meshColors[1].withAlpha(255);
+      merged['mesh3'] = scheme.meshColors[2].withAlpha(255);
+      merged['mesh4'] = scheme.meshColors[3].withAlpha(255);
+    }
+    if (_applyToBlended) {
+      merged[ThemeColorHelper.blendedLandscapeNearKey] =
+          scheme.blendedLandscapeNear.withAlpha(255);
+      merged[ThemeColorHelper.blendedLandscapeFarKey] =
+          scheme.blendedLandscapeFar.withAlpha(255);
+      merged[ThemeColorHelper.blendedPortraitNearKey] =
+          scheme.blendedPortraitNear.withAlpha(255);
+      merged[ThemeColorHelper.blendedPortraitFarKey] =
+          scheme.blendedPortraitFar.withAlpha(255);
+    }
     audioService.previewThemeColors(merged);
   }
 
   Future<void> _applySelected() async {
-    if (_schemes.isEmpty || _isApplying) return;
-    final scheme = _schemes[_selectedIndex];
+    if (_schemes.isEmpty || _isApplying || (!_applyToMesh && !_applyToBlended)) {
+      return;
+    }
     final l10n = AppLocalizations.of(context)!;
     setState(() {
       _isApplying = true;
@@ -226,14 +267,49 @@ class _AiPaletteSuggestionDialogState
 
     try {
       final audioService = ref.read(audioServiceProvider);
+      final meshSchemes = _applyToMesh
+          ? _schemes
+                .map(
+                  (s) => SavedMeshPaletteScheme(
+                    name: s.name,
+                    description: s.description,
+                    colors: List<Color>.unmodifiable(
+                      s.meshColors.take(4).map((c) => c.withAlpha(255)),
+                    ),
+                  ),
+                )
+                .toList(growable: false)
+          : null;
+      final blendedSchemes = _applyToBlended
+          ? _schemes
+                .map(
+                  (s) => SavedBlendedPaletteScheme(
+                    name: s.name,
+                    description: s.description,
+                    colors: BlendedPaletteColors(
+                      landscapeNear: s.blendedLandscapeNear,
+                      landscapeFar: s.blendedLandscapeFar,
+                      portraitNear: s.blendedPortraitNear,
+                      portraitFar: s.blendedPortraitFar,
+                    ),
+                  ),
+                )
+                .toList(growable: false)
+          : null;
+
       final count = await audioService.applyAiPaletteToSong(
         songPath: widget.song.path,
-        paletteColors: scheme.toThemeColorsMap(),
+        aiMeshSchemes: meshSchemes,
+        selectedMeshIndex: _selectedIndex,
+        aiBlendedSchemes: blendedSchemes,
+        selectedBlendedIndex: _selectedIndex,
+        applyMesh: _applyToMesh,
+        applyBlended: _applyToBlended,
         applyToSameAlbum: _canApplyToSameAlbum && _applyToSameAlbum,
       );
       _applied = true;
       if (!mounted) return;
-      Navigator.of(context).pop();
+      Navigator.of(context).pop(false);
       AppSnackBar.show(
         context,
         ref,
@@ -256,30 +332,6 @@ class _AiPaletteSuggestionDialogState
         SnackBar(content: Text(e.toString())),
       );
     }
-  }
-
-  Future<void> _resetToDefault() async {
-    if (_isApplying) return;
-    setState(() {
-      _isApplying = true;
-    });
-    _applied = true;
-    final l10n = AppLocalizations.of(context)!;
-    final audioService = ref.read(audioServiceProvider);
-    final ok = await audioService.resetSongThemeColorsToDefault(
-      songPath: widget.song.path,
-    );
-    if (!mounted) return;
-    Navigator.of(context).pop();
-    AppSnackBar.show(
-      context,
-      ref,
-      SnackBar(
-        content: Text(
-          ok ? l10n.aiPaletteResetSuccess : l10n.aiPaletteResetFailed,
-        ),
-      ),
-    );
   }
 
   @override
@@ -410,8 +462,45 @@ class _AiPaletteSuggestionDialogState
                       ),
                       if (i != _schemes.length - 1) const SizedBox(height: 10),
                     ],
+                    const SizedBox(height: 12),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 4),
+                      child: Wrap(
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        spacing: 12,
+                        runSpacing: 4,
+                        children: [
+                          Text(
+                            l10n.aiPaletteApplyScopeLabel,
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                          _ScopeCheckboxChip(
+                            label: l10n.aiPaletteScopeMesh,
+                            value: _applyToMesh,
+                            onChanged: (value) {
+                              setState(() {
+                                _applyToMesh = value;
+                              });
+                              _previewScheme(_selectedIndex);
+                            },
+                          ),
+                          _ScopeCheckboxChip(
+                            label: l10n.aiPaletteScopeBlended,
+                            value: _applyToBlended,
+                            onChanged: (value) {
+                              setState(() {
+                                _applyToBlended = value;
+                              });
+                              _previewScheme(_selectedIndex);
+                            },
+                          ),
+                        ],
+                      ),
+                    ),
                     if (_canApplyToSameAlbum) ...[
-                      const SizedBox(height: 10),
+                      const SizedBox(height: 6),
                       InkWell(
                         borderRadius: BorderRadius.circular(8),
                         onTap: () {
@@ -456,10 +545,16 @@ class _AiPaletteSuggestionDialogState
       ),
       actionsAlignment: MainAxisAlignment.spaceBetween,
       actions: [
-        if (widget.isCurrentlyAiLocked)
-          TextButton(
-            onPressed: _isApplying ? null : _resetToDefault,
-            child: Text(l10n.aiPaletteResetToDefault),
+        if (widget.hasSavedAiPalette)
+          TextButton.icon(
+            onPressed: _isApplying
+                ? null
+                : () => Navigator.of(context).pop(true),
+            icon: Icon(
+              AppIcons.pick(AppIcons.sliders, Icons.tune_rounded),
+              size: 16,
+            ),
+            label: Text(l10n.aiPaletteSchemePanelAction),
           )
         else
           const SizedBox.shrink(),
@@ -478,12 +573,14 @@ class _AiPaletteSuggestionDialogState
             TextButton(
               onPressed: _isApplying
                   ? null
-                  : () => Navigator.of(context).pop(),
+                  : () => Navigator.of(context).pop(false),
               child: Text(l10n.cancel),
             ),
             if (!_isLoading && _schemes.isNotEmpty)
               FilledButton(
-                onPressed: _isApplying ? null : _applySelected,
+                onPressed: (_isApplying || (!_applyToMesh && !_applyToBlended))
+                    ? null
+                    : _applySelected,
                 child: _isApplying
                     ? const SizedBox(
                         width: 14,
@@ -628,6 +725,48 @@ class _PaletteSchemeCard extends StatelessWidget {
               ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ScopeCheckboxChip extends StatelessWidget {
+  const _ScopeCheckboxChip({
+    required this.label,
+    required this.value,
+    required this.onChanged,
+  });
+
+  final String label;
+  final bool value;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return InkWell(
+      borderRadius: BorderRadius.circular(8),
+      onTap: () => onChanged(!value),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 2),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            SizedBox(
+              height: 22,
+              width: 22,
+              child: Checkbox(
+                value: value,
+                onChanged: (next) => onChanged(next ?? false),
+              ),
+            ),
+            const SizedBox(width: 6),
+            Text(
+              label,
+              style: theme.textTheme.bodyMedium,
+            ),
+          ],
         ),
       ),
     );

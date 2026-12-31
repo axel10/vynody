@@ -732,5 +732,37 @@ void main() {
       expect(palette.settledNearColor.computeLuminance(), lessThanOrEqualTo(0.45));
       expect(palette.farColor.computeLuminance(), lessThanOrEqualTo(0.45));
     });
+
+    test('uses algoMesh1/algoMesh2 when blended is in algorithm mode to avoid AI mesh leakage', () {
+      const edge = Color(0xFF0A0C12);
+      final beforeAi = BlendedArtworkPalette.resolve(
+        edgeColor: edge,
+        themeColors: const {
+          'mesh1': Color(0xFF1A2B55),
+          'mesh2': Color(0xFF2B6BFF),
+        },
+        isLandscape: true,
+      );
+
+      final afterAiOnMeshOnly = BlendedArtworkPalette.resolve(
+        edgeColor: edge,
+        themeColors: const {
+          'mesh1': Color(0xFFFF3333),
+          'mesh2': Color(0xFFFF5500),
+          'algoMesh1': Color(0xFF1A2B55),
+          'algoMesh2': Color(0xFF2B6BFF),
+        },
+        isLandscape: true,
+      );
+
+      expect(
+        afterAiOnMeshOnly.farColor.toARGB32(),
+        beforeAi.farColor.toARGB32(),
+      );
+      expect(
+        afterAiOnMeshOnly.settledNearColor.toARGB32(),
+        beforeAi.settledNearColor.toARGB32(),
+      );
+    });
   });
 }

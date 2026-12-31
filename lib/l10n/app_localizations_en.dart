@@ -7114,6 +7114,50 @@ class AppLocalizationsEn extends AppLocalizations {
       'Also apply to tracks in the same album';
 
   @override
+  String get aiPaletteApplyScopeLabel => 'Apply to';
+
+  @override
+  String get aiPaletteScopeMesh => 'Dynamic Mesh';
+
+  @override
+  String get aiPaletteScopeBlended => 'Blended Artwork';
+
+  @override
+  String get aiPaletteSchemePanelAction => 'Palette Schemes';
+
+  @override
+  String get aiPaletteSchemePanelTitle => 'Palette Schemes';
+
+  @override
+  String get aiPaletteSchemePanelHint =>
+      'Choose between algorithmic extraction and your saved AI palette independently for each background mode.';
+
+  @override
+  String get aiPaletteAlgorithmSchemeTitle => 'Algorithmic Palette';
+
+  @override
+  String get aiPaletteAlgorithmSchemeDesc =>
+      'Automatically extracted from artwork tones and edges';
+
+  @override
+  String get aiPaletteAiSchemeTitle => 'AI Palette';
+
+  @override
+  String get aiPaletteNotGeneratedForMode =>
+      'No AI palette generated for this mode yet';
+
+  @override
+  String get aiPaletteGenerateNow => 'Generate Now';
+
+  @override
+  String get aiPaletteSchemeSwitchedSuccess => 'Updated palette scheme';
+
+  @override
+  String aiPaletteSchemeSwitchedAlbum(int count) {
+    return 'Updated palette scheme for $count tracks in this album';
+  }
+
+  @override
   String get aiPaletteRegenerate => 'Regenerate';
 
   @override
