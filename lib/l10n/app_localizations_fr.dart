@@ -7294,6 +7294,19 @@ class AppLocalizationsFr extends AppLocalizations {
   String get aiPaletteApply => '应用配色';
 
   @override
+  String get aiPaletteOverwriteConfirmTitle => '已有 AI 配色方案';
+
+  @override
+  String get aiPaletteOverwriteConfirmMessage =>
+      '当前封面已保存 AI 配色方案。重新生成并在应用配色后，将覆盖原有 AI 配色方案；若仅预览后取消，原有方案仍会保留。';
+
+  @override
+  String get aiPaletteViewExistingAction => '查看已有配色';
+
+  @override
+  String get aiPaletteContinueGenerateAction => '继续生成';
+
+  @override
   String get aiPaletteAppliedSuccess => '已应用所选 AI 配色方案';
 
   @override

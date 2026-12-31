@@ -3339,6 +3339,40 @@ class AudioService extends Notifier<AudioSnapshot> {
     _refreshCurrentThemeColorsIfLoaded();
   }
 
+  /// 仅将 AI 生成的配色方案（动态流变与融合封面）按封面 MD5 持久化保存至
+  /// `artwork_palettes` 表，不改动当前启用的 `meshActive` / `blendedActive`。
+  Future<bool> saveAiPaletteSchemesForSong({
+    required String songPath,
+    Uint8List? artworkBytes,
+    List<SavedMeshPaletteScheme>? aiMeshSchemes,
+    List<SavedBlendedPaletteScheme>? aiBlendedSchemes,
+  }) async {
+    final hasMesh = aiMeshSchemes != null && aiMeshSchemes.isNotEmpty;
+    final hasBlended = aiBlendedSchemes != null && aiBlendedSchemes.isNotEmpty;
+    if (!hasMesh && !hasBlended) return false;
+
+    await _ensureArtworkPalettesLoaded();
+    final artworkHash = await _resolveSongArtworkHash(
+      songPath,
+      artworkBytes: artworkBytes,
+    );
+    if (artworkHash == null) return false;
+
+    final currentProfile =
+        _artworkPaletteProfiles[artworkHash] ?? const SongPaletteProfile();
+    final updatedProfile = currentProfile.withSavedAiSchemes(
+      aiMeshSchemes: hasMesh ? aiMeshSchemes : null,
+      aiBlendedSchemes: hasBlended ? aiBlendedSchemes : null,
+    );
+
+    final blob = ThemeColorHelper.encodePaletteProfile(updatedProfile);
+    await _db.upsertArtworkPalette(artworkHash, blob);
+    _artworkPaletteProfiles[artworkHash] = updatedProfile;
+
+    notifyListeners();
+    return true;
+  }
+
   /// 将 AI 生成的配色方案按封面 MD5 保存至 `artwork_palettes` 表，
   /// 对所有使用相同封面的曲目（含后续新入库曲目）全局生效。
   Future<bool> applyAiPaletteToSong({

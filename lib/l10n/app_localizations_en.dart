@@ -7182,6 +7182,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get aiPaletteApply => 'Apply Palette';
 
   @override
+  String get aiPaletteOverwriteConfirmTitle => 'Existing AI Palette';
+
+  @override
+  String get aiPaletteOverwriteConfirmMessage =>
+      'This artwork already has saved AI palette schemes. Regenerating and applying a new palette will overwrite the existing ones; canceling after preview will keep the current schemes intact.';
+
+  @override
+  String get aiPaletteViewExistingAction => 'View Saved Schemes';
+
+  @override
+  String get aiPaletteContinueGenerateAction => 'Continue Generating';
+
+  @override
   String get aiPaletteAppliedSuccess => 'Applied the selected AI palette';
 
   @override

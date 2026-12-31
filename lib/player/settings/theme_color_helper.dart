@@ -269,6 +269,27 @@ class SongPaletteProfile {
       customBlendedColors: customBlendedColors ?? this.customBlendedColors,
     );
   }
+
+  /// 仅保存 AI 生成的配色方案列表，不改动当前已启用的背景模式选项（`meshActive` / `blendedActive`）
+  /// 以及用户手动自定义配色。
+  SongPaletteProfile withSavedAiSchemes({
+    List<SavedMeshPaletteScheme>? aiMeshSchemes,
+    List<SavedBlendedPaletteScheme>? aiBlendedSchemes,
+  }) {
+    final hasNewMesh = aiMeshSchemes != null && aiMeshSchemes.isNotEmpty;
+    final hasNewBlended =
+        aiBlendedSchemes != null && aiBlendedSchemes.isNotEmpty;
+    return copyWith(
+      aiMeshSchemes: hasNewMesh
+          ? List<SavedMeshPaletteScheme>.unmodifiable(aiMeshSchemes)
+          : null,
+      activeAiMeshIndex: hasNewMesh ? 0 : null,
+      aiBlendedSchemes: hasNewBlended
+          ? List<SavedBlendedPaletteScheme>.unmodifiable(aiBlendedSchemes)
+          : null,
+      activeAiBlendedIndex: hasNewBlended ? 0 : null,
+    );
+  }
 }
 
 class ThemeColorHelper {

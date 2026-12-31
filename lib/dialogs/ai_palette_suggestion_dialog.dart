@@ -17,8 +17,87 @@ import 'package:vynody/utils/app_surface_palette.dart';
 import 'package:vynody/utils/artwork_export_helper.dart';
 import 'package:vynody/widgets/playback/blended_artwork_background.dart';
 
+/// 已有 AI 配色方案时，发起重新生成前确认弹窗的用户选择。
+enum AiPaletteOverwriteAction {
+  viewExisting,
+  cancel,
+  continueGenerate,
+}
+
+/// 当当前封面已保存 AI 配色方案时，在发起请求前弹出覆盖确认框。
+Future<AiPaletteOverwriteAction?> showAiPaletteOverwriteConfirmDialog(
+  BuildContext context,
+) {
+  final l10n = AppLocalizations.of(context)!;
+  final theme = Theme.of(context);
+  final colorScheme = theme.colorScheme;
+
+  return showDialog<AiPaletteOverwriteAction>(
+    context: context,
+    barrierColor: Colors.black.withValues(alpha: 0.35),
+    builder: (dialogContext) {
+      return AlertDialog(
+        backgroundColor: AppSurfacePalette.elevatedSurface(colorScheme),
+        title: Row(
+          children: [
+            Icon(
+              AppIcons.pick(AppIcons.warning, Icons.warning_amber_rounded),
+              size: 20,
+              color: colorScheme.primary,
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                l10n.aiPaletteOverwriteConfirmTitle,
+                style: theme.textTheme.titleMedium,
+              ),
+            ),
+          ],
+        ),
+        content: Text(
+          l10n.aiPaletteOverwriteConfirmMessage,
+          style: theme.textTheme.bodyMedium?.copyWith(
+            color: colorScheme.onSurfaceVariant,
+          ),
+        ),
+        actionsAlignment: MainAxisAlignment.spaceBetween,
+        actions: [
+          TextButton.icon(
+            onPressed: () => Navigator.of(
+              dialogContext,
+            ).pop(AiPaletteOverwriteAction.viewExisting),
+            icon: Icon(
+              AppIcons.pick(AppIcons.sliders, Icons.tune_rounded),
+              size: 16,
+            ),
+            label: Text(l10n.aiPaletteViewExistingAction),
+          ),
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextButton(
+                onPressed: () => Navigator.of(
+                  dialogContext,
+                ).pop(AiPaletteOverwriteAction.cancel),
+                child: Text(l10n.cancel),
+              ),
+              const SizedBox(width: 4),
+              FilledButton(
+                onPressed: () => Navigator.of(
+                  dialogContext,
+                ).pop(AiPaletteOverwriteAction.continueGenerate),
+                child: Text(l10n.aiPaletteContinueGenerateAction),
+              ),
+            ],
+          ),
+        ],
+      );
+    },
+  );
+}
+
 /// 触发当前曲目的「AI 配色建议」完整流程：
-/// 检查封面 → 确保视觉模型与凭证已配置 → 打开两套方案预览与选择弹窗。
+/// 检查封面 → 确保视觉模型与凭证已配置 → 已有方案时前置覆盖确认 → 打开方案预览与选择弹窗。
 Future<void> showAiPaletteSuggestionDialog(
   BuildContext context,
   WidgetRef ref,
@@ -64,6 +143,17 @@ Future<void> showAiPaletteSuggestionDialog(
   );
   if (!context.mounted) return;
   final hasSavedAiPalette = profile.hasSavedAiPalette;
+  if (hasSavedAiPalette) {
+    final action = await showAiPaletteOverwriteConfirmDialog(context);
+    if (!context.mounted) return;
+    if (action == AiPaletteOverwriteAction.viewExisting) {
+      await showPaletteSchemePickerDialog(context, ref, song);
+      return;
+    }
+    if (action != AiPaletteOverwriteAction.continueGenerate) {
+      return;
+    }
+  }
 
   final openSchemePicker = await showDialog<bool>(
     context: context,
@@ -75,6 +165,7 @@ Future<void> showAiPaletteSuggestionDialog(
         edgeSample: edgeSample,
         originalColors: originalColors,
         hasSavedAiPalette: hasSavedAiPalette,
+        autoSaveOnGenerate: !hasSavedAiPalette,
       );
     },
   );
@@ -112,6 +203,7 @@ class _AiPaletteSuggestionDialog extends ConsumerStatefulWidget {
     required this.edgeSample,
     required this.originalColors,
     required this.hasSavedAiPalette,
+    required this.autoSaveOnGenerate,
   });
 
   final MusicFile song;
@@ -119,6 +211,7 @@ class _AiPaletteSuggestionDialog extends ConsumerStatefulWidget {
   final BlendedArtworkEdgeSample? edgeSample;
   final Map<String, Color> originalColors;
   final bool hasSavedAiPalette;
+  final bool autoSaveOnGenerate;
 
   @override
   ConsumerState<_AiPaletteSuggestionDialog> createState() =>
@@ -132,6 +225,7 @@ class _AiPaletteSuggestionDialogState
   bool _isLoading = true;
   bool _isApplying = false;
   bool _applied = false;
+  late bool _hasSavedAiPalette = widget.hasSavedAiPalette;
   late bool _applyToMesh;
   late bool _applyToBlended;
   String? _errorMessage;
@@ -168,6 +262,45 @@ class _AiPaletteSuggestionDialogState
       }
     }
     super.dispose();
+  }
+
+  List<SavedMeshPaletteScheme> _toSavedMeshSchemes(
+    List<AiPaletteScheme> schemes,
+  ) {
+    return schemes
+        .map(
+          (s) => SavedMeshPaletteScheme(
+            name: s.name,
+            description: s.description,
+            colors: List<Color>.unmodifiable(
+              s.meshColors.take(4).map((c) => c.withAlpha(255)),
+            ),
+            tone: s.tone,
+            isPrimary: s.isPrimary,
+          ),
+        )
+        .toList(growable: false);
+  }
+
+  List<SavedBlendedPaletteScheme> _toSavedBlendedSchemes(
+    List<AiPaletteScheme> schemes,
+  ) {
+    return schemes
+        .map(
+          (s) => SavedBlendedPaletteScheme(
+            name: s.name,
+            description: s.description,
+            colors: BlendedPaletteColors(
+              landscapeNear: s.blendedLandscapeNear,
+              landscapeFar: s.blendedLandscapeFar,
+              portraitNear: s.blendedPortraitNear,
+              portraitFar: s.blendedPortraitFar,
+            ),
+            tone: s.tone,
+            isPrimary: s.isPrimary,
+          ),
+        )
+        .toList(growable: false);
   }
 
   Future<void> _fetchSuggestions() async {
@@ -211,6 +344,24 @@ class _AiPaletteSuggestionDialogState
         _selectedIndex = 0;
       });
       _previewScheme(0);
+      if (widget.autoSaveOnGenerate) {
+        final audioService = ref.read(audioServiceProvider);
+        try {
+          final saved = await audioService.saveAiPaletteSchemesForSong(
+            songPath: widget.song.path,
+            artworkBytes: widget.coverBytes,
+            aiMeshSchemes: _toSavedMeshSchemes(schemes),
+            aiBlendedSchemes: _toSavedBlendedSchemes(schemes),
+          );
+          if (saved && mounted) {
+            setState(() {
+              _hasSavedAiPalette = true;
+            });
+          }
+        } catch (e) {
+          debugPrint('[AiPaletteSuggestionDialog] Auto-save failed: $e');
+        }
+      }
     } catch (e) {
       if (!mounted || cancelToken.isCancelled) return;
       setState(() {
@@ -264,38 +415,9 @@ class _AiPaletteSuggestionDialogState
 
     try {
       final audioService = ref.read(audioServiceProvider);
-      final meshSchemes = _applyToMesh
-          ? _schemes
-                .map(
-                  (s) => SavedMeshPaletteScheme(
-                    name: s.name,
-                    description: s.description,
-                    colors: List<Color>.unmodifiable(
-                      s.meshColors.take(4).map((c) => c.withAlpha(255)),
-                    ),
-                    tone: s.tone,
-                    isPrimary: s.isPrimary,
-                  ),
-                )
-                .toList(growable: false)
-          : null;
+      final meshSchemes = _applyToMesh ? _toSavedMeshSchemes(_schemes) : null;
       final blendedSchemes = _applyToBlended
-          ? _schemes
-                .map(
-                  (s) => SavedBlendedPaletteScheme(
-                    name: s.name,
-                    description: s.description,
-                    colors: BlendedPaletteColors(
-                      landscapeNear: s.blendedLandscapeNear,
-                      landscapeFar: s.blendedLandscapeFar,
-                      portraitNear: s.blendedPortraitNear,
-                      portraitFar: s.blendedPortraitFar,
-                    ),
-                    tone: s.tone,
-                    isPrimary: s.isPrimary,
-                  ),
-                )
-                .toList(growable: false)
+          ? _toSavedBlendedSchemes(_schemes)
           : null;
 
       final ok = await audioService.applyAiPaletteToSong(
@@ -573,7 +695,7 @@ class _AiPaletteSuggestionDialogState
       ),
       actionsAlignment: MainAxisAlignment.spaceBetween,
       actions: [
-        if (widget.hasSavedAiPalette)
+        if (_hasSavedAiPalette)
           TextButton.icon(
             onPressed: _isApplying
                 ? null

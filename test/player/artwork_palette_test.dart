@@ -293,5 +293,177 @@ void main() {
       expect(await db.getArtworkPalette(hash1), isNull);
       await db.deleteArtworkPalette(hash2);
     });
+
+    test('auto-saved AI schemes persist both modes and survive enabling only one mode', () async {
+      final db = MetadataDatabase();
+      const hash = '33333333333333333333333333333333';
+      await db.deleteArtworkPalette(hash);
+
+      const baseProfile = SongPaletteProfile(
+        meshActive: PaletteChoice.custom,
+        blendedActive: PaletteChoice.algorithm,
+        customMeshColors: [
+          Color(0xFF010203),
+          Color(0xFF040506),
+          Color(0xFF070809),
+          Color(0xFF0A0B0C),
+        ],
+      );
+      const meshSchemes = [
+        SavedMeshPaletteScheme(
+          name: 'Auto Mesh',
+          colors: [
+            Color(0xFF101010),
+            Color(0xFF202020),
+            Color(0xFF303030),
+            Color(0xFF404040),
+          ],
+          tone: PaletteTone.dark,
+          isPrimary: true,
+        ),
+      ];
+      const blendedSchemes = [
+        SavedBlendedPaletteScheme(
+          name: 'Auto Blended',
+          colors: BlendedPaletteColors(
+            landscapeNear: Color(0xFF112233),
+            landscapeFar: Color(0xFF223344),
+            portraitNear: Color(0xFF334455),
+            portraitFar: Color(0xFF445566),
+          ),
+          tone: PaletteTone.dark,
+          isPrimary: true,
+        ),
+      ];
+
+      final savedProfile = baseProfile.withSavedAiSchemes(
+        aiMeshSchemes: meshSchemes,
+        aiBlendedSchemes: blendedSchemes,
+      );
+      await db.upsertArtworkPalette(
+        hash,
+        ThemeColorHelper.encodePaletteProfile(savedProfile),
+      );
+
+      final loadedAfterAutoSave = ThemeColorHelper.decodePaletteProfile(
+        await db.getArtworkPalette(hash),
+      );
+      expect(loadedAfterAutoSave.meshActive, PaletteChoice.custom);
+      expect(loadedAfterAutoSave.blendedActive, PaletteChoice.algorithm);
+      expect(loadedAfterAutoSave.hasAiMesh, isTrue);
+      expect(loadedAfterAutoSave.hasAiBlended, isTrue);
+      expect(loadedAfterAutoSave.aiMeshSchemes.first.name, 'Auto Mesh');
+      expect(loadedAfterAutoSave.aiBlendedSchemes.first.name, 'Auto Blended');
+
+      // 模拟用户仅启用动态流变（mesh）模式：融合封面自动保存的方案仍应保留
+      final onlyMeshApplied = loadedAfterAutoSave.copyWith(
+        meshActive: PaletteChoice.ai,
+        activeAiMeshIndex: 0,
+      );
+      await db.upsertArtworkPalette(
+        hash,
+        ThemeColorHelper.encodePaletteProfile(onlyMeshApplied),
+      );
+
+      final loadedAfterPartialApply = ThemeColorHelper.decodePaletteProfile(
+        await db.getArtworkPalette(hash),
+      );
+      expect(loadedAfterPartialApply.meshActive, PaletteChoice.ai);
+      expect(loadedAfterPartialApply.blendedActive, PaletteChoice.algorithm);
+      expect(loadedAfterPartialApply.aiBlendedSchemes.length, 1);
+      expect(
+        loadedAfterPartialApply.aiBlendedSchemes.first.name,
+        'Auto Blended',
+      );
+      expect(
+        loadedAfterPartialApply.customMeshColors,
+        baseProfile.customMeshColors,
+      );
+
+      await db.deleteArtworkPalette(hash);
+    });
+  });
+
+  group('SongPaletteProfile.withSavedAiSchemes', () {
+    test('preserves active choices and custom palettes while overwriting AI lists', () {
+      const initial = SongPaletteProfile(
+        meshActive: PaletteChoice.custom,
+        blendedActive: PaletteChoice.ai,
+        activeAiMeshIndex: 2,
+        activeAiBlendedIndex: 1,
+        aiMeshSchemes: [
+          SavedMeshPaletteScheme(
+            name: 'Old Mesh',
+            colors: [
+              Color(0xFF000000),
+              Color(0xFF111111),
+              Color(0xFF222222),
+              Color(0xFF333333),
+            ],
+          ),
+        ],
+        aiBlendedSchemes: [
+          SavedBlendedPaletteScheme(
+            name: 'Old Blended',
+            colors: BlendedPaletteColors(
+              landscapeNear: Color(0xFF000000),
+              landscapeFar: Color(0xFF111111),
+              portraitNear: Color(0xFF222222),
+              portraitFar: Color(0xFF333333),
+            ),
+          ),
+        ],
+        customMeshColors: [
+          Color(0xFFAA0000),
+          Color(0xFFBB0000),
+          Color(0xFFCC0000),
+          Color(0xFFDD0000),
+        ],
+        customBlendedColors: BlendedPaletteColors(
+          landscapeNear: Color(0xFF00AA00),
+          landscapeFar: Color(0xFF00BB00),
+          portraitNear: Color(0xFF00CC00),
+          portraitFar: Color(0xFF00DD00),
+        ),
+      );
+
+      final updated = initial.withSavedAiSchemes(
+        aiMeshSchemes: const [
+          SavedMeshPaletteScheme(
+            name: 'New Mesh',
+            colors: [
+              Color(0xFF112233),
+              Color(0xFF223344),
+              Color(0xFF334455),
+              Color(0xFF445566),
+            ],
+          ),
+        ],
+        aiBlendedSchemes: const [
+          SavedBlendedPaletteScheme(
+            name: 'New Blended',
+            colors: BlendedPaletteColors(
+              landscapeNear: Color(0xFF556677),
+              landscapeFar: Color(0xFF667788),
+              portraitNear: Color(0xFF778899),
+              portraitFar: Color(0xFF8899AA),
+            ),
+          ),
+        ],
+      );
+
+      expect(updated.hasSavedAiPalette, isTrue);
+      expect(updated.meshActive, PaletteChoice.custom);
+      expect(updated.blendedActive, PaletteChoice.ai);
+      expect(updated.customMeshColors, initial.customMeshColors);
+      expect(
+        updated.customBlendedColors?.landscapeNear,
+        initial.customBlendedColors?.landscapeNear,
+      );
+      expect(updated.aiMeshSchemes.single.name, 'New Mesh');
+      expect(updated.activeAiMeshIndex, 0);
+      expect(updated.aiBlendedSchemes.single.name, 'New Blended');
+      expect(updated.activeAiBlendedIndex, 0);
+    });
   });
 }
