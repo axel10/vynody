@@ -281,4 +281,38 @@ void main() {
     expect(fade.opacity, 1.0);
     expect(fade.duration, Duration.zero);
   });
+
+  testWidgets('从有封面的歌切换到确认无封面的歌时应自动触发解析并显示默认图标', (tester) async {
+    ArtworkResolver.debugResolveForThumbnailOverride = (_) async => null;
+
+    await tester.pumpWidget(
+      wrap(
+        SongThumbnail(
+          path: '/music/has_cover_first.mp3',
+          thumbnailPath: coverPath,
+          size: 56,
+        ),
+      ),
+    );
+    await tester.pump();
+    expect(find.byType(Image), findsOneWidget);
+    expect(outerFade(tester).opacity, 1.0);
+
+    // 复用同一个 State 切换到一首无封面且未命中负缓存的歌
+    await tester.pumpWidget(
+      wrap(
+        const SongThumbnail(
+          path: '/music/no_cover_second.mp3',
+          size: 56,
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+
+    expect(find.byType(DefaultCoverArt), findsOneWidget);
+    final fade = outerFade(tester);
+    expect(fade.opacity, 1.0);
+    expect(fade.duration, kArtworkFadeInDuration);
+  });
 }

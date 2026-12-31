@@ -432,6 +432,9 @@ class _SongThumbnailState extends ConsumerState<SongThumbnail> {
           _registerRevealEntry(coordinator);
         }
         _checkOrQueryArtwork(fromInitState: true);
+        if (_isGenerating && !_queryInFlight) {
+          _queryArtworkAsync();
+        }
       } else {
         final hadCover = _artworkFilePath != null || widget.bytes != null;
         _checkOrQueryArtwork();
