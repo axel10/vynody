@@ -11,6 +11,7 @@ import 'package:vynody/player/audio/audio_service.dart';
 import 'package:vynody/player/audio/audio_snapshot.dart';
 import 'package:vynody/player/settings/settings_service.dart';
 import 'package:vynody/widgets/cover_carousel.dart';
+import 'package:vynody/widgets/playback/video_cover_view.dart';
 
 final Uint8List _kTinyPng = Uint8List.fromList(const <int>[
   0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A,
@@ -142,6 +143,62 @@ void main() {
 
       final coverImage = tester.widget<Image>(find.byType(Image).first);
       expect(coverImage.fit, BoxFit.cover);
+    });
+
+    testWidgets('mounts VideoCoverView only when enableVideoCover is true', (tester) async {
+      SharedPreferences.setMockInitialValues(<String, Object>{});
+      final prefs = await SharedPreferences.getInstance();
+      final settings = SettingsService(prefs);
+
+      final song = MusicFile(
+        id: 2,
+        name: 'video_cover.flac',
+        path: '/music/video_cover.flac',
+        title: 'Video Cover',
+        artist: 'Artist',
+        album: 'Album',
+        artworkBytes: _kTinyPng,
+        videoCoverPath: '/nonexistent/cover.mp4',
+      );
+      final audio = _TestCarouselAudioService(song);
+
+      final container = ProviderContainer(
+        overrides: [
+          settingsServiceProvider.overrideWith((ref) => settings),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      Widget buildCarousel({required bool enableVideoCover}) {
+        return UncontrolledProviderScope(
+          container: container,
+          child: MaterialApp(
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: Scaffold(
+              body: SizedBox(
+                width: 300,
+                height: 300,
+                child: CoverCarousel(
+                  playlist: <MusicFile>[song],
+                  currentIndex: 0,
+                  audioService: audio,
+                  displaySize: 300,
+                  enableVideoCover: enableVideoCover,
+                ),
+              ),
+            ),
+          ),
+        );
+      }
+
+      await tester.pumpWidget(buildCarousel(enableVideoCover: true));
+      await tester.pump();
+      expect(find.byType(VideoCoverView), findsOneWidget);
+
+      await tester.pumpWidget(buildCarousel(enableVideoCover: false));
+      await tester.pump();
+      expect(find.byType(VideoCoverView), findsNothing);
     });
   });
 }

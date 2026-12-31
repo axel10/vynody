@@ -28,6 +28,7 @@ class PlaybackAlbumArt extends ConsumerWidget {
   final Rect? endRect;
   final bool isLandscape;
   final bool isNext;
+  final bool enableVideoCover;
   final VoidCallback? onCoverTap;
   final void Function(Uint8List? artworkBytes, String? sourcePath)?
       onCarouselAnimationComplete;
@@ -39,6 +40,7 @@ class PlaybackAlbumArt extends ConsumerWidget {
     this.endRect,
     this.isLandscape = false,
     this.isNext = true,
+    this.enableVideoCover = true,
     this.onCoverTap,
     this.onCarouselAnimationComplete,
   });
@@ -353,6 +355,7 @@ class PlaybackAlbumArt extends ConsumerWidget {
           displaySize: currentSize,
           cacheWidthSize: cacheWidthSize,
           endRect: endRect,
+          enableVideoCover: enableVideoCover,
           onPageChanged: (page) {
             final audio = ref.read(audioServiceProvider);
             if (hasQueueItem &&

@@ -1100,6 +1100,8 @@ class _PlaybackHeroCardState extends ConsumerState<PlaybackHeroCard>
                                 final double currentSize = optimize
                                     ? coverNormalLayout.cover.width
                                     : layout.cover.width;
+                                final double coverOpacity =
+                                    layout.cover.opacity.clamp(0.0, 1.0);
                                 final Widget coverWidget = RepaintBoundary(
                                   child: SizeLogger(
                                     name: 'Cover',
@@ -1110,6 +1112,7 @@ class _PlaybackHeroCardState extends ConsumerState<PlaybackHeroCard>
                                       endRect: coverEndRect,
                                       isLandscape: effectiveIsLandscape,
                                       isNext: widget.isNext,
+                                      enableVideoCover: coverOpacity > 0.001,
                                       onCoverTap: widget.onCoverTap,
                                       onCarouselAnimationComplete:
                                           widget.onCarouselAnimationComplete,
@@ -1141,7 +1144,7 @@ class _PlaybackHeroCardState extends ConsumerState<PlaybackHeroCard>
                                         (effectiveIsLandscape ||
                                             !effectiveIsLyricsMode));
                                 return Opacity(
-                                  opacity: layout.cover.opacity.clamp(0.0, 1.0),
+                                  opacity: coverOpacity,
                                   child: _CoverFlightTransformWrapper(
                                     flightController: flightController,
                                     endRect: coverEndRect,

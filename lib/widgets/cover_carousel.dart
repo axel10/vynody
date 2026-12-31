@@ -34,6 +34,7 @@ class CoverCarousel extends ConsumerStatefulWidget {
     this.displaySize,
     this.cacheWidthSize,
     this.endRect,
+    this.enableVideoCover = true,
   });
 
   final List<MusicFile> playlist;
@@ -47,6 +48,7 @@ class CoverCarousel extends ConsumerStatefulWidget {
   final double? displaySize;
   final double? cacheWidthSize;
   final Rect? endRect;
+  final bool enableVideoCover;
 
   @override
   ConsumerState<CoverCarousel> createState() => _CoverCarouselState();
@@ -433,6 +435,7 @@ class _CoverCarouselState extends ConsumerState<CoverCarousel>
             displaySize: widget.displaySize,
             cacheWidthSize: widget.cacheWidthSize,
             endRect: widget.endRect,
+            enableVideoCover: widget.enableVideoCover,
             onArtworkLoaded: (bytes, path) {
               if (bytes != null) {
                 _loadedCoversByPath[musicFile.path] = (bytes: bytes, path: path);
@@ -482,6 +485,7 @@ class _CoverItem extends ConsumerStatefulWidget {
     this.displaySize,
     this.cacheWidthSize,
     this.endRect,
+    this.enableVideoCover = true,
     this.onArtworkLoaded,
   });
 
@@ -493,6 +497,7 @@ class _CoverItem extends ConsumerStatefulWidget {
   final double? displaySize;
   final double? cacheWidthSize;
   final Rect? endRect;
+  final bool enableVideoCover;
   final void Function(Uint8List? bytes, String? path)? onArtworkLoaded;
 
   @override
@@ -795,7 +800,7 @@ class _CoverItemState extends ConsumerState<_CoverItem> {
             return Transform.scale(scale: fitScale, child: imgChild);
           },
         ),
-        if (videoCoverPath != null)
+        if (widget.enableVideoCover && videoCoverPath != null)
           AnimatedBuilder(
             animation: widget.animation,
             builder: (context, _) {
