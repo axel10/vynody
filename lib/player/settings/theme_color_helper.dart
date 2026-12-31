@@ -587,6 +587,13 @@ class ThemeColorHelper {
           profile.algoMeshColors!.length >= 2) {
         resolved[algoMesh1Key] = profile.algoMeshColors![0].withAlpha(255);
         resolved[algoMesh2Key] = profile.algoMeshColors![1].withAlpha(255);
+      } else {
+        if (baseColors['mesh1'] != null) {
+          resolved[algoMesh1Key] = baseColors['mesh1']!.withAlpha(255);
+        }
+        if (baseColors['mesh2'] != null) {
+          resolved[algoMesh2Key] = baseColors['mesh2']!.withAlpha(255);
+        }
       }
     } else if (profile.meshActive == PaletteChoice.custom &&
         profile.hasCustomMesh) {
@@ -599,6 +606,13 @@ class ThemeColorHelper {
           profile.algoMeshColors!.length >= 2) {
         resolved[algoMesh1Key] = profile.algoMeshColors![0].withAlpha(255);
         resolved[algoMesh2Key] = profile.algoMeshColors![1].withAlpha(255);
+      } else {
+        if (baseColors['mesh1'] != null) {
+          resolved[algoMesh1Key] = baseColors['mesh1']!.withAlpha(255);
+        }
+        if (baseColors['mesh2'] != null) {
+          resolved[algoMesh2Key] = baseColors['mesh2']!.withAlpha(255);
+        }
       }
     } else if (profile.algoMeshColors != null &&
         profile.algoMeshColors!.length >= 4) {
@@ -680,6 +694,52 @@ class ThemeColorHelper {
     return Uint8List.fromList(utf8.encode(jsonEncode(jsonMap)));
   }
 
+  /// 仅将模式级配色档案编码为独立 JSON blob（不混入单曲算法 `baseColors`），
+  /// 用于 `artwork_palettes` 表按封面 MD5 持久化存储。
+  static Uint8List encodePaletteProfile(SongPaletteProfile profile) {
+    final jsonMap = <String, dynamic>{
+      meshActiveKey: _choiceToWire(profile.meshActive),
+      blendedActiveKey: _choiceToWire(profile.blendedActive),
+    };
+    if (profile.hasAiMesh) {
+      jsonMap[aiMeshSchemesKey] = profile.aiMeshSchemes
+          .map((s) => s.toJson())
+          .toList(growable: false);
+      jsonMap[aiMeshActiveIndexKey] = profile.activeAiMeshIndex.clamp(
+        0,
+        profile.aiMeshSchemes.length - 1,
+      );
+    }
+    if (profile.hasAiBlended) {
+      jsonMap[aiBlendedSchemesKey] = profile.aiBlendedSchemes
+          .map((s) => s.toJson())
+          .toList(growable: false);
+      jsonMap[aiBlendedActiveIndexKey] = profile.activeAiBlendedIndex.clamp(
+        0,
+        profile.aiBlendedSchemes.length - 1,
+      );
+    }
+    if (profile.hasCustomMesh) {
+      jsonMap[customMeshKey] = profile.customMeshColors!
+          .take(4)
+          .map((c) => c.withAlpha(255).toARGB32())
+          .toList(growable: false);
+    }
+    if (profile.hasCustomBlended) {
+      jsonMap[customBlendedKey] = profile.customBlendedColors!.toJson();
+    }
+    if (profile.hasSavedAiPalette) {
+      jsonMap[paletteSourceKey] = paletteSourceAi;
+    } else if (profile.hasSavedCustomPalette) {
+      jsonMap[paletteSourceKey] = paletteSourceCustom;
+    }
+    return Uint8List.fromList(utf8.encode(jsonEncode(jsonMap)));
+  }
+
+  /// 从独立配色档案 blob 解码 [SongPaletteProfile]。
+  static SongPaletteProfile decodePaletteProfile(Uint8List? blob) =>
+      readPaletteProfile(blob);
+
   static Map<String, Color> blobToColors(Uint8List blob) {
     try {
       final jsonStr = utf8.decode(blob);
@@ -687,7 +747,7 @@ class ThemeColorHelper {
       final Map<String, Color> colors = {};
 
       decoded.forEach((key, value) {
-        if (value is int) {
+        if (!key.startsWith('__') && value is int) {
           colors[key] = Color(value);
         }
       });

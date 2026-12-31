@@ -935,6 +935,20 @@ class MetadataDatabase {
 
   Future<void> clearAllSongRatings() => _db.clearAllSongRatings();
 
+  Future<Map<String, Uint8List>> getAllArtworkPalettes() =>
+      _db.getAllArtworkPalettes();
+
+  Future<Uint8List?> getArtworkPalette(String artworkHash) =>
+      _db.getArtworkPalette(artworkHash);
+
+  Future<void> upsertArtworkPalette(
+    String artworkHash,
+    Uint8List profileBlob,
+  ) => _db.upsertArtworkPalette(artworkHash, profileBlob);
+
+  Future<void> deleteArtworkPalette(String artworkHash) =>
+      _db.deleteArtworkPalette(artworkHash);
+
   Future<int> enqueueScrobble(ScrobbleQueuesCompanion entry) =>
       _db.enqueueScrobble(entry);
 

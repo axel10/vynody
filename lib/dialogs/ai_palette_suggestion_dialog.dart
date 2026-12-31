@@ -58,9 +58,12 @@ Future<void> showAiPaletteSuggestionDialog(
   final originalColors = Map<String, Color>.from(
     ref.read(audioCurrentThemeColorsMapProvider),
   );
-  final hasSavedAiPalette = ThemeColorHelper.hasSavedAiPalette(
-    song.themeColorsBlob,
+  final profile = await audioService.getPaletteProfileForSong(
+    song,
+    artworkBytes: resolvedBytes,
   );
+  if (!context.mounted) return;
+  final hasSavedAiPalette = profile.hasSavedAiPalette;
 
   final openSchemePicker = await showDialog<bool>(
     context: context,
@@ -129,20 +132,12 @@ class _AiPaletteSuggestionDialogState
   bool _isLoading = true;
   bool _isApplying = false;
   bool _applied = false;
-  bool _applyToSameAlbum = false;
   late bool _applyToMesh;
   late bool _applyToBlended;
   String? _errorMessage;
   List<AiPaletteScheme> _schemes = const [];
   PaletteTone _activeTone = PaletteTone.dark;
   int _selectedIndex = 0;
-
-  bool get _canApplyToSameAlbum {
-    final album = widget.song.album?.trim() ?? '';
-    return album.isNotEmpty &&
-        album.toLowerCase() != 'unknown album' &&
-        album.toLowerCase() != 'unknown';
-  }
 
   @override
   void initState() {
@@ -303,30 +298,35 @@ class _AiPaletteSuggestionDialogState
                 .toList(growable: false)
           : null;
 
-      final count = await audioService.applyAiPaletteToSong(
+      final ok = await audioService.applyAiPaletteToSong(
         songPath: widget.song.path,
+        artworkBytes: widget.coverBytes,
         aiMeshSchemes: meshSchemes,
         selectedMeshIndex: _selectedIndex,
         aiBlendedSchemes: blendedSchemes,
         selectedBlendedIndex: _selectedIndex,
         applyMesh: _applyToMesh,
         applyBlended: _applyToBlended,
-        applyToSameAlbum: _canApplyToSameAlbum && _applyToSameAlbum,
       );
-      _applied = true;
+      _applied = ok;
       if (!mounted) return;
-      Navigator.of(context).pop(false);
-      AppSnackBar.show(
-        context,
-        ref,
-        SnackBar(
-          content: Text(
-            count > 1
-                ? l10n.aiPaletteAppliedToAlbum(count)
-                : l10n.aiPaletteAppliedSuccess,
-          ),
-        ),
-      );
+      if (ok) {
+        Navigator.of(context).pop(false);
+        AppSnackBar.show(
+          context,
+          ref,
+          SnackBar(content: Text(l10n.aiPaletteAppliedSuccess)),
+        );
+      } else {
+        setState(() {
+          _isApplying = false;
+        });
+        AppSnackBar.show(
+          context,
+          ref,
+          SnackBar(content: Text(l10n.aiPaletteNoCover)),
+        );
+      }
     } catch (e) {
       if (!mounted) return;
       setState(() {
@@ -567,46 +567,6 @@ class _AiPaletteSuggestionDialogState
                         ],
                       ),
                     ),
-                    if (_canApplyToSameAlbum) ...[
-                      const SizedBox(height: 6),
-                      InkWell(
-                        borderRadius: BorderRadius.circular(8),
-                        onTap: () {
-                          setState(() {
-                            _applyToSameAlbum = !_applyToSameAlbum;
-                          });
-                        },
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 4,
-                            vertical: 4,
-                          ),
-                          child: Row(
-                            children: [
-                              SizedBox(
-                                height: 24,
-                                width: 24,
-                                child: Checkbox(
-                                  value: _applyToSameAlbum,
-                                  onChanged: (value) {
-                                    setState(() {
-                                      _applyToSameAlbum = value ?? false;
-                                    });
-                                  },
-                                ),
-                              ),
-                              const SizedBox(width: 8),
-                              Expanded(
-                                child: Text(
-                                  l10n.aiPaletteApplyToSameAlbum,
-                                  style: theme.textTheme.bodyMedium,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ],
                   ],
                 ),
         ),

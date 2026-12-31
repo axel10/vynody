@@ -1,6 +1,11 @@
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:crypto/crypto.dart';
+import 'package:path/path.dart' as p;
+import 'package:vynody/player/remote/proxy/remote_media_resolver.dart';
+import 'package:vynody/utils/artwork_export_helper.dart';
+
 // 封面「内容签名」的唯一实现。
 //
 // 播放链路里有若干以「曲目路径」为键的缓存（模糊背景位图、网格背景纹理、
@@ -72,4 +77,69 @@ String? artworkFileSignature(String? path) {
 String? artworkSignatureOf({Uint8List? bytes, String? filePath}) {
   if (bytes != null && bytes.isNotEmpty) return artworkBytesSignature(bytes);
   return artworkFileSignature(filePath);
+}
+
+final RegExp _artworkHashFileNamePattern = RegExp(
+  r'^([0-9a-fA-F]{32})(?:_thumb)?\.[^.]+$',
+);
+
+/// 从封面文件名中提取 32 位小写 hex MD5 哈希。
+///
+/// 匹配 Rust 端 `generate_track_artwork` 生成的 `<md5>_thumb.jpg` 与 `<md5>.webp`。
+String? extractArtworkHashFromPath(String? path) {
+  if (path == null || path.isEmpty) return null;
+  final name = p.basename(path);
+  final match = _artworkHashFileNamePattern.firstMatch(name);
+  if (match == null) return null;
+  return match.group(1)!.toLowerCase();
+}
+
+/// 计算封面原始字节的 32 位小写 hex MD5，与 Rust `md5::compute` 保持一致。
+String artworkBytesMd5(Uint8List bytes) => md5.convert(bytes).toString();
+
+/// 同步解析封面 MD5 哈希：优先从文件名提取（O(1) 零 I/O），其次对内存字节计算。
+String? resolveArtworkHashSync({
+  String? thumbnailPath,
+  String? artworkPath,
+  Uint8List? artworkBytes,
+}) {
+  final fromPath =
+      extractArtworkHashFromPath(thumbnailPath) ??
+      extractArtworkHashFromPath(artworkPath);
+  if (fromPath != null) return fromPath;
+  if (artworkBytes != null && artworkBytes.isNotEmpty) {
+    return artworkBytesMd5(artworkBytes);
+  }
+  return null;
+}
+
+/// 异步解析封面 MD5 哈希：同步未命中时尝试读取本地封面文件字节并计算 MD5。
+Future<String?> resolveArtworkHashAsync({
+  String? thumbnailPath,
+  String? artworkPath,
+  Uint8List? artworkBytes,
+  Future<Uint8List?> Function(String path)? fileReader,
+}) async {
+  final syncHash = resolveArtworkHashSync(
+    thumbnailPath: thumbnailPath,
+    artworkPath: artworkPath,
+    artworkBytes: artworkBytes,
+  );
+  if (syncHash != null) return syncHash;
+
+  for (final candidate in [artworkPath, thumbnailPath]) {
+    if (candidate == null || candidate.isEmpty) continue;
+    if (RemoteMediaResolver.isRemoteUri(candidate)) continue;
+    try {
+      final bytes = fileReader != null
+          ? await fileReader(candidate)
+          : await ArtworkExportHelper.resolveCoverBytes(filePath: candidate);
+      if (bytes != null && bytes.isNotEmpty) {
+        return artworkBytesMd5(bytes);
+      }
+    } catch (_) {
+      // 忽略单个路径读取失败，继续尝试候选路径。
+    }
+  }
+  return null;
 }

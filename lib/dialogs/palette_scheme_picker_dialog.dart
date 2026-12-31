@@ -43,7 +43,15 @@ Future<void> showPaletteSchemePickerDialog(
   final originalColors = Map<String, Color>.from(
     ref.read(audioCurrentThemeColorsMapProvider),
   );
-  final profile = ThemeColorHelper.readPaletteProfile(song.themeColorsBlob);
+  final baseColors =
+      (song.themeColorsBlob != null && song.themeColorsBlob!.isNotEmpty)
+      ? ThemeColorHelper.blobToColors(song.themeColorsBlob!)
+      : originalColors;
+  final profile = await audioService.getPaletteProfileForSong(
+    song,
+    artworkBytes: resolvedBytes,
+  );
+  if (!context.mounted) return;
   final backgroundType = ref.read(settingsServiceProvider).playbackBackgroundType;
   final initialMode = backgroundType == kPlaybackBackgroundBlendedArtwork
       ? PaletteBackgroundMode.blended
@@ -58,6 +66,7 @@ Future<void> showPaletteSchemePickerDialog(
         profile: profile,
         edgeSample: edgeSample,
         coverBytes: resolvedBytes,
+        baseColors: baseColors,
         originalColors: originalColors,
         initialMode: initialMode,
       );
@@ -75,6 +84,7 @@ class _PaletteSchemePickerDialog extends ConsumerStatefulWidget {
     required this.profile,
     required this.edgeSample,
     required this.coverBytes,
+    required this.baseColors,
     required this.originalColors,
     required this.initialMode,
   });
@@ -83,6 +93,7 @@ class _PaletteSchemePickerDialog extends ConsumerStatefulWidget {
   final SongPaletteProfile profile;
   final BlendedArtworkEdgeSample? edgeSample;
   final Uint8List? coverBytes;
+  final Map<String, Color> baseColors;
   final Map<String, Color> originalColors;
   final PaletteBackgroundMode initialMode;
 
@@ -100,16 +111,8 @@ class _PaletteSchemePickerDialogState
   late int _blendedAiIndex;
   List<Color>? _customMeshColors;
   BlendedPaletteColors? _customBlendedColors;
-  bool _applyToSameAlbum = false;
   bool _isApplying = false;
   bool _applied = false;
-
-  bool get _canApplyToSameAlbum {
-    final album = widget.song.album?.trim() ?? '';
-    return album.isNotEmpty &&
-        album.toLowerCase() != 'unknown album' &&
-        album.toLowerCase() != 'unknown';
-  }
 
   @override
   void initState() {
@@ -162,7 +165,7 @@ class _PaletteSchemePickerDialogState
     }
     final algo = _resolveAlgorithmMeshPreviewColors();
     if (algo.length >= 4) return algo;
-    return ThemeColorHelper.resolveMeshColors(widget.originalColors);
+    return ThemeColorHelper.resolveMeshColors(widget.baseColors);
   }
 
   BlendedPaletteColors _resolveCurrentBlendedColorsForEdit() {
@@ -190,7 +193,7 @@ class _PaletteSchemePickerDialogState
       edgeSample: widget.edgeSample,
       initialMeshColors: _resolveCurrentMeshColorsForEdit(),
       initialBlendedColors: _resolveCurrentBlendedColorsForEdit(),
-      originalThemeColors: widget.originalColors,
+      originalThemeColors: widget.baseColors,
       baseProfile: _buildPreviewProfile(),
     );
     if (!mounted) return;
@@ -215,7 +218,7 @@ class _PaletteSchemePickerDialogState
     final audioService = ref.read(audioServiceProvider);
     if (audioService.currentMusic?.path != widget.song.path) return;
     final previewColors = ThemeColorHelper.resolveActiveColors(
-      widget.originalColors,
+      widget.baseColors,
       _buildPreviewProfile(),
     );
     audioService.previewThemeColors(previewColors);
@@ -226,15 +229,12 @@ class _PaletteSchemePickerDialogState
     if (algoMesh != null && algoMesh.length >= 4) {
       return algoMesh.take(4).toList(growable: false);
     }
-    if (widget.profile.meshActive == PaletteChoice.algorithm) {
-      return ThemeColorHelper.resolveMeshColors(widget.originalColors);
-    }
-    return const [];
+    return ThemeColorHelper.resolveMeshColors(widget.baseColors);
   }
 
   BlendedPaletteColors _resolveAlgorithmBlendedPreview() {
     final algoThemeColors = ThemeColorHelper.resolveActiveColors(
-      widget.originalColors,
+      widget.baseColors,
       widget.profile.copyWith(
         meshActive: PaletteChoice.algorithm,
         blendedActive: PaletteChoice.algorithm,
@@ -267,30 +267,35 @@ class _PaletteSchemePickerDialogState
 
     try {
       final audioService = ref.read(audioServiceProvider);
-      final count = await audioService.applyPaletteChoicesToSong(
+      final ok = await audioService.applyPaletteChoicesToSong(
         songPath: widget.song.path,
+        artworkBytes: widget.coverBytes,
         meshChoice: _meshChoice,
         meshAiIndex: _meshAiIndex,
         customMeshColors: _customMeshColors,
         blendedChoice: _blendedChoice,
         blendedAiIndex: _blendedAiIndex,
         customBlendedColors: _customBlendedColors,
-        applyToSameAlbum: _canApplyToSameAlbum && _applyToSameAlbum,
       );
-      _applied = true;
+      _applied = ok;
       if (!mounted) return;
-      Navigator.of(context).pop(false);
-      AppSnackBar.show(
-        context,
-        ref,
-        SnackBar(
-          content: Text(
-            count > 1
-                ? l10n.aiPaletteSchemeSwitchedAlbum(count)
-                : l10n.aiPaletteSchemeSwitchedSuccess,
-          ),
-        ),
-      );
+      if (ok) {
+        Navigator.of(context).pop(false);
+        AppSnackBar.show(
+          context,
+          ref,
+          SnackBar(content: Text(l10n.aiPaletteSchemeSwitchedSuccess)),
+        );
+      } else {
+        setState(() {
+          _isApplying = false;
+        });
+        AppSnackBar.show(
+          context,
+          ref,
+          SnackBar(content: Text(l10n.aiPaletteNoCover)),
+        );
+      }
     } catch (e) {
       if (!mounted) return;
       setState(() {
@@ -519,46 +524,6 @@ class _PaletteSchemePickerDialogState
                     ],
                   ),
                 ),
-              if (_canApplyToSameAlbum) ...[
-                const SizedBox(height: 10),
-                InkWell(
-                  borderRadius: BorderRadius.circular(8),
-                  onTap: () {
-                    setState(() {
-                      _applyToSameAlbum = !_applyToSameAlbum;
-                    });
-                  },
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 4,
-                      vertical: 4,
-                    ),
-                    child: Row(
-                      children: [
-                        SizedBox(
-                          height: 24,
-                          width: 24,
-                          child: Checkbox(
-                            value: _applyToSameAlbum,
-                            onChanged: (value) {
-                              setState(() {
-                                _applyToSameAlbum = value ?? false;
-                              });
-                            },
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            l10n.aiPaletteApplyToSameAlbum,
-                            style: theme.textTheme.bodyMedium,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ],
             ],
           ),
         ),

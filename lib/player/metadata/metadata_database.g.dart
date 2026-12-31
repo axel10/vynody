@@ -10054,6 +10054,299 @@ class SongRatingsCompanion extends UpdateCompanion<SongRating> {
   }
 }
 
+class $ArtworkPalettesTable extends ArtworkPalettes
+    with TableInfo<$ArtworkPalettesTable, ArtworkPalette> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ArtworkPalettesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _artworkHashMeta = const VerificationMeta(
+    'artworkHash',
+  );
+  @override
+  late final GeneratedColumn<String> artworkHash = GeneratedColumn<String>(
+    'artworkHash',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _profileBlobMeta = const VerificationMeta(
+    'profileBlob',
+  );
+  @override
+  late final GeneratedColumn<Uint8List> profileBlob =
+      GeneratedColumn<Uint8List>(
+        'profileBlob',
+        aliasedName,
+        false,
+        type: DriftSqlType.blob,
+        requiredDuringInsert: true,
+      );
+  static const VerificationMeta _updatedAtMillisMeta = const VerificationMeta(
+    'updatedAtMillis',
+  );
+  @override
+  late final GeneratedColumn<int> updatedAtMillis = GeneratedColumn<int>(
+    'updatedAtMillis',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    artworkHash,
+    profileBlob,
+    updatedAtMillis,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'artwork_palettes';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<ArtworkPalette> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('artworkHash')) {
+      context.handle(
+        _artworkHashMeta,
+        artworkHash.isAcceptableOrUnknown(
+          data['artworkHash']!,
+          _artworkHashMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_artworkHashMeta);
+    }
+    if (data.containsKey('profileBlob')) {
+      context.handle(
+        _profileBlobMeta,
+        profileBlob.isAcceptableOrUnknown(
+          data['profileBlob']!,
+          _profileBlobMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_profileBlobMeta);
+    }
+    if (data.containsKey('updatedAtMillis')) {
+      context.handle(
+        _updatedAtMillisMeta,
+        updatedAtMillis.isAcceptableOrUnknown(
+          data['updatedAtMillis']!,
+          _updatedAtMillisMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMillisMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {artworkHash};
+  @override
+  ArtworkPalette map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ArtworkPalette(
+      artworkHash: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}artworkHash'],
+      )!,
+      profileBlob: attachedDatabase.typeMapping.read(
+        DriftSqlType.blob,
+        data['${effectivePrefix}profileBlob'],
+      )!,
+      updatedAtMillis: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}updatedAtMillis'],
+      )!,
+    );
+  }
+
+  @override
+  $ArtworkPalettesTable createAlias(String alias) {
+    return $ArtworkPalettesTable(attachedDatabase, alias);
+  }
+}
+
+class ArtworkPalette extends DataClass implements Insertable<ArtworkPalette> {
+  final String artworkHash;
+  final Uint8List profileBlob;
+  final int updatedAtMillis;
+  const ArtworkPalette({
+    required this.artworkHash,
+    required this.profileBlob,
+    required this.updatedAtMillis,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['artworkHash'] = Variable<String>(artworkHash);
+    map['profileBlob'] = Variable<Uint8List>(profileBlob);
+    map['updatedAtMillis'] = Variable<int>(updatedAtMillis);
+    return map;
+  }
+
+  ArtworkPalettesCompanion toCompanion(bool nullToAbsent) {
+    return ArtworkPalettesCompanion(
+      artworkHash: Value(artworkHash),
+      profileBlob: Value(profileBlob),
+      updatedAtMillis: Value(updatedAtMillis),
+    );
+  }
+
+  factory ArtworkPalette.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ArtworkPalette(
+      artworkHash: serializer.fromJson<String>(json['artworkHash']),
+      profileBlob: serializer.fromJson<Uint8List>(json['profileBlob']),
+      updatedAtMillis: serializer.fromJson<int>(json['updatedAtMillis']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'artworkHash': serializer.toJson<String>(artworkHash),
+      'profileBlob': serializer.toJson<Uint8List>(profileBlob),
+      'updatedAtMillis': serializer.toJson<int>(updatedAtMillis),
+    };
+  }
+
+  ArtworkPalette copyWith({
+    String? artworkHash,
+    Uint8List? profileBlob,
+    int? updatedAtMillis,
+  }) => ArtworkPalette(
+    artworkHash: artworkHash ?? this.artworkHash,
+    profileBlob: profileBlob ?? this.profileBlob,
+    updatedAtMillis: updatedAtMillis ?? this.updatedAtMillis,
+  );
+  ArtworkPalette copyWithCompanion(ArtworkPalettesCompanion data) {
+    return ArtworkPalette(
+      artworkHash: data.artworkHash.present
+          ? data.artworkHash.value
+          : this.artworkHash,
+      profileBlob: data.profileBlob.present
+          ? data.profileBlob.value
+          : this.profileBlob,
+      updatedAtMillis: data.updatedAtMillis.present
+          ? data.updatedAtMillis.value
+          : this.updatedAtMillis,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ArtworkPalette(')
+          ..write('artworkHash: $artworkHash, ')
+          ..write('profileBlob: $profileBlob, ')
+          ..write('updatedAtMillis: $updatedAtMillis')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    artworkHash,
+    $driftBlobEquality.hash(profileBlob),
+    updatedAtMillis,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ArtworkPalette &&
+          other.artworkHash == this.artworkHash &&
+          $driftBlobEquality.equals(other.profileBlob, this.profileBlob) &&
+          other.updatedAtMillis == this.updatedAtMillis);
+}
+
+class ArtworkPalettesCompanion extends UpdateCompanion<ArtworkPalette> {
+  final Value<String> artworkHash;
+  final Value<Uint8List> profileBlob;
+  final Value<int> updatedAtMillis;
+  final Value<int> rowid;
+  const ArtworkPalettesCompanion({
+    this.artworkHash = const Value.absent(),
+    this.profileBlob = const Value.absent(),
+    this.updatedAtMillis = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  ArtworkPalettesCompanion.insert({
+    required String artworkHash,
+    required Uint8List profileBlob,
+    required int updatedAtMillis,
+    this.rowid = const Value.absent(),
+  }) : artworkHash = Value(artworkHash),
+       profileBlob = Value(profileBlob),
+       updatedAtMillis = Value(updatedAtMillis);
+  static Insertable<ArtworkPalette> custom({
+    Expression<String>? artworkHash,
+    Expression<Uint8List>? profileBlob,
+    Expression<int>? updatedAtMillis,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (artworkHash != null) 'artworkHash': artworkHash,
+      if (profileBlob != null) 'profileBlob': profileBlob,
+      if (updatedAtMillis != null) 'updatedAtMillis': updatedAtMillis,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  ArtworkPalettesCompanion copyWith({
+    Value<String>? artworkHash,
+    Value<Uint8List>? profileBlob,
+    Value<int>? updatedAtMillis,
+    Value<int>? rowid,
+  }) {
+    return ArtworkPalettesCompanion(
+      artworkHash: artworkHash ?? this.artworkHash,
+      profileBlob: profileBlob ?? this.profileBlob,
+      updatedAtMillis: updatedAtMillis ?? this.updatedAtMillis,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (artworkHash.present) {
+      map['artworkHash'] = Variable<String>(artworkHash.value);
+    }
+    if (profileBlob.present) {
+      map['profileBlob'] = Variable<Uint8List>(profileBlob.value);
+    }
+    if (updatedAtMillis.present) {
+      map['updatedAtMillis'] = Variable<int>(updatedAtMillis.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ArtworkPalettesCompanion(')
+          ..write('artworkHash: $artworkHash, ')
+          ..write('profileBlob: $profileBlob, ')
+          ..write('updatedAtMillis: $updatedAtMillis, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $ScrobbleQueuesTable extends ScrobbleQueues
     with TableInfo<$ScrobbleQueuesTable, ScrobbleQueue> {
   @override
@@ -10836,6 +11129,9 @@ abstract class _$MetadataDriftDatabase extends GeneratedDatabase {
     this,
   );
   late final $SongRatingsTable songRatings = $SongRatingsTable(this);
+  late final $ArtworkPalettesTable artworkPalettes = $ArtworkPalettesTable(
+    this,
+  );
   late final $ScrobbleQueuesTable scrobbleQueues = $ScrobbleQueuesTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
@@ -10857,6 +11153,7 @@ abstract class _$MetadataDriftDatabase extends GeneratedDatabase {
     remoteLibraryCaches,
     lyricsHistories,
     songRatings,
+    artworkPalettes,
     scrobbleQueues,
   ];
 }
@@ -15731,6 +16028,184 @@ typedef $$SongRatingsTableProcessedTableManager =
       SongRating,
       PrefetchHooks Function()
     >;
+typedef $$ArtworkPalettesTableCreateCompanionBuilder =
+    ArtworkPalettesCompanion Function({
+      required String artworkHash,
+      required Uint8List profileBlob,
+      required int updatedAtMillis,
+      Value<int> rowid,
+    });
+typedef $$ArtworkPalettesTableUpdateCompanionBuilder =
+    ArtworkPalettesCompanion Function({
+      Value<String> artworkHash,
+      Value<Uint8List> profileBlob,
+      Value<int> updatedAtMillis,
+      Value<int> rowid,
+    });
+
+class $$ArtworkPalettesTableFilterComposer
+    extends Composer<_$MetadataDriftDatabase, $ArtworkPalettesTable> {
+  $$ArtworkPalettesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get artworkHash => $composableBuilder(
+    column: $table.artworkHash,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<Uint8List> get profileBlob => $composableBuilder(
+    column: $table.profileBlob,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get updatedAtMillis => $composableBuilder(
+    column: $table.updatedAtMillis,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$ArtworkPalettesTableOrderingComposer
+    extends Composer<_$MetadataDriftDatabase, $ArtworkPalettesTable> {
+  $$ArtworkPalettesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get artworkHash => $composableBuilder(
+    column: $table.artworkHash,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<Uint8List> get profileBlob => $composableBuilder(
+    column: $table.profileBlob,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get updatedAtMillis => $composableBuilder(
+    column: $table.updatedAtMillis,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$ArtworkPalettesTableAnnotationComposer
+    extends Composer<_$MetadataDriftDatabase, $ArtworkPalettesTable> {
+  $$ArtworkPalettesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get artworkHash => $composableBuilder(
+    column: $table.artworkHash,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<Uint8List> get profileBlob => $composableBuilder(
+    column: $table.profileBlob,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get updatedAtMillis => $composableBuilder(
+    column: $table.updatedAtMillis,
+    builder: (column) => column,
+  );
+}
+
+class $$ArtworkPalettesTableTableManager
+    extends
+        RootTableManager<
+          _$MetadataDriftDatabase,
+          $ArtworkPalettesTable,
+          ArtworkPalette,
+          $$ArtworkPalettesTableFilterComposer,
+          $$ArtworkPalettesTableOrderingComposer,
+          $$ArtworkPalettesTableAnnotationComposer,
+          $$ArtworkPalettesTableCreateCompanionBuilder,
+          $$ArtworkPalettesTableUpdateCompanionBuilder,
+          (
+            ArtworkPalette,
+            BaseReferences<
+              _$MetadataDriftDatabase,
+              $ArtworkPalettesTable,
+              ArtworkPalette
+            >,
+          ),
+          ArtworkPalette,
+          PrefetchHooks Function()
+        > {
+  $$ArtworkPalettesTableTableManager(
+    _$MetadataDriftDatabase db,
+    $ArtworkPalettesTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$ArtworkPalettesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$ArtworkPalettesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$ArtworkPalettesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> artworkHash = const Value.absent(),
+                Value<Uint8List> profileBlob = const Value.absent(),
+                Value<int> updatedAtMillis = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => ArtworkPalettesCompanion(
+                artworkHash: artworkHash,
+                profileBlob: profileBlob,
+                updatedAtMillis: updatedAtMillis,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String artworkHash,
+                required Uint8List profileBlob,
+                required int updatedAtMillis,
+                Value<int> rowid = const Value.absent(),
+              }) => ArtworkPalettesCompanion.insert(
+                artworkHash: artworkHash,
+                profileBlob: profileBlob,
+                updatedAtMillis: updatedAtMillis,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$ArtworkPalettesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$MetadataDriftDatabase,
+      $ArtworkPalettesTable,
+      ArtworkPalette,
+      $$ArtworkPalettesTableFilterComposer,
+      $$ArtworkPalettesTableOrderingComposer,
+      $$ArtworkPalettesTableAnnotationComposer,
+      $$ArtworkPalettesTableCreateCompanionBuilder,
+      $$ArtworkPalettesTableUpdateCompanionBuilder,
+      (
+        ArtworkPalette,
+        BaseReferences<
+          _$MetadataDriftDatabase,
+          $ArtworkPalettesTable,
+          ArtworkPalette
+        >,
+      ),
+      ArtworkPalette,
+      PrefetchHooks Function()
+    >;
 typedef $$ScrobbleQueuesTableCreateCompanionBuilder =
     ScrobbleQueuesCompanion Function({
       Value<int> id,
@@ -16130,6 +16605,8 @@ class $MetadataDriftDatabaseManager {
       $$LyricsHistoriesTableTableManager(_db, _db.lyricsHistories);
   $$SongRatingsTableTableManager get songRatings =>
       $$SongRatingsTableTableManager(_db, _db.songRatings);
+  $$ArtworkPalettesTableTableManager get artworkPalettes =>
+      $$ArtworkPalettesTableTableManager(_db, _db.artworkPalettes);
   $$ScrobbleQueuesTableTableManager get scrobbleQueues =>
       $$ScrobbleQueuesTableTableManager(_db, _db.scrobbleQueues);
 }

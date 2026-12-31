@@ -17,6 +17,7 @@ part of 'metadata_database.dart';
     RemoteLibraryCaches,
     LyricsHistories,
     SongRatings,
+    ArtworkPalettes,
     ScrobbleQueues,
   ],
 )
@@ -26,7 +27,7 @@ class MetadataDriftDatabase extends _$MetadataDriftDatabase {
   static final MetadataDriftDatabase instance = MetadataDriftDatabase._();
 
   @override
-  int get schemaVersion => 54;
+  int get schemaVersion => 55;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -574,6 +575,9 @@ class MetadataDriftDatabase extends _$MetadataDriftDatabase {
       }
       if (from < 54) {
         await _addColumnIfMissing(m, 'songs', 'videoCoverPath', 'TEXT');
+      }
+      if (from < 55) {
+        await m.createTable(artworkPalettes);
       }
     },
   );
@@ -4568,6 +4572,18 @@ class SongRatings extends Table {
   Set<Column> get primaryKey => {songPath};
 }
 
+class ArtworkPalettes extends Table {
+  @override
+  String get tableName => 'artwork_palettes';
+
+  TextColumn get artworkHash => text().named('artworkHash')();
+  BlobColumn get profileBlob => blob().named('profileBlob')();
+  IntColumn get updatedAtMillis => integer().named('updatedAtMillis')();
+
+  @override
+  Set<Column> get primaryKey => {artworkHash};
+}
+
 /// Last.fm 上报队列。
 ///
 /// 入队即快照上报所需字段：曲目随后可能被删除、改名或重新打标签，
@@ -4655,6 +4671,44 @@ extension MetadataSongRatingsOps on MetadataDriftDatabase {
 
   Future<void> clearAllSongRatings() async {
     await delete(songRatings).go();
+  }
+}
+
+extension MetadataArtworkPalettesOps on MetadataDriftDatabase {
+  Future<Map<String, Uint8List>> getAllArtworkPalettes() async {
+    final rows = await select(artworkPalettes).get();
+    final result = <String, Uint8List>{};
+    for (final row in rows) {
+      result[row.artworkHash] = row.profileBlob;
+    }
+    return result;
+  }
+
+  Future<Uint8List?> getArtworkPalette(String artworkHash) async {
+    final row = await (select(artworkPalettes)
+          ..where((t) => t.artworkHash.equals(artworkHash)))
+        .getSingleOrNull();
+    return row?.profileBlob;
+  }
+
+  Future<void> upsertArtworkPalette(
+    String artworkHash,
+    Uint8List profileBlob,
+  ) async {
+    final now = DateTime.now().millisecondsSinceEpoch;
+    await into(artworkPalettes).insertOnConflictUpdate(
+      ArtworkPalettesCompanion(
+        artworkHash: Value(artworkHash),
+        profileBlob: Value(profileBlob),
+        updatedAtMillis: Value(now),
+      ),
+    );
+  }
+
+  Future<void> deleteArtworkPalette(String artworkHash) async {
+    await (delete(artworkPalettes)
+          ..where((t) => t.artworkHash.equals(artworkHash)))
+        .go();
   }
 }
 

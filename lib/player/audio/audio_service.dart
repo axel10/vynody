@@ -52,6 +52,7 @@ import 'package:vynody/player/audio/playback_session_manager.dart';
 import 'package:vynody/player/audio/queue_background_processor.dart';
 import 'package:vynody/player/library/library_insights_service.dart';
 import 'package:vynody/utils/app_log.dart';
+import 'package:vynody/utils/artwork_signature.dart';
 import 'package:vynody/player/lyrics/lyrics_riverpod.dart';
 import 'package:vynody/player/remote/remote_server_riverpod.dart';
 import 'package:vynody/player/remote/services/remote_playback_reporter.dart';
@@ -304,6 +305,11 @@ class AudioService extends Notifier<AudioSnapshot> {
   /// 热路径上每帧 `ref.read` 一次 provider 会付出容器查找的代价，这里在首次
   /// 用到时取一次并缓存。
   LastFmScrobbleService? _lastFmScrobbleServiceCache;
+  final Map<String, SongPaletteProfile> _artworkPaletteProfiles = {};
+  Future<void>? _artworkPalettesLoadFuture;
+  bool _artworkPalettesLoaded = false;
+  Map<String, Color> _lastAppliedBaseThemeColors = const {};
+  final Map<String, String> _nonMd5CoverHashCache = {};
   late final SettingsService settingsService;
   late final VisualizerOptionsService _visualizerOptions;
   late final PlaybackQueueProcessor _queueProcessor;
@@ -708,6 +714,11 @@ class AudioService extends Notifier<AudioSnapshot> {
     _player.addListener(_handlePlayerChanges);
     _player.playlist.addListener(_handlePlaylistChanges);
     _player.equalizer.addListener(notifyListeners);
+    unawaited(
+      _ensureArtworkPalettesLoaded().then((_) {
+        _refreshCurrentThemeColorsIfLoaded();
+      }),
+    );
     _trackEndedSubscription = _player.onTrackEnded.listen((endedPath) {
       _lastActionNext = true;
       if (_sleepTimerWaitingForTrackEnd &&
@@ -3164,346 +3175,326 @@ class AudioService extends Notifier<AudioSnapshot> {
     }
   }
 
-  void _applyThemeColors(Map<String, Color> colors) {
+  void _applyRawThemeColors(Map<String, Color> colors) {
     _updateThemeColorsMap(colors);
     _dynamicStartColor = colors['dominant'] ?? colors['vibrant'];
     _dynamicEndColor =
         (colors['vibrant']?.withValues(alpha: 0.8)) ?? colors['muted'];
   }
 
+  Future<void> _ensureArtworkPalettesLoaded() async {
+    if (_artworkPalettesLoaded) return;
+    final existing = _artworkPalettesLoadFuture;
+    if (existing != null) {
+      await existing;
+      return;
+    }
+    final future = () async {
+      try {
+        final rawMap = await _db.getAllArtworkPalettes();
+        _artworkPaletteProfiles.clear();
+        for (final entry in rawMap.entries) {
+          _artworkPaletteProfiles[entry.key] =
+              ThemeColorHelper.decodePaletteProfile(entry.value);
+        }
+        _artworkPalettesLoaded = true;
+      } catch (e) {
+        debugPrint('[AudioService] Failed to load artwork palettes: $e');
+      } finally {
+        _artworkPalettesLoadFuture = null;
+      }
+    }();
+    _artworkPalettesLoadFuture = future;
+    await future;
+  }
+
+  void _refreshCurrentThemeColorsIfLoaded() {
+    if (_disposed) return;
+    final song = currentMusic ?? _pendingInitialMusic;
+    if (song == null) return;
+    if (_lastAppliedBaseThemeColors.isNotEmpty) {
+      _applyThemeColors(_lastAppliedBaseThemeColors);
+      notifyListeners();
+      return;
+    }
+    final blob = song.themeColorsBlob;
+    if (blob != null && blob.isNotEmpty) {
+      _applyThemeColors(ThemeColorHelper.blobToColors(blob));
+      notifyListeners();
+    }
+  }
+
+  String? _resolveCurrentSongArtworkHashSync(MusicFile? song) {
+    if (song == null) return null;
+    final syncHash = resolveArtworkHashSync(
+      thumbnailPath: song.thumbnailPath,
+      artworkPath: song.artworkPath,
+      artworkBytes: song.artworkBytes ?? getCachedArtwork(song.path),
+    );
+    if (syncHash != null) return syncHash;
+    final fallbackKey = song.artworkPath ?? song.thumbnailPath ?? '';
+    if (fallbackKey.isNotEmpty) {
+      return _nonMd5CoverHashCache[fallbackKey];
+    }
+    return null;
+  }
+
+  void _applyThemeColors(Map<String, Color> baseColors) {
+    _lastAppliedBaseThemeColors = Map<String, Color>.unmodifiable(baseColors);
+    if (baseColors.isEmpty) {
+      _applyRawThemeColors(const {});
+      return;
+    }
+    final song = currentMusic ?? _pendingInitialMusic;
+    final artworkHash = _resolveCurrentSongArtworkHashSync(song);
+    if (artworkHash != null) {
+      final profile = _artworkPaletteProfiles[artworkHash];
+      if (profile != null) {
+        _applyRawThemeColors(
+          ThemeColorHelper.resolveActiveColors(baseColors, profile),
+        );
+        return;
+      }
+      _applyRawThemeColors(baseColors);
+      return;
+    }
+
+    _applyRawThemeColors(baseColors);
+    final coverPath = song?.artworkPath ?? song?.thumbnailPath;
+    if (song != null && coverPath != null && coverPath.isNotEmpty) {
+      unawaited(
+        resolveArtworkHashAsync(
+          thumbnailPath: song.thumbnailPath,
+          artworkPath: song.artworkPath,
+          artworkBytes: song.artworkBytes ?? getCachedArtwork(song.path),
+        ).then((hash) {
+          if (_disposed || hash == null) return;
+          _nonMd5CoverHashCache[coverPath] = hash;
+          final current = currentMusic ?? _pendingInitialMusic;
+          if (current?.path != song.path) return;
+          if (_artworkPaletteProfiles.containsKey(hash)) {
+            _applyThemeColors(_lastAppliedBaseThemeColors);
+            notifyListeners();
+          }
+        }),
+      );
+    }
+  }
+
   /// 临时预览配色（仅更新内存中的播放页配色流，不写入数据库）。
   ///
   /// 用于 AI 配色建议弹窗中的实时预览；取消时调用方应传回原始配色以恢复。
   void previewThemeColors(Map<String, Color> colors) {
-    _applyThemeColors(colors);
+    _applyRawThemeColors(colors);
     notifyListeners();
   }
 
-  Future<Set<String>> _resolvePaletteTargetPaths({
-    required String songPath,
-    required SongMetadata? seedMeta,
-    required bool applyToSameAlbum,
+  /// 读取指定曲目所对应封面的配色档案（按封面 MD5 全局共享）。
+  Future<SongPaletteProfile> getPaletteProfileForSong(
+    MusicFile song, {
+    Uint8List? artworkBytes,
   }) async {
-    final targetPaths = <String>{songPath};
-    if (applyToSameAlbum && seedMeta != null) {
-      final album = seedMeta.album.trim();
-      final artist = (seedMeta.albumArtist?.trim().isNotEmpty ?? false)
-          ? seedMeta.albumArtist!.trim()
-          : seedMeta.artist.trim();
-      final isValidAlbum =
-          album.isNotEmpty &&
-          album.toLowerCase() != 'unknown album' &&
-          album.toLowerCase() != 'unknown';
-      if (isValidAlbum) {
-        final allSongs = await _db.getAllSongMetadata();
-        for (final candidate in allSongs) {
-          if (candidate.album.trim() != album) continue;
-          final candidateArtist =
-              (candidate.albumArtist?.trim().isNotEmpty ?? false)
-              ? candidate.albumArtist!.trim()
-              : candidate.artist.trim();
-          if (artist.isNotEmpty &&
-              artist.toLowerCase() != 'unknown artist' &&
-              candidateArtist != artist) {
-            continue;
-          }
-          targetPaths.add(candidate.path);
-        }
-      }
-    }
-    return targetPaths;
+    await _ensureArtworkPalettesLoaded();
+    final hash = await resolveArtworkHashAsync(
+      thumbnailPath: song.thumbnailPath,
+      artworkPath: song.artworkPath,
+      artworkBytes:
+          artworkBytes ?? song.artworkBytes ?? getCachedArtwork(song.path),
+    );
+    if (hash == null) return const SongPaletteProfile();
+    return _artworkPaletteProfiles[hash] ?? const SongPaletteProfile();
   }
 
-  /// 将 AI 生成的配色方案按所选背景模式保存至当前曲目（可选同时应用至同专辑曲目）。
-  ///
-  /// 仅更新勾选的背景模式，未勾选的模式保留原有配色及启用状态不变；
-  /// 同时完整保存本次生成的全部候选方案（例如暗调与亮调两套），便于后续在配色方案面板中自由切换；
-  /// 首次覆盖动态流变时会自动备份原始算法 `mesh1..mesh4`。
-  Future<int> applyAiPaletteToSong({
+  Future<String?> _resolveSongArtworkHash(
+    String songPath, {
+    Uint8List? artworkBytes,
+  }) async {
+    final activeSong = currentMusic?.path == songPath ? currentMusic : null;
+    final dbMeta = await _db.getSongMetadata(songPath);
+    return resolveArtworkHashAsync(
+      thumbnailPath: activeSong?.thumbnailPath ?? dbMeta?.thumbnailPath,
+      artworkPath: activeSong?.artworkPath ?? dbMeta?.artworkPath,
+      artworkBytes:
+          artworkBytes ??
+          activeSong?.artworkBytes ??
+          getCachedArtwork(songPath),
+    );
+  }
+
+  Future<void> _refreshCurrentIfMatchingArtwork({
     required String songPath,
+    required String artworkHash,
+  }) async {
+    final activeSong = currentMusic ?? _pendingInitialMusic;
+    if (activeSong == null) return;
+    final activeHash =
+        _resolveCurrentSongArtworkHashSync(activeSong) ??
+        await resolveArtworkHashAsync(
+          thumbnailPath: activeSong.thumbnailPath,
+          artworkPath: activeSong.artworkPath,
+          artworkBytes:
+              activeSong.artworkBytes ?? getCachedArtwork(activeSong.path),
+        );
+    if (activeSong.path != songPath && activeHash != artworkHash) return;
+    _refreshCurrentThemeColorsIfLoaded();
+  }
+
+  /// 将 AI 生成的配色方案按封面 MD5 保存至 `artwork_palettes` 表，
+  /// 对所有使用相同封面的曲目（含后续新入库曲目）全局生效。
+  Future<bool> applyAiPaletteToSong({
+    required String songPath,
+    Uint8List? artworkBytes,
     List<SavedMeshPaletteScheme>? aiMeshSchemes,
     int selectedMeshIndex = 0,
     List<SavedBlendedPaletteScheme>? aiBlendedSchemes,
     int selectedBlendedIndex = 0,
     bool applyMesh = true,
     bool applyBlended = true,
-    bool applyToSameAlbum = false,
   }) async {
     final shouldApplyMesh =
         applyMesh && aiMeshSchemes != null && aiMeshSchemes.isNotEmpty;
     final shouldApplyBlended =
         applyBlended && aiBlendedSchemes != null && aiBlendedSchemes.isNotEmpty;
-    if (!shouldApplyMesh && !shouldApplyBlended) return 0;
+    if (!shouldApplyMesh && !shouldApplyBlended) return false;
 
-    final seedMeta = await _db.getSongMetadata(songPath);
-    final targetPaths = await _resolvePaletteTargetPaths(
-      songPath: songPath,
-      seedMeta: seedMeta,
-      applyToSameAlbum: applyToSameAlbum,
+    await _ensureArtworkPalettesLoaded();
+    final artworkHash = await _resolveSongArtworkHash(
+      songPath,
+      artworkBytes: artworkBytes,
+    );
+    if (artworkHash == null) return false;
+
+    final currentProfile =
+        _artworkPaletteProfiles[artworkHash] ?? const SongPaletteProfile();
+    final updatedProfile = currentProfile.copyWith(
+      meshActive: shouldApplyMesh
+          ? PaletteChoice.ai
+          : currentProfile.meshActive,
+      aiMeshSchemes: shouldApplyMesh
+          ? List<SavedMeshPaletteScheme>.unmodifiable(aiMeshSchemes)
+          : currentProfile.aiMeshSchemes,
+      activeAiMeshIndex: shouldApplyMesh
+          ? selectedMeshIndex.clamp(0, aiMeshSchemes.length - 1)
+          : currentProfile.activeAiMeshIndex,
+      blendedActive: shouldApplyBlended
+          ? PaletteChoice.ai
+          : currentProfile.blendedActive,
+      aiBlendedSchemes: shouldApplyBlended
+          ? List<SavedBlendedPaletteScheme>.unmodifiable(aiBlendedSchemes)
+          : currentProfile.aiBlendedSchemes,
+      activeAiBlendedIndex: shouldApplyBlended
+          ? selectedBlendedIndex.clamp(0, aiBlendedSchemes.length - 1)
+          : currentProfile.activeAiBlendedIndex,
     );
 
-    int appliedCount = 0;
-    for (final path in targetPaths) {
-      final existing = path == songPath
-          ? seedMeta
-          : await _db.getSongMetadata(path);
-      final existingBlob = existing?.themeColorsBlob;
-      final baseColors = existingBlob != null && existingBlob.isNotEmpty
-          ? ThemeColorHelper.blobToColors(existingBlob)
-          : <String, Color>{};
-      final currentProfile = ThemeColorHelper.readPaletteProfile(existingBlob);
+    final blob = ThemeColorHelper.encodePaletteProfile(updatedProfile);
+    await _db.upsertArtworkPalette(artworkHash, blob);
+    _artworkPaletteProfiles[artworkHash] = updatedProfile;
 
-      List<Color>? algoMeshBackup = currentProfile.algoMeshColors;
-      if (algoMeshBackup == null &&
-          currentProfile.meshActive == PaletteChoice.algorithm &&
-          baseColors.containsKey('mesh1') &&
-          baseColors.containsKey('mesh2') &&
-          baseColors.containsKey('mesh3') &&
-          baseColors.containsKey('mesh4')) {
-        algoMeshBackup = List<Color>.unmodifiable([
-          baseColors['mesh1']!.withAlpha(255),
-          baseColors['mesh2']!.withAlpha(255),
-          baseColors['mesh3']!.withAlpha(255),
-          baseColors['mesh4']!.withAlpha(255),
-        ]);
-      }
-
-      final updatedProfile = currentProfile.copyWith(
-        algoMeshColors: algoMeshBackup,
-        meshActive: shouldApplyMesh
-            ? PaletteChoice.ai
-            : currentProfile.meshActive,
-        aiMeshSchemes: shouldApplyMesh
-            ? List<SavedMeshPaletteScheme>.unmodifiable(aiMeshSchemes)
-            : currentProfile.aiMeshSchemes,
-        activeAiMeshIndex: shouldApplyMesh
-            ? selectedMeshIndex.clamp(0, aiMeshSchemes.length - 1)
-            : currentProfile.activeAiMeshIndex,
-        blendedActive: shouldApplyBlended
-            ? PaletteChoice.ai
-            : currentProfile.blendedActive,
-        aiBlendedSchemes: shouldApplyBlended
-            ? List<SavedBlendedPaletteScheme>.unmodifiable(aiBlendedSchemes)
-            : currentProfile.aiBlendedSchemes,
-        activeAiBlendedIndex: shouldApplyBlended
-            ? selectedBlendedIndex.clamp(0, aiBlendedSchemes.length - 1)
-            : currentProfile.activeAiBlendedIndex,
-      );
-
-      final blob = ThemeColorHelper.buildPaletteBlob(
-        baseColors,
-        updatedProfile,
-      );
-      final activeColors = ThemeColorHelper.resolveActiveColors(
-        baseColors,
-        updatedProfile,
-      );
-
-      if (existing != null) {
-        final updatedMeta = existing.copyWith(themeColorsBlob: blob);
-        await _db.insertOrUpdateSong(updatedMeta);
-        _scannerService?.updateMetadataForPath(updatedMeta);
-        await _playlistService?.updateSongMetadataByPath(
-          updatedMeta,
-          artworkBytes: currentMusic?.path == path
-              ? currentMusic?.artworkBytes
-              : null,
-        );
-      }
-
-      final queueMatch = _queue.where((s) => s.path == path).firstOrNull;
-      if (queueMatch != null) {
-        _replaceQueueSongsByPath(
-          path,
-          queueMatch.copyWith(themeColorsBlob: blob),
-        );
-      }
-      if (currentMusic?.path == path) {
-        _applyThemeColors(activeColors);
-      }
-      appliedCount++;
-    }
-
+    await _refreshCurrentIfMatchingArtwork(
+      songPath: songPath,
+      artworkHash: artworkHash,
+    );
     notifyListeners();
-    return appliedCount;
+    return true;
   }
 
   /// 按模式独立切换「算法配色」、「已保存的 AI 配色」与「手动自定义配色」，
-  /// 不会丢弃已生成的 AI 或手动配色，也不影响另一模式。
-  Future<int> applyPaletteChoicesToSong({
+  /// 持久化到封面 MD5 对应的 `artwork_palettes` 记录中，全局自动生效。
+  Future<bool> applyPaletteChoicesToSong({
     required String songPath,
+    Uint8List? artworkBytes,
     PaletteChoice? meshChoice,
     int? meshAiIndex,
     List<Color>? customMeshColors,
     PaletteChoice? blendedChoice,
     int? blendedAiIndex,
     BlendedPaletteColors? customBlendedColors,
-    bool applyToSameAlbum = false,
   }) async {
-    final seedMeta = await _db.getSongMetadata(songPath);
-    final targetPaths = await _resolvePaletteTargetPaths(
-      songPath: songPath,
-      seedMeta: seedMeta,
-      applyToSameAlbum: applyToSameAlbum,
+    await _ensureArtworkPalettesLoaded();
+    final artworkHash = await _resolveSongArtworkHash(
+      songPath,
+      artworkBytes: artworkBytes,
+    );
+    if (artworkHash == null) return false;
+
+    final currentProfile =
+        _artworkPaletteProfiles[artworkHash] ?? const SongPaletteProfile();
+    final hasIncomingCustomMesh =
+        customMeshColors != null && customMeshColors.length >= 4;
+    final List<Color>? effectiveCustomMesh = hasIncomingCustomMesh
+        ? List<Color>.unmodifiable(
+            customMeshColors.take(4).map((c) => c.withAlpha(255)),
+          )
+        : currentProfile.customMeshColors;
+    final BlendedPaletteColors? effectiveCustomBlended =
+        customBlendedColors != null
+        ? BlendedPaletteColors(
+            landscapeNear: customBlendedColors.landscapeNear.withAlpha(255),
+            landscapeFar: customBlendedColors.landscapeFar.withAlpha(255),
+            portraitNear: customBlendedColors.portraitNear.withAlpha(255),
+            portraitFar: customBlendedColors.portraitFar.withAlpha(255),
+          )
+        : currentProfile.customBlendedColors;
+
+    final nextMeshActive = switch (meshChoice) {
+      PaletteChoice.algorithm => PaletteChoice.algorithm,
+      PaletteChoice.ai when currentProfile.hasAiMesh => PaletteChoice.ai,
+      PaletteChoice.custom
+          when effectiveCustomMesh != null && effectiveCustomMesh.length >= 4 =>
+        PaletteChoice.custom,
+      _ => currentProfile.meshActive,
+    };
+    final nextBlendedActive = switch (blendedChoice) {
+      PaletteChoice.algorithm => PaletteChoice.algorithm,
+      PaletteChoice.ai when currentProfile.hasAiBlended => PaletteChoice.ai,
+      PaletteChoice.custom when effectiveCustomBlended != null =>
+        PaletteChoice.custom,
+      _ => currentProfile.blendedActive,
+    };
+
+    final nextMeshAiIndex = (meshAiIndex != null && currentProfile.hasAiMesh)
+        ? meshAiIndex.clamp(0, currentProfile.aiMeshSchemes.length - 1)
+        : currentProfile.activeAiMeshIndex;
+    final nextBlendedAiIndex =
+        (blendedAiIndex != null && currentProfile.hasAiBlended)
+        ? blendedAiIndex.clamp(0, currentProfile.aiBlendedSchemes.length - 1)
+        : currentProfile.activeAiBlendedIndex;
+
+    final updatedProfile = currentProfile.copyWith(
+      meshActive: nextMeshActive,
+      activeAiMeshIndex: nextMeshAiIndex,
+      blendedActive: nextBlendedActive,
+      activeAiBlendedIndex: nextBlendedAiIndex,
+      customMeshColors: effectiveCustomMesh,
+      customBlendedColors: effectiveCustomBlended,
     );
 
-    int appliedCount = 0;
-    final artworkThemeService = TrackArtworkThemeService(db: _db);
-    for (final path in targetPaths) {
-      final existing = path == songPath
-          ? seedMeta
-          : await _db.getSongMetadata(path);
-      final existingBlob = existing?.themeColorsBlob;
-      final baseColors = existingBlob != null && existingBlob.isNotEmpty
-          ? ThemeColorHelper.blobToColors(existingBlob)
-          : <String, Color>{};
-      final currentProfile = ThemeColorHelper.readPaletteProfile(existingBlob);
+    final blob = ThemeColorHelper.encodePaletteProfile(updatedProfile);
+    await _db.upsertArtworkPalette(artworkHash, blob);
+    _artworkPaletteProfiles[artworkHash] = updatedProfile;
 
-      final hasIncomingCustomMesh =
-          customMeshColors != null && customMeshColors.length >= 4;
-      List<Color>? algoMeshBackup = currentProfile.algoMeshColors;
-      if (hasIncomingCustomMesh &&
-          algoMeshBackup == null &&
-          currentProfile.meshActive == PaletteChoice.algorithm &&
-          baseColors.containsKey('mesh1') &&
-          baseColors.containsKey('mesh2') &&
-          baseColors.containsKey('mesh3') &&
-          baseColors.containsKey('mesh4')) {
-        algoMeshBackup = List<Color>.unmodifiable([
-          baseColors['mesh1']!.withAlpha(255),
-          baseColors['mesh2']!.withAlpha(255),
-          baseColors['mesh3']!.withAlpha(255),
-          baseColors['mesh4']!.withAlpha(255),
-        ]);
-      } else if (meshChoice == PaletteChoice.algorithm &&
-          algoMeshBackup == null) {
-        final recomputed = await artworkThemeService.getTrackArtworkTheme(
-          path,
-          controller: _player,
-          saveLargeArtwork: false,
-          thumbnailSize: vynodyArtworkThumbnailSize,
-          saveToDatabase: false,
-          forceRecompute: true,
-        );
-        final recomputedBlob = recomputed?.themeColorsBlob;
-        if (recomputedBlob != null && recomputedBlob.isNotEmpty) {
-          final recomputedColors = ThemeColorHelper.blobToColors(
-            recomputedBlob,
-          );
-          if (recomputedColors.containsKey('mesh1') &&
-              recomputedColors.containsKey('mesh2') &&
-              recomputedColors.containsKey('mesh3') &&
-              recomputedColors.containsKey('mesh4')) {
-            algoMeshBackup = List<Color>.unmodifiable([
-              recomputedColors['mesh1']!.withAlpha(255),
-              recomputedColors['mesh2']!.withAlpha(255),
-              recomputedColors['mesh3']!.withAlpha(255),
-              recomputedColors['mesh4']!.withAlpha(255),
-            ]);
-          }
-          for (final entry in recomputedColors.entries) {
-            baseColors.putIfAbsent(entry.key, () => entry.value);
-          }
-        }
-      }
-
-      final List<Color>? effectiveCustomMesh = hasIncomingCustomMesh
-          ? List<Color>.unmodifiable(
-              customMeshColors.take(4).map((c) => c.withAlpha(255)),
-            )
-          : currentProfile.customMeshColors;
-      final BlendedPaletteColors? effectiveCustomBlended =
-          customBlendedColors != null
-          ? BlendedPaletteColors(
-              landscapeNear: customBlendedColors.landscapeNear.withAlpha(255),
-              landscapeFar: customBlendedColors.landscapeFar.withAlpha(255),
-              portraitNear: customBlendedColors.portraitNear.withAlpha(255),
-              portraitFar: customBlendedColors.portraitFar.withAlpha(255),
-            )
-          : currentProfile.customBlendedColors;
-
-      final nextMeshActive = switch (meshChoice) {
-        PaletteChoice.algorithm => PaletteChoice.algorithm,
-        PaletteChoice.ai when currentProfile.hasAiMesh => PaletteChoice.ai,
-        PaletteChoice.custom
-            when effectiveCustomMesh != null &&
-                effectiveCustomMesh.length >= 4 =>
-          PaletteChoice.custom,
-        _ => currentProfile.meshActive,
-      };
-      final nextBlendedActive = switch (blendedChoice) {
-        PaletteChoice.algorithm => PaletteChoice.algorithm,
-        PaletteChoice.ai when currentProfile.hasAiBlended => PaletteChoice.ai,
-        PaletteChoice.custom when effectiveCustomBlended != null =>
-          PaletteChoice.custom,
-        _ => currentProfile.blendedActive,
-      };
-
-      final nextMeshAiIndex = (meshAiIndex != null && currentProfile.hasAiMesh)
-          ? meshAiIndex.clamp(0, currentProfile.aiMeshSchemes.length - 1)
-          : currentProfile.activeAiMeshIndex;
-      final nextBlendedAiIndex =
-          (blendedAiIndex != null && currentProfile.hasAiBlended)
-          ? blendedAiIndex.clamp(0, currentProfile.aiBlendedSchemes.length - 1)
-          : currentProfile.activeAiBlendedIndex;
-
-      final updatedProfile = currentProfile.copyWith(
-        algoMeshColors: algoMeshBackup,
-        meshActive: nextMeshActive,
-        activeAiMeshIndex: nextMeshAiIndex,
-        blendedActive: nextBlendedActive,
-        activeAiBlendedIndex: nextBlendedAiIndex,
-        customMeshColors: effectiveCustomMesh,
-        customBlendedColors: effectiveCustomBlended,
-      );
-
-      final blob = ThemeColorHelper.buildPaletteBlob(
-        baseColors,
-        updatedProfile,
-      );
-      final activeColors = ThemeColorHelper.resolveActiveColors(
-        baseColors,
-        updatedProfile,
-      );
-
-      if (existing != null) {
-        final updatedMeta = existing.copyWith(themeColorsBlob: blob);
-        await _db.insertOrUpdateSong(updatedMeta);
-        _scannerService?.updateMetadataForPath(updatedMeta);
-        await _playlistService?.updateSongMetadataByPath(
-          updatedMeta,
-          artworkBytes: currentMusic?.path == path
-              ? currentMusic?.artworkBytes
-              : null,
-        );
-      }
-
-      final queueMatch = _queue.where((s) => s.path == path).firstOrNull;
-      if (queueMatch != null) {
-        _replaceQueueSongsByPath(
-          path,
-          queueMatch.copyWith(themeColorsBlob: blob),
-        );
-      }
-      if (currentMusic?.path == path) {
-        _applyThemeColors(activeColors);
-      }
-      appliedCount++;
-    }
-
+    await _refreshCurrentIfMatchingArtwork(
+      songPath: songPath,
+      artworkHash: artworkHash,
+    );
     notifyListeners();
-    return appliedCount;
+    return true;
   }
 
-  /// 解除 AI 配色锁定，并重新使用默认算法从封面取色并保存。
-  /// 若传入 [mode]，则仅将对应模式切回算法配色，不丢弃已保存的 AI 配色且不影响另一模式。
+  /// 重置封面配色方案。
+  /// 若传入 [mode]，仅将对应模式切回算法配色且不丢弃已保存方案；
+  /// 若未传入 [mode]，直接删除该封面在 `artwork_palettes` 中的记录，恢复纯净算法配色。
   Future<bool> resetSongThemeColorsToDefault({
     required String songPath,
+    Uint8List? artworkBytes,
     PaletteBackgroundMode? mode,
   }) async {
+    await _ensureArtworkPalettesLoaded();
     if (mode != null) {
-      final count = await applyPaletteChoicesToSong(
+      return applyPaletteChoicesToSong(
         songPath: songPath,
+        artworkBytes: artworkBytes,
         meshChoice: mode == PaletteBackgroundMode.mesh
             ? PaletteChoice.algorithm
             : null,
@@ -3511,66 +3502,21 @@ class AudioService extends Notifier<AudioSnapshot> {
             ? PaletteChoice.algorithm
             : null,
       );
-      return count > 0;
     }
 
-    final existing = await _db.getSongMetadata(songPath);
-    final artworkThemeService = TrackArtworkThemeService(db: _db);
-    final artworkTheme = await artworkThemeService.getTrackArtworkTheme(
+    final artworkHash = await _resolveSongArtworkHash(
       songPath,
-      controller: _player,
-      saveLargeArtwork: false,
-      thumbnailSize: vynodyArtworkThumbnailSize,
-      forceRecompute: true,
+      artworkBytes: artworkBytes,
     );
+    if (artworkHash == null) return false;
 
-    final blob = artworkTheme?.themeColorsBlob;
-    if (blob == null || blob.isEmpty) {
-      if (existing != null &&
-          ThemeColorHelper.isAiLockedPaletteBlob(existing.themeColorsBlob)) {
-        final clearedMeta = existing.copyWith(themeColorsBlob: null);
-        await _db.insertOrUpdateSong(clearedMeta);
-        _scannerService?.updateMetadataForPath(clearedMeta);
-        await _playlistService?.updateSongMetadataByPath(clearedMeta);
-        if (currentMusic?.path == songPath) {
-          _applyThemeColors(const {});
-          final current = currentMusic;
-          if (current != null) {
-            _replaceQueueSongsByPath(
-              songPath,
-              current.copyWith(themeColorsBlob: null),
-            );
-          }
-          notifyListeners();
-        }
-        return true;
-      }
-      return false;
-    }
+    await _db.deleteArtworkPalette(artworkHash);
+    _artworkPaletteProfiles.remove(artworkHash);
 
-    final colors = ThemeColorHelper.blobToColors(blob);
-    final cleanBlob = ThemeColorHelper.colorsMapToBlob(colors);
-    if (existing != null) {
-      final updatedMeta = existing.copyWith(themeColorsBlob: cleanBlob);
-      await _db.insertOrUpdateSong(updatedMeta);
-      _scannerService?.updateMetadataForPath(updatedMeta);
-      await _playlistService?.updateSongMetadataByPath(
-        updatedMeta,
-        artworkBytes: currentMusic?.path == songPath
-            ? currentMusic?.artworkBytes
-            : null,
-      );
-    }
-    final queueMatch = _queue.where((s) => s.path == songPath).firstOrNull;
-    if (queueMatch != null) {
-      _replaceQueueSongsByPath(
-        songPath,
-        queueMatch.copyWith(themeColorsBlob: cleanBlob),
-      );
-    }
-    if (currentMusic?.path == songPath) {
-      _applyThemeColors(colors);
-    }
+    await _refreshCurrentIfMatchingArtwork(
+      songPath: songPath,
+      artworkHash: artworkHash,
+    );
     notifyListeners();
     return true;
   }
