@@ -221,7 +221,7 @@ void main() {
     expect(sample.metrics.resolvedGeometryLayers.length, 1);
     final settled = sample.metrics.resolvedGeometryLayers.single;
     expect(settled.isGrid, isTrue);
-    expect(settled.crossAxisCount, 8);
+    expect(settled.crossAxisCount, 7);
   });
 
   testWidgets('横屏 大网格 → 小网格：列数变化时条目同样直线换位', (tester) async {
@@ -235,7 +235,7 @@ void main() {
     for (final index in sample.paths.keys) {
       expectStraightPath(index, sample.starts[index]!, sample.paths[index]!);
     }
-    expect(sample.metrics.resolvedGeometryLayers.single.crossAxisCount, 8);
+    expect(sample.metrics.resolvedGeometryLayers.single.crossAxisCount, 7);
   });
 
   testWidgets('动画中途再次切档：条目从当前位置接着走，不跳回整数档位', (tester) async {
@@ -276,7 +276,7 @@ void main() {
 
     await tester.pumpAndSettle();
     expect(metrics!.resolvedGeometryLayers.length, 1);
-    expect(metrics!.resolvedGeometryLayers.single.crossAxisCount, 6);
+    expect(metrics!.resolvedGeometryLayers.single.crossAxisCount, 5);
   });
 
   // 语义（与 zoomable_sliver_grid 的 FolderZoomItemPinning 一致）：
@@ -586,7 +586,7 @@ void main() {
       // 在当前视口中，index 25, 26, 27 处于可见区域
       expect(scrollController.offset, 2025.0);
 
-      // 切换到小网格（横屏 1200px 下 8 列网格）
+      // 切换到小网格（1200px 下 7 列网格）
       await tester.pumpWidget(buildPage(kFolderZoomTierSmallGrid));
       await tester.pump();
 

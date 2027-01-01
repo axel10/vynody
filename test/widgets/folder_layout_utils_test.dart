@@ -86,9 +86,7 @@ void main() {
       expect(getFolderListCoverSize(kFolderZoomTierLargeList), equals(88.0));
     });
 
-    test('FolderZoomPolicy.calculateCrossAxisCount adapts across 3 grid tiers', () {
-      const desktopWidth = 1280.0;
-      // In landscape: largeGrid is fixed at 6, medium is 7, small is 8 (+1 per smaller tier).
+    test('FolderZoomPolicy.calculateCrossAxisCount adapts across width breakpoints and 3 grid tiers', () {
       int cols(double width, FolderZoomTier tier, {required bool isPortrait}) =>
           FolderZoomPolicy.calculateCrossAxisCount(
             width: width,
@@ -96,48 +94,36 @@ void main() {
             isPortrait: isPortrait,
           );
 
-      expect(
-        cols(desktopWidth, FolderZoomTier.largeGrid, isPortrait: false),
-        equals(6),
-      );
-      expect(
-        cols(desktopWidth, FolderZoomTier.mediumGrid, isPortrait: false),
-        equals(7),
-      );
-      expect(
-        cols(desktopWidth, FolderZoomTier.smallGrid, isPortrait: false),
-        equals(8),
-      );
+      // Width-breakpoint ladder applies uniformly regardless of orientation:
+      // <600 -> 2/3/4, 600..849 -> 3/4/5, 850..1099 -> 4/5/6,
+      // 1100..1349 -> 5/6/7, >=1350 -> 6/7/8.
+      const cases = <(double width, int large, int medium, int small)>[
+        (500.0, 2, 3, 4),
+        (768.0, 3, 4, 5),
+        (960.0, 4, 5, 6),
+        (1280.0, 5, 6, 7),
+        (1440.0, 6, 7, 8),
+      ];
 
-      // In phone portrait: largeGrid is 2, medium is 3, small is 4 (+1 per smaller tier).
-      const phoneWidth = 390.0;
-      expect(
-        cols(phoneWidth, FolderZoomTier.largeGrid, isPortrait: true),
-        equals(2),
-      );
-      expect(
-        cols(phoneWidth, FolderZoomTier.mediumGrid, isPortrait: true),
-        equals(3),
-      );
-      expect(
-        cols(phoneWidth, FolderZoomTier.smallGrid, isPortrait: true),
-        equals(4),
-      );
-
-      // In tablet portrait: largeGrid is 3, medium is 4, small is 5 (+1 per smaller tier).
-      const tabletWidth = 768.0;
-      expect(
-        cols(tabletWidth, FolderZoomTier.largeGrid, isPortrait: true),
-        equals(3),
-      );
-      expect(
-        cols(tabletWidth, FolderZoomTier.mediumGrid, isPortrait: true),
-        equals(4),
-      );
-      expect(
-        cols(tabletWidth, FolderZoomTier.smallGrid, isPortrait: true),
-        equals(5),
-      );
+      for (final (width, expectedLarge, expectedMedium, expectedSmall) in cases) {
+        for (final isPortrait in [false, true]) {
+          expect(
+            cols(width, FolderZoomTier.largeGrid, isPortrait: isPortrait),
+            equals(expectedLarge),
+            reason: 'width=$width isPortrait=$isPortrait largeGrid',
+          );
+          expect(
+            cols(width, FolderZoomTier.mediumGrid, isPortrait: isPortrait),
+            equals(expectedMedium),
+            reason: 'width=$width isPortrait=$isPortrait mediumGrid',
+          );
+          expect(
+            cols(width, FolderZoomTier.smallGrid, isPortrait: isPortrait),
+            equals(expectedSmall),
+            reason: 'width=$width isPortrait=$isPortrait smallGrid',
+          );
+        }
+      }
     });
 
     testWidgets(
@@ -161,10 +147,10 @@ void main() {
         );
 
         expect(policy.isGrid, isTrue);
-        expect(policy.crossAxisCount, 6);
+        expect(policy.crossAxisCount, 5);
 
-        // 外层 1280 扣掉两侧 16 的网格内边距，再按 6 列均分、列距 16。
-        const expectedCardWidth = (1280.0 - 32.0 - 5 * 16.0) / 6.0;
+        // 外层 1280 扣掉两侧 16 的网格内边距，再按 5 列均分、列距 16。
+        const expectedCardWidth = (1280.0 - 32.0 - 4 * 16.0) / 5.0;
         expect(policy.cardWidth, closeTo(expectedCardWidth, 1e-9));
 
         // 大网格横屏文字区 74。卡片高度必须等于卡片宽 + 文字区，
@@ -175,10 +161,10 @@ void main() {
           closeTo(expectedCardWidth / (expectedCardWidth + 74.0), 1e-9),
         );
 
-        // 6 个子文件夹占满 1 行；歌曲第 6 首落在第 2 行。
+        // 5 个子文件夹占满 1 行；歌曲第 5 首落在第 2 行。
         final stride = policy.cardHeight + kGridMainAxisSpacing;
         expect(
-          policy.calculateScrollOffset(folderCount: 6, songIndex: 6),
+          policy.calculateScrollOffset(folderCount: 5, songIndex: 5),
           closeTo(stride * 2, 1e-9),
         );
 

@@ -42,9 +42,8 @@ const double kFolderHeaderBannerFallbackHeight = 190.0;
 /// 目录页条目封面（`SongThumbnail`）的解码尺寸（dp）。
 ///
 /// 网格态的封面边长不是常量，而是**网格卡片宽度**：`ZoomItemScaffold` 里
-/// `gridCoverSize = min(W, H - 文字区高度)`，其中 W 就是列宽；而横屏列数是写死的
-/// 6/7/8 列、与窗口宽度无关，所以 macOS 上 1200~1728dp 的窗口会把卡片撑到
-/// 180~270dp。此前条目统一按 `kZoomItemThumbnailSize`（120）解码，2x 屏上只有
+/// `gridCoverSize = min(W, H - 文字区高度)`，其中 W 就是列宽；大/中/小网格按宽度断点
+/// 最高为 6/7/8 列，所以 macOS 上 1200~1728dp 的窗口会把卡片撑到 180~270dp。此前条目统一按 `kZoomItemThumbnailSize`（120）解码，2x 屏上只有
 /// 240px 纹理，却被铺到 460px 见方，放大近两倍 —— 这就是桌面端目录页缩略图发糊
 /// 的根因（专辑页的 `album_zoom_item.dart` 一直用 250，所以没这个毛病）。
 ///
