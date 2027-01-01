@@ -230,7 +230,7 @@ class _AiPaletteSuggestionDialogState
   late bool _applyToBlended;
   String? _errorMessage;
   List<AiPaletteScheme> _schemes = const [];
-  PaletteTone _activeTone = PaletteTone.dark;
+  PaletteTone _activeTone = PaletteTone.bright;
   int _selectedIndex = 0;
 
   @override
@@ -598,15 +598,15 @@ class _AiPaletteSuggestionDialogState
                             showSelectedIcon: false,
                             segments: [
                               ButtonSegment(
-                                value: PaletteTone.dark,
-                                label: Text(
-                                  '${l10n.aiPaletteToneDark} (${darkIndices.length})',
-                                ),
-                              ),
-                              ButtonSegment(
                                 value: PaletteTone.bright,
                                 label: Text(
                                   '${l10n.aiPaletteToneBright} (${brightIndices.length})',
+                                ),
+                              ),
+                              ButtonSegment(
+                                value: PaletteTone.dark,
+                                label: Text(
+                                  '${l10n.aiPaletteToneDark} (${darkIndices.length})',
                                 ),
                               ),
                             ],

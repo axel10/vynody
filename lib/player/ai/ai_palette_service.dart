@@ -400,7 +400,7 @@ class AiPaletteService {
           .where((s) => s.tone == PaletteTone.bright)
           .toList(growable: false),
     );
-    return <AiPaletteScheme>[...darkGroup, ...brightGroup];
+    return <AiPaletteScheme>[...brightGroup, ...darkGroup];
   }
 
   static String? _extractJsonPayload(String rawText) {

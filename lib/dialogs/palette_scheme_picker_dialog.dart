@@ -697,11 +697,11 @@ class _PaletteSchemePickerDialogState
       }
     }
 
-    appendGroup(l10n.aiPaletteToneDarkGroup, darkIndices);
-    if (darkIndices.isNotEmpty && brightIndices.isNotEmpty) {
+    appendGroup(l10n.aiPaletteToneBrightGroup, brightIndices);
+    if (brightIndices.isNotEmpty && darkIndices.isNotEmpty) {
       widgets.add(const SizedBox(height: 6));
     }
-    appendGroup(l10n.aiPaletteToneBrightGroup, brightIndices);
+    appendGroup(l10n.aiPaletteToneDarkGroup, darkIndices);
     if (untonedIndices.isNotEmpty) {
       if (widgets.isNotEmpty) widgets.add(const SizedBox(height: 8));
       appendGroup(null, untonedIndices);

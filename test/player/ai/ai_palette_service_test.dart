@@ -209,11 +209,11 @@ Here are your palettes:
 
       final schemes = AiPaletteService.parseSchemesFromText(responseText);
       expect(schemes, hasLength(2));
-      expect(schemes[0].name, '无标记暗');
-      expect(schemes[0].tone, PaletteTone.dark);
+      expect(schemes[0].name, '无标记亮');
+      expect(schemes[0].tone, PaletteTone.bright);
       expect(schemes[0].isPrimary, isTrue);
-      expect(schemes[1].name, '无标记亮');
-      expect(schemes[1].tone, PaletteTone.bright);
+      expect(schemes[1].name, '无标记暗');
+      expect(schemes[1].tone, PaletteTone.dark);
       expect(schemes[1].isPrimary, isTrue);
     });
 
