@@ -1291,14 +1291,20 @@ class _PlaybackPageState extends ConsumerState<PlaybackPage> {
 
           final shouldReserveBottomNavSpace = false;
 
-          // In portrait mode, FloatingDockBottomBar is positioned in a Stack over the content with height (60 + bottomPadding).
-          // Both normal mode and lyrics mode are rendered full-height, and PlaybackHeroCard internally reserves space for the dock bar.
+          // In portrait mode, FloatingDockBottomBar is positioned in a Stack over the content with height (60 + bottomPadding)
+          // unless immersive tab bar hides it, in which case only the system safe area (bottomPadding) is reserved.
+          // Both normal mode and lyrics mode are rendered full-height, and PlaybackHeroCard internally reserves this height.
           double effectiveBottomPadding = bottomPadding;
           final lyricsBottomSpacerHeight = 0.0;
-          double lyricsBottomTabBarHeight = 0.0;
+          final double lyricsBottomTabBarHeight =
+              PlaybackPageUiTuning.portraitBottomTabBarHeight(
+                isLandscape: isLandscape,
+                isSmallWin: isSmallWin,
+                isImmersiveTabBarEnabled: settings.isImmersiveTabBarEnabled,
+                bottomPadding: bottomPadding,
+              );
 
           if (!isLandscape && !isSmallWin) {
-            lyricsBottomTabBarHeight = 60.0 + bottomPadding;
             effectiveBottomPadding = 0.0;
           }
 

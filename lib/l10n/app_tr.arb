@@ -268,7 +268,7 @@
   "themeColorCrimsonRed": "Kızıl Kırmızı",
   "themeColorSlateGrey": "Arduvaz Grisi",
   "immersiveTabBar": "Sürükleyici Sekme Çubuğu",
-  "immersiveTabBarDescription": "Fare hareket ettiğinde gezinti çubuğunu göster, 3 saniye hareketsizlikten sonra gizle",
+  "immersiveTabBarDescription": "Oynatma sayfasında alt gezinme çubuğunu gizleyerek alt alanı genişletir",
   "collapseButtonsInLandscapeLyrics": "Yatay şarkı sözü modunda düğmeleri daralt",
   "collapseButtonsInLandscapeLyricsDescription": "Yatay sözler modunda 7 düğmeli satırı daralt, başlığı sola hizala ve sağda işlem düğmelerini göster",
   "expandPortraitLyricsControlsOnScroll": "Dikey şarkı sözü kaydırmasında kontrolleri genişlet",

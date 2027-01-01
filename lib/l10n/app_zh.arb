@@ -734,7 +734,7 @@
   "@immersiveTabBar": {
     "description": "Immersive Tab Bar label"
   },
-  "immersiveTabBarDescription": "鼠标移动时显示导航栏，3 秒无操作后隐藏",
+  "immersiveTabBarDescription": "进入播放页时隐藏底部导航栏，释放底部空间",
   "@immersiveTabBarDescription": {
     "description": "Immersive Tab Bar description"
   },

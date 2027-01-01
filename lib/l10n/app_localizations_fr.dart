@@ -603,7 +603,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get immersiveTabBarDescription =>
-      'Affiche la barre au mouvement de la souris, la cache après 3 secondes d\'inactivité';
+      'Masque la barre de navigation inférieure sur la page de lecture pour libérer de l\'espace';
 
   @override
   String get collapseButtonsInLandscapeLyrics =>

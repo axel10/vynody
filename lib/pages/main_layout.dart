@@ -279,16 +279,6 @@ class _MainLayoutState extends ConsumerState<MainLayout>
         _audioService.setVolume((_audioService.volume - 5).roundToDouble());
       }
     }
-
-    if (!_isPlaybackDrawerOpen) {
-      return;
-    }
-    if (settings.isImmersiveTabBarEnabled) {
-      if (!ref.read(mainLayoutUiControllerProvider).showImmersiveTabBar) {
-        _ui.showImmersiveTabBar();
-      }
-      _ui.hideImmersiveTabBarAfter(const Duration(seconds: 3));
-    }
   }
 
   void _syncPlaybackFlightProgress() {
@@ -2116,7 +2106,9 @@ class _MainLayoutState extends ConsumerState<MainLayout>
                                           isMouseActive: _isMouseActive,
                                         ),
                                       ),
-                                      if (!useSidebar && !isSmallWin)
+                                      if (!useSidebar &&
+                                          !isSmallWin &&
+                                          !settings.isImmersiveTabBarEnabled)
                                         FloatingDockBottomBar(
                                           // 播放页是覆盖在底层 Tab 之上的抽屉，它自己不占
                                           // 导航位。这里沿用底层 Tab 的索引，让 Dock 高亮
@@ -2134,10 +2126,7 @@ class _MainLayoutState extends ConsumerState<MainLayout>
                                             _collapsePlayback();
                                           },
                                           isPlayback: true,
-                                          isHidden:
-                                              settings
-                                                  .isImmersiveTabBarEnabled &&
-                                              settings.isUserInactive,
+                                          isHidden: false,
                                           hideMiniPlayer: true,
                                           rightDrawerWidth: 0.0,
                                         ),

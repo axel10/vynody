@@ -146,6 +146,16 @@ class PlaybackPageUiTuning {
     return 1.0 + 0.1 * heightT;
   }
 
+  static double portraitBottomTabBarHeight({
+    required bool isLandscape,
+    required bool isSmallWin,
+    required bool isImmersiveTabBarEnabled,
+    required double bottomPadding,
+  }) {
+    if (isLandscape || isSmallWin) return 0.0;
+    return isImmersiveTabBarEnabled ? bottomPadding : 60.0 + bottomPadding;
+  }
+
   static EdgeInsets contentPadding({
     required bool isLandscape,
     required bool isLyricsMode,

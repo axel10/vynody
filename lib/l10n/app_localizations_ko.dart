@@ -589,8 +589,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get immersiveTabBar => '몰입형 탭 바';
 
   @override
-  String get immersiveTabBarDescription =>
-      '마우스를 움직이면 탐색 모음을 표시하고, 3초 동안 활동이 없으면 숨깁니다';
+  String get immersiveTabBarDescription => '재생 페이지에서 하단 탐색 모음을 숨겨 하단 공간을 확보합니다';
 
   @override
   String get collapseButtonsInLandscapeLyrics => '가로 가사 모드에서 버튼 접기';

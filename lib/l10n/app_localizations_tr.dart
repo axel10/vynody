@@ -597,7 +597,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get immersiveTabBarDescription =>
-      'Fare hareket ettiğinde gezinti çubuğunu göster, 3 saniye hareketsizlikten sonra gizle';
+      'Oynatma sayfasında alt gezinme çubuğunu gizleyerek alt alanı genişletir';
 
   @override
   String get collapseButtonsInLandscapeLyrics =>

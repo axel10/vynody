@@ -603,7 +603,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get immersiveTabBarDescription =>
-      'Muestra la barra de navegación al mover el mouse, la oculta tras 3 segundos sin actividad';
+      'Oculta la barra de navegación inferior en la página de reproducción para liberar espacio';
 
   @override
   String get collapseButtonsInLandscapeLyrics =>

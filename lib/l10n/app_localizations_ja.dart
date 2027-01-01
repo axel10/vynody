@@ -590,7 +590,8 @@ class AppLocalizationsJa extends AppLocalizations {
   String get immersiveTabBar => '没入型タブバー';
 
   @override
-  String get immersiveTabBarDescription => 'マウス移動時にナビゲーションバーを表示し、3秒無操作で非表示';
+  String get immersiveTabBarDescription =>
+      '再生画面で下部ナビゲーションバーを非表示にし、下部スペースを広く使います';
 
   @override
   String get collapseButtonsInLandscapeLyrics => '横画面歌詞モードでボタンを折りたたむ';

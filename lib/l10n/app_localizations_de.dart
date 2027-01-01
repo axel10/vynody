@@ -602,7 +602,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get immersiveTabBarDescription =>
-      'Navigationsleiste bei Mausbewegung anzeigen, nach 3 s Inaktivität ausblenden';
+      'Blendet die untere Navigationsleiste auf der Wiedergabeseite aus, um Platz zu schaffen';
 
   @override
   String get collapseButtonsInLandscapeLyrics =>

@@ -204,7 +204,7 @@
   "themeColorCrimsonRed": "Crimson Red",
   "themeColorSlateGrey": "Slate Grey",
   "immersiveTabBar": "Immersive Tab Bar",
-  "immersiveTabBarDescription": "Show the navigation bar when the mouse moves, then hide it after 3 seconds of inactivity",
+  "immersiveTabBarDescription": "Hide the bottom navigation bar on the playback page to free up bottom space",
   "collapseButtonsInLandscapeLyrics": "Collapse buttons in landscape lyrics mode",
   "collapseButtonsInLandscapeLyricsDescription": "Collapse the 7-button row, left-align title, and add action buttons in landscape lyrics mode",
   "expandPortraitLyricsControlsOnScroll": "Expand controls on portrait lyrics scroll",

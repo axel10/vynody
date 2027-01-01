@@ -587,7 +587,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get immersiveTabBar => '沉浸式标签栏';
 
   @override
-  String get immersiveTabBarDescription => '鼠标移动时显示导航栏，3 秒无操作后隐藏';
+  String get immersiveTabBarDescription => '进入播放页时隐藏底部导航栏，释放底部空间';
 
   @override
   String get collapseButtonsInLandscapeLyrics => '进入横屏歌词模式后收起按钮';
@@ -7639,7 +7639,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get immersiveTabBar => '沉浸式標籤列';
 
   @override
-  String get immersiveTabBarDescription => '滑鼠移動時顯示導覽列，3 秒無操作後隱藏';
+  String get immersiveTabBarDescription => '進入播放頁時隱藏底部導覽列，釋放底部空間';
 
   @override
   String get collapseButtonsInLandscapeLyrics => '進入橫屏歌詞模式後收起按鈕';

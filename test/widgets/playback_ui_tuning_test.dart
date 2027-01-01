@@ -194,4 +194,71 @@ void main() {
       );
     });
   });
+
+  group('PlaybackPageUiTuning.portraitBottomTabBarHeight', () {
+    test('reserves 60 plus bottomPadding in portrait when immersive tab bar is off', () {
+      expect(
+        PlaybackPageUiTuning.portraitBottomTabBarHeight(
+          isLandscape: false,
+          isSmallWin: false,
+          isImmersiveTabBarEnabled: false,
+          bottomPadding: 0.0,
+        ),
+        equals(60.0),
+      );
+      expect(
+        PlaybackPageUiTuning.portraitBottomTabBarHeight(
+          isLandscape: false,
+          isSmallWin: false,
+          isImmersiveTabBarEnabled: false,
+          bottomPadding: 34.0,
+        ),
+        equals(94.0),
+      );
+    });
+
+    test('releases 60 reservation and keeps bottomPadding when immersive tab bar is on', () {
+      expect(
+        PlaybackPageUiTuning.portraitBottomTabBarHeight(
+          isLandscape: false,
+          isSmallWin: false,
+          isImmersiveTabBarEnabled: true,
+          bottomPadding: 0.0,
+        ),
+        equals(0.0),
+      );
+      expect(
+        PlaybackPageUiTuning.portraitBottomTabBarHeight(
+          isLandscape: false,
+          isSmallWin: false,
+          isImmersiveTabBarEnabled: true,
+          bottomPadding: 34.0,
+        ),
+        equals(34.0),
+      );
+    });
+
+    test('returns 0 in landscape and small window modes regardless of setting', () {
+      for (final isImmersive in [false, true]) {
+        expect(
+          PlaybackPageUiTuning.portraitBottomTabBarHeight(
+            isLandscape: true,
+            isSmallWin: false,
+            isImmersiveTabBarEnabled: isImmersive,
+            bottomPadding: 34.0,
+          ),
+          equals(0.0),
+        );
+        expect(
+          PlaybackPageUiTuning.portraitBottomTabBarHeight(
+            isLandscape: false,
+            isSmallWin: true,
+            isImmersiveTabBarEnabled: isImmersive,
+            bottomPadding: 34.0,
+          ),
+          equals(0.0),
+        );
+      }
+    });
+  });
 }

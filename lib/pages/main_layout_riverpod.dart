@@ -11,22 +11,18 @@ import 'package:vynody/utils/layout_constants.dart';
 class MainLayoutUiState {
   const MainLayoutUiState({
     this.showVolumeHud = false,
-    this.showImmersiveTabBar = true,
     this.snackBarOffset = 0.0,
   });
 
   final bool showVolumeHud;
-  final bool showImmersiveTabBar;
   final double snackBarOffset;
 
   MainLayoutUiState copyWith({
     bool? showVolumeHud,
-    bool? showImmersiveTabBar,
     double? snackBarOffset,
   }) {
     return MainLayoutUiState(
       showVolumeHud: showVolumeHud ?? this.showVolumeHud,
-      showImmersiveTabBar: showImmersiveTabBar ?? this.showImmersiveTabBar,
       snackBarOffset: snackBarOffset ?? this.snackBarOffset,
     );
   }
@@ -34,7 +30,6 @@ class MainLayoutUiState {
 
 class MainLayoutUiController extends Notifier<MainLayoutUiState> {
   Timer? _hudTimer;
-  Timer? _immersiveTabBarTimer;
   bool _disposed = false;
 
   @override
@@ -42,7 +37,6 @@ class MainLayoutUiController extends Notifier<MainLayoutUiState> {
     ref.onDispose(() {
       _disposed = true;
       _hudTimer?.cancel();
-      _immersiveTabBarTimer?.cancel();
     });
     return const MainLayoutUiState();
   }
@@ -58,19 +52,6 @@ class MainLayoutUiController extends Notifier<MainLayoutUiState> {
     _hudTimer = Timer(const Duration(seconds: 2), () {
       if (_disposed) return;
       state = state.copyWith(showVolumeHud: false);
-    });
-  }
-
-  void showImmersiveTabBar() {
-    _immersiveTabBarTimer?.cancel();
-    state = state.copyWith(showImmersiveTabBar: true);
-  }
-
-  void hideImmersiveTabBarAfter(Duration delay) {
-    _immersiveTabBarTimer?.cancel();
-    _immersiveTabBarTimer = Timer(delay, () {
-      if (_disposed) return;
-      state = state.copyWith(showImmersiveTabBar: false);
     });
   }
 
