@@ -730,7 +730,7 @@
   "@themeColorSlateGrey": {
     "description": "Theme color preset: Slate Grey"
   },
-  "immersiveTabBar": "沉浸式标签栏",
+  "immersiveTabBar": "沉浸式导航栏",
   "@immersiveTabBar": {
     "description": "Immersive Tab Bar label"
   },

@@ -584,7 +584,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get themeColorSlateGrey => '典雅灰';
 
   @override
-  String get immersiveTabBar => '沉浸式标签栏';
+  String get immersiveTabBar => '沉浸式导航栏';
 
   @override
   String get immersiveTabBarDescription => '进入播放页时隐藏底部导航栏，释放底部空间';
@@ -7636,7 +7636,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get themeColorSlateGrey => '典雅灰';
 
   @override
-  String get immersiveTabBar => '沉浸式標籤列';
+  String get immersiveTabBar => '沉浸式導覽列';
 
   @override
   String get immersiveTabBarDescription => '進入播放頁時隱藏底部導覽列，釋放底部空間';

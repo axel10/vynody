@@ -203,7 +203,7 @@
   "themeColorAuroraCyan": "Aurora Cyan",
   "themeColorCrimsonRed": "Crimson Red",
   "themeColorSlateGrey": "Slate Grey",
-  "immersiveTabBar": "Immersive Tab Bar",
+  "immersiveTabBar": "Immersive Navigation Bar",
   "immersiveTabBarDescription": "Hide the bottom navigation bar on the playback page to free up bottom space",
   "collapseButtonsInLandscapeLyrics": "Collapse buttons in landscape lyrics mode",
   "collapseButtonsInLandscapeLyricsDescription": "Collapse the 7-button row, left-align title, and add action buttons in landscape lyrics mode",

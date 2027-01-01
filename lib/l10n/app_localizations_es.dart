@@ -599,7 +599,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get themeColorSlateGrey => 'Gris pizarra';
 
   @override
-  String get immersiveTabBar => 'Barra de pestañas inmersiva';
+  String get immersiveTabBar => 'Barra de navegación inmersiva';
 
   @override
   String get immersiveTabBarDescription =>

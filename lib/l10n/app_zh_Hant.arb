@@ -178,7 +178,7 @@
   "themeColorAuroraCyan": "極光青",
   "themeColorCrimsonRed": "熱情紅",
   "themeColorSlateGrey": "典雅灰",
-  "immersiveTabBar": "沉浸式標籤列",
+  "immersiveTabBar": "沉浸式導覽列",
   "immersiveTabBarDescription": "進入播放頁時隱藏底部導覽列，釋放底部空間",
   "collapseButtonsInLandscapeLyrics": "進入橫屏歌詞模式後收起按鈕",
   "collapseButtonsInLandscapeLyricsDescription": "進入橫屏歌詞模式時收起 7 按鈕列、標題左對齊並在右側顯示快捷按鈕",

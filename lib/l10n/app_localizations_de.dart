@@ -598,7 +598,7 @@ class AppLocalizationsDe extends AppLocalizations {
   String get themeColorSlateGrey => 'Schiefergrau';
 
   @override
-  String get immersiveTabBar => 'Immersive Tab-Leiste';
+  String get immersiveTabBar => 'Immersive Navigationsleiste';
 
   @override
   String get immersiveTabBarDescription =>

@@ -593,7 +593,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get themeColorSlateGrey => 'Arduvaz Grisi';
 
   @override
-  String get immersiveTabBar => 'Sürükleyici Sekme Çubuğu';
+  String get immersiveTabBar => 'Sürükleyici Gezinme Çubuğu';
 
   @override
   String get immersiveTabBarDescription =>

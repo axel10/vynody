@@ -587,7 +587,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get themeColorSlateGrey => 'スレートグレー';
 
   @override
-  String get immersiveTabBar => '没入型タブバー';
+  String get immersiveTabBar => '没入型ナビゲーションバー';
 
   @override
   String get immersiveTabBarDescription =>

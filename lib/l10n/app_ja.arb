@@ -195,7 +195,7 @@
   "themeColorAuroraCyan": "オーロラシアン",
   "themeColorCrimsonRed": "クリムゾンレッド",
   "themeColorSlateGrey": "スレートグレー",
-  "immersiveTabBar": "没入型タブバー",
+  "immersiveTabBar": "没入型ナビゲーションバー",
   "immersiveTabBarDescription": "再生画面で下部ナビゲーションバーを非表示にし、下部スペースを広く使います",
   "collapseButtonsInLandscapeLyrics": "横画面歌詞モードでボタンを折りたたむ",
   "collapseButtonsInLandscapeLyricsDescription": "横画面歌詞モードで7つのボタン行を折りたたみ、タイトルを左揃えにして右側にアクションボタンを追加します",

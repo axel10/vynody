@@ -586,7 +586,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get themeColorSlateGrey => '슬레이트 그레이';
 
   @override
-  String get immersiveTabBar => '몰입형 탭 바';
+  String get immersiveTabBar => '몰입형 탐색 모음';
 
   @override
   String get immersiveTabBarDescription => '재생 페이지에서 하단 탐색 모음을 숨겨 하단 공간을 확보합니다';

@@ -599,7 +599,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get themeColorSlateGrey => 'Gris ardoise';
 
   @override
-  String get immersiveTabBar => 'Barre d\'onglets immersive';
+  String get immersiveTabBar => 'Barre de navigation immersive';
 
   @override
   String get immersiveTabBarDescription =>
