@@ -69,6 +69,20 @@ bool shouldIgnorePlaybackTopEdgeDrag({
   return dragStartY <= edgeThreshold;
 }
 
+/// 判定是否显示播放页顶部拖动指示条：
+/// 移动端全屏横屏沉浸模式下顶部边缘已让位给系统状态栏下滑手势，隐藏指示条以避免误导。
+@visibleForTesting
+bool shouldShowPlaybackTopDragHandle({
+  required bool enableDragDismiss,
+  required bool settingEnabled,
+  required bool isLandscape,
+  required bool isWindowed,
+}) {
+  if (!enableDragDismiss || !settingEnabled) return false;
+  final bool isImmersiveLandscape = isLandscape && !isWindowed;
+  return !isImmersiveLandscape;
+}
+
 class PlaybackPage extends ConsumerStatefulWidget {
   final void Function({bool animated})? onCollapse;
   final bool isMouseActive;
@@ -1492,8 +1506,12 @@ class _PlaybackPageState extends ConsumerState<PlaybackPage> {
 
           final bool enableDragDismiss =
               (Platform.isAndroid || Platform.isIOS) && !isSmallWin;
-          final bool showTopDragHandle =
-              enableDragDismiss && settings.showPlaybackTopDragHandle;
+          final bool showTopDragHandle = shouldShowPlaybackTopDragHandle(
+            enableDragDismiss: enableDragDismiss,
+            settingEnabled: settings.showPlaybackTopDragHandle,
+            isLandscape: isLandscape,
+            isWindowed: isMobileWindowedMode,
+          );
 
           final double collapseButtonTop;
           if (Platform.isWindows || Platform.isLinux || Platform.isMacOS) {

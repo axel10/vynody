@@ -152,4 +152,63 @@ void main() {
       );
     });
   });
+
+  group('shouldShowPlaybackTopDragHandle', () {
+    test('returns false when drag dismiss or setting is disabled', () {
+      expect(
+        shouldShowPlaybackTopDragHandle(
+          enableDragDismiss: false,
+          settingEnabled: true,
+          isLandscape: false,
+          isWindowed: false,
+        ),
+        isFalse,
+      );
+      expect(
+        shouldShowPlaybackTopDragHandle(
+          enableDragDismiss: true,
+          settingEnabled: false,
+          isLandscape: false,
+          isWindowed: false,
+        ),
+        isFalse,
+      );
+    });
+
+    test('shows handle in mobile portrait mode', () {
+      expect(
+        shouldShowPlaybackTopDragHandle(
+          enableDragDismiss: true,
+          settingEnabled: true,
+          isLandscape: false,
+          isWindowed: false,
+        ),
+        isTrue,
+      );
+    });
+
+    test('hides handle in fullscreen mobile landscape immersive mode', () {
+      expect(
+        shouldShowPlaybackTopDragHandle(
+          enableDragDismiss: true,
+          settingEnabled: true,
+          isLandscape: true,
+          isWindowed: false,
+        ),
+        isFalse,
+      );
+    });
+
+    test('shows handle in windowed/split-screen mobile landscape mode', () {
+      expect(
+        shouldShowPlaybackTopDragHandle(
+          enableDragDismiss: true,
+          settingEnabled: true,
+          isLandscape: true,
+          isWindowed: true,
+        ),
+        isTrue,
+      );
+    });
+  });
 }
