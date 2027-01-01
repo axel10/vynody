@@ -503,7 +503,7 @@ class PlaybackControls extends ConsumerWidget {
         ? 12.0 * controlsScale
         : 10.0 * controlsScale;
     final double minMainRowWidth =
-        (useOverlayStyle ? 268.0 : 260.0) * controlsScale;
+        (useOverlayStyle ? 288.0 : 260.0) * controlsScale;
 
     final double lyricsTopButtonTouchWidth = 44.0 * controlsScale;
     final double lyricsTopButtonTouchHeight = topRowHeight;
@@ -880,12 +880,12 @@ class PlaybackControls extends ConsumerWidget {
       children: [
         buildSecondaryControlByKey(mainControlsLeftKey),
         buildSecondaryControl(
-          circleSize: (useOverlayStyle ? 56 : 60),
+          circleSize: (useOverlayStyle ? 62 : 60),
           iconBuilder: (color, isWhiteBg) => Icon(
             AppIcons.pick(AppIcons.skipPrevious, Icons.skip_previous_rounded),
             size: (AppIcons.isDesktopPlatform
-                    ? (isWhiteBg ? 28 : 38)
-                    : (isWhiteBg ? 34 : 52)) *
+                    ? (isWhiteBg ? 31 : 38)
+                    : (isWhiteBg ? 38 : 48)) *
                 controlsScale,
             color: color,
           ),
@@ -894,8 +894,8 @@ class PlaybackControls extends ConsumerWidget {
         ),
         useOverlayStyle
             ? Container(
-                width: 72 * controlsScale,
-                height: 72 * controlsScale,
+                width: 80 * controlsScale,
+                height: 80 * controlsScale,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   color: Colors.white,
@@ -908,7 +908,7 @@ class PlaybackControls extends ConsumerWidget {
                   isLoading: isBuffering,
                   onPressed: onPlayPause,
                   color: controlIconColor,
-                  size: (AppIcons.isDesktopPlatform ? 34 : 42) * controlsScale,
+                  size: (AppIcons.isDesktopPlatform ? 38 : 48) * controlsScale,
                   materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                   tooltip: isPlaying ? l10n.pause : l10n.play,
                   useModernIcon: AppIcons.isDesktopPlatform,
@@ -922,19 +922,19 @@ class PlaybackControls extends ConsumerWidget {
                   isLoading: isBuffering,
                   onPressed: onPlayPause,
                   color: Colors.white,
-                  size: (AppIcons.isDesktopPlatform ? 42 : 52) * controlsScale,
+                  size: (AppIcons.isDesktopPlatform ? 42 : 54) * controlsScale,
                   materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                   tooltip: isPlaying ? l10n.pause : l10n.play,
                   useModernIcon: AppIcons.isDesktopPlatform,
                 ),
               ),
         buildSecondaryControl(
-          circleSize: (useOverlayStyle ? 56 : 60),
+          circleSize: (useOverlayStyle ? 62 : 60),
           iconBuilder: (color, isWhiteBg) => Icon(
             AppIcons.pick(AppIcons.skipNext, Icons.skip_next_rounded),
             size: (AppIcons.isDesktopPlatform
-                    ? (isWhiteBg ? 28 : 38)
-                    : (isWhiteBg ? 34 : 48)) *
+                    ? (isWhiteBg ? 31 : 38)
+                    : (isWhiteBg ? 38 : 48)) *
                 controlsScale,
             color: color,
           ),
@@ -946,7 +946,7 @@ class PlaybackControls extends ConsumerWidget {
     );
 
     final double mainRowHeight =
-        (useOverlayStyle ? 72.0 : 60.0) * controlsScale;
+        (useOverlayStyle ? 80.0 : 60.0) * controlsScale;
     final double mainControlsNormalOverflow = mainControlsOverflowOffset;
     final double mainControlsLyricsOverflow = useOverlayStyle
         ? mainControlsOverflowOffset
