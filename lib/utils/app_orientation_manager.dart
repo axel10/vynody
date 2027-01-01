@@ -1,9 +1,12 @@
+import 'dart:async';
 import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../pages/main_layout_riverpod.dart';
+import '../player/audio/audio_riverpod.dart';
+import '../player/settings/settings_service.dart';
 import 'layout_constants.dart';
 
 enum AppOrientationMode {
@@ -90,11 +93,46 @@ class AppOrientationManager {
   @visibleForTesting
   static bool skipAnimationForTest = false;
 
+  static Timer? _manualStatusBarRehideTimer;
+
+  @visibleForTesting
+  static Duration manualStatusBarRehideDelay = const Duration(seconds: 3);
+
   static bool get isMobile =>
       isMobileOverride ?? (Platform.isAndroid || Platform.isIOS);
 
   static bool get isImmersiveSticky =>
       currentSystemUiMode == SystemUiMode.immersiveSticky;
+
+  static bool get isStatusBarHidden =>
+      currentSystemUiMode == SystemUiMode.immersiveSticky ||
+      currentSystemUiMode == SystemUiMode.manual;
+
+  static void _cancelManualStatusBarRehideTimer() {
+    _manualStatusBarRehideTimer?.cancel();
+    _manualStatusBarRehideTimer = null;
+  }
+
+  static void _scheduleManualStatusBarRehide() {
+    _cancelManualStatusBarRehideTimer();
+    _manualStatusBarRehideTimer = Timer(manualStatusBarRehideDelay, () {
+      _manualStatusBarRehideTimer = null;
+      if (isMobile && currentSystemUiMode == SystemUiMode.manual) {
+        SystemChrome.setEnabledSystemUIMode(
+          SystemUiMode.manual,
+          overlays: const [SystemUiOverlay.bottom],
+        );
+      }
+    });
+  }
+
+  @visibleForTesting
+  static void resetSystemUiStateForTest() {
+    _cancelManualStatusBarRehideTimer();
+    manualStatusBarRehideDelay = const Duration(seconds: 3);
+    currentSystemUiMode = null;
+    SystemChrome.setSystemUIChangeCallback(null);
+  }
 
   /// 应用启动时尽早初始化默认屏幕方向
   static void init() {
@@ -171,23 +209,37 @@ class AppOrientationManager {
     }
   }
 
-  /// 依据当前横竖屏、播放页展开状态及是否处于窗口化/分屏模式同步系统栏模式：
-  /// 移动端全屏横屏播放页启用粘性沉浸模式（`immersiveSticky`），其余情况恢复 `edgeToEdge`。
+  /// 依据当前横竖屏、播放页展开状态、是否处于窗口化/分屏模式及用户设置的
+  /// [statusBarMode] 同步系统栏模式：
+  /// - 退出播放页、窗口化/分屏或设置为 `alwaysShow`：恢复 `edgeToEdge`
+  /// - 全屏横屏播放页：启用粘性沉浸模式（`immersiveSticky`）
+  /// - 全屏竖屏播放页且设置为 `alwaysHide`：启用 `manual` 仅保留底部栏（隐藏顶部状态栏）
+  /// - 其余情况（默认 `landscapeOnly` 的竖屏播放页）：保持 `edgeToEdge`
   static void syncSystemUiMode({
     required bool isLandscape,
     required bool isPlaybackOpen,
     bool isWindowed = false,
+    PlaybackStatusBarMode statusBarMode = PlaybackStatusBarMode.landscapeOnly,
   }) {
     if (!isMobile) {
       return;
     }
 
-    final bool shouldUseImmersive = isPlaybackOpen && isLandscape && !isWindowed;
-    final SystemUiMode targetUiMode = shouldUseImmersive
-        ? SystemUiMode.immersiveSticky
-        : SystemUiMode.edgeToEdge;
+    final SystemUiMode targetUiMode;
+    if (!isPlaybackOpen ||
+        isWindowed ||
+        statusBarMode == PlaybackStatusBarMode.alwaysShow) {
+      targetUiMode = SystemUiMode.edgeToEdge;
+    } else if (isLandscape) {
+      targetUiMode = SystemUiMode.immersiveSticky;
+    } else if (statusBarMode == PlaybackStatusBarMode.alwaysHide) {
+      targetUiMode = SystemUiMode.manual;
+    } else {
+      targetUiMode = SystemUiMode.edgeToEdge;
+    }
 
-    if (currentSystemUiMode == null && !shouldUseImmersive) {
+    if (currentSystemUiMode == null &&
+        targetUiMode == SystemUiMode.edgeToEdge) {
       currentSystemUiMode = SystemUiMode.edgeToEdge;
       return;
     }
@@ -197,15 +249,41 @@ class AppOrientationManager {
     }
 
     currentSystemUiMode = targetUiMode;
-    SystemChrome.setEnabledSystemUIMode(targetUiMode);
+    if (targetUiMode == SystemUiMode.manual) {
+      SystemChrome.setEnabledSystemUIMode(
+        SystemUiMode.manual,
+        overlays: const [SystemUiOverlay.bottom],
+      );
+      SystemChrome.setSystemUIChangeCallback((
+        bool systemOverlaysAreVisible,
+      ) async {
+        if (systemOverlaysAreVisible &&
+            isMobile &&
+            currentSystemUiMode == SystemUiMode.manual) {
+          _scheduleManualStatusBarRehide();
+        }
+      });
+    } else {
+      _cancelManualStatusBarRehideTimer();
+      SystemChrome.setSystemUIChangeCallback(null);
+      SystemChrome.setEnabledSystemUIMode(targetUiMode);
+    }
   }
 
-  /// 应用从后台回到前台时，若当前应处于沉浸模式则重新应用，避免部分 Android 机型状态栏未自动收回。
+  /// 应用从后台回到前台时，若当前应处于沉浸或隐藏状态栏模式则重新应用，避免部分 Android 机型状态栏未自动收回。
   static void reapplySystemUiModeIfImmersive() {
-    if (!isMobile || currentSystemUiMode != SystemUiMode.immersiveSticky) {
+    if (!isMobile) {
       return;
     }
-    SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
+    if (currentSystemUiMode == SystemUiMode.immersiveSticky) {
+      SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
+    } else if (currentSystemUiMode == SystemUiMode.manual) {
+      _cancelManualStatusBarRehideTimer();
+      SystemChrome.setEnabledSystemUIMode(
+        SystemUiMode.manual,
+        overlays: const [SystemUiOverlay.bottom],
+      );
+    }
   }
 
   /// 平滑切换 Cover Flow 沉浸模式（带暗转/亮转遮罩过渡）
@@ -320,6 +398,7 @@ class _AppOrientationWatcherState extends ConsumerState<AppOrientationWatcher>
   Widget build(BuildContext context) {
     final isCoverFlowActive = ref.watch(isCoverFlowImmersiveActiveProvider);
     final isPlaybackOpen = ref.watch(isPlaybackDrawerOpenProvider);
+    final statusBarMode = ref.watch(playbackStatusBarModeProvider);
     final size = MediaQuery.sizeOf(context);
     final shortestSide = size.shortestSide;
     final isLandscape = size.width > size.height;
@@ -340,6 +419,7 @@ class _AppOrientationWatcherState extends ConsumerState<AppOrientationWatcher>
         isLandscape: isLandscape,
         isPlaybackOpen: isPlaybackOpen,
         isWindowed: isWindowed,
+        statusBarMode: statusBarMode,
       );
     });
 

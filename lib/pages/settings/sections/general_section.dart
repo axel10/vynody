@@ -770,6 +770,31 @@ class GeneralSection extends ConsumerWidget {
                 settings.isImmersiveTabBarEnabled = value;
               },
             ),
+            if (Platform.isAndroid || Platform.isIOS)
+              SettingsDropdownTile<PlaybackStatusBarMode>(
+                title: l10n.playbackStatusBarMode,
+                subtitle: l10n.playbackStatusBarModeDescription,
+                value: settings.playbackStatusBarMode,
+                options: [
+                  SettingsDropdownOption(
+                    value: PlaybackStatusBarMode.landscapeOnly,
+                    label: l10n.playbackStatusBarLandscapeOnly,
+                  ),
+                  SettingsDropdownOption(
+                    value: PlaybackStatusBarMode.alwaysHide,
+                    label: l10n.playbackStatusBarAlwaysHide,
+                  ),
+                  SettingsDropdownOption(
+                    value: PlaybackStatusBarMode.alwaysShow,
+                    label: l10n.playbackStatusBarAlwaysShow,
+                  ),
+                ],
+                onChanged: (value) {
+                  if (value != null) {
+                    settings.playbackStatusBarMode = value;
+                  }
+                },
+              ),
             SwitchListTile(
               title: Text(l10n.openPlaybackOnDirectorySongTap),
               subtitle: Text(l10n.openPlaybackOnDirectorySongTapDescription),

@@ -876,6 +876,68 @@ class VisualizerOptionsDialog extends ConsumerWidget {
                         setDialogState(() {});
                       },
                     ),
+                    Divider(
+                      height: 1,
+                      thickness: 1,
+                      indent: 16,
+                      endIndent: 16,
+                      color: isDark
+                          ? Colors.white10
+                          : Colors.black.withValues(alpha: 0.06),
+                    ),
+                    SettingsDropdownTile<PlaybackStatusBarMode>(
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 4,
+                      ),
+                      leading: Container(
+                        padding: const EdgeInsets.all(8),
+                        decoration: BoxDecoration(
+                          color: theme.colorScheme.primary.withValues(
+                            alpha: 0.12,
+                          ),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Icon(
+                          AppIcons.pick(
+                            AppIcons.fullscreen,
+                            Icons.fullscreen_rounded,
+                          ),
+                          color: theme.colorScheme.primary,
+                          size: 20,
+                        ),
+                      ),
+                      title: l10n.playbackStatusBarMode,
+                      titleStyle: TextStyle(
+                        color: isDark
+                            ? Colors.white
+                            : theme.colorScheme.onSurface,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                      ),
+                      subtitle: l10n.playbackStatusBarModeDescription,
+                      value: settings.playbackStatusBarMode,
+                      options: [
+                        SettingsDropdownOption(
+                          value: PlaybackStatusBarMode.landscapeOnly,
+                          label: l10n.playbackStatusBarLandscapeOnly,
+                        ),
+                        SettingsDropdownOption(
+                          value: PlaybackStatusBarMode.alwaysHide,
+                          label: l10n.playbackStatusBarAlwaysHide,
+                        ),
+                        SettingsDropdownOption(
+                          value: PlaybackStatusBarMode.alwaysShow,
+                          label: l10n.playbackStatusBarAlwaysShow,
+                        ),
+                      ],
+                      onChanged: (val) {
+                        if (val != null) {
+                          settings.playbackStatusBarMode = val;
+                          setDialogState(() {});
+                        }
+                      },
+                    ),
                   ],
                   if (Platform.isAndroid) ...[
                     Divider(

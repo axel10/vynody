@@ -43,6 +43,16 @@ final isBlurEffectEnabledProvider = Provider<bool>((ref) {
   return ref.watch(settingsServiceProvider.select((s) => s.isBlurEffectEnabled));
 });
 
+final playbackStatusBarModeProvider = Provider<PlaybackStatusBarMode>((ref) {
+  try {
+    return ref.watch(
+      settingsServiceProvider.select((s) => s.playbackStatusBarMode),
+    );
+  } catch (_) {
+    return PlaybackStatusBarMode.landscapeOnly;
+  }
+});
+
 final isLyricsBlurEffectEnabledProvider = Provider<bool>((ref) {
   return ref.watch(
     settingsServiceProvider.select((s) => s.isLyricsBlurEffectEnabled),

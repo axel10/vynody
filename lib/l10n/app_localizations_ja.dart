@@ -831,6 +831,22 @@ class AppLocalizationsJa extends AppLocalizations {
       '再生画面の上部にプルダウン折りたたみバーを表示します';
 
   @override
+  String get playbackStatusBarMode => '再生画面のステータスバー';
+
+  @override
+  String get playbackStatusBarModeDescription =>
+      '再生画面を開いたときのモバイル上部ステータスバーの表示方法を設定します';
+
+  @override
+  String get playbackStatusBarLandscapeOnly => '横向きのみ非表示';
+
+  @override
+  String get playbackStatusBarAlwaysHide => '常に非表示';
+
+  @override
+  String get playbackStatusBarAlwaysShow => '常に表示';
+
+  @override
   String get waveformLongPressSeekSpeed => '波形長押し早送り速度';
 
   @override

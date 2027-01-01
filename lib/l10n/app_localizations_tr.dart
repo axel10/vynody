@@ -847,6 +847,22 @@ class AppLocalizationsTr extends AppLocalizations {
       'Oynatma sayfasının üst kısmında aşağı çekerek kapatma tutamacını göster';
 
   @override
+  String get playbackStatusBarMode => 'Oynatma Durum Çubuğu';
+
+  @override
+  String get playbackStatusBarModeDescription =>
+      'Oynatma sayfasında mobil üst durum çubuğunun davranışını seçin';
+
+  @override
+  String get playbackStatusBarLandscapeOnly => 'Yalnızca yatay modda gizle';
+
+  @override
+  String get playbackStatusBarAlwaysHide => 'Her zaman gizle';
+
+  @override
+  String get playbackStatusBarAlwaysShow => 'Her zaman göster';
+
+  @override
   String get waveformLongPressSeekSpeed =>
       'Dalga Formu Uzun Basarak Sarma Hızı';
 

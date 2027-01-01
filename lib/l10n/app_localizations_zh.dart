@@ -825,6 +825,21 @@ class AppLocalizationsZh extends AppLocalizations {
   String get showPlaybackTopDragHandleDescription => '在播放页顶部显示下拉收起指示条';
 
   @override
+  String get playbackStatusBarMode => '播放页状态栏';
+
+  @override
+  String get playbackStatusBarModeDescription => '控制进入播放页时移动端顶部状态栏的显示方式';
+
+  @override
+  String get playbackStatusBarLandscapeOnly => '仅横屏隐藏';
+
+  @override
+  String get playbackStatusBarAlwaysHide => '始终隐藏';
+
+  @override
+  String get playbackStatusBarAlwaysShow => '始终显示';
+
+  @override
   String get waveformLongPressSeekSpeed => '长按波形快进速度';
 
   @override
@@ -7860,6 +7875,21 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get showPlaybackTopDragHandleDescription => '在播放頁頂部顯示下拉收起指示條';
+
+  @override
+  String get playbackStatusBarMode => '播放頁狀態列';
+
+  @override
+  String get playbackStatusBarModeDescription => '控制進入播放頁時行動裝置頂部狀態列的顯示方式';
+
+  @override
+  String get playbackStatusBarLandscapeOnly => '僅橫向隱藏';
+
+  @override
+  String get playbackStatusBarAlwaysHide => '始終隱藏';
+
+  @override
+  String get playbackStatusBarAlwaysShow => '始終顯示';
 
   @override
   String get waveformLongPressSeekSpeed => '長按波形快進速度';

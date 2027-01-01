@@ -251,6 +251,24 @@ extension CloseWindowActionX on CloseWindowAction {
   }
 }
 
+enum PlaybackStatusBarMode { landscapeOnly, alwaysHide, alwaysShow }
+
+extension PlaybackStatusBarModeX on PlaybackStatusBarMode {
+  String get storageValue => switch (this) {
+    PlaybackStatusBarMode.landscapeOnly => 'landscape_only',
+    PlaybackStatusBarMode.alwaysHide => 'always_hide',
+    PlaybackStatusBarMode.alwaysShow => 'always_show',
+  };
+
+  static PlaybackStatusBarMode fromStorageValue(String? value) {
+    return switch (value) {
+      'always_hide' => PlaybackStatusBarMode.alwaysHide,
+      'always_show' => PlaybackStatusBarMode.alwaysShow,
+      _ => PlaybackStatusBarMode.landscapeOnly,
+    };
+  }
+}
+
 enum FolderViewMode { list, hybrid, grid }
 
 extension FolderViewModeX on FolderViewMode {
@@ -925,6 +943,7 @@ class SettingsService extends ChangeNotifier {
       'playback_cover_display_mode';
   static const String _keyShowPlaybackTopDragHandle =
       'show_playback_top_drag_handle';
+  static const String _keyPlaybackStatusBarMode = 'playback_status_bar_mode';
   static const String _keyProxyMode = 'proxy_mode';
   static const String _keyProxyCustomHost = 'proxy_custom_host';
   static const String _keyProxyCustomPort = 'proxy_custom_port';
@@ -2701,6 +2720,17 @@ class SettingsService extends ChangeNotifier {
     onChanged: notifyListeners,
   );
 
+  late final _playbackStatusBarModeProperty =
+      SettingProperty<PlaybackStatusBarMode>(
+        key: _keyPlaybackStatusBarMode,
+        defaultValue: PlaybackStatusBarMode.landscapeOnly,
+        prefs: _prefs,
+        onChanged: notifyListeners,
+        customRead: (prefs, key, def) =>
+            PlaybackStatusBarModeX.fromStorageValue(prefs.getString(key)),
+        customWrite: (prefs, key, val) => prefs.setString(key, val.storageValue),
+      );
+
   late final _showSongRatingProperty = SettingProperty<bool>(
     key: _keyShowSongRating,
     defaultValue: false,
@@ -4453,6 +4483,11 @@ class SettingsService extends ChangeNotifier {
   set showPlaybackTopDragHandle(bool value) =>
       _showPlaybackTopDragHandleProperty.value = value;
 
+  PlaybackStatusBarMode get playbackStatusBarMode =>
+      _playbackStatusBarModeProperty.value;
+  set playbackStatusBarMode(PlaybackStatusBarMode value) =>
+      _playbackStatusBarModeProperty.value = value;
+
   bool get showSongRating => _showSongRatingProperty.value;
   set showSongRating(bool value) => _showSongRatingProperty.value = value;
 
@@ -5070,6 +5105,7 @@ class SettingsService extends ChangeNotifier {
     _progressBarStyleProperty.reset();
     _showPlaybackAudioInfoProperty.reset();
     _showPlaybackTopDragHandleProperty.reset();
+    _playbackStatusBarModeProperty.reset();
     _showSongRatingProperty.reset();
     _playbackCoverDisplayModeProperty.reset();
     _isWaveformProgressBarEnabledProperty.reset();

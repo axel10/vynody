@@ -854,6 +854,22 @@ class AppLocalizationsFr extends AppLocalizations {
       'Afficher l\'indicateur pour réduire vers le bas en haut de la page de lecture';
 
   @override
+  String get playbackStatusBarMode => 'Barre d\'état en lecture';
+
+  @override
+  String get playbackStatusBarModeDescription =>
+      'Choisir le comportement de la barre d\'état supérieure mobile sur la page de lecture';
+
+  @override
+  String get playbackStatusBarLandscapeOnly => 'Masquer en paysage uniquement';
+
+  @override
+  String get playbackStatusBarAlwaysHide => 'Toujours masquer';
+
+  @override
+  String get playbackStatusBarAlwaysShow => 'Toujours afficher';
+
+  @override
   String get waveformLongPressSeekSpeed => 'Vitesse d\'avance appui long';
 
   @override

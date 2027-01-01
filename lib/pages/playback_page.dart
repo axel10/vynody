@@ -56,30 +56,36 @@ import 'package:oktoast/oktoast.dart';
 
 // PlaybackPage is now cleaner as volume HUD is handled globally
 
-/// 在沉浸模式下，忽略从屏幕顶部边缘发起的下滑手势，避免拉出系统状态栏时误将播放页拉下。
+/// 在状态栏已隐藏时（横屏沉浸模式或竖屏仅隐藏顶部状态栏），忽略从屏幕顶部边缘发起的下滑手势，
+/// 避免拉出系统状态栏时误将播放页拉下。
 @visibleForTesting
 bool shouldIgnorePlaybackTopEdgeDrag({
-  required bool isImmersiveSticky,
+  required bool isStatusBarHidden,
   required double dragStartY,
   required double systemGestureInsetTop,
   double minTopEdgeGuard = 32.0,
 }) {
-  if (!isImmersiveSticky) return false;
+  if (!isStatusBarHidden) return false;
   final double edgeThreshold = math.max(minTopEdgeGuard, systemGestureInsetTop);
   return dragStartY <= edgeThreshold;
 }
 
 /// 判定是否显示播放页顶部拖动指示条：
-/// 移动端全屏横屏沉浸模式下顶部边缘已让位给系统状态栏下滑手势，隐藏指示条以避免误导。
+/// 移动端全屏横屏沉浸模式下顶部边缘已让位给系统状态栏下滑手势，隐藏指示条以避免误导；
+/// 若用户将状态栏设为 `alwaysShow`，横屏时也保留顶部拖动指示条。
 @visibleForTesting
 bool shouldShowPlaybackTopDragHandle({
   required bool enableDragDismiss,
   required bool settingEnabled,
   required bool isLandscape,
   required bool isWindowed,
+  PlaybackStatusBarMode statusBarMode = PlaybackStatusBarMode.landscapeOnly,
 }) {
   if (!enableDragDismiss || !settingEnabled) return false;
-  final bool isImmersiveLandscape = isLandscape && !isWindowed;
+  final bool isImmersiveLandscape =
+      isLandscape &&
+      !isWindowed &&
+      statusBarMode != PlaybackStatusBarMode.alwaysShow;
   return !isImmersiveLandscape;
 }
 
@@ -213,7 +219,7 @@ class _PlaybackPageState extends ConsumerState<PlaybackPage> {
     final double startY = _verticalDragDownY ?? details.globalPosition.dy;
     final double systemGestureTop = MediaQuery.systemGestureInsetsOf(context).top;
     if (shouldIgnorePlaybackTopEdgeDrag(
-      isImmersiveSticky: AppOrientationManager.isImmersiveSticky,
+      isStatusBarHidden: AppOrientationManager.isStatusBarHidden,
       dragStartY: startY,
       systemGestureInsetTop: systemGestureTop,
     )) {
@@ -1511,6 +1517,12 @@ class _PlaybackPageState extends ConsumerState<PlaybackPage> {
             settingEnabled: settings.showPlaybackTopDragHandle,
             isLandscape: isLandscape,
             isWindowed: isMobileWindowedMode,
+            statusBarMode: settings.playbackStatusBarMode,
+          );
+
+          final double safeTopInset = math.max(
+            MediaQuery.paddingOf(context).top,
+            MediaQuery.viewPaddingOf(context).top,
           );
 
           final double collapseButtonTop;
@@ -1521,13 +1533,10 @@ class _PlaybackPageState extends ConsumerState<PlaybackPage> {
                 MediaQuery.sizeOf(context).shortestSide >=
                 AppOrientationManager.tabletShortestSideBreakpoint;
             collapseButtonTop = isTablet
-                ? math.max(56.0, MediaQuery.paddingOf(context).top + 8.0)
-                : math.max(12.0, MediaQuery.paddingOf(context).top + 8.0);
+                ? math.max(56.0, safeTopInset + 8.0)
+                : math.max(12.0, safeTopInset + 8.0);
           } else {
-            collapseButtonTop = math.max(
-              12.0,
-              MediaQuery.paddingOf(context).top + 8.0,
-            );
+            collapseButtonTop = math.max(12.0, safeTopInset + 8.0);
           }
           final double collapseButtonLeft = math.max(
             16.0,
@@ -1881,14 +1890,11 @@ class _PlaybackPageState extends ConsumerState<PlaybackPage> {
                   top: 0,
                   left: 0,
                   right: 0,
-                  child: SafeArea(
-                    bottom: false,
-                    child: Align(
-                      alignment: Alignment.topCenter,
-                      child: Padding(
-                        padding: const EdgeInsets.only(top: 8.0),
-                        child: _buildTopDragHandle(),
-                      ),
+                  child: Align(
+                    alignment: Alignment.topCenter,
+                    child: Padding(
+                      padding: EdgeInsets.only(top: safeTopInset + 8.0),
+                      child: _buildTopDragHandle(),
                     ),
                   ),
                 ),

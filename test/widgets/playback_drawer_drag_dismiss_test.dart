@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:vynody/pages/main_layout_riverpod.dart';
 import 'package:vynody/pages/playback_page.dart';
+import 'package:vynody/player/settings/settings_service.dart';
 
 void main() {
   group('Playback Drawer Drag Dismiss and Offset Reset Tests', () {
@@ -71,10 +72,10 @@ void main() {
   });
 
   group('shouldIgnorePlaybackTopEdgeDrag', () {
-    test('does not ignore drag when not in immersiveSticky mode', () {
+    test('does not ignore drag when status bar is visible', () {
       expect(
         shouldIgnorePlaybackTopEdgeDrag(
-          isImmersiveSticky: false,
+          isStatusBarHidden: false,
           dragStartY: 4.0,
           systemGestureInsetTop: 48.0,
         ),
@@ -85,7 +86,7 @@ void main() {
     test('uses minTopEdgeGuard (32.0) when systemGestureInsetTop is smaller', () {
       expect(
         shouldIgnorePlaybackTopEdgeDrag(
-          isImmersiveSticky: true,
+          isStatusBarHidden: true,
           dragStartY: 0.0,
           systemGestureInsetTop: 0.0,
         ),
@@ -93,7 +94,7 @@ void main() {
       );
       expect(
         shouldIgnorePlaybackTopEdgeDrag(
-          isImmersiveSticky: true,
+          isStatusBarHidden: true,
           dragStartY: 20.0,
           systemGestureInsetTop: 0.0,
         ),
@@ -101,7 +102,7 @@ void main() {
       );
       expect(
         shouldIgnorePlaybackTopEdgeDrag(
-          isImmersiveSticky: true,
+          isStatusBarHidden: true,
           dragStartY: 32.0,
           systemGestureInsetTop: 0.0,
         ),
@@ -109,7 +110,7 @@ void main() {
       );
       expect(
         shouldIgnorePlaybackTopEdgeDrag(
-          isImmersiveSticky: true,
+          isStatusBarHidden: true,
           dragStartY: 33.0,
           systemGestureInsetTop: 0.0,
         ),
@@ -117,7 +118,7 @@ void main() {
       );
       expect(
         shouldIgnorePlaybackTopEdgeDrag(
-          isImmersiveSticky: true,
+          isStatusBarHidden: true,
           dragStartY: 120.0,
           systemGestureInsetTop: 0.0,
         ),
@@ -128,7 +129,7 @@ void main() {
     test('uses systemGestureInsetTop when larger than minTopEdgeGuard', () {
       expect(
         shouldIgnorePlaybackTopEdgeDrag(
-          isImmersiveSticky: true,
+          isStatusBarHidden: true,
           dragStartY: 40.0,
           systemGestureInsetTop: 48.0,
         ),
@@ -136,7 +137,7 @@ void main() {
       );
       expect(
         shouldIgnorePlaybackTopEdgeDrag(
-          isImmersiveSticky: true,
+          isStatusBarHidden: true,
           dragStartY: 48.0,
           systemGestureInsetTop: 48.0,
         ),
@@ -144,7 +145,7 @@ void main() {
       );
       expect(
         shouldIgnorePlaybackTopEdgeDrag(
-          isImmersiveSticky: true,
+          isStatusBarHidden: true,
           dragStartY: 49.0,
           systemGestureInsetTop: 48.0,
         ),
@@ -206,6 +207,19 @@ void main() {
           settingEnabled: true,
           isLandscape: true,
           isWindowed: true,
+        ),
+        isTrue,
+      );
+    });
+
+    test('shows handle in fullscreen landscape when status bar mode is alwaysShow', () {
+      expect(
+        shouldShowPlaybackTopDragHandle(
+          enableDragDismiss: true,
+          settingEnabled: true,
+          isLandscape: true,
+          isWindowed: false,
+          statusBarMode: PlaybackStatusBarMode.alwaysShow,
         ),
         isTrue,
       );

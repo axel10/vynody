@@ -853,6 +853,22 @@ class AppLocalizationsEs extends AppLocalizations {
       'Mostrar el indicador de deslizamiento hacia abajo en la parte superior de la página de reproducción';
 
   @override
+  String get playbackStatusBarMode => 'Barra de estado en reproducción';
+
+  @override
+  String get playbackStatusBarModeDescription =>
+      'Elige cómo se comporta la barra de estado superior móvil en la página de reproducción';
+
+  @override
+  String get playbackStatusBarLandscapeOnly => 'Ocultar solo en horizontal';
+
+  @override
+  String get playbackStatusBarAlwaysHide => 'Ocultar siempre';
+
+  @override
+  String get playbackStatusBarAlwaysShow => 'Mostrar siempre';
+
+  @override
   String get waveformLongPressSeekSpeed =>
       'Velocidad de avance con pulsación larga';
 

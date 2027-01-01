@@ -121,6 +121,14 @@ final List<SettingSearchItem> settingsSearchRegistry = [
     title: (l10n) => l10n.immersiveTabBar,
     description: (l10n) => l10n.immersiveTabBarDescription,
   ),
+  if (Platform.isAndroid || Platform.isIOS)
+    SettingSearchItem(
+      id: 'general.playback_status_bar_mode',
+      section: SettingsSection.general,
+      icon: AppIcons.pick(AppIcons.fullscreen, Icons.fullscreen_rounded),
+      title: (l10n) => l10n.playbackStatusBarMode,
+      description: (l10n) => l10n.playbackStatusBarModeDescription,
+    ),
   SettingSearchItem(
     id: 'general.open_playback_on_tap',
     section: SettingsSection.general,

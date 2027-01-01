@@ -3,6 +3,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vynody/pages/main_layout_riverpod.dart';
+import 'package:vynody/player/audio/audio_riverpod.dart';
+import 'package:vynody/player/settings/settings_service.dart';
 import 'package:vynody/utils/app_orientation_manager.dart';
 
 void main() {
@@ -10,14 +12,14 @@ void main() {
 
   setUp(() {
     AppOrientationManager.currentMode = null;
-    AppOrientationManager.currentSystemUiMode = null;
+    AppOrientationManager.resetSystemUiStateForTest();
     AppOrientationManager.isMobileOverride = true;
     AppOrientationManager.isWindowedOverride = null;
   });
 
   tearDown(() {
     AppOrientationManager.currentMode = null;
-    AppOrientationManager.currentSystemUiMode = null;
+    AppOrientationManager.resetSystemUiStateForTest();
     AppOrientationManager.isMobileOverride = null;
     AppOrientationManager.isWindowedOverride = null;
   });
@@ -100,6 +102,35 @@ void main() {
     });
   });
 
+  group('PlaybackStatusBarModeX', () {
+    test('storageValue and fromStorageValue round-trip and fallback', () {
+      expect(PlaybackStatusBarMode.landscapeOnly.storageValue, 'landscape_only');
+      expect(PlaybackStatusBarMode.alwaysHide.storageValue, 'always_hide');
+      expect(PlaybackStatusBarMode.alwaysShow.storageValue, 'always_show');
+
+      expect(
+        PlaybackStatusBarModeX.fromStorageValue('landscape_only'),
+        PlaybackStatusBarMode.landscapeOnly,
+      );
+      expect(
+        PlaybackStatusBarModeX.fromStorageValue('always_hide'),
+        PlaybackStatusBarMode.alwaysHide,
+      );
+      expect(
+        PlaybackStatusBarModeX.fromStorageValue('always_show'),
+        PlaybackStatusBarMode.alwaysShow,
+      );
+      expect(
+        PlaybackStatusBarModeX.fromStorageValue(null),
+        PlaybackStatusBarMode.landscapeOnly,
+      );
+      expect(
+        PlaybackStatusBarModeX.fromStorageValue('unknown'),
+        PlaybackStatusBarMode.landscapeOnly,
+      );
+    });
+  });
+
   group('AppOrientationManager.syncSystemUiMode', () {
     late List<MethodCall> systemUiCalls;
 
@@ -107,7 +138,8 @@ void main() {
       systemUiCalls = [];
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .setMockMethodCallHandler(SystemChannels.platform, (call) async {
-        if (call.method == 'SystemChrome.setEnabledSystemUIMode') {
+        if (call.method == 'SystemChrome.setEnabledSystemUIMode' ||
+            call.method == 'SystemChrome.setEnabledSystemUIOverlays') {
           systemUiCalls.add(call);
         }
         return null;
@@ -232,6 +264,102 @@ void main() {
       AppOrientationManager.reapplySystemUiModeIfImmersive();
       expect(systemUiCalls, hasLength(2));
       expect(systemUiCalls.last.arguments, SystemUiMode.immersiveSticky.toString());
+    });
+
+    test('alwaysHide in portrait hides only top status bar via manual bottom overlay', () {
+      AppOrientationManager.syncSystemUiMode(
+        isLandscape: false,
+        isPlaybackOpen: true,
+        statusBarMode: PlaybackStatusBarMode.alwaysHide,
+      );
+      expect(AppOrientationManager.currentSystemUiMode, SystemUiMode.manual);
+      expect(AppOrientationManager.isStatusBarHidden, isTrue);
+      expect(AppOrientationManager.isImmersiveSticky, isFalse);
+      expect(systemUiCalls, hasLength(1));
+      expect(systemUiCalls.last.method, 'SystemChrome.setEnabledSystemUIOverlays');
+      expect(
+        systemUiCalls.last.arguments,
+        <String>[SystemUiOverlay.bottom.toString()],
+      );
+
+      // Reapply re-sends manual bottom overlay
+      AppOrientationManager.reapplySystemUiModeIfImmersive();
+      expect(systemUiCalls, hasLength(2));
+      expect(systemUiCalls.last.method, 'SystemChrome.setEnabledSystemUIOverlays');
+      expect(
+        systemUiCalls.last.arguments,
+        <String>[SystemUiOverlay.bottom.toString()],
+      );
+
+      // Closing playback restores edgeToEdge
+      AppOrientationManager.syncSystemUiMode(
+        isLandscape: false,
+        isPlaybackOpen: false,
+        statusBarMode: PlaybackStatusBarMode.alwaysHide,
+      );
+      expect(AppOrientationManager.currentSystemUiMode, SystemUiMode.edgeToEdge);
+      expect(AppOrientationManager.isStatusBarHidden, isFalse);
+      expect(systemUiCalls, hasLength(3));
+      expect(systemUiCalls.last.method, 'SystemChrome.setEnabledSystemUIMode');
+      expect(systemUiCalls.last.arguments, SystemUiMode.edgeToEdge.toString());
+    });
+
+    test('alwaysHide in landscape keeps immersiveSticky', () {
+      AppOrientationManager.syncSystemUiMode(
+        isLandscape: true,
+        isPlaybackOpen: true,
+        statusBarMode: PlaybackStatusBarMode.alwaysHide,
+      );
+      expect(
+        AppOrientationManager.currentSystemUiMode,
+        SystemUiMode.immersiveSticky,
+      );
+      expect(AppOrientationManager.isStatusBarHidden, isTrue);
+      expect(AppOrientationManager.isImmersiveSticky, isTrue);
+      expect(systemUiCalls, hasLength(1));
+      expect(systemUiCalls.last.arguments, SystemUiMode.immersiveSticky.toString());
+    });
+
+    test('alwaysHide in windowed portrait stays edgeToEdge', () {
+      AppOrientationManager.syncSystemUiMode(
+        isLandscape: false,
+        isPlaybackOpen: true,
+        isWindowed: true,
+        statusBarMode: PlaybackStatusBarMode.alwaysHide,
+      );
+      expect(AppOrientationManager.currentSystemUiMode, SystemUiMode.edgeToEdge);
+      expect(AppOrientationManager.isStatusBarHidden, isFalse);
+      expect(systemUiCalls, isEmpty);
+    });
+
+    test('alwaysShow keeps edgeToEdge even in fullscreen landscape playback', () {
+      AppOrientationManager.syncSystemUiMode(
+        isLandscape: true,
+        isPlaybackOpen: true,
+        statusBarMode: PlaybackStatusBarMode.alwaysShow,
+      );
+      expect(AppOrientationManager.currentSystemUiMode, SystemUiMode.edgeToEdge);
+      expect(AppOrientationManager.isStatusBarHidden, isFalse);
+      expect(systemUiCalls, isEmpty);
+
+      // Switching from immersiveSticky to alwaysShow restores edgeToEdge
+      AppOrientationManager.syncSystemUiMode(
+        isLandscape: true,
+        isPlaybackOpen: true,
+        statusBarMode: PlaybackStatusBarMode.landscapeOnly,
+      );
+      expect(
+        AppOrientationManager.currentSystemUiMode,
+        SystemUiMode.immersiveSticky,
+      );
+      AppOrientationManager.syncSystemUiMode(
+        isLandscape: true,
+        isPlaybackOpen: true,
+        statusBarMode: PlaybackStatusBarMode.alwaysShow,
+      );
+      expect(AppOrientationManager.currentSystemUiMode, SystemUiMode.edgeToEdge);
+      expect(systemUiCalls, hasLength(2));
+      expect(systemUiCalls.last.arguments, SystemUiMode.edgeToEdge.toString());
     });
   });
 
@@ -423,6 +551,75 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(AppOrientationManager.currentSystemUiMode, SystemUiMode.edgeToEdge);
+    });
+
+    testWidgets('hides top status bar in portrait playback when mode is alwaysHide', (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final container = ProviderContainer(
+        overrides: [
+          playbackStatusBarModeProvider.overrideWithValue(
+            PlaybackStatusBarMode.alwaysHide,
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: const MaterialApp(
+            home: AppOrientationWatcher(
+              child: SizedBox(),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(AppOrientationManager.currentSystemUiMode, SystemUiMode.edgeToEdge);
+
+      container.read(isPlaybackDrawerOpenProvider.notifier).setOpen(true);
+      await tester.pumpAndSettle();
+      expect(AppOrientationManager.currentSystemUiMode, SystemUiMode.manual);
+      expect(AppOrientationManager.isStatusBarHidden, isTrue);
+
+      container.read(isPlaybackDrawerOpenProvider.notifier).setOpen(false);
+      await tester.pumpAndSettle();
+      expect(AppOrientationManager.currentSystemUiMode, SystemUiMode.edgeToEdge);
+    });
+
+    testWidgets('keeps edgeToEdge in landscape playback when mode is alwaysShow', (tester) async {
+      tester.view.physicalSize = const Size(844, 390);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final container = ProviderContainer(
+        overrides: [
+          playbackStatusBarModeProvider.overrideWithValue(
+            PlaybackStatusBarMode.alwaysShow,
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: const MaterialApp(
+            home: AppOrientationWatcher(
+              child: SizedBox(),
+            ),
+          ),
+        ),
+      );
+      container.read(isPlaybackDrawerOpenProvider.notifier).setOpen(true);
+      await tester.pumpAndSettle();
+      expect(AppOrientationManager.currentSystemUiMode, SystemUiMode.edgeToEdge);
+      expect(AppOrientationManager.isStatusBarHidden, isFalse);
     });
   });
 }

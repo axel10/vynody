@@ -832,6 +832,22 @@ class AppLocalizationsKo extends AppLocalizations {
       '재생 화면 상단에 아래로 당겨 접기 표시줄을 표시합니다';
 
   @override
+  String get playbackStatusBarMode => '재생 화면 상태 표시줄';
+
+  @override
+  String get playbackStatusBarModeDescription =>
+      '재생 화면에서 모바일 상단 상태 표시줄의 표시 방식을 설정합니다';
+
+  @override
+  String get playbackStatusBarLandscapeOnly => '가로 모드에서만 숨기기';
+
+  @override
+  String get playbackStatusBarAlwaysHide => '항상 숨기기';
+
+  @override
+  String get playbackStatusBarAlwaysShow => '항상 표시';
+
+  @override
   String get waveformLongPressSeekSpeed => '파형 길게 누르기 빨리감기 속도';
 
   @override

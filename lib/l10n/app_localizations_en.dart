@@ -846,6 +846,22 @@ class AppLocalizationsEn extends AppLocalizations {
       'Display the pull-down handle bar at the top of the playback page';
 
   @override
+  String get playbackStatusBarMode => 'Playback Status Bar';
+
+  @override
+  String get playbackStatusBarModeDescription =>
+      'Choose how the mobile top status bar behaves inside the playback page';
+
+  @override
+  String get playbackStatusBarLandscapeOnly => 'Hide in landscape only';
+
+  @override
+  String get playbackStatusBarAlwaysHide => 'Always hide';
+
+  @override
+  String get playbackStatusBarAlwaysShow => 'Always show';
+
+  @override
   String get waveformLongPressSeekSpeed => 'Long-press Waveform Seek Speed';
 
   @override

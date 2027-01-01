@@ -852,6 +852,22 @@ class AppLocalizationsDe extends AppLocalizations {
       'Den Griff zum Herunterziehen oben auf der Wiedergabeseite anzeigen';
 
   @override
+  String get playbackStatusBarMode => 'Statusleiste in der Wiedergabe';
+
+  @override
+  String get playbackStatusBarModeDescription =>
+      'Legt fest, wie sich die mobile obere Statusleiste auf der Wiedergabeseite verhält';
+
+  @override
+  String get playbackStatusBarLandscapeOnly => 'Nur im Querformat ausblenden';
+
+  @override
+  String get playbackStatusBarAlwaysHide => 'Immer ausblenden';
+
+  @override
+  String get playbackStatusBarAlwaysShow => 'Immer anzeigen';
+
+  @override
   String get waveformLongPressSeekSpeed =>
       'Spulgeschwindigkeit bei langem Drücken';
 
