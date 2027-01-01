@@ -56,6 +56,19 @@ import 'package:oktoast/oktoast.dart';
 
 // PlaybackPage is now cleaner as volume HUD is handled globally
 
+/// 在沉浸模式下，忽略从屏幕顶部边缘发起的下滑手势，避免拉出系统状态栏时误将播放页拉下。
+@visibleForTesting
+bool shouldIgnorePlaybackTopEdgeDrag({
+  required bool isImmersiveSticky,
+  required double dragStartY,
+  required double systemGestureInsetTop,
+  double minTopEdgeGuard = 32.0,
+}) {
+  if (!isImmersiveSticky) return false;
+  final double edgeThreshold = math.max(minTopEdgeGuard, systemGestureInsetTop);
+  return dragStartY <= edgeThreshold;
+}
+
 class PlaybackPage extends ConsumerStatefulWidget {
   final void Function({bool animated})? onCollapse;
   final bool isMouseActive;
@@ -129,6 +142,7 @@ class _PlaybackPageState extends ConsumerState<PlaybackPage> {
   }
 
   bool _isDraggingDown = false;
+  double? _verticalDragDownY;
 
   void _startVolumeSliderTimer() {
     _volumeSliderTimer?.cancel();
@@ -177,7 +191,20 @@ class _PlaybackPageState extends ConsumerState<PlaybackPage> {
     }
   }
 
+  void _handleVerticalDragDown(DragDownDetails details) {
+    _verticalDragDownY = details.globalPosition.dy;
+  }
+
   void _handleVerticalDragStart(DragStartDetails details) {
+    final double startY = _verticalDragDownY ?? details.globalPosition.dy;
+    final double systemGestureTop = MediaQuery.systemGestureInsetsOf(context).top;
+    if (shouldIgnorePlaybackTopEdgeDrag(
+      isImmersiveSticky: AppOrientationManager.isImmersiveSticky,
+      dragStartY: startY,
+      systemGestureInsetTop: systemGestureTop,
+    )) {
+      return;
+    }
     _isDraggingDown = true;
     ref.read(playbackCoverFlightControllerProvider).startInteractiveDrag();
   }
@@ -192,6 +219,7 @@ class _PlaybackPageState extends ConsumerState<PlaybackPage> {
   }
 
   void _handleVerticalDragEnd(DragEndDetails details) {
+    _verticalDragDownY = null;
     if (!_isDraggingDown) return;
     _isDraggingDown = false;
     final velocityY = details.primaryVelocity ?? 0.0;
@@ -201,6 +229,7 @@ class _PlaybackPageState extends ConsumerState<PlaybackPage> {
   }
 
   void _handleVerticalDragCancel() {
+    _verticalDragDownY = null;
     if (!_isDraggingDown) return;
     _isDraggingDown = false;
     ref.read(playbackCoverFlightControllerProvider).cancelInteractiveDrag();
@@ -213,6 +242,7 @@ class _PlaybackPageState extends ConsumerState<PlaybackPage> {
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: () => _triggerCollapse(animated: true),
+        onVerticalDragDown: _handleVerticalDragDown,
         onVerticalDragStart: _handleVerticalDragStart,
         onVerticalDragUpdate: _handleVerticalDragUpdate,
         onVerticalDragEnd: _handleVerticalDragEnd,
@@ -1879,6 +1909,9 @@ class _PlaybackPageState extends ConsumerState<PlaybackPage> {
                 child: RepaintBoundary(
                   child: GestureDetector(
                     behavior: HitTestBehavior.translucent,
+                    onVerticalDragDown: (!isLyricsMode && enableDragDismiss)
+                        ? _handleVerticalDragDown
+                        : null,
                     onVerticalDragStart: (!isLyricsMode && enableDragDismiss)
                         ? _handleVerticalDragStart
                         : null,

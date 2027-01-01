@@ -23,8 +23,8 @@ list(APPEND FLUTTER_PLUGIN_LIST
 )
 
 list(APPEND FLUTTER_FFI_PLUGIN_LIST
-  audio_core
   jni
+  audio_core
   smtc_windows
 )
 

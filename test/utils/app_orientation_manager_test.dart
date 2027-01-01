@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vynody/pages/main_layout_riverpod.dart';
@@ -9,12 +10,16 @@ void main() {
 
   setUp(() {
     AppOrientationManager.currentMode = null;
+    AppOrientationManager.currentSystemUiMode = null;
     AppOrientationManager.isMobileOverride = true;
+    AppOrientationManager.isWindowedOverride = null;
   });
 
   tearDown(() {
     AppOrientationManager.currentMode = null;
+    AppOrientationManager.currentSystemUiMode = null;
     AppOrientationManager.isMobileOverride = null;
+    AppOrientationManager.isWindowedOverride = null;
   });
 
   group('AppOrientationManager.syncWithMetrics', () {
@@ -92,6 +97,141 @@ void main() {
         isPlaybackOpen: true,
       );
       expect(AppOrientationManager.currentMode, AppOrientationMode.landscapeOnly);
+    });
+  });
+
+  group('AppOrientationManager.syncSystemUiMode', () {
+    late List<MethodCall> systemUiCalls;
+
+    setUp(() {
+      systemUiCalls = [];
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(SystemChannels.platform, (call) async {
+        if (call.method == 'SystemChrome.setEnabledSystemUIMode') {
+          systemUiCalls.add(call);
+        }
+        return null;
+      });
+      addTearDown(() {
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(SystemChannels.platform, null);
+      });
+    });
+
+    test('default portrait playback sets edgeToEdge without redundant platform call', () {
+      AppOrientationManager.syncSystemUiMode(
+        isLandscape: false,
+        isPlaybackOpen: true,
+      );
+      expect(AppOrientationManager.currentSystemUiMode, SystemUiMode.edgeToEdge);
+      expect(systemUiCalls, isEmpty);
+    });
+
+    test('mobile landscape playback enters immersiveSticky and exits to edgeToEdge', () {
+      AppOrientationManager.syncSystemUiMode(
+        isLandscape: true,
+        isPlaybackOpen: true,
+      );
+      expect(
+        AppOrientationManager.currentSystemUiMode,
+        SystemUiMode.immersiveSticky,
+      );
+      expect(systemUiCalls, hasLength(1));
+      expect(systemUiCalls.last.arguments, SystemUiMode.immersiveSticky.toString());
+
+      // Duplicate call does not resend
+      AppOrientationManager.syncSystemUiMode(
+        isLandscape: true,
+        isPlaybackOpen: true,
+      );
+      expect(systemUiCalls, hasLength(1));
+
+      // Closing playback restores edgeToEdge
+      AppOrientationManager.syncSystemUiMode(
+        isLandscape: true,
+        isPlaybackOpen: false,
+      );
+      expect(AppOrientationManager.currentSystemUiMode, SystemUiMode.edgeToEdge);
+      expect(systemUiCalls, hasLength(2));
+      expect(systemUiCalls.last.arguments, SystemUiMode.edgeToEdge.toString());
+
+      // Rotating back to portrait restores edgeToEdge
+      AppOrientationManager.syncSystemUiMode(
+        isLandscape: true,
+        isPlaybackOpen: true,
+      );
+      expect(systemUiCalls, hasLength(3));
+      AppOrientationManager.syncSystemUiMode(
+        isLandscape: false,
+        isPlaybackOpen: true,
+      );
+      expect(AppOrientationManager.currentSystemUiMode, SystemUiMode.edgeToEdge);
+      expect(systemUiCalls, hasLength(4));
+      expect(systemUiCalls.last.arguments, SystemUiMode.edgeToEdge.toString());
+    });
+
+    test('windowed landscape playback does not enter immersive and restores edgeToEdge', () {
+      AppOrientationManager.syncSystemUiMode(
+        isLandscape: true,
+        isPlaybackOpen: true,
+        isWindowed: true,
+      );
+      expect(AppOrientationManager.currentSystemUiMode, SystemUiMode.edgeToEdge);
+      expect(systemUiCalls, isEmpty);
+
+      // Enter fullscreen landscape playback first
+      AppOrientationManager.syncSystemUiMode(
+        isLandscape: true,
+        isPlaybackOpen: true,
+        isWindowed: false,
+      );
+      expect(
+        AppOrientationManager.currentSystemUiMode,
+        SystemUiMode.immersiveSticky,
+      );
+      expect(systemUiCalls, hasLength(1));
+
+      // Switch to windowed/split-screen mode restores edgeToEdge
+      AppOrientationManager.syncSystemUiMode(
+        isLandscape: true,
+        isPlaybackOpen: true,
+        isWindowed: true,
+      );
+      expect(AppOrientationManager.currentSystemUiMode, SystemUiMode.edgeToEdge);
+      expect(systemUiCalls, hasLength(2));
+      expect(systemUiCalls.last.arguments, SystemUiMode.edgeToEdge.toString());
+    });
+
+    test('non-mobile platform does nothing', () {
+      AppOrientationManager.isMobileOverride = false;
+      AppOrientationManager.syncSystemUiMode(
+        isLandscape: true,
+        isPlaybackOpen: true,
+      );
+      expect(AppOrientationManager.currentSystemUiMode, isNull);
+      expect(systemUiCalls, isEmpty);
+
+      AppOrientationManager.reapplySystemUiModeIfImmersive();
+      expect(systemUiCalls, isEmpty);
+    });
+
+    test('reapplySystemUiModeIfImmersive only resends when immersiveSticky', () {
+      AppOrientationManager.syncSystemUiMode(
+        isLandscape: false,
+        isPlaybackOpen: false,
+      );
+      AppOrientationManager.reapplySystemUiModeIfImmersive();
+      expect(systemUiCalls, isEmpty);
+
+      AppOrientationManager.syncSystemUiMode(
+        isLandscape: true,
+        isPlaybackOpen: true,
+      );
+      expect(systemUiCalls, hasLength(1));
+
+      AppOrientationManager.reapplySystemUiModeIfImmersive();
+      expect(systemUiCalls, hasLength(2));
+      expect(systemUiCalls.last.arguments, SystemUiMode.immersiveSticky.toString());
     });
   });
 
@@ -198,6 +338,91 @@ void main() {
       await tester.pump();
       expect(container.read(appOrientationCurtainProvider).opacity, 1.0);
       expect(container.read(appOrientationCurtainProvider).color, const Color(0xFFFFFFFF));
+    });
+
+    testWidgets('enters immersiveSticky in landscape playback and restores edgeToEdge on close or portrait', (tester) async {
+      tester.view.physicalSize = const Size(844, 390);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: const MaterialApp(
+            home: AppOrientationWatcher(
+              child: SizedBox(),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(AppOrientationManager.currentSystemUiMode, SystemUiMode.edgeToEdge);
+
+      container.read(isPlaybackDrawerOpenProvider.notifier).setOpen(true);
+      await tester.pumpAndSettle();
+      expect(
+        AppOrientationManager.currentSystemUiMode,
+        SystemUiMode.immersiveSticky,
+      );
+
+      // Closing playback restores edgeToEdge
+      container.read(isPlaybackDrawerOpenProvider.notifier).setOpen(false);
+      await tester.pumpAndSettle();
+      expect(AppOrientationManager.currentSystemUiMode, SystemUiMode.edgeToEdge);
+
+      // Reopen playback in landscape then rotate to portrait
+      container.read(isPlaybackDrawerOpenProvider.notifier).setOpen(true);
+      await tester.pumpAndSettle();
+      expect(
+        AppOrientationManager.currentSystemUiMode,
+        SystemUiMode.immersiveSticky,
+      );
+
+      tester.view.physicalSize = const Size(390, 844);
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: const MaterialApp(
+            home: AppOrientationWatcher(
+              child: SizedBox(),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(AppOrientationManager.currentSystemUiMode, SystemUiMode.edgeToEdge);
+    });
+
+    testWidgets('keeps edgeToEdge in windowed landscape playback', (tester) async {
+      tester.view.physicalSize = const Size(844, 390);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      AppOrientationManager.isWindowedOverride = true;
+
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: const MaterialApp(
+            home: AppOrientationWatcher(
+              child: SizedBox(),
+            ),
+          ),
+        ),
+      );
+      container.read(isPlaybackDrawerOpenProvider.notifier).setOpen(true);
+      await tester.pumpAndSettle();
+
+      expect(AppOrientationManager.currentSystemUiMode, SystemUiMode.edgeToEdge);
     });
   });
 }

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:vynody/pages/main_layout_riverpod.dart';
+import 'package:vynody/pages/playback_page.dart';
 
 void main() {
   group('Playback Drawer Drag Dismiss and Offset Reset Tests', () {
@@ -67,5 +68,88 @@ void main() {
         expect(tester.getTopLeft(find.text('PlaybackContent')).dy, 0.0);
       },
     );
+  });
+
+  group('shouldIgnorePlaybackTopEdgeDrag', () {
+    test('does not ignore drag when not in immersiveSticky mode', () {
+      expect(
+        shouldIgnorePlaybackTopEdgeDrag(
+          isImmersiveSticky: false,
+          dragStartY: 4.0,
+          systemGestureInsetTop: 48.0,
+        ),
+        isFalse,
+      );
+    });
+
+    test('uses minTopEdgeGuard (32.0) when systemGestureInsetTop is smaller', () {
+      expect(
+        shouldIgnorePlaybackTopEdgeDrag(
+          isImmersiveSticky: true,
+          dragStartY: 0.0,
+          systemGestureInsetTop: 0.0,
+        ),
+        isTrue,
+      );
+      expect(
+        shouldIgnorePlaybackTopEdgeDrag(
+          isImmersiveSticky: true,
+          dragStartY: 20.0,
+          systemGestureInsetTop: 0.0,
+        ),
+        isTrue,
+      );
+      expect(
+        shouldIgnorePlaybackTopEdgeDrag(
+          isImmersiveSticky: true,
+          dragStartY: 32.0,
+          systemGestureInsetTop: 0.0,
+        ),
+        isTrue,
+      );
+      expect(
+        shouldIgnorePlaybackTopEdgeDrag(
+          isImmersiveSticky: true,
+          dragStartY: 33.0,
+          systemGestureInsetTop: 0.0,
+        ),
+        isFalse,
+      );
+      expect(
+        shouldIgnorePlaybackTopEdgeDrag(
+          isImmersiveSticky: true,
+          dragStartY: 120.0,
+          systemGestureInsetTop: 0.0,
+        ),
+        isFalse,
+      );
+    });
+
+    test('uses systemGestureInsetTop when larger than minTopEdgeGuard', () {
+      expect(
+        shouldIgnorePlaybackTopEdgeDrag(
+          isImmersiveSticky: true,
+          dragStartY: 40.0,
+          systemGestureInsetTop: 48.0,
+        ),
+        isTrue,
+      );
+      expect(
+        shouldIgnorePlaybackTopEdgeDrag(
+          isImmersiveSticky: true,
+          dragStartY: 48.0,
+          systemGestureInsetTop: 48.0,
+        ),
+        isTrue,
+      );
+      expect(
+        shouldIgnorePlaybackTopEdgeDrag(
+          isImmersiveSticky: true,
+          dragStartY: 49.0,
+          systemGestureInsetTop: 48.0,
+        ),
+        isFalse,
+      );
+    });
   });
 }

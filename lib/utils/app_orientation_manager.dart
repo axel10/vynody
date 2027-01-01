@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../pages/main_layout_riverpod.dart';
+import 'layout_constants.dart';
 
 enum AppOrientationMode {
   unrestricted,
@@ -78,13 +79,22 @@ class AppOrientationManager {
   static AppOrientationMode? currentMode;
 
   @visibleForTesting
+  static SystemUiMode? currentSystemUiMode;
+
+  @visibleForTesting
   static bool? isMobileOverride;
+
+  @visibleForTesting
+  static bool? isWindowedOverride;
 
   @visibleForTesting
   static bool skipAnimationForTest = false;
 
   static bool get isMobile =>
       isMobileOverride ?? (Platform.isAndroid || Platform.isIOS);
+
+  static bool get isImmersiveSticky =>
+      currentSystemUiMode == SystemUiMode.immersiveSticky;
 
   /// 应用启动时尽早初始化默认屏幕方向
   static void init() {
@@ -159,6 +169,43 @@ class AppOrientationManager {
         ]);
         break;
     }
+  }
+
+  /// 依据当前横竖屏、播放页展开状态及是否处于窗口化/分屏模式同步系统栏模式：
+  /// 移动端全屏横屏播放页启用粘性沉浸模式（`immersiveSticky`），其余情况恢复 `edgeToEdge`。
+  static void syncSystemUiMode({
+    required bool isLandscape,
+    required bool isPlaybackOpen,
+    bool isWindowed = false,
+  }) {
+    if (!isMobile) {
+      return;
+    }
+
+    final bool shouldUseImmersive = isPlaybackOpen && isLandscape && !isWindowed;
+    final SystemUiMode targetUiMode = shouldUseImmersive
+        ? SystemUiMode.immersiveSticky
+        : SystemUiMode.edgeToEdge;
+
+    if (currentSystemUiMode == null && !shouldUseImmersive) {
+      currentSystemUiMode = SystemUiMode.edgeToEdge;
+      return;
+    }
+
+    if (currentSystemUiMode == targetUiMode) {
+      return;
+    }
+
+    currentSystemUiMode = targetUiMode;
+    SystemChrome.setEnabledSystemUIMode(targetUiMode);
+  }
+
+  /// 应用从后台回到前台时，若当前应处于沉浸模式则重新应用，避免部分 Android 机型状态栏未自动收回。
+  static void reapplySystemUiModeIfImmersive() {
+    if (!isMobile || currentSystemUiMode != SystemUiMode.immersiveSticky) {
+      return;
+    }
+    SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
   }
 
   /// 平滑切换 Cover Flow 沉浸模式（带暗转/亮转遮罩过渡）
@@ -248,12 +295,38 @@ class AppOrientationWatcher extends ConsumerStatefulWidget {
   ConsumerState<AppOrientationWatcher> createState() => _AppOrientationWatcherState();
 }
 
-class _AppOrientationWatcherState extends ConsumerState<AppOrientationWatcher> {
+class _AppOrientationWatcherState extends ConsumerState<AppOrientationWatcher>
+    with WidgetsBindingObserver {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      AppOrientationManager.reapplySystemUiModeIfImmersive();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final isCoverFlowActive = ref.watch(isCoverFlowImmersiveActiveProvider);
     final isPlaybackOpen = ref.watch(isPlaybackDrawerOpenProvider);
-    final shortestSide = MediaQuery.sizeOf(context).shortestSide;
+    final size = MediaQuery.sizeOf(context);
+    final shortestSide = size.shortestSide;
+    final isLandscape = size.width > size.height;
+    final bool isWindowed = AppOrientationManager.isWindowedOverride ??
+        (AppOrientationManager.isMobileOverride == true
+            ? false
+            : isWindowedEnvironment(context));
     final curtain = ref.watch(appOrientationCurtainProvider);
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -262,6 +335,11 @@ class _AppOrientationWatcherState extends ConsumerState<AppOrientationWatcher> {
         shortestSide: shortestSide,
         isCoverFlowActive: isCoverFlowActive,
         isPlaybackOpen: isPlaybackOpen,
+      );
+      AppOrientationManager.syncSystemUiMode(
+        isLandscape: isLandscape,
+        isPlaybackOpen: isPlaybackOpen,
+        isWindowed: isWindowed,
       );
     });
 
