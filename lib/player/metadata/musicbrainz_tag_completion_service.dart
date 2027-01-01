@@ -544,6 +544,7 @@ class MusicBrainzTagCompletionService {
       // 「重新提取配色」的入口，必须把那份产物自带的主题色一起传下去，
       // 否则库里会保留旧封面的调色盘（背景动画、歌词高亮全都不换）。
       artworkThemeColors: cover?.themeColorsBlob,
+      artworkSource: ArtworkSource.coverCompletion,
       existingMetadata: existingMetadata,
       writeToFile: writeToFile,
     );

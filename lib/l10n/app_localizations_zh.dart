@@ -6919,6 +6919,126 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get paletteCustomConfirm => '使用此配色';
+
+  @override
+  String get syncMetadataToDeviceAction => '同步元数据至该设备';
+
+  @override
+  String metadataSyncDialogTitle(String deviceName) {
+    return '同步元数据至 $deviceName';
+  }
+
+  @override
+  String get metadataSyncScopeLyrics => '歌词与译文';
+
+  @override
+  String get metadataSyncScopePalettes => '封面配色方案';
+
+  @override
+  String get metadataSyncScopeArtwork => '自定义封面';
+
+  @override
+  String get metadataSyncScopeVideoCover => '视频封面';
+
+  @override
+  String metadataSyncScopeSummary(int count, String size) {
+    return '$count 项 · 预计 $size';
+  }
+
+  @override
+  String metadataSyncScopeSummaryWithBlobs(int count, int blobs, String size) {
+    return '$count 项 · $blobs 个文件 · 预计 $size';
+  }
+
+  @override
+  String get metadataSyncEmbeddedArtworkHint => '含内嵌原图待提取';
+
+  @override
+  String get metadataSyncEstimatedTotal => '预计传输总量';
+
+  @override
+  String get metadataSyncEstimateFootnote =>
+      '预估值为本地候选上限，实际传输量在对端曲目匹配、冲突裁决与内容去重后会更小。';
+
+  @override
+  String get metadataSyncLegacyPeerHint =>
+      '对端设备版本较低，暂不支持配色、封面与视频同步，已自动降级为仅同步歌词。';
+
+  @override
+  String get metadataSyncStartAction => '开始同步';
+
+  @override
+  String get incomingMetadataSyncTitle => '收到元数据同步请求';
+
+  @override
+  String incomingMetadataSyncFrom(String senderName, int count, String size) {
+    return '$senderName 请求同步元数据（共 $count 项，预计上限 $size）';
+  }
+
+  @override
+  String metadataSyncConflictTitle(String deviceName, int count) {
+    return '与 $deviceName 存在 $count 项冲突';
+  }
+
+  @override
+  String get metadataSyncConflictHint =>
+      '请按类目选择处理方式，或展开列表逐条勾选（勾选表示以本机覆盖对端）。不同类目互不影响。';
+
+  @override
+  String metadataSyncConflictSelectedCount(int selected, int total) {
+    return '覆盖 $selected/$total';
+  }
+
+  @override
+  String get metadataSyncStrategySmart => '智能合并';
+
+  @override
+  String get metadataSyncStrategyOverwriteAll => '全部覆盖';
+
+  @override
+  String get metadataSyncStrategySkipAll => '全部跳过';
+
+  @override
+  String get metadataSyncConflictSenderTime => '本机';
+
+  @override
+  String get metadataSyncConflictLocalTime => '对端';
+
+  @override
+  String get metadataSyncConflictAbort => '中止同步';
+
+  @override
+  String get metadataSyncConflictContinue => '继续同步';
+
+  @override
+  String lanSyncMetadataReceived(int added, int updated, int skipped) {
+    return '已接收元数据：新增 $added，更新 $updated，跳过 $skipped';
+  }
+
+  @override
+  String lanSyncMetadataSent(int added, int updated, int skipped) {
+    return '已同步元数据：新增 $added，更新 $updated，跳过 $skipped';
+  }
+
+  @override
+  String get lanSyncResultFailed => '失败';
+
+  @override
+  String lanSyncResultFailedCount(int count) {
+    return '其中 $count 项传输或校验失败';
+  }
+
+  @override
+  String lanSyncScopeBreakdown(
+    int added,
+    int updated,
+    int skipped,
+    int missing,
+    int ambiguous,
+    int failed,
+  ) {
+    return '新增 $added · 更新 $updated · 跳过 $skipped · 未匹配 $missing · 多候选 $ambiguous · 失败 $failed';
+  }
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).

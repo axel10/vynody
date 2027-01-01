@@ -15,7 +15,11 @@ import 'package:vynody/player/sharing/sharing_riverpod.dart';
 import 'package:vynody/player/sharing/sharing_service.dart';
 import 'package:vynody/player/sharing/lan_device.dart';
 import 'package:vynody/dialogs/lan_sync_dialogs.dart';
+import 'package:vynody/dialogs/metadata_sync_conflict_dialog.dart';
+import 'package:vynody/dialogs/metadata_sync_dialog.dart';
 import 'package:vynody/dialogs/transfer_dialogs.dart';
+import 'package:vynody/player/metadata/metadata_database.dart';
+import 'package:vynody/player/sharing/metadata_sync_collector.dart';
 import 'package:vynody/player/sharing/remote_control/remote_control_service.dart';
 import 'package:vynody/dialogs/remote_pair_dialogs.dart';
 import 'package:vynody/pages/remote_control_page.dart';
@@ -585,16 +589,42 @@ class _SharingPageState extends ConsumerState<SharingPage>
     return text;
   }
 
-  Future<void> _handleSyncLyricsToDevice(LanDevice device) async {
+  Future<void> _handleSyncMetadataToDevice(LanDevice device) async {
     final l10n = AppLocalizations.of(context)!;
+    final collector = MetadataSyncCollector(MetadataDatabase());
+    final selectedScopes = await showMetadataSyncDialog(
+      context,
+      device: device,
+      collector: collector,
+    );
+    if (selectedScopes == null || selectedScopes.isEmpty || !mounted) return;
+
+    final isLegacyLyricsOnly = !device.supportsMetadataSync;
     final startedAt = DateTime.now();
     try {
       final service = ref.read(sharingServiceProvider);
       final outcome = await runLanSyncWithFeedback(
         context: context,
-        task: () => service.syncLyricsToDevice(device),
+        task: () => service.syncMetadataToDevice(
+          device,
+          scopes: selectedScopes,
+          onResolveConflicts: (preflight, collectorSession) async {
+            hideLanSyncProgressDialog();
+            if (!mounted) return null;
+            final resolution = await showMetadataSyncConflictDialog(
+              context,
+              deviceName: device.name,
+              preflight: preflight,
+              collectorSession: collectorSession,
+            );
+            if (resolution != null && mounted) {
+              showLanSyncProgressDialog(context);
+            }
+            return resolution;
+          },
+        ),
         toReceipt: (result) => result.toReceipt(
-          kind: LanSyncKind.lyrics,
+          kind: isLegacyLyricsOnly ? LanSyncKind.lyrics : LanSyncKind.metadata,
           direction: LanSyncDirection.outgoing,
           deviceName: device.name,
           elapsed: DateTime.now().difference(startedAt),
@@ -1607,7 +1637,7 @@ class _SharingPageState extends ConsumerState<SharingPage>
                     } else if (value == 'send_playlist') {
                       _handleSendPlaylistsToDevice(device);
                     } else if (value == 'sync_to') {
-                      _handleSyncLyricsToDevice(device);
+                      _handleSyncMetadataToDevice(device);
                     }
                   },
                   itemBuilder: (BuildContext context) =>
@@ -1688,7 +1718,7 @@ class _SharingPageState extends ConsumerState<SharingPage>
                               ),
                               const SizedBox(width: 8),
                               Text(
-                                l10n.syncLyricsToDeviceAction,
+                                l10n.syncMetadataToDeviceAction,
                               ),
                             ],
                           ),

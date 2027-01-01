@@ -27,7 +27,7 @@ class MetadataDriftDatabase extends _$MetadataDriftDatabase {
   static final MetadataDriftDatabase instance = MetadataDriftDatabase._();
 
   @override
-  int get schemaVersion => 55;
+  int get schemaVersion => 56;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -578,6 +578,28 @@ class MetadataDriftDatabase extends _$MetadataDriftDatabase {
       }
       if (from < 55) {
         await m.createTable(artworkPalettes);
+      }
+      if (from < 56) {
+        await _addColumnIfMissing(
+          m,
+          'songs',
+          'artworkSource',
+          'INTEGER NOT NULL DEFAULT 0',
+        );
+        await _addColumnIfMissing(m, 'songs', 'artworkUpdatedAt', 'INTEGER');
+        await m.database.customStatement('''
+          UPDATE songs
+          SET artworkSource = 3,
+              artworkUpdatedAt = COALESCE(metadataImgScanned, lastModifiedTime, createdAt)
+          WHERE videoCoverPath IS NOT NULL AND videoCoverPath != ''
+        ''');
+        await m.database.customStatement('''
+          UPDATE songs
+          SET artworkSource = 1,
+              artworkUpdatedAt = COALESCE(metadataImgScanned, lastModifiedTime, createdAt)
+          WHERE artworkPath IS NOT NULL AND artworkPath != ''
+            AND (videoCoverPath IS NULL OR videoCoverPath = '')
+        ''');
       }
     },
   );
@@ -2038,6 +2060,8 @@ class MetadataDriftDatabase extends _$MetadataDriftDatabase {
       ..writeln('  s.createdAt,')
       ..writeln('  s.genres,')
       ..writeln('  s.isAppModified,')
+      ..writeln('  s.artworkSource,')
+      ..writeln('  s.artworkUpdatedAt,')
       ..writeln('  0 AS playCount,')
       ..writeln('  NULL AS lastPlayedAt')
       ..writeln('FROM songs s')
@@ -2098,6 +2122,8 @@ class MetadataDriftDatabase extends _$MetadataDriftDatabase {
       ..writeln('  s.createdAt,')
       ..writeln('  s.genres,')
       ..writeln('  s.isAppModified,')
+      ..writeln('  s.artworkSource,')
+      ..writeln('  s.artworkUpdatedAt,')
       ..writeln('  COUNT(h.id) AS playCount,')
       ..writeln('  MAX(h.playedAt) AS lastPlayedAt')
       ..writeln('FROM songs s')
@@ -2160,6 +2186,8 @@ class MetadataDriftDatabase extends _$MetadataDriftDatabase {
       ..writeln('  s.createdAt,')
       ..writeln('  s.genres,')
       ..writeln('  s.isAppModified,')
+      ..writeln('  s.artworkSource,')
+      ..writeln('  s.artworkUpdatedAt,')
       ..writeln('  COUNT(h.id) AS playCount,')
       ..writeln('  MAX(h.playedAt) AS lastPlayedAt')
       ..writeln('FROM songs s')
@@ -3368,6 +3396,8 @@ class MetadataDriftDatabase extends _$MetadataDriftDatabase {
       albumPeak: row.read<double?>('albumPeak'),
       loudnessSource: row.read<int?>('loudnessSource'),
       loudnessAnalyzedAt: row.read<int?>('loudnessAnalyzedAt'),
+      artworkSource: row.read<int?>('artworkSource') ?? ArtworkSource.auto,
+      artworkUpdatedAt: row.read<int?>('artworkUpdatedAt'),
     );
   }
 
@@ -3425,6 +3455,8 @@ class MetadataDriftDatabase extends _$MetadataDriftDatabase {
       albumPeak: row.albumPeak,
       loudnessSource: row.loudnessSource,
       loudnessAnalyzedAt: row.loudnessAnalyzedAt,
+      artworkSource: row.artworkSource,
+      artworkUpdatedAt: row.artworkUpdatedAt,
     );
   }
 
@@ -3479,6 +3511,8 @@ class MetadataDriftDatabase extends _$MetadataDriftDatabase {
       albumPeak: Value(song.albumPeak),
       loudnessSource: Value(song.loudnessSource),
       loudnessAnalyzedAt: Value(song.loudnessAnalyzedAt),
+      artworkSource: Value(song.artworkSource),
+      artworkUpdatedAt: Value(song.artworkUpdatedAt),
       lastSeenRootScanSessionId: lastSeenRootScanSessionId == null
           ? const Value.absent()
           : Value(lastSeenRootScanSessionId),
@@ -3809,6 +3843,8 @@ class MetadataDriftDatabase extends _$MetadataDriftDatabase {
         genres: _decodeGenres(row.read<String?>('genres')),
         isAppModified: row.read<bool?>('isAppModified') ?? false,
         hasArtwork: row.read<bool?>('hasArtwork'),
+        artworkSource: row.read<int?>('artworkSource') ?? ArtworkSource.auto,
+        artworkUpdatedAt: row.read<int?>('artworkUpdatedAt'),
       ),
       playCount: row.read<int>('playCount'),
       lastPlayedAt: row.read<int?>('lastPlayedAt'),
@@ -4293,6 +4329,10 @@ class Songs extends Table {
   IntColumn get loudnessSource => integer().nullable().named('loudnessSource')();
   IntColumn get loudnessAnalyzedAt =>
       integer().nullable().named('loudnessAnalyzedAt')();
+  IntColumn get artworkSource =>
+      integer().withDefault(const Constant(0)).named('artworkSource')();
+  IntColumn get artworkUpdatedAt =>
+      integer().nullable().named('artworkUpdatedAt')();
   IntColumn get lastSeenRootScanSessionId =>
       integer().nullable().named('lastSeenRootScanSessionId')();
 
@@ -4684,6 +4724,19 @@ extension MetadataArtworkPalettesOps on MetadataDriftDatabase {
     return result;
   }
 
+  Future<List<ArtworkPaletteRecord>> getAllArtworkPaletteRecords() async {
+    final rows = await select(artworkPalettes).get();
+    return rows
+        .map(
+          (row) => ArtworkPaletteRecord(
+            artworkHash: row.artworkHash,
+            profileBlob: row.profileBlob,
+            updatedAtMillis: row.updatedAtMillis,
+          ),
+        )
+        .toList(growable: false);
+  }
+
   Future<Uint8List?> getArtworkPalette(String artworkHash) async {
     final row = await (select(artworkPalettes)
           ..where((t) => t.artworkHash.equals(artworkHash)))
@@ -4696,19 +4749,116 @@ extension MetadataArtworkPalettesOps on MetadataDriftDatabase {
     Uint8List profileBlob,
   ) async {
     final now = DateTime.now().millisecondsSinceEpoch;
+    await upsertArtworkPaletteWithTimestamp(artworkHash, profileBlob, now);
+  }
+
+  Future<void> upsertArtworkPaletteWithTimestamp(
+    String artworkHash,
+    Uint8List profileBlob,
+    int updatedAtMillis,
+  ) async {
     await into(artworkPalettes).insertOnConflictUpdate(
       ArtworkPalettesCompanion(
         artworkHash: Value(artworkHash),
         profileBlob: Value(profileBlob),
-        updatedAtMillis: Value(now),
+        updatedAtMillis: Value(updatedAtMillis),
       ),
     );
+  }
+
+  Future<void> upsertArtworkPalettesBatch(
+    List<ArtworkPaletteRecord> records,
+  ) async {
+    if (records.isEmpty) return;
+    await batch((b) {
+      for (final record in records) {
+        b.insert(
+          artworkPalettes,
+          ArtworkPalettesCompanion(
+            artworkHash: Value(record.artworkHash),
+            profileBlob: Value(record.profileBlob),
+            updatedAtMillis: Value(record.updatedAtMillis),
+          ),
+          mode: InsertMode.insertOrReplace,
+        );
+      }
+    });
   }
 
   Future<void> deleteArtworkPalette(String artworkHash) async {
     await (delete(artworkPalettes)
           ..where((t) => t.artworkHash.equals(artworkHash)))
         .go();
+  }
+
+  Future<SongMetadata?> updateSongArtworkFields({
+    required String path,
+    String? artworkPath,
+    String? thumbnailPath,
+    int? artworkWidth,
+    int? artworkHeight,
+    Uint8List? themeColorsBlob,
+    bool? hasArtwork,
+    required int artworkSource,
+    int? artworkUpdatedAt,
+    bool updateVideoCoverPath = false,
+    String? videoCoverPath,
+  }) async {
+    final normalizedPath = _normalizePath(path);
+    final companion = SongsCompanion(
+      artworkPath: Value(artworkPath),
+      thumbnailPath: Value(thumbnailPath),
+      artworkWidth: Value(artworkWidth),
+      artworkHeight: Value(artworkHeight),
+      themeColorsBlob: Value(themeColorsBlob),
+      hasArtwork: hasArtwork == null ? const Value.absent() : Value(hasArtwork),
+      artworkSource: Value(artworkSource),
+      artworkUpdatedAt: Value(artworkUpdatedAt),
+      videoCoverPath: updateVideoCoverPath
+          ? Value(videoCoverPath)
+          : const Value.absent(),
+    );
+    await (update(songs)..where((t) => t.path.equals(normalizedPath))).write(
+      companion,
+    );
+    return getSongMetadata(normalizedPath);
+  }
+
+  Future<bool> isArtworkFileReferencedByOtherSong(
+    String filePath, {
+    String? excludingSongPath,
+  }) async {
+    if (filePath.isEmpty) return false;
+    final targetKey = _pathLookupKey(filePath);
+    final excludingKey = excludingSongPath != null && excludingSongPath.isNotEmpty
+        ? _pathLookupKey(excludingSongPath)
+        : null;
+    final query = selectOnly(songs)
+      ..addColumns([songs.path, songs.artworkPath, songs.thumbnailPath])
+      ..where(
+        songs.deletedAt.isNull() &
+            (songs.artworkPath.isNotNull() | songs.thumbnailPath.isNotNull()),
+      );
+    final rows = await query.get();
+    for (final row in rows) {
+      final rowPath = row.read(songs.path);
+      if (rowPath != null &&
+          excludingKey != null &&
+          _pathLookupKey(rowPath) == excludingKey) {
+        continue;
+      }
+      final art = row.read(songs.artworkPath);
+      if (art != null && art.isNotEmpty && _pathLookupKey(art) == targetKey) {
+        return true;
+      }
+      final thumb = row.read(songs.thumbnailPath);
+      if (thumb != null &&
+          thumb.isNotEmpty &&
+          _pathLookupKey(thumb) == targetKey) {
+        return true;
+      }
+    }
+    return false;
   }
 }
 

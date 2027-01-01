@@ -7260,4 +7260,125 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get paletteCustomConfirm => 'Use Palette';
+
+  @override
+  String get syncMetadataToDeviceAction => 'Sync Metadata to Device';
+
+  @override
+  String metadataSyncDialogTitle(String deviceName) {
+    return 'Sync Metadata to $deviceName';
+  }
+
+  @override
+  String get metadataSyncScopeLyrics => 'Lyrics & Translations';
+
+  @override
+  String get metadataSyncScopePalettes => 'Artwork Palettes';
+
+  @override
+  String get metadataSyncScopeArtwork => 'Custom Artwork';
+
+  @override
+  String get metadataSyncScopeVideoCover => 'Video Covers';
+
+  @override
+  String metadataSyncScopeSummary(int count, String size) {
+    return '$count items · est. $size';
+  }
+
+  @override
+  String metadataSyncScopeSummaryWithBlobs(int count, int blobs, String size) {
+    return '$count items · $blobs files · est. $size';
+  }
+
+  @override
+  String get metadataSyncEmbeddedArtworkHint =>
+      'includes embedded originals to extract';
+
+  @override
+  String get metadataSyncEstimatedTotal => 'Estimated Transfer Size';
+
+  @override
+  String get metadataSyncEstimateFootnote =>
+      'Estimates represent the local upper bound. Actual transfer size will be smaller after matching, conflict resolution, and deduplication.';
+
+  @override
+  String get metadataSyncLegacyPeerHint =>
+      'This device runs an older sync protocol and cannot receive palettes, artwork, or video covers. Downgraded to lyrics only.';
+
+  @override
+  String get metadataSyncStartAction => 'Start Sync';
+
+  @override
+  String get incomingMetadataSyncTitle => 'Incoming Metadata Sync';
+
+  @override
+  String incomingMetadataSyncFrom(String senderName, int count, String size) {
+    return '$senderName wants to sync metadata ($count items, est. up to $size)';
+  }
+
+  @override
+  String metadataSyncConflictTitle(String deviceName, int count) {
+    return '$count conflicts with $deviceName';
+  }
+
+  @override
+  String get metadataSyncConflictHint =>
+      'Choose a strategy per category, or expand to select individual items (checked items overwrite the target device). Categories are independent.';
+
+  @override
+  String metadataSyncConflictSelectedCount(int selected, int total) {
+    return 'Overwrite $selected/$total';
+  }
+
+  @override
+  String get metadataSyncStrategySmart => 'Smart merge';
+
+  @override
+  String get metadataSyncStrategyOverwriteAll => 'Overwrite all';
+
+  @override
+  String get metadataSyncStrategySkipAll => 'Skip all';
+
+  @override
+  String get metadataSyncConflictSenderTime => 'Local';
+
+  @override
+  String get metadataSyncConflictLocalTime => 'Target';
+
+  @override
+  String get metadataSyncConflictAbort => 'Abort sync';
+
+  @override
+  String get metadataSyncConflictContinue => 'Continue sync';
+
+  @override
+  String lanSyncMetadataReceived(int added, int updated, int skipped) {
+    return 'Metadata received: $added added, $updated updated, $skipped skipped';
+  }
+
+  @override
+  String lanSyncMetadataSent(int added, int updated, int skipped) {
+    return 'Metadata synced: $added added, $updated updated, $skipped skipped';
+  }
+
+  @override
+  String get lanSyncResultFailed => 'Failed';
+
+  @override
+  String lanSyncResultFailedCount(int count) {
+    return '$count items failed verification or transfer';
+  }
+
+  @override
+  String lanSyncScopeBreakdown(
+    int added,
+    int updated,
+    int skipped,
+    int missing,
+    int ambiguous,
+    int failed,
+  ) {
+    return 'Added $added · Updated $updated · Skipped $skipped · Missing $missing · Ambiguous $ambiguous · Failed $failed';
+  }
 }

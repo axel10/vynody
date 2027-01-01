@@ -202,6 +202,7 @@ class SongTagCompletionController extends ChangeNotifier {
         album: albumTitle,
         duration: durationMillis,
         artworkBytes: coverArtBytes,
+        artworkSource: ArtworkSource.coverCompletion,
         existingMetadata: existingMetadata,
         writeToFile: writeToFile,
       );
@@ -353,6 +354,9 @@ class SongTagCompletionController extends ChangeNotifier {
           artworkWidth: sourceMetadata.artworkWidth,
           artworkHeight: sourceMetadata.artworkHeight,
           artworkThemeColors: sourceMetadata.themeColorsBlob,
+          artworkSource: sourceMetadata.artworkSource == ArtworkSource.coverCompletion
+              ? ArtworkSource.coverCompletion
+              : ArtworkSource.userCustom,
           existingMetadata: sibling,
           writeToFile: canWriteThisFile,
           fallbackToAppOnWriteFailure: true,

@@ -34,6 +34,10 @@ class LanSyncProgress {
   final int processed;
   final int total;
 
+  /// 已传输字节数 / 总预计字节数（仅带大文件 Blob 的元数据同步使用）。
+  final int bytesProcessed;
+  final int bytesTotal;
+
   /// 用户已经点了「取消」，服务会在下一个检查点抛出 [LanSyncCancelledException]。
   ///
   /// 不立刻中断是因为分块请求正在进行：硬中断会让对端会话半截，反而要等 TTL。
@@ -46,17 +50,23 @@ class LanSyncProgress {
     required this.stage,
     this.processed = 0,
     this.total = 0,
+    this.bytesProcessed = 0,
+    this.bytesTotal = 0,
     this.cancelRequested = false,
   });
 
-  double? get fraction =>
-      total > 0 ? (processed / total).clamp(0.0, 1.0) : null;
+  double? get fraction {
+    if (bytesTotal > 0) return (bytesProcessed / bytesTotal).clamp(0.0, 1.0);
+    return total > 0 ? (processed / total).clamp(0.0, 1.0) : null;
+  }
 
   LanSyncProgress copyWith({
     String? deviceName,
     LanSyncStage? stage,
     int? processed,
     int? total,
+    int? bytesProcessed,
+    int? bytesTotal,
     bool? cancelRequested,
   }) {
     return LanSyncProgress(
@@ -66,6 +76,8 @@ class LanSyncProgress {
       stage: stage ?? this.stage,
       processed: processed ?? this.processed,
       total: total ?? this.total,
+      bytesProcessed: bytesProcessed ?? this.bytesProcessed,
+      bytesTotal: bytesTotal ?? this.bytesTotal,
       cancelRequested: cancelRequested ?? this.cancelRequested,
     );
   }
@@ -113,6 +125,21 @@ class LanSyncProgressNotifier extends Notifier<LanSyncProgress?> {
       return;
     }
     state = current.copyWith(processed: nextProcessed, total: nextTotal);
+  }
+
+  void setByteProgress(int processed, int total) {
+    final current = state;
+    if (current == null) return;
+    if (processed == current.bytesProcessed && total == current.bytesTotal) {
+      return;
+    }
+    state = current.copyWith(bytesProcessed: processed, bytesTotal: total);
+  }
+
+  void advanceBytes(int delta) {
+    final current = state;
+    if (current == null || delta <= 0) return;
+    state = current.copyWith(bytesProcessed: current.bytesProcessed + delta);
   }
 
   void requestCancel() {

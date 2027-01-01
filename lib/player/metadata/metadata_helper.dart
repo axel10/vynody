@@ -355,6 +355,48 @@ class MetadataHelper {
     }
   }
 
+  /// 测试时可覆盖 `_buildArtworkFiles`，以便在不加载 Rust 动态库的单测中验证
+  /// 按指定 MD5 落盘与缓存索引行为。
+  @visibleForTesting
+  static Future<Map<String, dynamic>?> Function({
+    required String songPath,
+    required Uint8List data,
+    required String supportDirPath,
+    required bool saveLarge,
+    required int thumbnailSize,
+  })? debugBuildArtworkFilesOverride;
+
+  /// 测试时可覆盖支持目录路径，用于隔离临时目录。
+  @visibleForTesting
+  static Future<Directory> Function()? debugSupportDirOverride;
+
+  static Future<Directory> _resolveSupportDir() =>
+      debugSupportDirOverride != null
+          ? debugSupportDirOverride!()
+          : getApplicationSupportDirectory();
+
+  /// 安全删除共享 MD5 封面缓存文件：若仍有其他未删除曲目引用则跳过。
+  static Future<void> deleteArtworkFileIfUnreferenced(
+    String? filePath, {
+    String? excludingSongPath,
+  }) async {
+    if (filePath == null || filePath.isEmpty) return;
+    try {
+      final stillUsed = await MetadataDatabase()
+          .isArtworkFileReferencedByOtherSong(
+            filePath,
+            excludingSongPath: excludingSongPath,
+          );
+      if (stillUsed) return;
+      final file = File(filePath); // scoped_file_access: allow-private-io
+      if (await file.exists()) {
+        await file.delete();
+      }
+    } catch (e) {
+      debugPrint('Error deleting unreferenced artwork file $filePath: $e');
+    }
+  }
+
   static Future<SelectedMetadataSaveResult?> saveSelectedSongMetadata({
     required String filePath,
     required String title,
@@ -388,6 +430,10 @@ class MetadataHelper {
     /// 编辑标签弹窗把它置 true：格式不被 TagLib 支持、文件被别的 App 占着、
     /// 只读挂载这些情况下，用户至少不会「点了保存什么都没发生」。
     bool fallbackToAppOnWriteFailure = false,
+    /// 本次改封面应写入的来源标识（默认为用户自定义）。
+    /// MusicBrainz / AcoustID 补全调用方应传 [ArtworkSource.coverCompletion]。
+    int artworkSource = ArtworkSource.userCustom,
+    int? artworkUpdatedAt,
     String? fallbackMediaUri,
   }) async {
     try {
@@ -433,20 +479,15 @@ class MetadataHelper {
           artworkWidth == null &&
           artworkHeight == null;
 
-       if (needsArtworkSave) {
+      String? oldArtworkPathToCleanup;
+      if (needsArtworkSave) {
         if (existing?.artworkPath != null && existing!.artworkPath!.isNotEmpty) {
-          final oldArtworkFile = File(existing.artworkPath!); // scoped_file_access: allow-private-io
-          if (oldArtworkFile.existsSync()) {
-            try {
-              oldArtworkFile.deleteSync();
-            } catch (e) {
-              debugPrint('Error deleting old artwork file: $e');
-            }
-          }
+          oldArtworkPathToCleanup = existing.artworkPath;
         }
 
-        final supportDir = await getApplicationSupportDirectory();
-        final artworkInfo = await _buildArtworkFiles(
+        final supportDir = await _resolveSupportDir();
+        final builder = debugBuildArtworkFilesOverride ?? _buildArtworkFiles;
+        final artworkInfo = await builder(
           songPath: filePath,
           data: artworkBytes,
           supportDirPath: supportDir.path,
@@ -455,6 +496,7 @@ class MetadataHelper {
           // 文件里没有新封面，只留缩略图会让播放页大封面变成一张糊图——
           // 所以这条路径统一留大图，代价是每首改过封面的歌多一份本地副本。
           saveLarge: !writeToFile || fallbackToAppOnWriteFailure,
+          thumbnailSize: vynodyArtworkThumbnailSize,
         );
 
         if (artworkInfo != null) {
@@ -503,6 +545,11 @@ class MetadataHelper {
             sourceFlags: resolvedSourceFlags,
           );
 
+      final bool artworkChanged =
+          needsArtworkSave ||
+          (artworkPath != null && artworkPath != existing?.artworkPath) ||
+          (thumbnailPath != null && thumbnailPath != existing?.thumbnailPath);
+
       var updated = base.copyWith(
         title: _resolveText(title, base.title),
         artist: _resolveText(artist, base.artist),
@@ -517,6 +564,12 @@ class MetadataHelper {
         artworkWidth: resolvedArtworkWidth,
         artworkHeight: resolvedArtworkHeight,
         themeColorsBlob: themeColorsBlob,
+        artworkSource: isArtworkCleared
+            ? ArtworkSource.auto
+            : (artworkChanged ? artworkSource : base.artworkSource),
+        artworkUpdatedAt: isArtworkCleared
+            ? null
+            : (artworkChanged ? (artworkUpdatedAt ?? now) : base.artworkUpdatedAt),
         lastModifiedTime: now,
         metadataTextScanned: now,
         metadataImgScanned: artworkBytes != null
@@ -582,30 +635,23 @@ class MetadataHelper {
         }
       }
 
-      if (isArtworkCleared) {
-        if (existing?.artworkPath != null && existing!.artworkPath!.isNotEmpty) {
-          final oldArtworkFile = File(existing.artworkPath!); // scoped_file_access: allow-private-io
-          if (oldArtworkFile.existsSync()) {
-            try {
-              oldArtworkFile.deleteSync();
-            } catch (e) {
-              debugPrint('Error deleting old artwork file: $e');
-            }
-          }
-        }
-        if (existing?.thumbnailPath != null && existing!.thumbnailPath!.isNotEmpty) {
-          final oldThumbnailFile = File(existing.thumbnailPath!); // scoped_file_access: allow-private-io
-          if (oldThumbnailFile.existsSync()) {
-            try {
-              oldThumbnailFile.deleteSync();
-            } catch (e) {
-              debugPrint('Error deleting old thumbnail file: $e');
-            }
-          }
-        }
-      }
-
       await db.insertOrUpdateSong(updated);
+      if (isArtworkCleared) {
+        await deleteArtworkFileIfUnreferenced(
+          existing?.artworkPath,
+          excludingSongPath: filePath,
+        );
+        await deleteArtworkFileIfUnreferenced(
+          existing?.thumbnailPath,
+          excludingSongPath: filePath,
+        );
+      } else if (oldArtworkPathToCleanup != null &&
+          oldArtworkPathToCleanup != updated.artworkPath) {
+        await deleteArtworkFileIfUnreferenced(
+          oldArtworkPathToCleanup,
+          excludingSongPath: filePath,
+        );
+      }
       if (isArtworkCleared || needsArtworkSave) {
         ArtworkResolver.invalidateCacheForPath(filePath);
       }
@@ -668,18 +714,16 @@ class MetadataHelper {
         );
 
         if (metadata.artworkPath != null && metadata.artworkPath!.isNotEmpty) {
-          final artworkFile = File(metadata.artworkPath!); // scoped_file_access: allow-private-io
-          if (await artworkFile.exists()) {
-            try {
-              await artworkFile.delete();
-              updated = updated.copyWith(artworkPath: null);
-            } catch (e) {
-              debugPrint('[MetadataHelper] Error deleting old artwork file: $e');
-            }
-          }
+          final oldArtworkPath = metadata.artworkPath!;
+          updated = updated.copyWith(artworkPath: null);
+          await db.insertOrUpdateSong(updated);
+          await deleteArtworkFileIfUnreferenced(
+            oldArtworkPath,
+            excludingSongPath: filePath,
+          );
+        } else {
+          await db.insertOrUpdateSong(updated);
         }
-
-        await db.insertOrUpdateSong(updated);
         return true;
       }
       return false;
@@ -1036,7 +1080,12 @@ class MetadataHelper {
       // 封面相关字段：只有本次「确实探测过封面」才采用探测结果。
       // generateThumbnail 为 false 或标签解析整体抛异常、且也没找到目录封面时，
       // 一律沿用旧值，避免一次读取失败就把库里已有的封面路径清空。
+      // 若用户已显式自定义/补全/设置了视频封面（artworkSource != 0），自动扫描
+      // 一律不得覆盖静态封面字段。
+      final bool preserveCustomArtwork =
+          existing != null && existing.artworkSource != ArtworkSource.auto;
       final bool artworkProbed =
+          !preserveCustomArtwork &&
           generateThumbnail &&
           (!tagReadFailed || artworkPath != null || thumbnailPath != null);
 
@@ -1052,8 +1101,10 @@ class MetadataHelper {
         artworkWidth: artworkProbed ? artworkWidth : base.artworkWidth,
         artworkHeight: artworkProbed ? artworkHeight : base.artworkHeight,
         // 主题色是派生数据，重新生成要解码图片再做量化，代价较高；
-        // 只有本次真的产出新色才覆盖，避免无谓丢色。
-        themeColorsBlob: themeColorsBlob ?? base.themeColorsBlob,
+        // 只有本次真的产出新色且允许更新封面时才覆盖，避免无谓丢色。
+        themeColorsBlob: preserveCustomArtwork
+            ? base.themeColorsBlob
+            : (themeColorsBlob ?? base.themeColorsBlob),
         trackNumber: trackNumber ?? base.trackNumber,
         discNumber: discNumber ?? base.discNumber,
         discTotal: discTotal ?? base.discTotal,
@@ -1074,7 +1125,9 @@ class MetadataHelper {
         year: year ?? base.year,
         // 流派：标签里读不到时保留库内旧值，宁可留旧也不写空。
         genres: (genres != null && genres.isNotEmpty) ? genres : base.genres,
-        hasArtwork: hasArtwork ?? base.hasArtwork,
+        hasArtwork: preserveCustomArtwork
+            ? base.hasArtwork
+            : (hasArtwork ?? base.hasArtwork),
         trackLufs: replayGain?.trackLufs ?? base.trackLufs,
         trackPeak: replayGain?.trackPeak ?? base.trackPeak,
         albumLufs: replayGain?.albumLufs ?? base.albumLufs,
@@ -1122,8 +1175,9 @@ class MetadataHelper {
         }
       }
 
-      final supportDir = await getApplicationSupportDirectory();
-      final artworkInfo = await _buildArtworkFiles(
+      final supportDir = await _resolveSupportDir();
+      final builder = debugBuildArtworkFilesOverride ?? _buildArtworkFiles;
+      final artworkInfo = await builder(
         songPath: songPath,
         data: data,
         supportDirPath: supportDir.path,
@@ -1147,6 +1201,152 @@ class MetadataHelper {
       return artworkInfo;
     } catch (e) {
       debugPrint('Error saving artwork: $e');
+      return null;
+    }
+  }
+
+  /// 按指定的配色主键 MD5（原始封面字节 MD5）落盘封面与缩略图缓存。
+  ///
+  /// 当 [isPreEncodedWebp] 为 `true` 时，接收到的 [data] 是发送端缓存的
+  /// `<expectedArtworkHash>.webp`，其自身 MD5 不等于 [expectedArtworkHash]：
+  /// 1. 直接将 [data] 原子写入 `artworks/<expectedArtworkHash>.webp`，不做二次 WebP 编码；
+  /// 2. 仅生成缩略图、宽高与 `themeColorsBlob`（不写入 `<blob_md5>` 脏缓存行）；
+  /// 3. 将临时缩略图原子重命名为 `thumbnails/<expectedArtworkHash>_thumb.jpg`；
+  /// 4. 仅插入一条主键为 [expectedArtworkHash] 的 `artwork_cache` 记录。
+  static Future<Map<String, dynamic>?> saveArtworkWithExpectedHash(
+    String songPath,
+    Uint8List data,
+    String expectedArtworkHash, {
+    required bool isPreEncodedWebp,
+    int thumbnailSize = vynodyArtworkThumbnailSize,
+  }) async {
+    final normalizedHash = expectedArtworkHash.trim().toLowerCase();
+    if (!RegExp(r'^[0-9a-f]{32}$').hasMatch(normalizedHash)) {
+      return null;
+    }
+    try {
+      final db = MetadataDatabase();
+      final cached = await db.getArtworkCache(normalizedHash);
+      if (cached != null) {
+        final hasThumb =
+            cached.thumbnailPath != null &&
+            File(cached.thumbnailPath!).existsSync(); // scoped_file_access: allow-private-io
+        final hasArt =
+            cached.artworkPath != null &&
+            File(cached.artworkPath!).existsSync(); // scoped_file_access: allow-private-io
+        if (hasThumb && hasArt) {
+          return {
+            'artworkPath': cached.artworkPath,
+            'thumbnailPath': cached.thumbnailPath,
+            'width': cached.artworkWidth,
+            'height': cached.artworkHeight,
+            'themeColorsBlob': cached.themeColorsBlob,
+          };
+        }
+      }
+
+      if (!isPreEncodedWebp) {
+        return saveArtworkAndThumbnail(
+          songPath,
+          data,
+          saveLarge: true,
+          thumbnailSize: thumbnailSize,
+        );
+      }
+
+      final supportDir = await _resolveSupportDir();
+      final artworksDir = Directory(p.join(supportDir.path, 'artworks')); // scoped_file_access: allow-private-io
+      final thumbnailsDir = Directory(p.join(supportDir.path, 'thumbnails')); // scoped_file_access: allow-private-io
+      if (!await artworksDir.exists()) {
+        await artworksDir.create(recursive: true);
+      }
+      if (!await thumbnailsDir.exists()) {
+        await thumbnailsDir.create(recursive: true);
+      }
+
+      final targetArtworkPath = p.join(artworksDir.path, '$normalizedHash.webp');
+      final targetArtworkFile = File(targetArtworkPath); // scoped_file_access: allow-private-io
+      if (!await targetArtworkFile.exists()) {
+        final tmpArtPath = p.join(
+          artworksDir.path,
+          '.tmp_${normalizedHash}_${DateTime.now().microsecondsSinceEpoch}.webp',
+        );
+        final tmpArtFile = File(tmpArtPath); // scoped_file_access: allow-private-io
+        try {
+          await tmpArtFile.writeAsBytes(data, flush: true);
+          await tmpArtFile.rename(targetArtworkPath);
+        } catch (_) {
+          if (await tmpArtFile.exists()) {
+            try {
+              await tmpArtFile.delete();
+            } catch (_) {}
+          }
+          rethrow;
+        }
+      }
+
+      final builder = debugBuildArtworkFilesOverride ?? _buildArtworkFiles;
+      final built = await builder(
+        songPath: songPath,
+        data: data,
+        supportDirPath: supportDir.path,
+        saveLarge: false,
+        thumbnailSize: thumbnailSize,
+      );
+      if (built == null) {
+        return null;
+      }
+
+      final targetThumbnailPath = p.join(
+        thumbnailsDir.path,
+        '${normalizedHash}_thumb.jpg',
+      );
+      final targetThumbFile = File(targetThumbnailPath); // scoped_file_access: allow-private-io
+      final tempThumbPath = built['thumbnailPath'] as String?;
+      if (tempThumbPath != null && tempThumbPath.isNotEmpty) {
+        final tempThumbFile = File(tempThumbPath); // scoped_file_access: allow-private-io
+        if (!p.equals(p.normalize(tempThumbPath), p.normalize(targetThumbnailPath))) {
+          if (await targetThumbFile.exists()) {
+            if (await tempThumbFile.exists()) {
+              try {
+                await tempThumbFile.delete();
+              } catch (_) {}
+            }
+          } else if (await tempThumbFile.exists()) {
+            await tempThumbFile.rename(targetThumbnailPath);
+          }
+        }
+      }
+
+      final width = built['width'] as int?;
+      final height = built['height'] as int?;
+      final themeColorsBlob = built['themeColorsBlob'] as Uint8List?;
+
+      await db.insertOrUpdateArtworkCache(
+        ArtworkCacheRecord(
+          md5: normalizedHash,
+          artworkPath: targetArtworkPath,
+          thumbnailPath: await targetThumbFile.exists()
+              ? targetThumbnailPath
+              : tempThumbPath,
+          artworkWidth: width,
+          artworkHeight: height,
+          themeColorsBlob: themeColorsBlob,
+          updatedAtMillis: DateTime.now().millisecondsSinceEpoch,
+        ),
+      );
+
+      return {
+        'artworkPath': targetArtworkPath,
+        'thumbnailPath': await targetThumbFile.exists()
+            ? targetThumbnailPath
+            : tempThumbPath,
+        'width': width,
+        'height': height,
+        'themeColorsBlob': themeColorsBlob,
+      };
+    } catch (e) {
+      debugPrint('Error saving artwork with expected hash $normalizedHash: $e');
       return null;
     }
   }

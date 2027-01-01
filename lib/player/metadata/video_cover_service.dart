@@ -19,12 +19,18 @@ class VideoCoverImportResult {
     this.firstFrameBytes,
     this.artworkPath,
     this.thumbnailPath,
+    this.artworkWidth,
+    this.artworkHeight,
+    this.themeColorsBlob,
   });
 
   final String videoCoverPath;
   final Uint8List? firstFrameBytes;
   final String? artworkPath;
   final String? thumbnailPath;
+  final int? artworkWidth;
+  final int? artworkHeight;
+  final Uint8List? themeColorsBlob;
 }
 
 /// Manages importing, staging, first-frame extraction, and cleanup for video
@@ -184,6 +190,10 @@ class VideoCoverService {
     required String sourceVideoPath,
     String? stagedVideoPath,
     Uint8List? preExtractedFrameBytes,
+    bool markAppModified = true,
+    int? artworkUpdatedAt,
+    String? expectedFirstFrameHash,
+    bool firstFrameIsPreEncodedWebp = false,
   }) async {
     final finalVideoPath = stagedVideoPath ?? await stageVideoCover(sourceVideoPath);
     final frameBytes =
@@ -191,29 +201,78 @@ class VideoCoverService {
 
     String? artworkPath;
     String? thumbnailPath;
+    int? artworkWidth;
+    int? artworkHeight;
+    Uint8List? themeColorsBlob;
     if (frameBytes != null && frameBytes.isNotEmpty) {
-      final info = await MetadataHelper.saveArtworkAndThumbnail(
-        songPath,
-        frameBytes,
-        saveLarge: true,
-      );
+      final info = expectedFirstFrameHash != null &&
+              expectedFirstFrameHash.isNotEmpty
+          ? await MetadataHelper.saveArtworkWithExpectedHash(
+              songPath,
+              frameBytes,
+              expectedFirstFrameHash,
+              isPreEncodedWebp: firstFrameIsPreEncodedWebp,
+            )
+          : await MetadataHelper.saveArtworkAndThumbnail(
+              songPath,
+              frameBytes,
+              saveLarge: true,
+            );
       artworkPath = info?['artworkPath'] as String?;
       thumbnailPath = info?['thumbnailPath'] as String?;
+      artworkWidth = info?['width'] as int?;
+      artworkHeight = info?['height'] as int?;
+      themeColorsBlob = info?['themeColorsBlob'] as Uint8List?;
     }
 
     final db = MetadataDatabase();
     final existing = await db.getSongMetadata(songPath);
     if (existing != null) {
-      final updated = existing.copyWith(
-        videoCoverPath: finalVideoPath,
-        artworkPath: artworkPath ?? existing.artworkPath,
-        thumbnailPath: thumbnailPath ?? existing.thumbnailPath,
-        hasArtwork: frameBytes != null && frameBytes.isNotEmpty
-            ? true
-            : existing.hasArtwork,
-        isAppModified: true,
-      );
-      await db.insertOrUpdateSong(updated);
+      final oldArtworkPath = existing.artworkPath;
+      final effectiveUpdatedAt =
+          artworkUpdatedAt ?? DateTime.now().millisecondsSinceEpoch;
+      if (markAppModified) {
+        final updated = existing.copyWith(
+          videoCoverPath: finalVideoPath,
+          artworkPath: artworkPath ?? existing.artworkPath,
+          thumbnailPath: thumbnailPath ?? existing.thumbnailPath,
+          artworkWidth: artworkWidth ?? existing.artworkWidth,
+          artworkHeight: artworkHeight ?? existing.artworkHeight,
+          themeColorsBlob: themeColorsBlob ?? existing.themeColorsBlob,
+          hasArtwork: frameBytes != null && frameBytes.isNotEmpty
+              ? true
+              : existing.hasArtwork,
+          artworkSource: ArtworkSource.videoFirstFrame,
+          artworkUpdatedAt: effectiveUpdatedAt,
+          isAppModified: true,
+        );
+        await db.insertOrUpdateSong(updated);
+      } else {
+        await db.updateSongArtworkFields(
+          path: songPath,
+          artworkPath: artworkPath ?? existing.artworkPath,
+          thumbnailPath: thumbnailPath ?? existing.thumbnailPath,
+          artworkWidth: artworkWidth ?? existing.artworkWidth,
+          artworkHeight: artworkHeight ?? existing.artworkHeight,
+          themeColorsBlob: themeColorsBlob ?? existing.themeColorsBlob,
+          hasArtwork: frameBytes != null && frameBytes.isNotEmpty
+              ? true
+              : existing.hasArtwork,
+          artworkSource: ArtworkSource.videoFirstFrame,
+          artworkUpdatedAt: effectiveUpdatedAt,
+          updateVideoCoverPath: true,
+          videoCoverPath: finalVideoPath,
+        );
+      }
+      if (oldArtworkPath != null &&
+          oldArtworkPath.isNotEmpty &&
+          artworkPath != null &&
+          oldArtworkPath != artworkPath) {
+        await MetadataHelper.deleteArtworkFileIfUnreferenced(
+          oldArtworkPath,
+          excludingSongPath: songPath,
+        );
+      }
       if (existing.videoCoverPath != null &&
           existing.videoCoverPath != finalVideoPath) {
         await deleteIfUnreferenced(existing.videoCoverPath!);
@@ -230,6 +289,9 @@ class VideoCoverService {
       firstFrameBytes: frameBytes,
       artworkPath: artworkPath,
       thumbnailPath: thumbnailPath,
+      artworkWidth: artworkWidth,
+      artworkHeight: artworkHeight,
+      themeColorsBlob: themeColorsBlob,
     );
   }
 
@@ -240,7 +302,13 @@ class VideoCoverService {
     final existing = await db.getSongMetadata(songPath);
     if (existing == null || existing.videoCoverPath == null) return;
     final oldPath = existing.videoCoverPath!;
-    await db.insertOrUpdateSong(existing.copyWith(videoCoverPath: null));
+    await db.insertOrUpdateSong(
+      existing.copyWith(
+        videoCoverPath: null,
+        artworkSource: ArtworkSource.auto,
+        artworkUpdatedAt: null,
+      ),
+    );
     await deleteIfUnreferenced(oldPath);
     ArtworkResolver.invalidateCacheForPath(songPath);
   }

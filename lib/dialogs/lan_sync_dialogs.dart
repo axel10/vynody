@@ -187,7 +187,16 @@ class _LanSyncProgressDialogState
                     ),
                   ),
                 ),
-                if (progress != null && progress.total > 0)
+                if (progress != null && progress.bytesTotal > 0)
+                  Text(
+                    '${(progress.bytesProcessed / (1024 * 1024)).toStringAsFixed(1)} / ${(progress.bytesTotal / (1024 * 1024)).toStringAsFixed(1)} MB',
+                    style: TextStyle(
+                      color: theme.colorScheme.onSurfaceVariant,
+                      fontSize: 13,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
+                  )
+                else if (progress != null && progress.total > 0)
                   Text(
                     l10n.lanSyncProgressCount(
                       progress.processed,
@@ -257,14 +266,30 @@ String lanSyncReceiptSummary(AppLocalizations l10n, LanSyncReceipt receipt) {
           : l10n.lanSyncPlaylistsReceived(receipt.containers, receipt.added);
     case (LanSyncKind.playlists, LanSyncDirection.outgoing):
       text = l10n.lanSyncPlaylistsSent(receipt.containers, receipt.added);
+    case (LanSyncKind.metadata, LanSyncDirection.incoming):
+      text = l10n.lanSyncMetadataReceived(
+        receipt.added,
+        receipt.updated,
+        receipt.skipped,
+      );
+    case (LanSyncKind.metadata, LanSyncDirection.outgoing):
+      text = l10n.lanSyncMetadataSent(
+        receipt.added,
+        receipt.updated,
+        receipt.skipped,
+      );
   }
 
   // 命中多首本地歌（同名不同版本 / 重复目录）时单独提一句，用户才知道结果
   // 不完全确定，而不是以为「导入 N 首」就是 N 首准确的歌。
+  final parts = <String>[text];
   if (receipt.ambiguous > 0) {
-    return '$text\n${l10n.lanSyncPlaylistsAmbiguous(receipt.ambiguous)}';
+    parts.add(l10n.lanSyncPlaylistsAmbiguous(receipt.ambiguous));
   }
-  return text;
+  if (receipt.failed > 0) {
+    parts.add(l10n.lanSyncResultFailedCount(receipt.failed));
+  }
+  return parts.join('\n');
 }
 
 /// 统一结果卡片。
@@ -302,7 +327,17 @@ class _LanSyncResultDialog extends StatelessWidget {
         (label: l10n.lanSyncResultMissing, value: receipt.missing),
       if (receipt.ambiguous > 0)
         (label: l10n.lanSyncResultAmbiguous, value: receipt.ambiguous),
+      if (receipt.failed > 0)
+        (label: l10n.lanSyncResultFailed, value: receipt.failed),
     ];
+
+    String scopeLabel(String key) => switch (key) {
+      'lyrics' => l10n.metadataSyncScopeLyrics,
+      'palettes' => l10n.metadataSyncScopePalettes,
+      'customArtwork' => l10n.metadataSyncScopeArtwork,
+      'videoCover' => l10n.metadataSyncScopeVideoCover,
+      _ => key,
+    };
 
     return AlertDialog(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
@@ -311,7 +346,7 @@ class _LanSyncResultDialog extends StatelessWidget {
         style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
       ),
       content: SizedBox(
-        width: 360,
+        width: 380,
         child: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -330,7 +365,47 @@ class _LanSyncResultDialog extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
-              for (final row in rows)
+              if (receipt.kind == LanSyncKind.metadata &&
+                  receipt.scopeResults.isNotEmpty) ...[
+                for (final entry in receipt.scopeResults.entries) ...[
+                  Padding(
+                    padding: const EdgeInsets.only(top: 6, bottom: 2),
+                    child: Text(
+                      scopeLabel(entry.key),
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                        color: theme.colorScheme.primary,
+                      ),
+                    ),
+                  ),
+                  Text(
+                    l10n.lanSyncScopeBreakdown(
+                      entry.value.added,
+                      entry.value.updated,
+                      entry.value.skipped,
+                      entry.value.missing,
+                      entry.value.ambiguous,
+                      entry.value.failed,
+                    ),
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                  if (entry.value.failedSamples.isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 4),
+                      child: _SampleList(
+                        title: l10n.lanSyncResultFailed,
+                        total: entry.value.failed,
+                        samples: entry.value.failedSamples,
+                      ),
+                    ),
+                ],
+                const Divider(height: 16),
+              ] else
+                for (final row in rows)
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 3),
                   child: Row(

@@ -451,6 +451,29 @@ class $SongsTable extends Songs with TableInfo<$SongsTable, Song> {
     type: DriftSqlType.int,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _artworkSourceMeta = const VerificationMeta(
+    'artworkSource',
+  );
+  @override
+  late final GeneratedColumn<int> artworkSource = GeneratedColumn<int>(
+    'artworkSource',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _artworkUpdatedAtMeta = const VerificationMeta(
+    'artworkUpdatedAt',
+  );
+  @override
+  late final GeneratedColumn<int> artworkUpdatedAt = GeneratedColumn<int>(
+    'artworkUpdatedAt',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _lastSeenRootScanSessionIdMeta =
       const VerificationMeta('lastSeenRootScanSessionId');
   @override
@@ -505,6 +528,8 @@ class $SongsTable extends Songs with TableInfo<$SongsTable, Song> {
     albumPeak,
     loudnessSource,
     loudnessAnalyzedAt,
+    artworkSource,
+    artworkUpdatedAt,
     lastSeenRootScanSessionId,
   ];
   @override
@@ -812,6 +837,24 @@ class $SongsTable extends Songs with TableInfo<$SongsTable, Song> {
         ),
       );
     }
+    if (data.containsKey('artworkSource')) {
+      context.handle(
+        _artworkSourceMeta,
+        artworkSource.isAcceptableOrUnknown(
+          data['artworkSource']!,
+          _artworkSourceMeta,
+        ),
+      );
+    }
+    if (data.containsKey('artworkUpdatedAt')) {
+      context.handle(
+        _artworkUpdatedAtMeta,
+        artworkUpdatedAt.isAcceptableOrUnknown(
+          data['artworkUpdatedAt']!,
+          _artworkUpdatedAtMeta,
+        ),
+      );
+    }
     if (data.containsKey('lastSeenRootScanSessionId')) {
       context.handle(
         _lastSeenRootScanSessionIdMeta,
@@ -994,6 +1037,14 @@ class $SongsTable extends Songs with TableInfo<$SongsTable, Song> {
         DriftSqlType.int,
         data['${effectivePrefix}loudnessAnalyzedAt'],
       ),
+      artworkSource: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}artworkSource'],
+      )!,
+      artworkUpdatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}artworkUpdatedAt'],
+      ),
       lastSeenRootScanSessionId: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}lastSeenRootScanSessionId'],
@@ -1049,6 +1100,8 @@ class Song extends DataClass implements Insertable<Song> {
   final double? albumPeak;
   final int? loudnessSource;
   final int? loudnessAnalyzedAt;
+  final int artworkSource;
+  final int? artworkUpdatedAt;
   final int? lastSeenRootScanSessionId;
   const Song({
     required this.id,
@@ -1092,6 +1145,8 @@ class Song extends DataClass implements Insertable<Song> {
     this.albumPeak,
     this.loudnessSource,
     this.loudnessAnalyzedAt,
+    required this.artworkSource,
+    this.artworkUpdatedAt,
     this.lastSeenRootScanSessionId,
   });
   @override
@@ -1213,6 +1268,10 @@ class Song extends DataClass implements Insertable<Song> {
     }
     if (!nullToAbsent || loudnessAnalyzedAt != null) {
       map['loudnessAnalyzedAt'] = Variable<int>(loudnessAnalyzedAt);
+    }
+    map['artworkSource'] = Variable<int>(artworkSource);
+    if (!nullToAbsent || artworkUpdatedAt != null) {
+      map['artworkUpdatedAt'] = Variable<int>(artworkUpdatedAt);
     }
     if (!nullToAbsent || lastSeenRootScanSessionId != null) {
       map['lastSeenRootScanSessionId'] = Variable<int>(
@@ -1339,6 +1398,10 @@ class Song extends DataClass implements Insertable<Song> {
       loudnessAnalyzedAt: loudnessAnalyzedAt == null && nullToAbsent
           ? const Value.absent()
           : Value(loudnessAnalyzedAt),
+      artworkSource: Value(artworkSource),
+      artworkUpdatedAt: artworkUpdatedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(artworkUpdatedAt),
       lastSeenRootScanSessionId:
           lastSeenRootScanSessionId == null && nullToAbsent
           ? const Value.absent()
@@ -1395,6 +1458,8 @@ class Song extends DataClass implements Insertable<Song> {
       albumPeak: serializer.fromJson<double?>(json['albumPeak']),
       loudnessSource: serializer.fromJson<int?>(json['loudnessSource']),
       loudnessAnalyzedAt: serializer.fromJson<int?>(json['loudnessAnalyzedAt']),
+      artworkSource: serializer.fromJson<int>(json['artworkSource']),
+      artworkUpdatedAt: serializer.fromJson<int?>(json['artworkUpdatedAt']),
       lastSeenRootScanSessionId: serializer.fromJson<int?>(
         json['lastSeenRootScanSessionId'],
       ),
@@ -1445,6 +1510,8 @@ class Song extends DataClass implements Insertable<Song> {
       'albumPeak': serializer.toJson<double?>(albumPeak),
       'loudnessSource': serializer.toJson<int?>(loudnessSource),
       'loudnessAnalyzedAt': serializer.toJson<int?>(loudnessAnalyzedAt),
+      'artworkSource': serializer.toJson<int>(artworkSource),
+      'artworkUpdatedAt': serializer.toJson<int?>(artworkUpdatedAt),
       'lastSeenRootScanSessionId': serializer.toJson<int?>(
         lastSeenRootScanSessionId,
       ),
@@ -1493,6 +1560,8 @@ class Song extends DataClass implements Insertable<Song> {
     Value<double?> albumPeak = const Value.absent(),
     Value<int?> loudnessSource = const Value.absent(),
     Value<int?> loudnessAnalyzedAt = const Value.absent(),
+    int? artworkSource,
+    Value<int?> artworkUpdatedAt = const Value.absent(),
     Value<int?> lastSeenRootScanSessionId = const Value.absent(),
   }) => Song(
     id: id ?? this.id,
@@ -1554,6 +1623,10 @@ class Song extends DataClass implements Insertable<Song> {
     loudnessAnalyzedAt: loudnessAnalyzedAt.present
         ? loudnessAnalyzedAt.value
         : this.loudnessAnalyzedAt,
+    artworkSource: artworkSource ?? this.artworkSource,
+    artworkUpdatedAt: artworkUpdatedAt.present
+        ? artworkUpdatedAt.value
+        : this.artworkUpdatedAt,
     lastSeenRootScanSessionId: lastSeenRootScanSessionId.present
         ? lastSeenRootScanSessionId.value
         : this.lastSeenRootScanSessionId,
@@ -1641,6 +1714,12 @@ class Song extends DataClass implements Insertable<Song> {
       loudnessAnalyzedAt: data.loudnessAnalyzedAt.present
           ? data.loudnessAnalyzedAt.value
           : this.loudnessAnalyzedAt,
+      artworkSource: data.artworkSource.present
+          ? data.artworkSource.value
+          : this.artworkSource,
+      artworkUpdatedAt: data.artworkUpdatedAt.present
+          ? data.artworkUpdatedAt.value
+          : this.artworkUpdatedAt,
       lastSeenRootScanSessionId: data.lastSeenRootScanSessionId.present
           ? data.lastSeenRootScanSessionId.value
           : this.lastSeenRootScanSessionId,
@@ -1691,6 +1770,8 @@ class Song extends DataClass implements Insertable<Song> {
           ..write('albumPeak: $albumPeak, ')
           ..write('loudnessSource: $loudnessSource, ')
           ..write('loudnessAnalyzedAt: $loudnessAnalyzedAt, ')
+          ..write('artworkSource: $artworkSource, ')
+          ..write('artworkUpdatedAt: $artworkUpdatedAt, ')
           ..write('lastSeenRootScanSessionId: $lastSeenRootScanSessionId')
           ..write(')'))
         .toString();
@@ -1739,6 +1820,8 @@ class Song extends DataClass implements Insertable<Song> {
     albumPeak,
     loudnessSource,
     loudnessAnalyzedAt,
+    artworkSource,
+    artworkUpdatedAt,
     lastSeenRootScanSessionId,
   ]);
   @override
@@ -1789,6 +1872,8 @@ class Song extends DataClass implements Insertable<Song> {
           other.albumPeak == this.albumPeak &&
           other.loudnessSource == this.loudnessSource &&
           other.loudnessAnalyzedAt == this.loudnessAnalyzedAt &&
+          other.artworkSource == this.artworkSource &&
+          other.artworkUpdatedAt == this.artworkUpdatedAt &&
           other.lastSeenRootScanSessionId == this.lastSeenRootScanSessionId);
 }
 
@@ -1834,6 +1919,8 @@ class SongsCompanion extends UpdateCompanion<Song> {
   final Value<double?> albumPeak;
   final Value<int?> loudnessSource;
   final Value<int?> loudnessAnalyzedAt;
+  final Value<int> artworkSource;
+  final Value<int?> artworkUpdatedAt;
   final Value<int?> lastSeenRootScanSessionId;
   const SongsCompanion({
     this.id = const Value.absent(),
@@ -1877,6 +1964,8 @@ class SongsCompanion extends UpdateCompanion<Song> {
     this.albumPeak = const Value.absent(),
     this.loudnessSource = const Value.absent(),
     this.loudnessAnalyzedAt = const Value.absent(),
+    this.artworkSource = const Value.absent(),
+    this.artworkUpdatedAt = const Value.absent(),
     this.lastSeenRootScanSessionId = const Value.absent(),
   });
   SongsCompanion.insert({
@@ -1921,6 +2010,8 @@ class SongsCompanion extends UpdateCompanion<Song> {
     this.albumPeak = const Value.absent(),
     this.loudnessSource = const Value.absent(),
     this.loudnessAnalyzedAt = const Value.absent(),
+    this.artworkSource = const Value.absent(),
+    this.artworkUpdatedAt = const Value.absent(),
     this.lastSeenRootScanSessionId = const Value.absent(),
   }) : path = Value(path);
   static Insertable<Song> custom({
@@ -1965,6 +2056,8 @@ class SongsCompanion extends UpdateCompanion<Song> {
     Expression<double>? albumPeak,
     Expression<int>? loudnessSource,
     Expression<int>? loudnessAnalyzedAt,
+    Expression<int>? artworkSource,
+    Expression<int>? artworkUpdatedAt,
     Expression<int>? lastSeenRootScanSessionId,
   }) {
     return RawValuesInsertable({
@@ -2010,6 +2103,8 @@ class SongsCompanion extends UpdateCompanion<Song> {
       if (albumPeak != null) 'albumPeak': albumPeak,
       if (loudnessSource != null) 'loudnessSource': loudnessSource,
       if (loudnessAnalyzedAt != null) 'loudnessAnalyzedAt': loudnessAnalyzedAt,
+      if (artworkSource != null) 'artworkSource': artworkSource,
+      if (artworkUpdatedAt != null) 'artworkUpdatedAt': artworkUpdatedAt,
       if (lastSeenRootScanSessionId != null)
         'lastSeenRootScanSessionId': lastSeenRootScanSessionId,
     });
@@ -2057,6 +2152,8 @@ class SongsCompanion extends UpdateCompanion<Song> {
     Value<double?>? albumPeak,
     Value<int?>? loudnessSource,
     Value<int?>? loudnessAnalyzedAt,
+    Value<int>? artworkSource,
+    Value<int?>? artworkUpdatedAt,
     Value<int?>? lastSeenRootScanSessionId,
   }) {
     return SongsCompanion(
@@ -2101,6 +2198,8 @@ class SongsCompanion extends UpdateCompanion<Song> {
       albumPeak: albumPeak ?? this.albumPeak,
       loudnessSource: loudnessSource ?? this.loudnessSource,
       loudnessAnalyzedAt: loudnessAnalyzedAt ?? this.loudnessAnalyzedAt,
+      artworkSource: artworkSource ?? this.artworkSource,
+      artworkUpdatedAt: artworkUpdatedAt ?? this.artworkUpdatedAt,
       lastSeenRootScanSessionId:
           lastSeenRootScanSessionId ?? this.lastSeenRootScanSessionId,
     );
@@ -2232,6 +2331,12 @@ class SongsCompanion extends UpdateCompanion<Song> {
     if (loudnessAnalyzedAt.present) {
       map['loudnessAnalyzedAt'] = Variable<int>(loudnessAnalyzedAt.value);
     }
+    if (artworkSource.present) {
+      map['artworkSource'] = Variable<int>(artworkSource.value);
+    }
+    if (artworkUpdatedAt.present) {
+      map['artworkUpdatedAt'] = Variable<int>(artworkUpdatedAt.value);
+    }
     if (lastSeenRootScanSessionId.present) {
       map['lastSeenRootScanSessionId'] = Variable<int>(
         lastSeenRootScanSessionId.value,
@@ -2284,6 +2389,8 @@ class SongsCompanion extends UpdateCompanion<Song> {
           ..write('albumPeak: $albumPeak, ')
           ..write('loudnessSource: $loudnessSource, ')
           ..write('loudnessAnalyzedAt: $loudnessAnalyzedAt, ')
+          ..write('artworkSource: $artworkSource, ')
+          ..write('artworkUpdatedAt: $artworkUpdatedAt, ')
           ..write('lastSeenRootScanSessionId: $lastSeenRootScanSessionId')
           ..write(')'))
         .toString();
@@ -11201,6 +11308,8 @@ typedef $$SongsTableCreateCompanionBuilder =
       Value<double?> albumPeak,
       Value<int?> loudnessSource,
       Value<int?> loudnessAnalyzedAt,
+      Value<int> artworkSource,
+      Value<int?> artworkUpdatedAt,
       Value<int?> lastSeenRootScanSessionId,
     });
 typedef $$SongsTableUpdateCompanionBuilder =
@@ -11246,6 +11355,8 @@ typedef $$SongsTableUpdateCompanionBuilder =
       Value<double?> albumPeak,
       Value<int?> loudnessSource,
       Value<int?> loudnessAnalyzedAt,
+      Value<int> artworkSource,
+      Value<int?> artworkUpdatedAt,
       Value<int?> lastSeenRootScanSessionId,
     });
 
@@ -11460,6 +11571,16 @@ class $$SongsTableFilterComposer
 
   ColumnFilters<int> get loudnessAnalyzedAt => $composableBuilder(
     column: $table.loudnessAnalyzedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get artworkSource => $composableBuilder(
+    column: $table.artworkSource,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get artworkUpdatedAt => $composableBuilder(
+    column: $table.artworkUpdatedAt,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -11683,6 +11804,16 @@ class $$SongsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get artworkSource => $composableBuilder(
+    column: $table.artworkSource,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get artworkUpdatedAt => $composableBuilder(
+    column: $table.artworkUpdatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get lastSeenRootScanSessionId => $composableBuilder(
     column: $table.lastSeenRootScanSessionId,
     builder: (column) => ColumnOrderings(column),
@@ -11861,6 +11992,16 @@ class $$SongsTableAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumn<int> get artworkSource => $composableBuilder(
+    column: $table.artworkSource,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get artworkUpdatedAt => $composableBuilder(
+    column: $table.artworkUpdatedAt,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<int> get lastSeenRootScanSessionId => $composableBuilder(
     column: $table.lastSeenRootScanSessionId,
     builder: (column) => column,
@@ -11936,6 +12077,8 @@ class $$SongsTableTableManager
                 Value<double?> albumPeak = const Value.absent(),
                 Value<int?> loudnessSource = const Value.absent(),
                 Value<int?> loudnessAnalyzedAt = const Value.absent(),
+                Value<int> artworkSource = const Value.absent(),
+                Value<int?> artworkUpdatedAt = const Value.absent(),
                 Value<int?> lastSeenRootScanSessionId = const Value.absent(),
               }) => SongsCompanion(
                 id: id,
@@ -11979,6 +12122,8 @@ class $$SongsTableTableManager
                 albumPeak: albumPeak,
                 loudnessSource: loudnessSource,
                 loudnessAnalyzedAt: loudnessAnalyzedAt,
+                artworkSource: artworkSource,
+                artworkUpdatedAt: artworkUpdatedAt,
                 lastSeenRootScanSessionId: lastSeenRootScanSessionId,
               ),
           createCompanionCallback:
@@ -12024,6 +12169,8 @@ class $$SongsTableTableManager
                 Value<double?> albumPeak = const Value.absent(),
                 Value<int?> loudnessSource = const Value.absent(),
                 Value<int?> loudnessAnalyzedAt = const Value.absent(),
+                Value<int> artworkSource = const Value.absent(),
+                Value<int?> artworkUpdatedAt = const Value.absent(),
                 Value<int?> lastSeenRootScanSessionId = const Value.absent(),
               }) => SongsCompanion.insert(
                 id: id,
@@ -12067,6 +12214,8 @@ class $$SongsTableTableManager
                 albumPeak: albumPeak,
                 loudnessSource: loudnessSource,
                 loudnessAnalyzedAt: loudnessAnalyzedAt,
+                artworkSource: artworkSource,
+                artworkUpdatedAt: artworkUpdatedAt,
                 lastSeenRootScanSessionId: lastSeenRootScanSessionId,
               ),
           withReferenceMapper: (p0) => p0

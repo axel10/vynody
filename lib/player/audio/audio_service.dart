@@ -308,6 +308,7 @@ class AudioService extends Notifier<AudioSnapshot> {
   final Map<String, SongPaletteProfile> _artworkPaletteProfiles = {};
   Future<void>? _artworkPalettesLoadFuture;
   bool _artworkPalettesLoaded = false;
+  int _artworkPalettesLoadGeneration = 0;
   Map<String, Color> _lastAppliedBaseThemeColors = const {};
   final Map<String, String> _nonMd5CoverHashCache = {};
   late final SettingsService settingsService;
@@ -2805,6 +2806,7 @@ class AudioService extends Notifier<AudioSnapshot> {
   void invalidateCachedArtwork(String? path) {
     if (path == null || path.isEmpty) return;
     syncArtworkCacheAfterReplace(_artworkCache, path: path, artworkBytes: null);
+    _nonMd5CoverHashCache.remove(path);
   }
 
   Uint8List? getCachedArtwork(String? path) {
@@ -3190,9 +3192,32 @@ class AudioService extends Notifier<AudioSnapshot> {
       await existing;
       return;
     }
+    await _loadArtworkPalettes(expectedGeneration: ++_artworkPalettesLoadGeneration);
+  }
+
+  /// 强制重新从数据库加载封面配色方案（例如跨设备同步完成后）。
+  ///
+  /// 先等待进行中的加载完成，再以递增世代号拉取最新全表并刷新当前曲目配色，
+  /// 避免旧加载结果后到达覆盖新数据。
+  Future<void> reloadArtworkPalettes() async {
+    final existing = _artworkPalettesLoadFuture;
+    if (existing != null) {
+      try {
+        await existing;
+      } catch (_) {}
+    }
+    final generation = ++_artworkPalettesLoadGeneration;
+    await _loadArtworkPalettes(expectedGeneration: generation);
+    if (!_disposed && generation == _artworkPalettesLoadGeneration) {
+      _refreshCurrentThemeColorsIfLoaded();
+    }
+  }
+
+  Future<void> _loadArtworkPalettes({required int expectedGeneration}) async {
     final future = () async {
       try {
         final rawMap = await _db.getAllArtworkPalettes();
+        if (expectedGeneration != _artworkPalettesLoadGeneration) return;
         _artworkPaletteProfiles.clear();
         for (final entry in rawMap.entries) {
           _artworkPaletteProfiles[entry.key] =
@@ -3202,7 +3227,9 @@ class AudioService extends Notifier<AudioSnapshot> {
       } catch (e) {
         debugPrint('[AudioService] Failed to load artwork palettes: $e');
       } finally {
-        _artworkPalettesLoadFuture = null;
+        if (expectedGeneration == _artworkPalettesLoadGeneration) {
+          _artworkPalettesLoadFuture = null;
+        }
       }
     }();
     _artworkPalettesLoadFuture = future;
@@ -3696,10 +3723,9 @@ class AudioService extends Notifier<AudioSnapshot> {
 
     if (themeColorsBlob != null && themeColorsBlob.isNotEmpty) {
       final colorsMap = ThemeColorHelper.blobToColors(themeColorsBlob);
+      // `_applyThemeColors` 内部已经套用定制配色并更新 `_dynamicStartColor` /
+      // `_dynamicEndColor`，此处不得再用原始 `colorsMap` 将其覆盖。
       _applyThemeColors(colorsMap);
-      _dynamicStartColor = colorsMap['dominant'] ?? colorsMap['vibrant'];
-      _dynamicEndColor =
-          (colorsMap['vibrant']?.withValues(alpha: 0.8)) ?? colorsMap['muted'];
       notifyListeners();
       return;
     }

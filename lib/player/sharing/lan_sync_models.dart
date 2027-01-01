@@ -1,7 +1,70 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// 跨设备同步的数据种类。
-enum LanSyncKind { lyrics, playlists }
+enum LanSyncKind { lyrics, playlists, metadata }
+
+/// 元数据同步中单个类目（如 `lyrics` / `palettes` / `customArtwork` / `videoCover`）
+/// 的结果明细。
+class LanSyncScopeResult {
+  final int matched;
+  final int added;
+  final int updated;
+  final int skipped;
+  final int missing;
+  final int ambiguous;
+  final int failed;
+  final List<String> missingSamples;
+  final List<String> ambiguousSamples;
+  final List<String> failedSamples;
+
+  const LanSyncScopeResult({
+    this.matched = 0,
+    this.added = 0,
+    this.updated = 0,
+    this.skipped = 0,
+    this.missing = 0,
+    this.ambiguous = 0,
+    this.failed = 0,
+    this.missingSamples = const [],
+    this.ambiguousSamples = const [],
+    this.failedSamples = const [],
+  });
+
+  bool get hasDetails => missing > 0 || ambiguous > 0 || failed > 0;
+
+  Map<String, dynamic> toJson() => {
+    'matched': matched,
+    'added': added,
+    'updated': updated,
+    'skipped': skipped,
+    'missing': missing,
+    'ambiguous': ambiguous,
+    'failed': failed,
+    if (missingSamples.isNotEmpty) 'missingSamples': missingSamples,
+    if (ambiguousSamples.isNotEmpty) 'ambiguousSamples': ambiguousSamples,
+    if (failedSamples.isNotEmpty) 'failedSamples': failedSamples,
+  };
+
+  factory LanSyncScopeResult.fromJson(Map<String, dynamic> json) {
+    List<String> samples(Object? raw) => raw is List
+        ? raw.whereType<String>().toList(growable: false)
+        : const [];
+    int intOr(Object? raw) => raw is int ? raw : 0;
+
+    return LanSyncScopeResult(
+      matched: intOr(json['matched']),
+      added: intOr(json['added']),
+      updated: intOr(json['updated']),
+      skipped: intOr(json['skipped']),
+      missing: intOr(json['missing']),
+      ambiguous: intOr(json['ambiguous']),
+      failed: intOr(json['failed']),
+      missingSamples: samples(json['missingSamples']),
+      ambiguousSamples: samples(json['ambiguousSamples']),
+      failedSamples: samples(json['failedSamples']),
+    );
+  }
+}
 
 /// [incoming] = 本机接收并落地；[outgoing] = 本机把数据交给对方。
 enum LanSyncDirection { incoming, outgoing }
@@ -24,12 +87,19 @@ class LanSyncReceipt {
   /// 命中了多首本地歌、无法收敛到唯一的条目数（同名不同版本 / 重复目录）。
   final int ambiguous;
 
+  /// 校验失败 / 超限 / 超时 / 首帧缺失导致未落库的条目数。
+  final int failed;
+
   /// 明细样本（最多 [maxSamples] 条），供结果卡片展开。
   ///
   /// 只带名字不带完整条目：结果卡片是给人看的，不是给程序消费的；
   /// 整库级别的未匹配清单会撑爆 UI，也不会有人真的逐条去补。
   final List<String> missingSamples;
   final List<String> ambiguousSamples;
+  final List<String> failedSamples;
+
+  /// 按类目拆分的回执明细（仅 [LanSyncKind.metadata] 使用）。
+  final Map<String, LanSyncScopeResult> scopeResults;
 
   final Duration elapsed;
   final String? deviceName;
@@ -45,17 +115,24 @@ class LanSyncReceipt {
     this.skipped = 0,
     this.missing = 0,
     this.ambiguous = 0,
+    this.failed = 0,
     this.missingSamples = const [],
     this.ambiguousSamples = const [],
+    this.failedSamples = const [],
+    this.scopeResults = const {},
     this.elapsed = Duration.zero,
     this.deviceName,
   });
 
   /// 有没有值得展开看的明细。没有的话结果卡片只是「新增 3 首」这种一句话。
-  bool get hasDetails => missing > 0 || ambiguous > 0;
+  bool get hasDetails =>
+      missing > 0 ||
+      ambiguous > 0 ||
+      failed > 0 ||
+      scopeResults.values.any((s) => s.hasDetails);
 
   /// 明细总数，用于 SnackBar 上提示「查看详情」。
-  int get detailCount => missing + ambiguous;
+  int get detailCount => missing + ambiguous + failed;
 
   Map<String, dynamic> toJson() => {
     'kind': kind.name,
@@ -66,8 +143,14 @@ class LanSyncReceipt {
     'skipped': skipped,
     'missing': missing,
     'ambiguous': ambiguous,
+    if (failed > 0) 'failed': failed,
     'missingSamples': missingSamples,
     'ambiguousSamples': ambiguousSamples,
+    if (failedSamples.isNotEmpty) 'failedSamples': failedSamples,
+    if (scopeResults.isNotEmpty)
+      'scopeResults': {
+        for (final entry in scopeResults.entries) entry.key: entry.value.toJson(),
+      },
     'elapsedMs': elapsed.inMilliseconds,
     if (deviceName != null) 'deviceName': deviceName,
     'finishedAtMs': DateTime.now().millisecondsSinceEpoch,
@@ -89,6 +172,16 @@ class LanSyncReceipt {
 
     int intOr(Object? raw, int fallback) => raw is int ? raw : fallback;
 
+    final rawScopes = json['scopeResults'];
+    final scopeResults = <String, LanSyncScopeResult>{};
+    if (rawScopes is Map) {
+      rawScopes.forEach((key, value) {
+        if (key is String && value is Map<String, dynamic>) {
+          scopeResults[key] = LanSyncScopeResult.fromJson(value);
+        }
+      });
+    }
+
     return LanSyncReceipt(
       kind: kind,
       direction: direction,
@@ -98,8 +191,11 @@ class LanSyncReceipt {
       skipped: intOr(json['skipped'], 0),
       missing: intOr(json['missing'], 0),
       ambiguous: intOr(json['ambiguous'], 0),
+      failed: intOr(json['failed'], 0),
       missingSamples: samples(json['missingSamples']),
       ambiguousSamples: samples(json['ambiguousSamples']),
+      failedSamples: samples(json['failedSamples']),
+      scopeResults: scopeResults,
       elapsed: Duration(milliseconds: intOr(json['elapsedMs'], 0)),
       deviceName: json['deviceName'] as String?,
     );
@@ -140,8 +236,15 @@ class LanSyncOutcome {
   /// 找到多首、无法收敛到唯一的条目数。
   final int ambiguous;
 
+  /// 校验失败 / 超限 / 超时 / 首帧缺失等原因导致的失败条目数。
+  final int failed;
+
   final List<String> missingSamples;
   final List<String> ambiguousSamples;
+  final List<String> failedSamples;
+
+  /// 按类目拆分的统计结果（仅元数据同步使用）。
+  final Map<String, LanSyncScopeResult> scopeResults;
 
   const LanSyncOutcome({
     this.containers = 0,
@@ -151,9 +254,62 @@ class LanSyncOutcome {
     this.skipped = 0,
     this.missing = 0,
     this.ambiguous = 0,
+    this.failed = 0,
     this.missingSamples = const [],
     this.ambiguousSamples = const [],
+    this.failedSamples = const [],
+    this.scopeResults = const {},
   });
+
+  Map<String, dynamic> toJson() => {
+    'containers': containers,
+    'matched': matched,
+    'added': added,
+    'updated': updated,
+    'skipped': skipped,
+    'missing': missing,
+    'ambiguous': ambiguous,
+    'failed': failed,
+    if (missingSamples.isNotEmpty) 'missingSamples': missingSamples,
+    if (ambiguousSamples.isNotEmpty) 'ambiguousSamples': ambiguousSamples,
+    if (failedSamples.isNotEmpty) 'failedSamples': failedSamples,
+    if (scopeResults.isNotEmpty)
+      'scopeResults': {
+        for (final entry in scopeResults.entries) entry.key: entry.value.toJson(),
+      },
+  };
+
+  factory LanSyncOutcome.fromJson(Map<String, dynamic> json) {
+    List<String> samples(Object? raw) => raw is List
+        ? raw.whereType<String>().toList(growable: false)
+        : const [];
+    int intOr(Object? raw) => raw is int ? raw : 0;
+
+    final rawScopes = json['scopeResults'];
+    final scopeResults = <String, LanSyncScopeResult>{};
+    if (rawScopes is Map) {
+      rawScopes.forEach((key, value) {
+        if (key is String && value is Map<String, dynamic>) {
+          scopeResults[key] = LanSyncScopeResult.fromJson(value);
+        }
+      });
+    }
+
+    return LanSyncOutcome(
+      containers: intOr(json['containers']),
+      matched: intOr(json['matched']),
+      added: intOr(json['added']),
+      updated: intOr(json['updated']),
+      skipped: intOr(json['skipped']),
+      missing: intOr(json['missing']),
+      ambiguous: intOr(json['ambiguous']),
+      failed: intOr(json['failed']),
+      missingSamples: samples(json['missingSamples']),
+      ambiguousSamples: samples(json['ambiguousSamples']),
+      failedSamples: samples(json['failedSamples']),
+      scopeResults: scopeResults,
+    );
+  }
 
   LanSyncReceipt toReceipt({
     required LanSyncKind kind,
@@ -170,8 +326,11 @@ class LanSyncOutcome {
       skipped: skipped,
       missing: missing,
       ambiguous: ambiguous,
+      failed: failed,
       missingSamples: missingSamples,
       ambiguousSamples: ambiguousSamples,
+      failedSamples: failedSamples,
+      scopeResults: scopeResults,
       elapsed: elapsed,
       deviceName: deviceName,
     );

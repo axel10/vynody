@@ -3255,5 +3255,153 @@
   },
   "paletteCustomNearColor": "Near Base",
   "paletteCustomFarColor": "Far Accent",
-  "paletteCustomConfirm": "Use Palette"
+  "paletteCustomConfirm": "Use Palette",
+  "syncMetadataToDeviceAction": "Sync Metadata to Device",
+  "metadataSyncDialogTitle": "Sync Metadata to {deviceName}",
+  "@metadataSyncDialogTitle": {
+    "placeholders": {
+      "deviceName": {
+        "type": "String"
+      }
+    }
+  },
+  "metadataSyncScopeLyrics": "Lyrics & Translations",
+  "metadataSyncScopePalettes": "Artwork Palettes",
+  "metadataSyncScopeArtwork": "Custom Artwork",
+  "metadataSyncScopeVideoCover": "Video Covers",
+  "metadataSyncScopeSummary": "{count} items · est. {size}",
+  "@metadataSyncScopeSummary": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "metadataSyncScopeSummaryWithBlobs": "{count} items · {blobs} files · est. {size}",
+  "@metadataSyncScopeSummaryWithBlobs": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "blobs": {
+        "type": "int"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "metadataSyncEmbeddedArtworkHint": "includes embedded originals to extract",
+  "metadataSyncEstimatedTotal": "Estimated Transfer Size",
+  "metadataSyncEstimateFootnote": "Estimates represent the local upper bound. Actual transfer size will be smaller after matching, conflict resolution, and deduplication.",
+  "metadataSyncLegacyPeerHint": "This device runs an older sync protocol and cannot receive palettes, artwork, or video covers. Downgraded to lyrics only.",
+  "metadataSyncStartAction": "Start Sync",
+  "incomingMetadataSyncTitle": "Incoming Metadata Sync",
+  "incomingMetadataSyncFrom": "{senderName} wants to sync metadata ({count} items, est. up to {size})",
+  "@incomingMetadataSyncFrom": {
+    "placeholders": {
+      "senderName": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "metadataSyncConflictTitle": "{count} conflicts with {deviceName}",
+  "@metadataSyncConflictTitle": {
+    "placeholders": {
+      "deviceName": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "metadataSyncConflictHint": "Choose a strategy per category, or expand to select individual items (checked items overwrite the target device). Categories are independent.",
+  "metadataSyncConflictSelectedCount": "Overwrite {selected}/{total}",
+  "@metadataSyncConflictSelectedCount": {
+    "placeholders": {
+      "selected": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "metadataSyncStrategySmart": "Smart merge",
+  "metadataSyncStrategyOverwriteAll": "Overwrite all",
+  "metadataSyncStrategySkipAll": "Skip all",
+  "metadataSyncConflictSenderTime": "Local",
+  "metadataSyncConflictLocalTime": "Target",
+  "metadataSyncConflictAbort": "Abort sync",
+  "metadataSyncConflictContinue": "Continue sync",
+  "lanSyncMetadataReceived": "Metadata received: {added} added, {updated} updated, {skipped} skipped",
+  "@lanSyncMetadataReceived": {
+    "placeholders": {
+      "added": {
+        "type": "int"
+      },
+      "updated": {
+        "type": "int"
+      },
+      "skipped": {
+        "type": "int"
+      }
+    }
+  },
+  "lanSyncMetadataSent": "Metadata synced: {added} added, {updated} updated, {skipped} skipped",
+  "@lanSyncMetadataSent": {
+    "placeholders": {
+      "added": {
+        "type": "int"
+      },
+      "updated": {
+        "type": "int"
+      },
+      "skipped": {
+        "type": "int"
+      }
+    }
+  },
+  "lanSyncResultFailed": "Failed",
+  "lanSyncResultFailedCount": "{count} items failed verification or transfer",
+  "@lanSyncResultFailedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "lanSyncScopeBreakdown": "Added {added} · Updated {updated} · Skipped {skipped} · Missing {missing} · Ambiguous {ambiguous} · Failed {failed}",
+  "@lanSyncScopeBreakdown": {
+    "placeholders": {
+      "added": {
+        "type": "int"
+      },
+      "updated": {
+        "type": "int"
+      },
+      "skipped": {
+        "type": "int"
+      },
+      "missing": {
+        "type": "int"
+      },
+      "ambiguous": {
+        "type": "int"
+      },
+      "failed": {
+        "type": "int"
+      }
+    }
+  }
 }

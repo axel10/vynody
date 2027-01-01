@@ -33,6 +33,36 @@ class SongSourceFlags {
   const SongSourceFlags._();
 }
 
+/// 封面来源标记（持久化于 `songs.artworkSource`）。
+class ArtworkSource {
+  /// 自动来源 / 未知（内嵌、目录封面、系统媒体库等）。
+  static const int auto = 0;
+
+  /// 用户显式设置的自定义静态封面（含跨设备同步接收）。
+  static const int userCustom = 1;
+
+  /// 封面补全来源（MusicBrainz / AcoustID）。
+  static const int coverCompletion = 2;
+
+  /// 视频封面首帧静态图。
+  static const int videoFirstFrame = 3;
+
+  const ArtworkSource._();
+}
+
+/// `artwork_palettes` 表带时间戳的完整记录。
+class ArtworkPaletteRecord {
+  final String artworkHash;
+  final Uint8List profileBlob;
+  final int updatedAtMillis;
+
+  const ArtworkPaletteRecord({
+    required this.artworkHash,
+    required this.profileBlob,
+    required this.updatedAtMillis,
+  });
+}
+
 @freezed
 abstract class SongMetadata with _$SongMetadata {
   const SongMetadata._();
@@ -79,6 +109,8 @@ abstract class SongMetadata with _$SongMetadata {
     double? albumPeak,
     int? loudnessSource,
     int? loudnessAnalyzedAt,
+    @Default(0) int artworkSource,
+    int? artworkUpdatedAt,
   }) = _SongMetadata;
 
   bool get isModified => isAppModified;
@@ -125,6 +157,8 @@ abstract class SongMetadata with _$SongMetadata {
       'albumPeak': albumPeak,
       'loudnessSource': loudnessSource,
       'loudnessAnalyzedAt': loudnessAnalyzedAt,
+      'artworkSource': artworkSource,
+      'artworkUpdatedAt': artworkUpdatedAt,
     };
   }
 
@@ -179,6 +213,8 @@ abstract class SongMetadata with _$SongMetadata {
       albumPeak: (map['albumPeak'] as num?)?.toDouble(),
       loudnessSource: map['loudnessSource'] as int?,
       loudnessAnalyzedAt: map['loudnessAnalyzedAt'] as int?,
+      artworkSource: (map['artworkSource'] as int?) ?? ArtworkSource.auto,
+      artworkUpdatedAt: map['artworkUpdatedAt'] as int?,
     );
   }
 }
@@ -938,6 +974,9 @@ class MetadataDatabase {
   Future<Map<String, Uint8List>> getAllArtworkPalettes() =>
       _db.getAllArtworkPalettes();
 
+  Future<List<ArtworkPaletteRecord>> getAllArtworkPaletteRecords() =>
+      _db.getAllArtworkPaletteRecords();
+
   Future<Uint8List?> getArtworkPalette(String artworkHash) =>
       _db.getArtworkPalette(artworkHash);
 
@@ -946,8 +985,55 @@ class MetadataDatabase {
     Uint8List profileBlob,
   ) => _db.upsertArtworkPalette(artworkHash, profileBlob);
 
+  Future<void> upsertArtworkPaletteWithTimestamp(
+    String artworkHash,
+    Uint8List profileBlob,
+    int updatedAtMillis,
+  ) => _db.upsertArtworkPaletteWithTimestamp(
+    artworkHash,
+    profileBlob,
+    updatedAtMillis,
+  );
+
+  Future<void> upsertArtworkPalettesBatch(List<ArtworkPaletteRecord> records) =>
+      _db.upsertArtworkPalettesBatch(records);
+
   Future<void> deleteArtworkPalette(String artworkHash) =>
       _db.deleteArtworkPalette(artworkHash);
+
+  Future<SongMetadata?> updateSongArtworkFields({
+    required String path,
+    String? artworkPath,
+    String? thumbnailPath,
+    int? artworkWidth,
+    int? artworkHeight,
+    Uint8List? themeColorsBlob,
+    bool? hasArtwork,
+    required int artworkSource,
+    int? artworkUpdatedAt,
+    bool updateVideoCoverPath = false,
+    String? videoCoverPath,
+  }) => _db.updateSongArtworkFields(
+    path: path,
+    artworkPath: artworkPath,
+    thumbnailPath: thumbnailPath,
+    artworkWidth: artworkWidth,
+    artworkHeight: artworkHeight,
+    themeColorsBlob: themeColorsBlob,
+    hasArtwork: hasArtwork,
+    artworkSource: artworkSource,
+    artworkUpdatedAt: artworkUpdatedAt,
+    updateVideoCoverPath: updateVideoCoverPath,
+    videoCoverPath: videoCoverPath,
+  );
+
+  Future<bool> isArtworkFileReferencedByOtherSong(
+    String filePath, {
+    String? excludingSongPath,
+  }) => _db.isArtworkFileReferencedByOtherSong(
+    filePath,
+    excludingSongPath: excludingSongPath,
+  );
 
   Future<int> enqueueScrobble(ScrobbleQueuesCompanion entry) =>
       _db.enqueueScrobble(entry);

@@ -1473,6 +1473,16 @@ class _MainLayoutState extends ConsumerState<MainLayout>
       }
     });
 
+    // Listen for incoming LAN metadata sync requests (v3)
+    ref.listen<IncomingMetadataSyncRequest?>(
+      incomingMetadataSyncRequestProvider,
+      (previous, next) {
+        if (next != null) {
+          showIncomingMetadataSyncDialog(context, next);
+        }
+      },
+    );
+
     // Listen for incoming LAN playlist requests
     ref.listen<IncomingPlaylistRequest?>(incomingPlaylistRequestProvider, (
       previous,

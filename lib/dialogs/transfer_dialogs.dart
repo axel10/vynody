@@ -14,6 +14,8 @@ import 'package:vynody/utils/blur_constants.dart';
 import 'package:vynody/utils/playlist_name.dart';
 import 'package:vynody/l10n/app_localizations.dart';
 
+import 'package:vynody/dialogs/metadata_sync_dialog.dart'
+    show formatMetadataSyncBytes;
 import 'package:vynody/utils/app_icons.dart';
 void showIncomingTransferDialog(BuildContext context, IncomingTransferRequest request) {
   final theme = Theme.of(context);
@@ -153,6 +155,120 @@ void showIncomingTransferDialog(BuildContext context, IncomingTransferRequest re
               ],
             );
           },
+        ),
+      );
+    },
+  );
+}
+
+void showIncomingMetadataSyncDialog(
+  BuildContext context,
+  IncomingMetadataSyncRequest request,
+) {
+  final theme = Theme.of(context);
+  showDialog(
+    context: context,
+    barrierDismissible: false,
+    builder: (dialogContext) {
+      final l10n = AppLocalizations.of(dialogContext)!;
+      final scopeLabels = request.scopes
+          .map(
+            (scope) => switch (scope) {
+              LanMetadataScope.lyrics => l10n.metadataSyncScopeLyrics,
+              LanMetadataScope.palettes => l10n.metadataSyncScopePalettes,
+              LanMetadataScope.customArtwork => l10n.metadataSyncScopeArtwork,
+              LanMetadataScope.videoCover => l10n.metadataSyncScopeVideoCover,
+            },
+          )
+          .join(' · ');
+      final message = l10n.incomingMetadataSyncFrom(
+        request.senderName,
+        request.summary.totalItems,
+        formatMetadataSyncBytes(request.summary.totalBytes),
+      );
+
+      return AppBackdropFilter(
+        filter: AppBlur.mediumFilter,
+        child: AlertDialog(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(24),
+            side: BorderSide(
+              color: theme.colorScheme.outlineVariant.withValues(alpha: 0.45),
+            ),
+          ),
+          title: Row(
+            children: [
+              Icon(
+                AppIcons.pick(AppIcons.cloudUpload, Icons.sync_rounded),
+                color: theme.colorScheme.primary,
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  l10n.incomingMetadataSyncTitle,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 18,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                message,
+                style: TextStyle(
+                  color: theme.colorScheme.onSurface,
+                  fontSize: 14,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                scopeLabels,
+                style: TextStyle(
+                  color: theme.colorScheme.onSurfaceVariant,
+                  fontSize: 12,
+                ),
+              ),
+            ],
+          ),
+          actionsPadding: const EdgeInsets.symmetric(
+            horizontal: 16,
+            vertical: 12,
+          ),
+          actions: [
+            OutlinedButton(
+              style: OutlinedButton.styleFrom(
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10),
+                ),
+              ),
+              onPressed: () {
+                Navigator.of(dialogContext).pop();
+                request.onDecision(false);
+              },
+              child: Text(l10n.reject),
+            ),
+            const SizedBox(width: 8),
+            FilledButton(
+              style: FilledButton.styleFrom(
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10),
+                ),
+              ),
+              onPressed: () {
+                Navigator.of(dialogContext).pop();
+                request.onDecision(true);
+              },
+              child: Text(
+                l10n.accept,
+                style: const TextStyle(fontWeight: FontWeight.bold),
+              ),
+            ),
+          ],
         ),
       );
     },

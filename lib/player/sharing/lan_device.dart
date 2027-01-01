@@ -30,6 +30,9 @@ class LanDevice {
   /// 是否可以直接用 v2 的分块 / gzip 通道。
   bool get supportsChunkedSync => syncProtocol >= 2;
 
+  /// 是否支持 v3 跨设备元数据同步（配色 / 自定义封面 / 视频封面 / 冲突预检）。
+  bool get supportsMetadataSync => syncProtocol >= 3;
+
   LanDevice copyWith({
     String? id,
     String? name,

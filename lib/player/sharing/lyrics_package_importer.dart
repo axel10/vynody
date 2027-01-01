@@ -29,6 +29,7 @@ class LyricsPackageImporter {
   Future<LyricsImportOutcome> import({
     required String localCacheKey,
     required Map<String, dynamic> incomingPackage,
+    bool forceOverwrite = false,
   }) async {
     final rawIncomingLyrics =
         incomingPackage['lyrics_cache'] as Map<String, dynamic>?;
@@ -44,37 +45,53 @@ class LyricsPackageImporter {
 
     final localLyrics = await _db.getLyricsCache(localCacheKey);
 
-    // 内容指纹短路：内容一样、只是 `updatedAtMillis` 不同时不重写。
-    // 不做这道判断的话，同一份歌词会因为「远端时间戳较新」被整条覆盖一遍，
-    // 连带刷新本地时间戳、让后续冲突判定偏向远端。
-    final incomingHash = incomingPackage['content_hash'] as String?;
-    if (localLyrics != null &&
-        incomingHash != null &&
-        incomingHash == lyricsContentHashOf(localLyrics)) {
-      return LyricsImportOutcome.skipped;
-    }
+    final LyricsImportOutcome outcome;
+    if (forceOverwrite) {
+      outcome = localLyrics == null
+          ? LyricsImportOutcome.added
+          : LyricsImportOutcome.updated;
+    } else {
+      // 内容指纹短路：内容一样、只是 `updatedAtMillis` 不同时不重写。
+      // 不做这道判断的话，同一份歌词会因为「远端时间戳较新」被整条覆盖一遍，
+      // 连带刷新本地时间戳、让后续冲突判定偏向远端。
+      final incomingHash = incomingPackage['content_hash'] as String?;
+      if (localLyrics != null &&
+          incomingHash != null &&
+          incomingHash == lyricsContentHashOf(localLyrics)) {
+        return LyricsImportOutcome.skipped;
+      }
 
-    final outcome = decideLyricsImport(
-      localSource: localLyrics?.source,
-      localUpdatedAtMillis: localLyrics?.updatedAtMillis ?? 0,
-      incomingSource: incomingLyrics.source,
-      incomingUpdatedAtMillis: incomingLyrics.updatedAtMillis,
-    );
-    if (outcome == LyricsImportOutcome.skipped) {
-      return LyricsImportOutcome.skipped;
+      outcome = decideLyricsImport(
+        localSource: localLyrics?.source,
+        localUpdatedAtMillis: localLyrics?.updatedAtMillis ?? 0,
+        incomingSource: incomingLyrics.source,
+        incomingUpdatedAtMillis: incomingLyrics.updatedAtMillis,
+      );
+      if (outcome == LyricsImportOutcome.skipped) {
+        return LyricsImportOutcome.skipped;
+      }
     }
 
     debugPrint(
       '[LyricsPackageImporter] ${outcome.name} lyrics for cacheKey: '
       '$localCacheKey (incoming=${incomingLyrics.source.dbValue}, '
       'local=${localLyrics?.source.dbValue ?? 'none'}, '
-      'translations=${incomingTranslations.length})',
+      'translations=${incomingTranslations.length}, force=$forceOverwrite)',
     );
 
     // toImported 固定丢弃远端自增主键（会按 id 命中本地另一首歌的行）与本机
     // 用户选的展示语言（设备级偏好，不随同步走）。
+    final imported = incomingLyrics.toImported(cacheKey: localCacheKey);
+    final effectiveUpdatedAt = forceOverwrite && localLyrics != null
+        ? _bumpTimestamp(
+            incoming: imported.updatedAtMillis,
+            local: localLyrics.updatedAtMillis,
+          )
+        : imported.updatedAtMillis;
     await _db.insertOrUpdateLyricsCache(
-      incomingLyrics.toImported(cacheKey: localCacheKey),
+      effectiveUpdatedAt == imported.updatedAtMillis
+          ? imported
+          : imported.copyWith(updatedAtMillis: effectiveUpdatedAt),
     );
 
     // 译文按 (cacheKey, languageCode) 逐条合并，绝不整表清空 —— 一首歌可以
@@ -85,5 +102,14 @@ class LyricsPackageImporter {
     ).merge(cacheKey: localCacheKey, incoming: incomingTranslations);
 
     return outcome;
+  }
+
+  static int _bumpTimestamp({required int incoming, required int local}) {
+    final now = DateTime.now().millisecondsSinceEpoch;
+    var result = incoming > now ? incoming : now;
+    if (result <= local) {
+      result = local + 1;
+    }
+    return result;
   }
 }

@@ -4889,5 +4889,153 @@
   },
   "paletteCustomNearColor": "近端底色",
   "paletteCustomFarColor": "远端氛围色",
-  "paletteCustomConfirm": "使用此配色"
+  "paletteCustomConfirm": "使用此配色",
+  "syncMetadataToDeviceAction": "同步元数据至该设备",
+  "metadataSyncDialogTitle": "同步元数据至 {deviceName}",
+  "@metadataSyncDialogTitle": {
+    "placeholders": {
+      "deviceName": {
+        "type": "String"
+      }
+    }
+  },
+  "metadataSyncScopeLyrics": "歌词与译文",
+  "metadataSyncScopePalettes": "封面配色方案",
+  "metadataSyncScopeArtwork": "自定义封面",
+  "metadataSyncScopeVideoCover": "视频封面",
+  "metadataSyncScopeSummary": "{count} 项 · 预计 {size}",
+  "@metadataSyncScopeSummary": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "metadataSyncScopeSummaryWithBlobs": "{count} 项 · {blobs} 个文件 · 预计 {size}",
+  "@metadataSyncScopeSummaryWithBlobs": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "blobs": {
+        "type": "int"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "metadataSyncEmbeddedArtworkHint": "含内嵌原图待提取",
+  "metadataSyncEstimatedTotal": "预计传输总量",
+  "metadataSyncEstimateFootnote": "预估值为本地候选上限，实际传输量在对端曲目匹配、冲突裁决与内容去重后会更小。",
+  "metadataSyncLegacyPeerHint": "对端设备版本较低，暂不支持配色、封面与视频同步，已自动降级为仅同步歌词。",
+  "metadataSyncStartAction": "开始同步",
+  "incomingMetadataSyncTitle": "收到元数据同步请求",
+  "incomingMetadataSyncFrom": "{senderName} 请求同步元数据（共 {count} 项，预计上限 {size}）",
+  "@incomingMetadataSyncFrom": {
+    "placeholders": {
+      "senderName": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "metadataSyncConflictTitle": "与 {deviceName} 存在 {count} 项冲突",
+  "@metadataSyncConflictTitle": {
+    "placeholders": {
+      "deviceName": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "metadataSyncConflictHint": "请按类目选择处理方式，或展开列表逐条勾选（勾选表示以本机覆盖对端）。不同类目互不影响。",
+  "metadataSyncConflictSelectedCount": "覆盖 {selected}/{total}",
+  "@metadataSyncConflictSelectedCount": {
+    "placeholders": {
+      "selected": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "metadataSyncStrategySmart": "智能合并",
+  "metadataSyncStrategyOverwriteAll": "全部覆盖",
+  "metadataSyncStrategySkipAll": "全部跳过",
+  "metadataSyncConflictSenderTime": "本机",
+  "metadataSyncConflictLocalTime": "对端",
+  "metadataSyncConflictAbort": "中止同步",
+  "metadataSyncConflictContinue": "继续同步",
+  "lanSyncMetadataReceived": "已接收元数据：新增 {added}，更新 {updated}，跳过 {skipped}",
+  "@lanSyncMetadataReceived": {
+    "placeholders": {
+      "added": {
+        "type": "int"
+      },
+      "updated": {
+        "type": "int"
+      },
+      "skipped": {
+        "type": "int"
+      }
+    }
+  },
+  "lanSyncMetadataSent": "已同步元数据：新增 {added}，更新 {updated}，跳过 {skipped}",
+  "@lanSyncMetadataSent": {
+    "placeholders": {
+      "added": {
+        "type": "int"
+      },
+      "updated": {
+        "type": "int"
+      },
+      "skipped": {
+        "type": "int"
+      }
+    }
+  },
+  "lanSyncResultFailed": "失败",
+  "lanSyncResultFailedCount": "其中 {count} 项传输或校验失败",
+  "@lanSyncResultFailedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "lanSyncScopeBreakdown": "新增 {added} · 更新 {updated} · 跳过 {skipped} · 未匹配 {missing} · 多候选 {ambiguous} · 失败 {failed}",
+  "@lanSyncScopeBreakdown": {
+    "placeholders": {
+      "added": {
+        "type": "int"
+      },
+      "updated": {
+        "type": "int"
+      },
+      "skipped": {
+        "type": "int"
+      },
+      "missing": {
+        "type": "int"
+      },
+      "ambiguous": {
+        "type": "int"
+      },
+      "failed": {
+        "type": "int"
+      }
+    }
+  }
 }

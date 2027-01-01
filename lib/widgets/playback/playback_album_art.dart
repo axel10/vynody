@@ -195,13 +195,22 @@ class PlaybackAlbumArt extends ConsumerWidget {
           );
           final newArtPath = info?['artworkPath'] as String?;
           final newThumbPath = info?['thumbnailPath'] as String?;
+          final newWidth = info?['width'] as int?;
+          final newHeight = info?['height'] as int?;
+          final newThemeColorsBlob = info?['themeColorsBlob'] as Uint8List?;
           final db = MetadataDatabase();
           final existing = await db.getSongMetadata(currentMusic.path);
           if (existing != null) {
             final oldVideo = existing.videoCoverPath;
+            final oldArtwork = existing.artworkPath;
             final updatedMeta = existing.copyWith(
               artworkPath: newArtPath ?? existing.artworkPath,
               thumbnailPath: newThumbPath ?? existing.thumbnailPath,
+              artworkWidth: newWidth ?? existing.artworkWidth,
+              artworkHeight: newHeight ?? existing.artworkHeight,
+              themeColorsBlob: newThemeColorsBlob ?? existing.themeColorsBlob,
+              artworkSource: ArtworkSource.userCustom,
+              artworkUpdatedAt: DateTime.now().millisecondsSinceEpoch,
               videoCoverPath: null,
               hasArtwork: true,
               isAppModified: true,
@@ -211,6 +220,15 @@ class PlaybackAlbumArt extends ConsumerWidget {
                   updatedMeta,
                   artworkBytes: imgBytes,
                 );
+            if (oldArtwork != null &&
+                oldArtwork.isNotEmpty &&
+                newArtPath != null &&
+                oldArtwork != newArtPath) {
+              await MetadataHelper.deleteArtworkFileIfUnreferenced(
+                oldArtwork,
+                excludingSongPath: currentMusic.path,
+              );
+            }
             if (oldVideo != null && oldVideo.isNotEmpty) {
               await VideoCoverService.deleteIfUnreferenced(oldVideo);
             }
