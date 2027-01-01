@@ -3419,9 +3419,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get syncLyricsToDeviceAction => '기기로 가사 동기화';
 
   @override
-  String get syncLyricsFromDeviceAction => '기기에서 가사 동기화';
-
-  @override
   String loadDevicesError(Object error) {
     return '기기 로드 실패: $error';
   }
@@ -3452,14 +3449,6 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get accept => '수락';
-
-  @override
-  String get incomingLyricsExportTitle => '가사 내보내기 요청';
-
-  @override
-  String incomingLyricsExportFrom(Object senderName) {
-    return '\"$senderName\" 기기에서 가사 라이브러리 읽기 및 내보내기를 요청했습니다.';
-  }
 
   @override
   String get incomingLyricsImportTitle => '가사 가져오기 요청';
@@ -4958,9 +4947,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get sendPlaylistsToDeviceAction => '기기로 재생목록 전송';
 
   @override
-  String get pullPlaylistsFromDeviceAction => '이 기기에서 재생목록 가져오기';
-
-  @override
   String get selectPlaylistsToSend => '전송할 재생목록 선택';
 
   @override
@@ -4974,18 +4960,8 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
-  String pullPlaylistsSuccess(int count) {
-    return '$count개의 재생목록을 가져왔습니다';
-  }
-
-  @override
   String sendPlaylistsFailed(String error) {
     return '재생목록 전송 실패: $error';
-  }
-
-  @override
-  String pullPlaylistsFailed(String error) {
-    return '재생목록 가져오기 실패: $error';
   }
 
   @override
@@ -4994,15 +4970,7 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
-  String syncingPlaylistsFromDevice(String device) {
-    return '\"$device\" 기기에서 재생목록 가져오는 중...';
-  }
-
-  @override
   String get incomingPlaylistImportTitle => '재생목록 공유 요청 수신';
-
-  @override
-  String get incomingPlaylistExportTitle => '재생목록 내보내기 요청 수신';
 
   @override
   String incomingPlaylistImportFrom(
@@ -5011,11 +4979,6 @@ class AppLocalizationsKo extends AppLocalizations {
     int songsCount,
   ) {
     return '\"$senderName\" 기기에서 $count개의 재생목록(총 $songsCount곡)을 보내려고 합니다.';
-  }
-
-  @override
-  String incomingPlaylistExportFrom(String senderName) {
-    return '\"$senderName\" 기기에서 재생목록 읽기 및 동기화를 요청했습니다.';
   }
 
   @override
@@ -5895,9 +5858,6 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get lanSyncProgressTransferring => '전송 중';
-
-  @override
-  String get lanSyncProgressWaitingPeer => '상대 기기의 확인을 기다리는 중…';
 
   @override
   String get lanSyncProgressImporting => '가져오는 중';

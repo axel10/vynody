@@ -143,19 +143,15 @@ final incomingRequestProvider =
       IncomingRequestNotifier.new,
     );
 
-enum IncomingLyricsRequestType { importLyrics, exportLyrics }
-
 class IncomingLyricsRequest {
   final String senderId;
   final String senderName;
-  final IncomingLyricsRequestType type;
   final int lyricsCount;
   final void Function(bool accepted) onDecision;
 
   IncomingLyricsRequest({
     required this.senderId,
     required this.senderName,
-    required this.type,
     this.lyricsCount = 0,
     required this.onDecision,
   });
@@ -173,12 +169,9 @@ final incomingLyricsRequestProvider =
       IncomingLyricsRequestNotifier.new,
     );
 
-enum IncomingPlaylistRequestType { importPlaylists, exportPlaylists }
-
 class IncomingPlaylistRequest {
   final String senderId;
   final String senderName;
-  final IncomingPlaylistRequestType type;
   final int playlistCount;
   final int songsCount;
   final void Function(bool accepted) onDecision;
@@ -186,7 +179,6 @@ class IncomingPlaylistRequest {
   IncomingPlaylistRequest({
     required this.senderId,
     required this.senderName,
-    required this.type,
     this.playlistCount = 0,
     this.songsCount = 0,
     required this.onDecision,
@@ -1205,12 +1197,8 @@ class SharingService {
         await _handleTransferRequest(request);
       } else if (method == 'POST' && path == '/api/transfer/upload') {
         await _handleTransferUpload(request);
-      } else if (method == 'GET' && path == '/api/lyrics/export') {
-        await _handleExportLyrics(request);
       } else if (method == 'POST' && path == '/api/lyrics/import') {
         await _handleImportLyrics(request);
-      } else if (method == 'GET' && path == '/api/playlists/export') {
-        await _handleExportPlaylists(request);
       } else if (method == 'POST' && path == '/api/playlists/import') {
         await _handleImportPlaylists(request);
       } else if (method == 'POST' && path == '/api/remote/pair') {
@@ -1374,8 +1362,7 @@ class SharingService {
     _armIncomingProgressTimeout();
   }
 
-  /// 换阶段。没有进行中的任务时是 no-op —— 同一条收集逻辑被
-  /// 「主动推送」和「对端拉取」共用，后者不一定有进度对话框。
+  /// 换阶段。没有进行中的任务时是 no-op。
   void _progressStage(LanSyncStage stage, {int? processed, int? total}) {
     _progress?.setStage(stage, processed: processed, total: total);
   }
@@ -2821,7 +2808,7 @@ class SharingService {
     );
   }
 
-  /// 收集本机所有「有歌词」的曲目，供推送与导出共用。
+  /// 收集本机所有「有歌词」的曲目，供推送使用。
   ///
   /// 先把 cacheKey 全算出来，再用两次批量查询取缓存与译文。旧实现是逐首
   /// `getLyricsCache` + `getLyricsTranslationCaches`：3000 首就是 6000 次
@@ -3003,127 +2990,6 @@ class SharingService {
     }
   }
 
-  Future<LanSyncOutcome> pullLyricsFromDevice(LanDevice targetDevice) {
-    return _runSyncExclusive(
-      'lyrics-pull/${targetDevice.id}',
-      LanSyncKind.lyrics,
-      () async {
-        _beginProgress(
-          LanSyncKind.lyrics,
-          LanSyncDirection.outgoing,
-          targetDevice.name,
-        );
-        try {
-          return await _pullLyricsFromDevice(targetDevice);
-        } finally {
-          _endProgress();
-        }
-      },
-    );
-  }
-
-  Future<LanSyncOutcome> _pullLyricsFromDevice(LanDevice targetDevice) async {
-    // 拉取时本地在等对端把整包发过来，期间没有任何可量化的进度。
-    _progressStage(LanSyncStage.waitingPeer);
-    final client = TlsCertificateService.createPinnedHttpClient(
-      expectedFingerprint: targetDevice.certFingerprint,
-    );
-    client.connectionTimeout = const Duration(seconds: 5);
-    try {
-      final formattedHost = formatHostForUrl(targetDevice.ip);
-      final encodedSenderId = Uri.encodeComponent(_deviceId);
-      final encodedSenderName = Uri.encodeComponent(_deviceName);
-      final uri = Uri.parse(
-        'https://$formattedHost:${targetDevice.httpPort}/api/lyrics/export?sender_id=$encodedSenderId&sender_name=$encodedSenderName',
-      );
-      final request = await client.getUrl(uri);
-      final response = await request.close().timeout(LanSyncLimits.readTimeout);
-
-      if (response.statusCode == HttpStatus.ok) {
-        final body = await utf8.decoder
-            .bind(response)
-            .join()
-            .timeout(LanSyncLimits.readTimeout);
-        final json = jsonDecode(body) as Map<String, dynamic>;
-        if (json['accepted'] == false) {
-          throw Exception('rejected');
-        }
-
-        final lyrics = json['lyrics'] as List<dynamic>? ?? [];
-        return await _importLyricsList(lyrics);
-      } else if (response.statusCode == HttpStatus.forbidden) {
-        throw Exception('rejected');
-      } else {
-        throw Exception('Server returned status code ${response.statusCode}');
-      }
-    } finally {
-      client.close();
-    }
-  }
-
-  Future<void> _handleExportLyrics(HttpRequest request) async {
-    final senderId = request.uri.queryParameters['sender_id'] ?? 'unknown';
-    final senderName = request.uri.queryParameters['sender_name'] ?? 'Unknown';
-
-    final completer = Completer<bool>();
-    _ref
-        .read(incomingLyricsRequestProvider.notifier)
-        .setRequest(
-          IncomingLyricsRequest(
-            senderId: senderId,
-            senderName: senderName,
-            type: IncomingLyricsRequestType.exportLyrics,
-            onDecision: (accepted) {
-              completer.complete(accepted);
-              _ref
-                  .read(incomingLyricsRequestProvider.notifier)
-                  .setRequest(null);
-            },
-          ),
-        );
-
-    final accepted = await completer.future;
-    if (!accepted) {
-      request.response.statusCode = HttpStatus.forbidden;
-      request.response.headers.contentType = ContentType.json;
-      request.response.write(
-        jsonEncode({'accepted': false, 'reason': 'Request rejected by user'}),
-      );
-      await request.response.close();
-      return;
-    }
-
-    // 与推送方向共用同一个收集器：批量查询、内容指纹、载荷结构都只有一份。
-    final packages = await _collectLyricsPackages();
-    final exportedList = packages
-        .map((package) => package.toJson())
-        .toList(growable: false);
-
-    request.response.statusCode = HttpStatus.ok;
-    request.response.headers.contentType = ContentType.json;
-    request.response.write(
-      jsonEncode({
-        'version': kLanSyncProtocolVersion,
-        'accepted': true,
-        'lyrics': exportedList,
-      }),
-    );
-    await request.response.close();
-
-    // 导出方向（对端来拉取）在这台设备上也给一条回执，否则用户点完「接受」
-    // 同样什么都看不到。
-    if (exportedList.isNotEmpty) {
-      _publishReceipt(
-        LanSyncReceipt(
-          kind: LanSyncKind.lyrics,
-          direction: LanSyncDirection.outgoing,
-          added: exportedList.length,
-          deviceName: senderName,
-        ),
-      );
-    }
-  }
-
   /// 收歌词导入请求。
   ///
   /// 兼容两种格式：
@@ -3277,7 +3143,6 @@ class SharingService {
           IncomingLyricsRequest(
             senderId: senderId,
             senderName: senderName,
-            type: IncomingLyricsRequestType.importLyrics,
             lyricsCount: itemCount,
             onDecision: (accepted) {
               if (!completer.isCompleted) completer.complete(accepted);
@@ -3445,67 +3310,6 @@ class SharingService {
     }
   }
 
-  Future<LanSyncOutcome> pullPlaylistsFromDevice(
-    LanDevice targetDevice,
-  ) {
-    return _runSyncExclusive(
-      'playlists-pull/${targetDevice.id}',
-      LanSyncKind.playlists,
-      () async {
-        _beginProgress(
-          LanSyncKind.playlists,
-          LanSyncDirection.outgoing,
-          targetDevice.name,
-        );
-        try {
-          return await _pullPlaylistsFromDevice(targetDevice);
-        } finally {
-          _endProgress();
-        }
-      },
-    );
-  }
-
-  Future<LanSyncOutcome> _pullPlaylistsFromDevice(
-    LanDevice targetDevice,
-  ) async {
-    _progressStage(LanSyncStage.waitingPeer);
-    final client = TlsCertificateService.createPinnedHttpClient(
-      expectedFingerprint: targetDevice.certFingerprint,
-    );
-    client.connectionTimeout = const Duration(seconds: 5);
-    try {
-      final formattedHost = formatHostForUrl(targetDevice.ip);
-      final encodedSenderId = Uri.encodeComponent(_deviceId);
-      final encodedSenderName = Uri.encodeComponent(_deviceName);
-      final uri = Uri.parse(
-        'https://$formattedHost:${targetDevice.httpPort}/api/playlists/export?sender_id=$encodedSenderId&sender_name=$encodedSenderName',
-      );
-      final request = await client.getUrl(uri);
-      final response = await request.close().timeout(LanSyncLimits.readTimeout);
-
-      if (response.statusCode == HttpStatus.ok) {
-        final body = await utf8.decoder
-            .bind(response)
-            .join()
-            .timeout(LanSyncLimits.readTimeout);
-        final json = jsonDecode(body) as Map<String, dynamic>;
-        if (json['accepted'] == false) {
-          throw Exception('rejected');
-        }
-
-        final playlistsJson = json['playlists'] as List<dynamic>? ?? [];
-        return await _importPlaylistsPayload(playlistsJson);
-      } else if (response.statusCode == HttpStatus.forbidden) {
-        throw Exception('rejected');
-      } else {
-        throw Exception('Server returned status code ${response.statusCode}');
-      }
-    } finally {
-      client.close();
-    }
-  }
-
   Future<LanSyncOutcome> _importPlaylistsPayload(
     List<dynamic> playlistsJson,
   ) async {
@@ -3599,80 +3403,6 @@ class SharingService {
     final normalized = entry.path.replaceAll('\\', '/');
     final name = normalized.split('/').last;
     return name.isEmpty ? entry.path : name;
-  }
-
-  Future<void> _handleExportPlaylists(HttpRequest request) async {
-    final senderId = request.uri.queryParameters['sender_id'] ?? 'unknown';
-    final senderName = request.uri.queryParameters['sender_name'] ?? 'Unknown';
-
-    final completer = Completer<bool>();
-    _ref
-        .read(incomingPlaylistRequestProvider.notifier)
-        .setRequest(
-          IncomingPlaylistRequest(
-            senderId: senderId,
-            senderName: senderName,
-            type: IncomingPlaylistRequestType.exportPlaylists,
-            onDecision: (accepted) {
-              completer.complete(accepted);
-              _ref
-                  .read(incomingPlaylistRequestProvider.notifier)
-                  .setRequest(null);
-            },
-          ),
-        );
-
-    final accepted = await completer.future;
-    if (!accepted) {
-      request.response.statusCode = HttpStatus.forbidden;
-      request.response.headers.contentType = ContentType.json;
-      request.response.write(
-        jsonEncode({'accepted': false, 'reason': 'Request rejected by user'}),
-      );
-      await request.response.close();
-      return;
-    }
-
-    final playlists = _ref.read(playlistServiceProvider).playlists;
-    final scannerRoots = _ref.read(scannerServiceProvider).rootPaths;
-    final List<Map<String, dynamic>> exportedList = [];
-
-    for (final playlist in playlists) {
-      if (playlist.songs.isNotEmpty) {
-        exportedList.add({
-          'id': playlist.id,
-          'name': playlist.name,
-          'm3u_content': M3uUtils.generate(
-            playlist.songs,
-            playlistName: playlist.name,
-            rootPaths: scannerRoots,
-          ),
-          'songs_count': playlist.songs.length,
-        });
-      }
-    }
-
-    request.response.statusCode = HttpStatus.ok;
-    request.response.headers.contentType = ContentType.json;
-    request.response.write(
-      jsonEncode({'accepted': true, 'playlists': exportedList}),
-    );
-    await request.response.close();
-
-    if (exportedList.isNotEmpty) {
-      _publishReceipt(
-        LanSyncReceipt(
-          kind: LanSyncKind.playlists,
-          direction: LanSyncDirection.outgoing,
-          containers: exportedList.length,
-          added: exportedList.fold<int>(
-            0,
-            (sum, item) => sum + (item['songs_count'] as int? ?? 0),
-          ),
-          deviceName: senderName,
-        ),
-      );
-    }
   }
 
   Future<void> _handleImportPlaylists(HttpRequest request) async {
@@ -3824,7 +3554,6 @@ class SharingService {
           IncomingPlaylistRequest(
             senderId: senderId,
             senderName: senderName,
-            type: IncomingPlaylistRequestType.importPlaylists,
             playlistCount: playlists.length,
             songsCount: totalSongs,
             onDecision: (accepted) {

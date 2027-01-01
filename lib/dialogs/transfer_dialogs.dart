@@ -166,16 +166,11 @@ void showIncomingLyricsDialog(BuildContext context, IncomingLyricsRequest reques
     barrierDismissible: false,
     builder: (context) {
       final l10n = AppLocalizations.of(context)!;
-      final isExport = request.type == IncomingLyricsRequestType.exportLyrics;
-      final title = isExport
-          ? l10n.incomingLyricsExportTitle
-          : l10n.incomingLyricsImportTitle;
-      final message = isExport
-          ? l10n.incomingLyricsExportFrom(request.senderName)
-          : l10n.incomingLyricsImportFrom(
-              request.senderName,
-              '${request.lyricsCount}',
-            );
+      final title = l10n.incomingLyricsImportTitle;
+      final message = l10n.incomingLyricsImportFrom(
+        request.senderName,
+        '${request.lyricsCount}',
+      );
 
       return AppBackdropFilter(
         filter: AppBlur.mediumFilter,
@@ -248,18 +243,12 @@ void showIncomingPlaylistDialog(
     barrierDismissible: false,
     builder: (context) {
       final l10n = AppLocalizations.of(context)!;
-      final isExport =
-          request.type == IncomingPlaylistRequestType.exportPlaylists;
-      final title = isExport
-          ? l10n.incomingPlaylistExportTitle
-          : l10n.incomingPlaylistImportTitle;
-      final message = isExport
-          ? l10n.incomingPlaylistExportFrom(request.senderName)
-          : l10n.incomingPlaylistImportFrom(
-              request.senderName,
-              request.playlistCount,
-              request.songsCount,
-            );
+      final title = l10n.incomingPlaylistImportTitle;
+      final message = l10n.incomingPlaylistImportFrom(
+        request.senderName,
+        request.playlistCount,
+        request.songsCount,
+      );
 
       return AppBackdropFilter(
         filter: AppBlur.mediumFilter,

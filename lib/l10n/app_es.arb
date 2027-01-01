@@ -1281,7 +1281,6 @@
   "sendMusicFiles": "Enviar archivos de música",
   "sendFolder": "Enviar carpeta",
   "syncLyricsToDeviceAction": "Sincronizar letras a este dispositivo",
-  "syncLyricsFromDeviceAction": "Sincronizar letras desde este dispositivo",
   "@loadDevicesError": {
     "description": "Error message when loading devices fails",
     "placeholders": {
@@ -1316,14 +1315,6 @@
   "receiveFileHint": "Los archivos recibidos se guardarán automáticamente en la carpeta de música local y se agregarán a la biblioteca.",
   "reject": "Rechazar",
   "accept": "Aceptar",
-  "incomingLyricsExportTitle": "Solicitud de exportación de letras",
-  "@incomingLyricsExportFrom": {
-    "description": "Who requested to export/read lyrics",
-    "placeholders": {
-      "senderName": {}
-    }
-  },
-  "incomingLyricsExportFrom": "El dispositivo \"{senderName}\" solicitó leer y exportar la biblioteca de letras.",
   "incomingLyricsImportTitle": "Solicitud de importación de letras",
   "@incomingLyricsImportFrom": {
     "description": "Who requested to import/push lyrics",
@@ -1930,19 +1921,13 @@
   "exportPlaylistFailed": "Error al exportar lista: {error}",
   "noSongsInPlaylist": "No hay canciones en la lista",
   "sendPlaylistsToDeviceAction": "Enviar listas al dispositivo",
-  "pullPlaylistsFromDeviceAction": "Obtener listas de este dispositivo",
   "selectPlaylistsToSend": "Seleccionar listas para enviar",
   "sendPlaylistsSuccess": "{count} lista(s) enviada(s) con éxito",
   "receivePlaylistsSuccess": "{count} lista(s) recibida(s) con éxito",
-  "pullPlaylistsSuccess": "{count} lista(s) importada(s) con éxito",
   "sendPlaylistsFailed": "Error al enviar listas: {error}",
-  "pullPlaylistsFailed": "Error al obtener listas: {error}",
   "syncingPlaylistsToDevice": "Enviando listas a «{device}»...",
-  "syncingPlaylistsFromDevice": "Obteniendo listas de «{device}»...",
   "incomingPlaylistImportTitle": "Solicitud de listas de reproducción",
-  "incomingPlaylistExportTitle": "Solicitud de exportación de listas",
   "incomingPlaylistImportFrom": "El dispositivo «{senderName}» desea enviarle {count} listas ({songsCount} canciones).",
-  "incomingPlaylistExportFrom": "El dispositivo «{senderName}» solicitó leer y sincronizar sus listas.",
   "noPlaylistsAvailable": "No hay listas disponibles",
   "playlistRequestRejected": "La solicitud de listas fue rechazada",
   "windowsAudioOutputTitle": "Modo de salida de audio (Windows)",
@@ -2236,7 +2221,6 @@
   "lanSyncErrorSessionExpired": "La sesión de transferencia caducó. Inténtalo de nuevo.",
   "lanSyncProgressPreparing": "Preparando lo que se va a sincronizar…",
   "lanSyncProgressTransferring": "Transfiriendo",
-  "lanSyncProgressWaitingPeer": "Esperando al otro dispositivo…",
   "lanSyncProgressImporting": "Importando",
   "lanSyncProgressIngesting": "Añadiendo a la biblioteca…",
   "lanSyncProgressCount": "{processed}/{total}",

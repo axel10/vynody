@@ -13,9 +13,6 @@ enum LanSyncStage {
   /// 正在收发数据（分块传输）。
   transferring,
 
-  /// 已经发出去了，等对端确认。
-  waitingPeer,
-
   /// 正在把收到的条目落到本地库（匹配 + 写库）。
   importing,
 

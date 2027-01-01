@@ -8,7 +8,7 @@ import 'package:vynody/player/sharing/lyrics_translation_importer.dart';
 /// 把对端的一个歌词包落到本地数据库。
 ///
 /// 唯一实现。两条链路共用：
-/// - 歌词同步（`/api/lyrics/import` 与 `GET /api/lyrics/export` 的落地）
+/// - 歌词同步（`/api/lyrics/import` 的落地）
 /// - 文件传输（`TransferFileItem.lyricsPackage`）
 ///
 /// 承载的是**重新扫描也拿不到的数据**：歌词正文与逐字行、全部语言的译文、

@@ -143,7 +143,6 @@ class _LanSyncProgressDialogState
     final String stageText = switch (stage) {
       LanSyncStage.preparing => l10n.lanSyncProgressPreparing,
       LanSyncStage.transferring => l10n.lanSyncProgressTransferring,
-      LanSyncStage.waitingPeer => l10n.lanSyncProgressWaitingPeer,
       LanSyncStage.importing => l10n.lanSyncProgressImporting,
       LanSyncStage.ingesting => l10n.lanSyncProgressIngesting,
     };

@@ -3569,10 +3569,6 @@ class AppLocalizationsEs extends AppLocalizations {
       'Sincronizar letras a este dispositivo';
 
   @override
-  String get syncLyricsFromDeviceAction =>
-      'Sincronizar letras desde este dispositivo';
-
-  @override
   String loadDevicesError(Object error) {
     return 'Error al cargar dispositivos: $error';
   }
@@ -3605,14 +3601,6 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get accept => 'Aceptar';
-
-  @override
-  String get incomingLyricsExportTitle => 'Solicitud de exportación de letras';
-
-  @override
-  String incomingLyricsExportFrom(Object senderName) {
-    return 'El dispositivo \"$senderName\" solicitó leer y exportar la biblioteca de letras.';
-  }
 
   @override
   String get incomingLyricsImportTitle => 'Solicitud de importación de letras';
@@ -5189,10 +5177,6 @@ class AppLocalizationsEs extends AppLocalizations {
   String get sendPlaylistsToDeviceAction => 'Enviar listas al dispositivo';
 
   @override
-  String get pullPlaylistsFromDeviceAction =>
-      'Obtener listas de este dispositivo';
-
-  @override
   String get selectPlaylistsToSend => 'Seleccionar listas para enviar';
 
   @override
@@ -5206,18 +5190,8 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
-  String pullPlaylistsSuccess(int count) {
-    return '$count lista(s) importada(s) con éxito';
-  }
-
-  @override
   String sendPlaylistsFailed(String error) {
     return 'Error al enviar listas: $error';
-  }
-
-  @override
-  String pullPlaylistsFailed(String error) {
-    return 'Error al obtener listas: $error';
   }
 
   @override
@@ -5226,17 +5200,8 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
-  String syncingPlaylistsFromDevice(String device) {
-    return 'Obteniendo listas de «$device»...';
-  }
-
-  @override
   String get incomingPlaylistImportTitle =>
       'Solicitud de listas de reproducción';
-
-  @override
-  String get incomingPlaylistExportTitle =>
-      'Solicitud de exportación de listas';
 
   @override
   String incomingPlaylistImportFrom(
@@ -5245,11 +5210,6 @@ class AppLocalizationsEs extends AppLocalizations {
     int songsCount,
   ) {
     return 'El dispositivo «$senderName» desea enviarle $count listas ($songsCount canciones).';
-  }
-
-  @override
-  String incomingPlaylistExportFrom(String senderName) {
-    return 'El dispositivo «$senderName» solicitó leer y sincronizar sus listas.';
   }
 
   @override
@@ -6171,9 +6131,6 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get lanSyncProgressTransferring => 'Transfiriendo';
-
-  @override
-  String get lanSyncProgressWaitingPeer => 'Esperando al otro dispositivo…';
 
   @override
   String get lanSyncProgressImporting => 'Importando';

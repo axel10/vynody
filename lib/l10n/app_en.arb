@@ -1338,7 +1338,6 @@
   "sendMusicFiles": "Send Music Files",
   "sendFolder": "Send Folder",
   "syncLyricsToDeviceAction": "Sync Lyrics to Device",
-  "syncLyricsFromDeviceAction": "Sync Lyrics from Device",
   "@loadDevicesError": {
     "description": "Error message when loading devices fails",
     "placeholders": {
@@ -1373,14 +1372,6 @@
   "receiveFileHint": "Received files will be saved to the music folder and added to the library.",
   "reject": "Reject",
   "accept": "Accept",
-  "incomingLyricsExportTitle": "Lyrics Export Request",
-  "@incomingLyricsExportFrom": {
-    "description": "Who requested to export/read lyrics",
-    "placeholders": {
-      "senderName": {}
-    }
-  },
-  "incomingLyricsExportFrom": "Device \"{senderName}\" requested to read and export your lyrics library.",
   "incomingLyricsImportTitle": "Lyrics Import Request",
   "@incomingLyricsImportFrom": {
     "description": "Who requested to import/push lyrics",
@@ -2252,10 +2243,6 @@
   "@sendPlaylistsToDeviceAction": {
     "description": "Action to send playlists to LAN device"
   },
-  "pullPlaylistsFromDeviceAction": "Pull Playlists from Device",
-  "@pullPlaylistsFromDeviceAction": {
-    "description": "Action to pull playlists from LAN device"
-  },
   "selectPlaylistsToSend": "Select Playlists to Send",
   "@selectPlaylistsToSend": {
     "description": "Dialog title for selecting playlists to send"
@@ -2278,27 +2265,9 @@
       }
     }
   },
-  "pullPlaylistsSuccess": "Successfully imported {count} playlist(s)",
-  "@pullPlaylistsSuccess": {
-    "description": "Pull playlists success message",
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "sendPlaylistsFailed": "Failed to send playlists: {error}",
   "@sendPlaylistsFailed": {
     "description": "Send playlists failed message",
-    "placeholders": {
-      "error": {
-        "type": "String"
-      }
-    }
-  },
-  "pullPlaylistsFailed": "Failed to pull playlists: {error}",
-  "@pullPlaylistsFailed": {
-    "description": "Pull playlists failed message",
     "placeholders": {
       "error": {
         "type": "String"
@@ -2314,22 +2283,9 @@
       }
     }
   },
-  "syncingPlaylistsFromDevice": "Pulling playlists from \"{device}\"...",
-  "@syncingPlaylistsFromDevice": {
-    "description": "Toast when starting to pull playlists from device",
-    "placeholders": {
-      "device": {
-        "type": "String"
-      }
-    }
-  },
   "incomingPlaylistImportTitle": "Playlist Share Request",
   "@incomingPlaylistImportTitle": {
     "description": "Title for incoming playlist import prompt"
-  },
-  "incomingPlaylistExportTitle": "Playlist Export Request",
-  "@incomingPlaylistExportTitle": {
-    "description": "Title for incoming playlist export prompt"
   },
   "incomingPlaylistImportFrom": "Device \"{senderName}\" wants to send you {count} playlists ({songsCount} songs).",
   "@incomingPlaylistImportFrom": {
@@ -2343,15 +2299,6 @@
       },
       "songsCount": {
         "type": "int"
-      }
-    }
-  },
-  "incomingPlaylistExportFrom": "Device \"{senderName}\" requested to read and sync your playlists.",
-  "@incomingPlaylistExportFrom": {
-    "description": "Message for incoming playlist export prompt",
-    "placeholders": {
-      "senderName": {
-        "type": "String"
       }
     }
   },
@@ -2637,7 +2584,6 @@
   "lanSyncErrorSessionExpired": "The transfer session expired. Please try again.",
   "lanSyncProgressPreparing": "Preparing what to sync…",
   "lanSyncProgressTransferring": "Transferring",
-  "lanSyncProgressWaitingPeer": "Waiting for the other device…",
   "lanSyncProgressImporting": "Importing",
   "lanSyncProgressIngesting": "Adding to library…",
   "lanSyncProgressCount": "{processed}/{total}",
@@ -2934,9 +2880,30 @@
   "cloudBackupNoTargetTitle": "No backup target configured",
   "cloudBackupNoTargetSubtitle": "Add a WebDAV or SMB target to start backing up.",
   "cloudBackupLastBackup": "Last backup: {time} · {target}",
-  "@cloudBackupLastBackup": {"placeholders": {"time": {"type": "String"}, "target": {"type": "String"}}},
+  "@cloudBackupLastBackup": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      },
+      "target": {
+        "type": "String"
+      }
+    }
+  },
   "cloudBackupLastSummary": "{settings} settings · {lyrics} lyrics · {playlists} playlists",
-  "@cloudBackupLastSummary": {"placeholders": {"settings": {"type": "int"}, "lyrics": {"type": "int"}, "playlists": {"type": "int"}}},
+  "@cloudBackupLastSummary": {
+    "placeholders": {
+      "settings": {
+        "type": "int"
+      },
+      "lyrics": {
+        "type": "int"
+      },
+      "playlists": {
+        "type": "int"
+      }
+    }
+  },
   "cloudBackupNeverBackedUp": "No backup on the current target yet",
   "cloudBackupBackupNow": "Back up now",
   "cloudBackupAddTarget": "Add backup target",
@@ -2948,11 +2915,32 @@
   "cloudBackupScopePlaylists": "Playlists",
   "cloudBackupScopePlaylistsDesc": "All playlists and favorites; songs are matched by metadata on restore",
   "cloudBackupSettingsCount": "{count} items",
-  "@cloudBackupSettingsCount": {"placeholders": {"count": {"type": "int"}}},
+  "@cloudBackupSettingsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "cloudBackupLyricsCount": "{lyrics} lyrics · {translations} translations",
-  "@cloudBackupLyricsCount": {"placeholders": {"lyrics": {"type": "int"}, "translations": {"type": "int"}}},
+  "@cloudBackupLyricsCount": {
+    "placeholders": {
+      "lyrics": {
+        "type": "int"
+      },
+      "translations": {
+        "type": "int"
+      }
+    }
+  },
   "cloudBackupPlaylistsCount": "{count} playlists",
-  "@cloudBackupPlaylistsCount": {"placeholders": {"count": {"type": "int"}}},
+  "@cloudBackupPlaylistsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "cloudBackupTargetsTitle": "Backup targets",
   "cloudBackupNoTargets": "No backup targets yet",
   "cloudBackupActiveTag": "Current",
@@ -2962,7 +2950,13 @@
   "cloudBackupDeleteTargetConfirm": "Delete this backup target? Existing backup files in the cloud will not be removed.",
   "cloudBackupConnectionSuccess": "Connection successful",
   "cloudBackupConnectionFailed": "Connection failed: {error}",
-  "@cloudBackupConnectionFailed": {"placeholders": {"error": {"type": "String"}}},
+  "@cloudBackupConnectionFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
   "cloudBackupTargetTypeWebdav": "WebDAV",
   "cloudBackupTargetTypeSmb": "SMB",
   "cloudBackupTargetTypeGdrive": "Google Drive",
@@ -2977,13 +2971,58 @@
   "cloudBackupRestoreEmpty": "No backup files in the remote folder yet",
   "cloudBackupPreviewTitle": "Restore preview",
   "cloudBackupPreviewSource": "Source: {device} · {appVersion} · {time}",
-  "@cloudBackupPreviewSource": {"placeholders": {"device": {"type": "String"}, "appVersion": {"type": "String"}, "time": {"type": "String"}}},
+  "@cloudBackupPreviewSource": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      },
+      "appVersion": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
   "cloudBackupPreviewSettings": "Settings: {count} items will be written",
-  "@cloudBackupPreviewSettings": {"placeholders": {"count": {"type": "int"}}},
+  "@cloudBackupPreviewSettings": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "cloudBackupPreviewLyrics": "Lyrics: {added} new, {modified} changed, {unchanged} unchanged",
-  "@cloudBackupPreviewLyrics": {"placeholders": {"added": {"type": "int"}, "modified": {"type": "int"}, "unchanged": {"type": "int"}}},
+  "@cloudBackupPreviewLyrics": {
+    "placeholders": {
+      "added": {
+        "type": "int"
+      },
+      "modified": {
+        "type": "int"
+      },
+      "unchanged": {
+        "type": "int"
+      }
+    }
+  },
   "cloudBackupPreviewPlaylists": "Playlists: {count}; {matched} songs matched, {missing} missing, {ambiguous} ambiguous",
-  "@cloudBackupPreviewPlaylists": {"placeholders": {"count": {"type": "int"}, "matched": {"type": "int"}, "missing": {"type": "int"}, "ambiguous": {"type": "int"}}},
+  "@cloudBackupPreviewPlaylists": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "matched": {
+        "type": "int"
+      },
+      "missing": {
+        "type": "int"
+      },
+      "ambiguous": {
+        "type": "int"
+      }
+    }
+  },
   "cloudBackupPreviewNoScope": "This backup contains no restorable data",
   "cloudBackupRestoreLyricsPolicy": "Lyrics conflict handling",
   "cloudBackupLyricsKeepLocal": "Keep existing local lyrics",
@@ -3000,18 +3039,81 @@
   "cloudBackupProgressList": "Reading cloud backups…",
   "cloudBackupProgressDownload": "Downloading and parsing backup…",
   "cloudBackupBackupSuccess": "Backup complete: {settings} settings, {lyrics} lyrics, {playlists} playlists",
-  "@cloudBackupBackupSuccess": {"placeholders": {"settings": {"type": "int"}, "lyrics": {"type": "int"}, "playlists": {"type": "int"}}},
+  "@cloudBackupBackupSuccess": {
+    "placeholders": {
+      "settings": {
+        "type": "int"
+      },
+      "lyrics": {
+        "type": "int"
+      },
+      "playlists": {
+        "type": "int"
+      }
+    }
+  },
   "cloudBackupBackupFailed": "Backup failed: {error}",
-  "@cloudBackupBackupFailed": {"placeholders": {"error": {"type": "String"}}},
+  "@cloudBackupBackupFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
   "cloudBackupRestoreFailed": "Restore failed: {error}",
-  "@cloudBackupRestoreFailed": {"placeholders": {"error": {"type": "String"}}},
+  "@cloudBackupRestoreFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
   "cloudBackupRestoreDoneTitle": "Restore complete",
   "cloudBackupRestoreSettingsSummary": "Settings written: {count}",
-  "@cloudBackupRestoreSettingsSummary": {"placeholders": {"count": {"type": "int"}}},
+  "@cloudBackupRestoreSettingsSummary": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "cloudBackupRestoreLyricsSummary": "Lyrics: {added} added, {updated} updated, {unchanged} unchanged, {translations} translations written",
-  "@cloudBackupRestoreLyricsSummary": {"placeholders": {"added": {"type": "int"}, "updated": {"type": "int"}, "unchanged": {"type": "int"}, "translations": {"type": "int"}}},
+  "@cloudBackupRestoreLyricsSummary": {
+    "placeholders": {
+      "added": {
+        "type": "int"
+      },
+      "updated": {
+        "type": "int"
+      },
+      "unchanged": {
+        "type": "int"
+      },
+      "translations": {
+        "type": "int"
+      }
+    }
+  },
   "cloudBackupRestorePlaylistsSummary": "Playlists: {created} created, {updated} updated, {songsAdded} songs added, {missing} missing, {ambiguous} ambiguous",
-  "@cloudBackupRestorePlaylistsSummary": {"placeholders": {"created": {"type": "int"}, "updated": {"type": "int"}, "songsAdded": {"type": "int"}, "missing": {"type": "int"}, "ambiguous": {"type": "int"}}},
+  "@cloudBackupRestorePlaylistsSummary": {
+    "placeholders": {
+      "created": {
+        "type": "int"
+      },
+      "updated": {
+        "type": "int"
+      },
+      "songsAdded": {
+        "type": "int"
+      },
+      "missing": {
+        "type": "int"
+      },
+      "ambiguous": {
+        "type": "int"
+      }
+    }
+  },
   "cloudBackupRestartNeeded": "Some settings take effect after restarting the app.",
   "cloudBackupMissingSamples": "Unmatched songs (sample)",
   "cloudBackupAmbiguousSamples": "Ambiguous songs (sample)",
@@ -3030,9 +3132,24 @@
   "cloudBackupTargetSaved": "Backup target saved",
   "cloudBackupTargetDeleted": "Backup target deleted",
   "cloudBackupTargetTestFailed": "Test failed: {error}",
-  "@cloudBackupTargetTestFailed": {"placeholders": {"error": {"type": "String"}}},
+  "@cloudBackupTargetTestFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
   "cloudBackupRemoteFileSize": "{size} · {time}",
-  "@cloudBackupRemoteFileSize": {"placeholders": {"size": {"type": "String"}, "time": {"type": "String"}}},
+  "@cloudBackupRemoteFileSize": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
   "updateNow": "Update now",
   "updateOnExit": "Update on exit",
   "updateRestartNow": "Restart and update now",
@@ -3089,7 +3206,13 @@
   "aiPalettePrimaryBadge": "Primary",
   "aiPaletteAlternativeBadge": "Alternative",
   "aiPaletteSchemeSwitchedAlbum": "Updated palette scheme for {count} tracks in this album",
-  "@aiPaletteSchemeSwitchedAlbum": {"placeholders": {"count": {"type": "int"}}},
+  "@aiPaletteSchemeSwitchedAlbum": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "aiPaletteRegenerate": "Regenerate",
   "aiPaletteApply": "Apply Palette",
   "aiPaletteOverwriteConfirmTitle": "Existing AI Palette",
@@ -3098,7 +3221,13 @@
   "aiPaletteContinueGenerateAction": "Continue Generating",
   "aiPaletteAppliedSuccess": "Applied the selected AI palette",
   "aiPaletteAppliedToAlbum": "Applied the selected AI palette to {count} tracks in this album",
-  "@aiPaletteAppliedToAlbum": {"placeholders": {"count": {"type": "int"}}},
+  "@aiPaletteAppliedToAlbum": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "aiPaletteResetToDefault": "Restore Default Palette",
   "aiPaletteResetSuccess": "Restored the default extracted palette",
   "aiPaletteResetFailed": "Unable to restore the default palette. Please verify artwork access.",
@@ -3117,7 +3246,13 @@
   "paletteCustomHexInvalid": "Enter a 6-digit hex code, e.g. #1E293B",
   "paletteCustomColorWheel": "Color Wheel",
   "paletteCustomMeshSlot": "Color {index}",
-  "@paletteCustomMeshSlot": {"placeholders": {"index": {"type": "int"}}},
+  "@paletteCustomMeshSlot": {
+    "placeholders": {
+      "index": {
+        "type": "int"
+      }
+    }
+  },
   "paletteCustomNearColor": "Near Base",
   "paletteCustomFarColor": "Far Accent",
   "paletteCustomConfirm": "Use Palette"

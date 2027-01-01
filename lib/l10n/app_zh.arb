@@ -1954,7 +1954,6 @@
   "sendMusicFiles": "发送音乐文件",
   "sendFolder": "发送文件夹",
   "syncLyricsToDeviceAction": "同步歌词至该设备",
-  "syncLyricsFromDeviceAction": "从该设备同步歌词",
   "@loadDevicesError": {
     "description": "Error message when loading devices fails",
     "placeholders": {
@@ -1989,14 +1988,6 @@
   "receiveFileHint": "提示：接收后文件将自动保存至本地音乐文件夹并加入媒体库。",
   "reject": "拒绝",
   "accept": "接收",
-  "incomingLyricsExportTitle": "收到歌词导出读取请求",
-  "@incomingLyricsExportFrom": {
-    "description": "Who requested to export/read lyrics",
-    "placeholders": {
-      "senderName": {}
-    }
-  },
-  "incomingLyricsExportFrom": "设备 \"{senderName}\" 申请读取并导出您设备上的歌词库。",
   "incomingLyricsImportTitle": "收到歌词导入更新请求",
   "@incomingLyricsImportFrom": {
     "description": "Who requested to import/push lyrics",
@@ -3097,10 +3088,6 @@
   "@sendPlaylistsToDeviceAction": {
     "description": "Action to send playlists to LAN device"
   },
-  "pullPlaylistsFromDeviceAction": "从该设备拉取播放列表",
-  "@pullPlaylistsFromDeviceAction": {
-    "description": "Action to pull playlists from LAN device"
-  },
   "selectPlaylistsToSend": "选择要发送的播放列表",
   "@selectPlaylistsToSend": {
     "description": "Dialog title for selecting playlists to send"
@@ -3123,27 +3110,9 @@
       }
     }
   },
-  "pullPlaylistsSuccess": "成功导入 {count} 个播放列表",
-  "@pullPlaylistsSuccess": {
-    "description": "Pull playlists success message",
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "sendPlaylistsFailed": "发送播放列表失败: {error}",
   "@sendPlaylistsFailed": {
     "description": "Send playlists failed message",
-    "placeholders": {
-      "error": {
-        "type": "String"
-      }
-    }
-  },
-  "pullPlaylistsFailed": "拉取播放列表失败: {error}",
-  "@pullPlaylistsFailed": {
-    "description": "Pull playlists failed message",
     "placeholders": {
       "error": {
         "type": "String"
@@ -3159,22 +3128,9 @@
       }
     }
   },
-  "syncingPlaylistsFromDevice": "正在从“{device}”拉取播放列表...",
-  "@syncingPlaylistsFromDevice": {
-    "description": "Toast when starting to pull playlists from device",
-    "placeholders": {
-      "device": {
-        "type": "String"
-      }
-    }
-  },
   "incomingPlaylistImportTitle": "收到播放列表共享请求",
   "@incomingPlaylistImportTitle": {
     "description": "Title for incoming playlist import prompt"
-  },
-  "incomingPlaylistExportTitle": "收到播放列表导出请求",
-  "@incomingPlaylistExportTitle": {
-    "description": "Title for incoming playlist export prompt"
   },
   "incomingPlaylistImportFrom": "设备 “{senderName}” 请求向您发送 {count} 个播放列表（共 {songsCount} 首歌曲）。",
   "@incomingPlaylistImportFrom": {
@@ -3188,15 +3144,6 @@
       },
       "songsCount": {
         "type": "int"
-      }
-    }
-  },
-  "incomingPlaylistExportFrom": "设备 “{senderName}” 申请读取并同步您设备上的播放列表。",
-  "@incomingPlaylistExportFrom": {
-    "description": "Message for incoming playlist export prompt",
-    "placeholders": {
-      "senderName": {
-        "type": "String"
       }
     }
   },
@@ -4095,10 +4042,6 @@
   "@lanSyncProgressTransferring": {
     "description": "Progress dialog: transferring data"
   },
-  "lanSyncProgressWaitingPeer": "等待对方确认…",
-  "@lanSyncProgressWaitingPeer": {
-    "description": "Progress dialog: waiting for the peer device"
-  },
   "lanSyncProgressImporting": "正在导入",
   "@lanSyncProgressImporting": {
     "description": "Progress dialog: writing received items locally"
@@ -4571,9 +4514,30 @@
   "cloudBackupNoTargetTitle": "尚未配置备份目标",
   "cloudBackupNoTargetSubtitle": "添加 WebDAV 或 SMB 目标后即可开始备份。",
   "cloudBackupLastBackup": "上次备份：{time} · {target}",
-  "@cloudBackupLastBackup": {"placeholders": {"time": {"type": "String"}, "target": {"type": "String"}}},
+  "@cloudBackupLastBackup": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      },
+      "target": {
+        "type": "String"
+      }
+    }
+  },
   "cloudBackupLastSummary": "设置 {settings} 项 · 歌词 {lyrics} 条 · 歌单 {playlists} 个",
-  "@cloudBackupLastSummary": {"placeholders": {"settings": {"type": "int"}, "lyrics": {"type": "int"}, "playlists": {"type": "int"}}},
+  "@cloudBackupLastSummary": {
+    "placeholders": {
+      "settings": {
+        "type": "int"
+      },
+      "lyrics": {
+        "type": "int"
+      },
+      "playlists": {
+        "type": "int"
+      }
+    }
+  },
   "cloudBackupNeverBackedUp": "当前目标尚未备份",
   "cloudBackupBackupNow": "立即备份",
   "cloudBackupAddTarget": "添加备份目标",
@@ -4585,11 +4549,32 @@
   "cloudBackupScopePlaylists": "歌单",
   "cloudBackupScopePlaylistsDesc": "全部歌单与收藏夹，恢复时按元数据匹配本地曲目",
   "cloudBackupSettingsCount": "{count} 项",
-  "@cloudBackupSettingsCount": {"placeholders": {"count": {"type": "int"}}},
+  "@cloudBackupSettingsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "cloudBackupLyricsCount": "{lyrics} 条歌词 · {translations} 条译文",
-  "@cloudBackupLyricsCount": {"placeholders": {"lyrics": {"type": "int"}, "translations": {"type": "int"}}},
+  "@cloudBackupLyricsCount": {
+    "placeholders": {
+      "lyrics": {
+        "type": "int"
+      },
+      "translations": {
+        "type": "int"
+      }
+    }
+  },
   "cloudBackupPlaylistsCount": "{count} 个歌单",
-  "@cloudBackupPlaylistsCount": {"placeholders": {"count": {"type": "int"}}},
+  "@cloudBackupPlaylistsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "cloudBackupTargetsTitle": "备份目标",
   "cloudBackupNoTargets": "还没有备份目标",
   "cloudBackupActiveTag": "当前",
@@ -4599,7 +4584,13 @@
   "cloudBackupDeleteTargetConfirm": "删除该备份目标？云端已有备份文件不会被删除。",
   "cloudBackupConnectionSuccess": "连接成功",
   "cloudBackupConnectionFailed": "连接失败：{error}",
-  "@cloudBackupConnectionFailed": {"placeholders": {"error": {"type": "String"}}},
+  "@cloudBackupConnectionFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
   "cloudBackupTargetTypeWebdav": "WebDAV",
   "cloudBackupTargetTypeSmb": "SMB",
   "cloudBackupTargetTypeGdrive": "Google Drive",
@@ -4614,13 +4605,58 @@
   "cloudBackupRestoreEmpty": "云端目录里还没有备份文件",
   "cloudBackupPreviewTitle": "恢复预览",
   "cloudBackupPreviewSource": "来源：{device} · {appVersion} · {time}",
-  "@cloudBackupPreviewSource": {"placeholders": {"device": {"type": "String"}, "appVersion": {"type": "String"}, "time": {"type": "String"}}},
+  "@cloudBackupPreviewSource": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      },
+      "appVersion": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
   "cloudBackupPreviewSettings": "设置项：{count} 项将被写入",
-  "@cloudBackupPreviewSettings": {"placeholders": {"count": {"type": "int"}}},
+  "@cloudBackupPreviewSettings": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "cloudBackupPreviewLyrics": "歌词：新增 {added}，修改 {modified}，未变 {unchanged}",
-  "@cloudBackupPreviewLyrics": {"placeholders": {"added": {"type": "int"}, "modified": {"type": "int"}, "unchanged": {"type": "int"}}},
+  "@cloudBackupPreviewLyrics": {
+    "placeholders": {
+      "added": {
+        "type": "int"
+      },
+      "modified": {
+        "type": "int"
+      },
+      "unchanged": {
+        "type": "int"
+      }
+    }
+  },
   "cloudBackupPreviewPlaylists": "歌单：{count} 个；匹配歌曲 {matched} 首，未命中 {missing} 首，多候选 {ambiguous} 首",
-  "@cloudBackupPreviewPlaylists": {"placeholders": {"count": {"type": "int"}, "matched": {"type": "int"}, "missing": {"type": "int"}, "ambiguous": {"type": "int"}}},
+  "@cloudBackupPreviewPlaylists": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "matched": {
+        "type": "int"
+      },
+      "missing": {
+        "type": "int"
+      },
+      "ambiguous": {
+        "type": "int"
+      }
+    }
+  },
   "cloudBackupPreviewNoScope": "该备份不包含可恢复的数据",
   "cloudBackupRestoreLyricsPolicy": "歌词冲突处理",
   "cloudBackupLyricsKeepLocal": "保留本地已有歌词",
@@ -4637,18 +4673,81 @@
   "cloudBackupProgressList": "正在读取云端备份…",
   "cloudBackupProgressDownload": "正在下载并解析备份…",
   "cloudBackupBackupSuccess": "备份完成：{settings} 项设置、{lyrics} 条歌词、{playlists} 个歌单",
-  "@cloudBackupBackupSuccess": {"placeholders": {"settings": {"type": "int"}, "lyrics": {"type": "int"}, "playlists": {"type": "int"}}},
+  "@cloudBackupBackupSuccess": {
+    "placeholders": {
+      "settings": {
+        "type": "int"
+      },
+      "lyrics": {
+        "type": "int"
+      },
+      "playlists": {
+        "type": "int"
+      }
+    }
+  },
   "cloudBackupBackupFailed": "备份失败：{error}",
-  "@cloudBackupBackupFailed": {"placeholders": {"error": {"type": "String"}}},
+  "@cloudBackupBackupFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
   "cloudBackupRestoreFailed": "恢复失败：{error}",
-  "@cloudBackupRestoreFailed": {"placeholders": {"error": {"type": "String"}}},
+  "@cloudBackupRestoreFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
   "cloudBackupRestoreDoneTitle": "恢复完成",
   "cloudBackupRestoreSettingsSummary": "设置项写入 {count} 项",
-  "@cloudBackupRestoreSettingsSummary": {"placeholders": {"count": {"type": "int"}}},
+  "@cloudBackupRestoreSettingsSummary": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "cloudBackupRestoreLyricsSummary": "歌词：新增 {added}，更新 {updated}，未变 {unchanged}，写入译文 {translations}",
-  "@cloudBackupRestoreLyricsSummary": {"placeholders": {"added": {"type": "int"}, "updated": {"type": "int"}, "unchanged": {"type": "int"}, "translations": {"type": "int"}}},
+  "@cloudBackupRestoreLyricsSummary": {
+    "placeholders": {
+      "added": {
+        "type": "int"
+      },
+      "updated": {
+        "type": "int"
+      },
+      "unchanged": {
+        "type": "int"
+      },
+      "translations": {
+        "type": "int"
+      }
+    }
+  },
   "cloudBackupRestorePlaylistsSummary": "歌单：新建 {created}，更新 {updated}，新增歌曲 {songsAdded}，未命中 {missing}，多候选 {ambiguous}",
-  "@cloudBackupRestorePlaylistsSummary": {"placeholders": {"created": {"type": "int"}, "updated": {"type": "int"}, "songsAdded": {"type": "int"}, "missing": {"type": "int"}, "ambiguous": {"type": "int"}}},
+  "@cloudBackupRestorePlaylistsSummary": {
+    "placeholders": {
+      "created": {
+        "type": "int"
+      },
+      "updated": {
+        "type": "int"
+      },
+      "songsAdded": {
+        "type": "int"
+      },
+      "missing": {
+        "type": "int"
+      },
+      "ambiguous": {
+        "type": "int"
+      }
+    }
+  },
   "cloudBackupRestartNeeded": "部分设置项需重启应用后生效。",
   "cloudBackupMissingSamples": "未匹配歌曲（示例）",
   "cloudBackupAmbiguousSamples": "多候选歌曲（示例）",
@@ -4667,9 +4766,24 @@
   "cloudBackupTargetSaved": "备份目标已保存",
   "cloudBackupTargetDeleted": "备份目标已删除",
   "cloudBackupTargetTestFailed": "测试失败：{error}",
-  "@cloudBackupTargetTestFailed": {"placeholders": {"error": {"type": "String"}}},
+  "@cloudBackupTargetTestFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
   "cloudBackupRemoteFileSize": "{size} · {time}",
-  "@cloudBackupRemoteFileSize": {"placeholders": {"size": {"type": "String"}, "time": {"type": "String"}}},
+  "@cloudBackupRemoteFileSize": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
   "updateNow": "立即更新",
   "updateOnExit": "退出时更新",
   "updateRestartNow": "立即重启更新",
@@ -4726,7 +4840,13 @@
   "aiPalettePrimaryBadge": "首选",
   "aiPaletteAlternativeBadge": "备选",
   "aiPaletteSchemeSwitchedAlbum": "已为同专辑 {count} 首曲目更新配色方案",
-  "@aiPaletteSchemeSwitchedAlbum": {"placeholders": {"count": {"type": "int"}}},
+  "@aiPaletteSchemeSwitchedAlbum": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "aiPaletteRegenerate": "重新生成",
   "aiPaletteApply": "应用配色",
   "aiPaletteOverwriteConfirmTitle": "已有 AI 配色方案",
@@ -4735,7 +4855,13 @@
   "aiPaletteContinueGenerateAction": "继续生成",
   "aiPaletteAppliedSuccess": "已应用所选 AI 配色方案",
   "aiPaletteAppliedToAlbum": "已将所选 AI 配色方案应用至同专辑 {count} 首曲目",
-  "@aiPaletteAppliedToAlbum": {"placeholders": {"count": {"type": "int"}}},
+  "@aiPaletteAppliedToAlbum": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "aiPaletteResetToDefault": "恢复默认取色",
   "aiPaletteResetSuccess": "已恢复默认算法取色",
   "aiPaletteResetFailed": "未能恢复默认取色，请确认封面文件可访问。",
@@ -4754,7 +4880,13 @@
   "paletteCustomHexInvalid": "请输入 6 位十六进制色号，例如 #1E293B",
   "paletteCustomColorWheel": "色盘微调",
   "paletteCustomMeshSlot": "流变色 {index}",
-  "@paletteCustomMeshSlot": {"placeholders": {"index": {"type": "int"}}},
+  "@paletteCustomMeshSlot": {
+    "placeholders": {
+      "index": {
+        "type": "int"
+      }
+    }
+  },
   "paletteCustomNearColor": "近端底色",
   "paletteCustomFarColor": "远端氛围色",
   "paletteCustomConfirm": "使用此配色"

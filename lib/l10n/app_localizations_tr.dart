@@ -3536,9 +3536,6 @@ class AppLocalizationsTr extends AppLocalizations {
   String get syncLyricsToDeviceAction => 'Sözleri Cihaza Eşitle';
 
   @override
-  String get syncLyricsFromDeviceAction => 'Sözleri Cihazdan Eşitle';
-
-  @override
   String loadDevicesError(Object error) {
     return 'Cihazlar yüklenemedi: $error';
   }
@@ -3570,14 +3567,6 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get accept => 'Kabul Et';
-
-  @override
-  String get incomingLyricsExportTitle => 'Şarkı Sözü Dışa Aktarma İsteği';
-
-  @override
-  String incomingLyricsExportFrom(Object senderName) {
-    return '\"$senderName\" cihazı şarkı sözü kitaplığınızı dışa aktarmak istiyor.';
-  }
 
   @override
   String get incomingLyricsImportTitle => 'Şarkı Sözü İçe Aktarma İsteği';
@@ -5138,10 +5127,6 @@ class AppLocalizationsTr extends AppLocalizations {
   String get sendPlaylistsToDeviceAction => 'Çalma Listelerini Cihaza Gönder';
 
   @override
-  String get pullPlaylistsFromDeviceAction =>
-      'Bu Cihazdan Çalma Listelerini Al';
-
-  @override
   String get selectPlaylistsToSend => 'Gönderilecek Çalma Listelerini Seç';
 
   @override
@@ -5155,18 +5140,8 @@ class AppLocalizationsTr extends AppLocalizations {
   }
 
   @override
-  String pullPlaylistsSuccess(int count) {
-    return '$count çalma listesi başarıyla içe aktarıldı';
-  }
-
-  @override
   String sendPlaylistsFailed(String error) {
     return 'Çalma listeleri gönderilemedi: $error';
-  }
-
-  @override
-  String pullPlaylistsFailed(String error) {
-    return 'Çalma listeleri alınamadı: $error';
   }
 
   @override
@@ -5175,15 +5150,7 @@ class AppLocalizationsTr extends AppLocalizations {
   }
 
   @override
-  String syncingPlaylistsFromDevice(String device) {
-    return 'Çalma listeleri \"$device\" cihazından alınıyor...';
-  }
-
-  @override
   String get incomingPlaylistImportTitle => 'Çalma Listesi Paylaşım İsteği';
-
-  @override
-  String get incomingPlaylistExportTitle => 'Çalma Listesi Dışa Aktarma İsteği';
 
   @override
   String incomingPlaylistImportFrom(
@@ -5192,11 +5159,6 @@ class AppLocalizationsTr extends AppLocalizations {
     int songsCount,
   ) {
     return '\"$senderName\" cihazı size $count çalma listesi ($songsCount şarkı) göndermek istiyor.';
-  }
-
-  @override
-  String incomingPlaylistExportFrom(String senderName) {
-    return '\"$senderName\" cihazı çalma listelerinizi okumak ve senkronize etmek istiyor.';
   }
 
   @override
@@ -6110,9 +6072,6 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get lanSyncProgressTransferring => 'Aktarılıyor';
-
-  @override
-  String get lanSyncProgressWaitingPeer => 'Diğer cihazın onayı bekleniyor…';
 
   @override
   String get lanSyncProgressImporting => 'İçe aktarılıyor';

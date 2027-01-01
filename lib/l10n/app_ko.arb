@@ -1281,7 +1281,6 @@
   "sendMusicFiles": "음악 파일 보내기",
   "sendFolder": "폴더 보내기",
   "syncLyricsToDeviceAction": "기기로 가사 동기화",
-  "syncLyricsFromDeviceAction": "기기에서 가사 동기화",
   "@loadDevicesError": {
     "description": "Error message when loading devices fails",
     "placeholders": {
@@ -1316,14 +1315,6 @@
   "receiveFileHint": "수신된 파일은 음악 폴더에 저장되고 라이브러리에 추가됩니다.",
   "reject": "거절",
   "accept": "수락",
-  "incomingLyricsExportTitle": "가사 내보내기 요청",
-  "@incomingLyricsExportFrom": {
-    "description": "Who requested to export/read lyrics",
-    "placeholders": {
-      "senderName": {}
-    }
-  },
-  "incomingLyricsExportFrom": "\"{senderName}\" 기기에서 가사 라이브러리 읽기 및 내보내기를 요청했습니다.",
   "incomingLyricsImportTitle": "가사 가져오기 요청",
   "@incomingLyricsImportFrom": {
     "description": "Who requested to import/push lyrics",
@@ -1930,19 +1921,13 @@
   "exportPlaylistFailed": "재생목록 내보내기 실패: {error}",
   "noSongsInPlaylist": "재생목록에 곡이 없습니다",
   "sendPlaylistsToDeviceAction": "기기로 재생목록 전송",
-  "pullPlaylistsFromDeviceAction": "이 기기에서 재생목록 가져오기",
   "selectPlaylistsToSend": "전송할 재생목록 선택",
   "sendPlaylistsSuccess": "{count}개의 재생목록을 전송했습니다",
   "receivePlaylistsSuccess": "{count}개의 재생목록을 수신했습니다",
-  "pullPlaylistsSuccess": "{count}개의 재생목록을 가져왔습니다",
   "sendPlaylistsFailed": "재생목록 전송 실패: {error}",
-  "pullPlaylistsFailed": "재생목록 가져오기 실패: {error}",
   "syncingPlaylistsToDevice": "\"{device}\" 기기로 재생목록 전송 중...",
-  "syncingPlaylistsFromDevice": "\"{device}\" 기기에서 재생목록 가져오는 중...",
   "incomingPlaylistImportTitle": "재생목록 공유 요청 수신",
-  "incomingPlaylistExportTitle": "재생목록 내보내기 요청 수신",
   "incomingPlaylistImportFrom": "\"{senderName}\" 기기에서 {count}개의 재생목록(총 {songsCount}곡)을 보내려고 합니다.",
-  "incomingPlaylistExportFrom": "\"{senderName}\" 기기에서 재생목록 읽기 및 동기화를 요청했습니다.",
   "noPlaylistsAvailable": "사용 가능한 재생목록이 없습니다",
   "playlistRequestRejected": "상대방이 재생목록 공유 요청을 거절했습니다",
   "windowsAudioOutputTitle": "오디오 출력 모드 (Windows)",
@@ -2236,7 +2221,6 @@
   "lanSyncErrorSessionExpired": "전송 세션이 만료되었습니다. 다시 시도하세요.",
   "lanSyncProgressPreparing": "동기화할 내용을 준비하는 중…",
   "lanSyncProgressTransferring": "전송 중",
-  "lanSyncProgressWaitingPeer": "상대 기기의 확인을 기다리는 중…",
   "lanSyncProgressImporting": "가져오는 중",
   "lanSyncProgressIngesting": "라이브러리에 추가하는 중…",
   "lanSyncProgressCount": "{processed}/{total}",

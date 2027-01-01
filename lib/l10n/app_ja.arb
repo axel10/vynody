@@ -1380,7 +1380,6 @@
   "sendMusicFiles": "音楽ファイルを送信",
   "sendFolder": "フォルダを送信",
   "syncLyricsToDeviceAction": "デバイスに歌詞を同期",
-  "syncLyricsFromDeviceAction": "デバイスから歌詞を同期",
   "@loadDevicesError": {
     "description": "Error message when loading devices fails",
     "placeholders": {
@@ -1415,14 +1414,6 @@
   "receiveFileHint": "受信したファイルは音楽フォルダに保存され、ライブラリに追加されます。",
   "reject": "拒否",
   "accept": "受け入れる",
-  "incomingLyricsExportTitle": "歌詞エクスポート要求",
-  "@incomingLyricsExportFrom": {
-    "description": "Who requested to export/read lyrics",
-    "placeholders": {
-      "senderName": {}
-    }
-  },
-  "incomingLyricsExportFrom": "デバイス \"{senderName}\" が歌詞ライブラリの読み取りとエクスポートを要求しています。",
   "incomingLyricsImportTitle": "歌詞インポート要求",
   "@incomingLyricsImportFrom": {
     "description": "Who requested to import/push lyrics",
@@ -2029,19 +2020,13 @@
   "exportPlaylistFailed": "プレイリストのエクスポートに失敗しました: {error}",
   "noSongsInPlaylist": "プレイリストに曲がありません",
   "sendPlaylistsToDeviceAction": "デバイスにプレイリストを送信",
-  "pullPlaylistsFromDeviceAction": "デバイスからプレイリストを取得",
   "selectPlaylistsToSend": "送信するプレイリストを選択",
   "sendPlaylistsSuccess": "{count} 個のプレイリストを送信しました",
   "receivePlaylistsSuccess": "{count} 個のプレイリストを受信しました",
-  "pullPlaylistsSuccess": "{count} 個のプレイリストをインポートしました",
   "sendPlaylistsFailed": "プレイリストの送信に失敗しました: {error}",
-  "pullPlaylistsFailed": "プレイリストの取得に失敗しました: {error}",
   "syncingPlaylistsToDevice": "「{device}」へプレイリストを送信中...",
-  "syncingPlaylistsFromDevice": "「{device}」からプレイリストを取得中...",
   "incomingPlaylistImportTitle": "プレイリスト共有リクエストを受信",
-  "incomingPlaylistExportTitle": "プレイリストエクスポートリクエストを受信",
   "incomingPlaylistImportFrom": "デバイス「{senderName}」から {count} 個のプレイリスト（計 {songsCount} 曲）が送信されようとしています。",
-  "incomingPlaylistExportFrom": "デバイス「{senderName}」があなたのプレイリストの読み取りと同期をリクエストしています。",
   "noPlaylistsAvailable": "利用可能なプレイリストがありません",
   "playlistRequestRejected": "プレイリストリクエストは相手に拒否されました",
   "windowsAudioOutputTitle": "オーディオ出力モード (Windows)",
@@ -2335,7 +2320,6 @@
   "lanSyncErrorSessionExpired": "転送セッションの有効期限が切れました。もう一度お試しください。",
   "lanSyncProgressPreparing": "同期する内容を準備しています…",
   "lanSyncProgressTransferring": "転送中",
-  "lanSyncProgressWaitingPeer": "相手の端末の確認を待っています…",
   "lanSyncProgressImporting": "インポート中",
   "lanSyncProgressIngesting": "ライブラリに追加中…",
   "lanSyncProgressCount": "{processed}/{total}",

@@ -1367,7 +1367,6 @@
   "sendMusicFiles": "Müzik Dosyaları Gönder",
   "sendFolder": "Klasör Gönder",
   "syncLyricsToDeviceAction": "Sözleri Cihaza Eşitle",
-  "syncLyricsFromDeviceAction": "Sözleri Cihazdan Eşitle",
   "@loadDevicesError": {
     "description": "Error message when loading devices fails",
     "placeholders": {
@@ -1402,14 +1401,6 @@
   "receiveFileHint": "Alınan dosyalar müzik klasörüne kaydedilecek ve kitaplığa eklenecektir.",
   "reject": "Reddet",
   "accept": "Kabul Et",
-  "incomingLyricsExportTitle": "Şarkı Sözü Dışa Aktarma İsteği",
-  "@incomingLyricsExportFrom": {
-    "description": "Who requested to export/read lyrics",
-    "placeholders": {
-      "senderName": {}
-    }
-  },
-  "incomingLyricsExportFrom": "\"{senderName}\" cihazı şarkı sözü kitaplığınızı dışa aktarmak istiyor.",
   "incomingLyricsImportTitle": "Şarkı Sözü İçe Aktarma İsteği",
   "@incomingLyricsImportFrom": {
     "description": "Who requested to import/push lyrics",
@@ -2062,19 +2053,13 @@
   "exportPlaylistFailed": "Çalma listesi dışa aktarılamadı: {error}",
   "noSongsInPlaylist": "Çalma listesinde şarkı yok",
   "sendPlaylistsToDeviceAction": "Çalma Listelerini Cihaza Gönder",
-  "pullPlaylistsFromDeviceAction": "Bu Cihazdan Çalma Listelerini Al",
   "selectPlaylistsToSend": "Gönderilecek Çalma Listelerini Seç",
   "sendPlaylistsSuccess": "{count} çalma listesi başarıyla gönderildi",
   "receivePlaylistsSuccess": "{count} çalma listesi başarıyla alındı",
-  "pullPlaylistsSuccess": "{count} çalma listesi başarıyla içe aktarıldı",
   "sendPlaylistsFailed": "Çalma listeleri gönderilemedi: {error}",
-  "pullPlaylistsFailed": "Çalma listeleri alınamadı: {error}",
   "syncingPlaylistsToDevice": "Çalma listeleri \"{device}\" cihazına gönderiliyor...",
-  "syncingPlaylistsFromDevice": "Çalma listeleri \"{device}\" cihazından alınıyor...",
   "incomingPlaylistImportTitle": "Çalma Listesi Paylaşım İsteği",
-  "incomingPlaylistExportTitle": "Çalma Listesi Dışa Aktarma İsteği",
   "incomingPlaylistImportFrom": "\"{senderName}\" cihazı size {count} çalma listesi ({songsCount} şarkı) göndermek istiyor.",
-  "incomingPlaylistExportFrom": "\"{senderName}\" cihazı çalma listelerinizi okumak ve senkronize etmek istiyor.",
   "noPlaylistsAvailable": "Kullanılabilir çalma listesi yok",
   "playlistRequestRejected": "Çalma listesi isteği karşı tarafça reddedildi",
   "windowsAudioOutputTitle": "Ses Çıkış Modu (Windows)",
@@ -2368,7 +2353,6 @@
   "lanSyncErrorSessionExpired": "Aktarım oturumunun süresi doldu. Lütfen tekrar deneyin.",
   "lanSyncProgressPreparing": "Eşitlenecek içerik hazırlanıyor…",
   "lanSyncProgressTransferring": "Aktarılıyor",
-  "lanSyncProgressWaitingPeer": "Diğer cihazın onayı bekleniyor…",
   "lanSyncProgressImporting": "İçe aktarılıyor",
   "lanSyncProgressIngesting": "Kitaplığa ekleniyor…",
   "lanSyncProgressCount": "{processed}/{total}",

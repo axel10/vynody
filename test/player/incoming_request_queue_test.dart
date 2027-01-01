@@ -9,7 +9,6 @@ IncomingLyricsRequest _request(
   return IncomingLyricsRequest(
     senderId: senderId,
     senderName: senderId,
-    type: IncomingLyricsRequestType.importLyrics,
     onDecision: (accepted) => decisions.add('$senderId:$accepted'),
   );
 }
@@ -74,7 +73,6 @@ void main() {
         IncomingPlaylistRequest(
           senderId: 'playlist-sender',
           senderName: 'playlist-sender',
-          type: IncomingPlaylistRequestType.importPlaylists,
           onDecision: (_) {},
         ),
       );

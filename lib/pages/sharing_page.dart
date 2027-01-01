@@ -616,37 +616,6 @@ class _SharingPageState extends ConsumerState<SharingPage>
     }
   }
 
-  Future<void> _handleSyncLyricsFromDevice(LanDevice device) async {
-    final l10n = AppLocalizations.of(context)!;
-    final startedAt = DateTime.now();
-    try {
-      final service = ref.read(sharingServiceProvider);
-      final outcome = await runLanSyncWithFeedback(
-        context: context,
-        task: () => service.pullLyricsFromDevice(device),
-        toReceipt: (result) => result.toReceipt(
-          kind: LanSyncKind.lyrics,
-          direction: LanSyncDirection.outgoing,
-          deviceName: device.name,
-          elapsed: DateTime.now().difference(startedAt),
-        ),
-      );
-      if (outcome == null) {
-        showToast(l10n.lanSyncCancelled);
-        return;
-      }
-    } on LanSyncBusyException {
-      showToast(l10n.lanSyncErrorBusy);
-    } catch (e) {
-      final errorMsg = _describeSyncError(
-        e,
-        l10n,
-        l10n.lyricsRequestRejected,
-      );
-      showToast(l10n.syncLyricsFailed(errorMsg));
-    }
-  }
-
   Future<void> _handleSendPlaylistsToDevice(LanDevice device) async {
     final l10n = AppLocalizations.of(context)!;
     try {
@@ -690,37 +659,6 @@ class _SharingPageState extends ConsumerState<SharingPage>
         l10n.playlistRequestRejected,
       );
       showToast(l10n.sendPlaylistsFailed(errorMsg));
-    }
-  }
-
-  Future<void> _handlePullPlaylistsFromDevice(LanDevice device) async {
-    final l10n = AppLocalizations.of(context)!;
-    final startedAt = DateTime.now();
-    try {
-      final service = ref.read(sharingServiceProvider);
-      final outcome = await runLanSyncWithFeedback(
-        context: context,
-        task: () => service.pullPlaylistsFromDevice(device),
-        toReceipt: (result) => result.toReceipt(
-          kind: LanSyncKind.playlists,
-          direction: LanSyncDirection.outgoing,
-          deviceName: device.name,
-          elapsed: DateTime.now().difference(startedAt),
-        ),
-      );
-      if (outcome == null) {
-        showToast(l10n.lanSyncCancelled);
-        return;
-      }
-    } on LanSyncBusyException {
-      showToast(l10n.lanSyncErrorBusy);
-    } catch (e) {
-      final errorMsg = _describeSyncError(
-        e,
-        l10n,
-        l10n.playlistRequestRejected,
-      );
-      showToast(l10n.pullPlaylistsFailed(errorMsg));
     }
   }
 
@@ -1668,12 +1606,8 @@ class _SharingPageState extends ConsumerState<SharingPage>
                       _handleSendFolder(device);
                     } else if (value == 'send_playlist') {
                       _handleSendPlaylistsToDevice(device);
-                    } else if (value == 'pull_playlist') {
-                      _handlePullPlaylistsFromDevice(device);
                     } else if (value == 'sync_to') {
                       _handleSyncLyricsToDevice(device);
-                    } else if (value == 'sync_from') {
-                      _handleSyncLyricsFromDevice(device);
                     }
                   },
                   itemBuilder: (BuildContext context) =>
@@ -1743,24 +1677,6 @@ class _SharingPageState extends ConsumerState<SharingPage>
                           ),
                         ),
                         PopupMenuItem<String>(
-                          value: 'pull_playlist',
-                          child: Row(
-                            children: [
-                              Icon(
-                                AppIcons.pick(AppIcons.playlist, Icons.playlist_play_rounded),
-                                size: 18,
-                                color:
-                                    theme.colorScheme.primary,
-                              ),
-                              const SizedBox(width: 8),
-                              Text(
-                                l10n.pullPlaylistsFromDeviceAction,
-                              ),
-                            ],
-                          ),
-                        ),
-                        const PopupMenuDivider(),
-                        PopupMenuItem<String>(
                           value: 'sync_to',
                           child: Row(
                             children: [
@@ -1773,23 +1689,6 @@ class _SharingPageState extends ConsumerState<SharingPage>
                               const SizedBox(width: 8),
                               Text(
                                 l10n.syncLyricsToDeviceAction,
-                              ),
-                            ],
-                          ),
-                        ),
-                        PopupMenuItem<String>(
-                          value: 'sync_from',
-                          child: Row(
-                            children: [
-                              Icon(
-                                AppIcons.pick(AppIcons.cloudDownload, Icons.cloud_download_rounded),
-                                size: 18,
-                                color:
-                                    theme.colorScheme.primary,
-                              ),
-                              const SizedBox(width: 8),
-                              Text(
-                                l10n.syncLyricsFromDeviceAction,
                               ),
                             ],
                           ),

@@ -3414,9 +3414,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get syncLyricsToDeviceAction => 'デバイスに歌詞を同期';
 
   @override
-  String get syncLyricsFromDeviceAction => 'デバイスから歌詞を同期';
-
-  @override
   String loadDevicesError(Object error) {
     return 'デバイスの読み込みに失敗しました: $error';
   }
@@ -3447,14 +3444,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get accept => '受け入れる';
-
-  @override
-  String get incomingLyricsExportTitle => '歌詞エクスポート要求';
-
-  @override
-  String incomingLyricsExportFrom(Object senderName) {
-    return 'デバイス \"$senderName\" が歌詞ライブラリの読み取りとエクスポートを要求しています。';
-  }
 
   @override
   String get incomingLyricsImportTitle => '歌詞インポート要求';
@@ -4950,9 +4939,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get sendPlaylistsToDeviceAction => 'デバイスにプレイリストを送信';
 
   @override
-  String get pullPlaylistsFromDeviceAction => 'デバイスからプレイリストを取得';
-
-  @override
   String get selectPlaylistsToSend => '送信するプレイリストを選択';
 
   @override
@@ -4966,18 +4952,8 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
-  String pullPlaylistsSuccess(int count) {
-    return '$count 個のプレイリストをインポートしました';
-  }
-
-  @override
   String sendPlaylistsFailed(String error) {
     return 'プレイリストの送信に失敗しました: $error';
-  }
-
-  @override
-  String pullPlaylistsFailed(String error) {
-    return 'プレイリストの取得に失敗しました: $error';
   }
 
   @override
@@ -4986,15 +4962,7 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
-  String syncingPlaylistsFromDevice(String device) {
-    return '「$device」からプレイリストを取得中...';
-  }
-
-  @override
   String get incomingPlaylistImportTitle => 'プレイリスト共有リクエストを受信';
-
-  @override
-  String get incomingPlaylistExportTitle => 'プレイリストエクスポートリクエストを受信';
 
   @override
   String incomingPlaylistImportFrom(
@@ -5003,11 +4971,6 @@ class AppLocalizationsJa extends AppLocalizations {
     int songsCount,
   ) {
     return 'デバイス「$senderName」から $count 個のプレイリスト（計 $songsCount 曲）が送信されようとしています。';
-  }
-
-  @override
-  String incomingPlaylistExportFrom(String senderName) {
-    return 'デバイス「$senderName」があなたのプレイリストの読み取りと同期をリクエストしています。';
   }
 
   @override
@@ -5888,9 +5851,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get lanSyncProgressTransferring => '転送中';
-
-  @override
-  String get lanSyncProgressWaitingPeer => '相手の端末の確認を待っています…';
 
   @override
   String get lanSyncProgressImporting => 'インポート中';
