@@ -210,11 +210,6 @@ class PlaybackProgressSection extends ConsumerWidget {
     final isScrollingWaveform = progressBarStyle == ProgressBarStyle.scrollingWaveform;
     final isFullWaveform = progressBarStyle == ProgressBarStyle.fullWaveform;
     final isInlineInfo = isLandscape || isFullWaveform || !isWaveformEnabled;
-    final currentThemeColorsMap = ref.watch(audioCurrentThemeColorsMapProvider);
-    final controlIconColor =
-        currentThemeColorsMap['darkVibrant'] ??
-        currentThemeColorsMap['darkMuted'] ??
-        Colors.black;
 
     final waveform = overrideWaveform ?? currentMusic?.waveform ?? const [];
     final displayProgress = overrideProgress ?? progress.clamp(0.0, 1.0);
@@ -357,84 +352,41 @@ class PlaybackProgressSection extends ConsumerWidget {
                   listenable: scrubProgressListenable,
                   duration: duration,
                   fallback: overridePosition ?? position,
-                  builder: (elapsed) => isInlineInfo
-                      ? Text(
-                          formatDuration(elapsed),
-                          style: TextStyle(
-                            color: Colors.white70,
-                            fontSize: math.max(
-                              PlaybackHeroCardUiTuning.minProgressTimeFontSize,
-                              12 * controlsScale,
-                            ),
-                            fontFeatures: const [FontFeature.tabularFigures()],
-                          ),
-                        )
-                      : Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 3,
-                          ),
-                          decoration: BoxDecoration(
-                            color: Colors.white,
-                            borderRadius: BorderRadius.circular(100),
-                            boxShadow: PlaybackHeroCardUiTuning
-                                .waveformOverlayTimeCapsuleShadow(controlsScale),
-                          ),
-                          child: Text(
-                            formatDuration(elapsed),
-                            style: TextStyle(
-                              color: controlIconColor,
-                              fontSize: math.max(
-                                PlaybackHeroCardUiTuning
-                                    .minProgressTimeFontSize,
-                                11 * controlsScale,
-                              ),
-                              fontWeight: FontWeight.w600,
-                              fontFeatures: const [
-                                FontFeature.tabularFigures(),
-                              ],
-                            ),
-                          ),
-                        ),
-                ),
-                if (isInlineInfo)
-                  Text(
-                    formatDuration(duration),
+                  builder: (elapsed) => Text(
+                    formatDuration(elapsed),
                     style: TextStyle(
-                      color: Colors.white70,
+                      color: isInlineInfo ? Colors.white70 : Colors.white,
                       fontSize: math.max(
                         PlaybackHeroCardUiTuning.minProgressTimeFontSize,
                         12 * controlsScale,
                       ),
+                      fontWeight: isInlineInfo
+                          ? FontWeight.normal
+                          : FontWeight.w500,
+                      shadows: isInlineInfo
+                          ? null
+                          : const [Shadow(color: Colors.black45, blurRadius: 4)],
                       fontFeatures: const [FontFeature.tabularFigures()],
                     ),
-                  )
-                else
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 3,
-                    ),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(100),
-                      boxShadow: PlaybackHeroCardUiTuning.waveformOverlayTimeCapsuleShadow(
-                        controlsScale,
-                      ),
-                    ),
-                    child: Text(
-                      formatDuration(duration),
-                      style: TextStyle(
-                        color: controlIconColor,
-                        fontSize: math.max(
-                          PlaybackHeroCardUiTuning.minProgressTimeFontSize,
-                          11 * controlsScale,
-                        ),
-                        fontWeight: FontWeight.w600,
-                        fontFeatures: const [FontFeature.tabularFigures()],
-                      ),
-                    ),
                   ),
+                ),
+                Text(
+                  formatDuration(duration),
+                  style: TextStyle(
+                    color: isInlineInfo ? Colors.white70 : Colors.white,
+                    fontSize: math.max(
+                      PlaybackHeroCardUiTuning.minProgressTimeFontSize,
+                      12 * controlsScale,
+                    ),
+                    fontWeight: isInlineInfo
+                        ? FontWeight.normal
+                        : FontWeight.w500,
+                    shadows: isInlineInfo
+                        ? null
+                        : const [Shadow(color: Colors.black45, blurRadius: 4)],
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                ),
               ],
             ),
           ),
@@ -619,14 +571,11 @@ class PlaybackOverlayProgressTimeLayer extends ConsumerWidget {
   final double controlsScale;
   final double totalWidth;
   final double? overrideProgress;
-  final Duration? overridePosition;
   final List<double>? overrideWaveform;
-  final ValueListenable<double?>? scrubProgressListenable;
   final ValueChanged<double>? onScrubbing;
   final ValueChanged<double>? onSeek;
   final bool isLandscape;
   final bool isTransitioning;
-  final double? playButtonRowWidth;
 
   const PlaybackOverlayProgressTimeLayer({
     super.key,
@@ -636,18 +585,14 @@ class PlaybackOverlayProgressTimeLayer extends ConsumerWidget {
     required this.isLandscape,
     this.isTransitioning = false,
     this.overrideProgress,
-    this.overridePosition,
     this.overrideWaveform,
-    this.scrubProgressListenable,
     this.onScrubbing,
     this.onSeek,
-    this.playButtonRowWidth,
   });
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final progress = ref.watch(audioProgressProvider);
-    final position = ref.watch(audioPositionProvider);
     final duration = ref.watch(audioDurationProvider);
     final isPlaying = ref.watch(audioIsPlayingProvider);
     final progressBarStyle = ref.watch(effectiveProgressBarStyleProvider);
@@ -655,194 +600,109 @@ class PlaybackOverlayProgressTimeLayer extends ConsumerWidget {
     final isFullWaveform = progressBarStyle == ProgressBarStyle.fullWaveform;
     final waveform = overrideWaveform ?? currentMusic?.waveform ?? const [];
     final displayProgress = overrideProgress ?? progress.clamp(0.0, 1.0);
-    final currentThemeColorsMap = ref.watch(audioCurrentThemeColorsMapProvider);
-    final controlIconColor =
-        currentThemeColorsMap['darkVibrant'] ??
-        currentThemeColorsMap['darkMuted'] ??
-        Colors.black;
 
-    return Stack(
-      alignment: Alignment.center,
-      children: [
-        Builder(
-          builder: (context) {
-            final size = MediaQuery.sizeOf(context);
-            final settings = ref.watch(settingsServiceProvider);
-            final isMinimized = ref.watch(isWindowMinimizedProvider);
-            final bool isSmallWindow = PlaybackPageUiTuning.isSmallWindow(
-              size,
-              isWaveformEnabled: true,
-              isSmallWindowMode: settings.isSmallWindowMode,
-            );
-            final double overflowScale = (isSmallWindow || isFullWaveform)
-                ? 1.0
-                : PlaybackHeroCardUiTuning.portraitWaveformOverflowScale;
+    final size = MediaQuery.sizeOf(context);
+    final settings = ref.watch(settingsServiceProvider);
+    final isMinimized = ref.watch(isWindowMinimizedProvider);
+    final bool isSmallWindow = PlaybackPageUiTuning.isSmallWindow(
+      size,
+      isWaveformEnabled: true,
+      isSmallWindowMode: settings.isSmallWindowMode,
+    );
+    final double overflowScale = (isSmallWindow || isFullWaveform)
+        ? 1.0
+        : PlaybackHeroCardUiTuning.portraitWaveformOverflowScale;
 
-            final waveWidget = SizedBox(
-              width: totalWidth,
-              child: WaveformProgressBar(
-                waveform: waveform,
-                progress: displayProgress,
-                duration: duration,
-                isPlaying: isPlaying,
-                onScrubbing: onScrubbing ?? (_) {},
-                onSeek: onSeek ?? (_) {},
-                isWindowMinimized: isMinimized,
-                isTransitioning: isTransitioning,
-                isScrolling: isScrollingWaveform,
-                height:
-                    PlaybackHeroCardUiTuning.waveformOverlayHeight *
-                    controlsScale,
-                barWidth: isScrollingWaveform
-                    ? (isLandscape
-                            ? PlaybackHeroCardUiTuning
-                                  .waveformBarWidthLandscape
-                            : PlaybackHeroCardUiTuning.waveformBarWidth) /
-                        overflowScale
-                    : null,
-                barGap: isScrollingWaveform
-                    ? (isLandscape
-                            ? PlaybackHeroCardUiTuning
-                                  .waveformBarGapLandscape
-                            : PlaybackHeroCardUiTuning.waveformBarGap) /
-                        overflowScale
-                    : null,
-              ),
-            );
+    final waveWidget = SizedBox(
+      width: totalWidth,
+      child: WaveformProgressBar(
+        waveform: waveform,
+        progress: displayProgress,
+        duration: duration,
+        isPlaying: isPlaying,
+        onScrubbing: onScrubbing ?? (_) {},
+        onSeek: onSeek ?? (_) {},
+        isWindowMinimized: isMinimized,
+        isTransitioning: isTransitioning,
+        isScrolling: isScrollingWaveform,
+        height:
+            PlaybackHeroCardUiTuning.waveformOverlayHeight * controlsScale,
+        barWidth: isScrollingWaveform
+            ? (isLandscape
+                    ? PlaybackHeroCardUiTuning.waveformBarWidthLandscape
+                    : PlaybackHeroCardUiTuning.waveformBarWidth) /
+                overflowScale
+            : null,
+        barGap: isScrollingWaveform
+            ? (isLandscape
+                    ? PlaybackHeroCardUiTuning.waveformBarGapLandscape
+                    : PlaybackHeroCardUiTuning.waveformBarGap) /
+                overflowScale
+            : null,
+      ),
+    );
 
-            if (isScrollingWaveform && overflowScale != 1.0) {
-              return Transform.scale(
-                scaleX: overflowScale,
-                child: waveWidget,
-              );
-            }
-            return waveWidget;
-          },
-        ),
-        Builder(
-          builder: (context) {
-            final double mainControlsOverflowOffset = 12.0 * controlsScale;
-            final double buttonRowActualWidth =
-                (playButtonRowWidth ?? totalWidth) +
-                mainControlsOverflowOffset * 2;
+    if (isScrollingWaveform && overflowScale != 1.0) {
+      return Transform.scale(
+        scaleX: overflowScale,
+        child: waveWidget,
+      );
+    }
+    return waveWidget;
+  }
+}
 
-            return SizedBox(
-              width: buttonRowActualWidth,
-              height:
-                  PlaybackHeroCardUiTuning.waveformOverlayHeight *
-                  controlsScale,
-              child: Stack(
-                children: [
-                  Positioned(
-                    left: 0,
-                    bottom: PlaybackHeroCardUiTuning.waveformOverlayTimeBottom,
-                    child: _ScrubAwareTimeBuilder(
-                      listenable: scrubProgressListenable,
-                      duration: duration,
-                      fallback: overridePosition ?? position,
-                      builder: (elapsed) => (isLandscape || isFullWaveform)
-                          ? Text(
-                              formatDuration(elapsed),
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontSize: math.max(
-                                  PlaybackHeroCardUiTuning
-                                      .minProgressTimeFontSize,
-                                  12 * controlsScale,
-                                ),
-                                fontWeight: FontWeight.bold,
-                                shadows: const [
-                                  Shadow(color: Colors.black45, blurRadius: 4),
-                                ],
-                                fontFeatures: const [
-                                  FontFeature.tabularFigures(),
-                                ],
-                              ),
-                            )
-                          : Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 8,
-                                vertical: 3,
-                              ),
-                              decoration: BoxDecoration(
-                                color: Colors.white,
-                                borderRadius: BorderRadius.circular(100),
-                                boxShadow: PlaybackHeroCardUiTuning
-                                    .waveformOverlayTimeCapsuleShadow(
-                                      controlsScale,
-                                    ),
-                              ),
-                              child: Text(
-                                formatDuration(elapsed),
-                                style: TextStyle(
-                                  color: controlIconColor,
-                                  fontSize: math.max(
-                                    PlaybackHeroCardUiTuning
-                                        .minProgressTimeFontSize,
-                                    11 * controlsScale,
-                                  ),
-                                  fontWeight: FontWeight.bold,
-                                  fontFeatures: const [
-                                    FontFeature.tabularFigures(),
-                                  ],
-                                ),
-                              ),
-                            ),
-                    ),
-                  ),
-                  Positioned(
-                    right: 0,
-                    bottom: PlaybackHeroCardUiTuning.waveformOverlayTimeBottom,
-                    child: (isLandscape || isFullWaveform)
-                        ? Text(
-                            formatDuration(duration),
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: math.max(
-                                PlaybackHeroCardUiTuning
-                                    .minProgressTimeFontSize,
-                                12 * controlsScale,
-                              ),
-                              fontWeight: FontWeight.bold,
-                              shadows: const [
-                                Shadow(color: Colors.black45, blurRadius: 4),
-                              ],
-                              fontFeatures: const [FontFeature.tabularFigures()],
-                            ),
-                          )
-                        : Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 3,
-                            ),
-                            decoration: BoxDecoration(
-                              color: Colors.white,
-                              borderRadius: BorderRadius.circular(100),
-                              boxShadow: PlaybackHeroCardUiTuning.waveformOverlayTimeCapsuleShadow(
-                                controlsScale,
-                              ),
-                            ),
-                            child: Text(
-                              formatDuration(duration),
-                              style: TextStyle(
-                                color: controlIconColor,
-                                fontSize: math.max(
-                                  PlaybackHeroCardUiTuning
-                                      .minProgressTimeFontSize,
-                                  11 * controlsScale,
-                                ),
-                                fontWeight: FontWeight.bold,
-                                fontFeatures: const [FontFeature.tabularFigures()],
-                              ),
-                            ),
-                          ),
-                  ),
-                ],
-              ),
-            );
-          },
-        ),
+class PlaybackOverlayTimeRow extends ConsumerWidget {
+  final double controlsScale;
+  final double width;
+  final Duration? overridePosition;
+  final ValueListenable<double?>? scrubProgressListenable;
+
+  const PlaybackOverlayTimeRow({
+    super.key,
+    required this.controlsScale,
+    required this.width,
+    this.overridePosition,
+    this.scrubProgressListenable,
+  });
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final position = ref.watch(audioPositionProvider);
+    final duration = ref.watch(audioDurationProvider);
+    final textStyle = TextStyle(
+      color: Colors.white,
+      fontSize: math.max(
+        PlaybackHeroCardUiTuning.minProgressTimeFontSize,
+        12 * controlsScale,
+      ),
+      fontWeight: FontWeight.w500,
+      shadows: const [
+        Shadow(color: Colors.black45, blurRadius: 4),
       ],
+      fontFeatures: const [FontFeature.tabularFigures()],
+    );
+
+    return SizedBox(
+      width: width,
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          _ScrubAwareTimeBuilder(
+            listenable: scrubProgressListenable,
+            duration: duration,
+            fallback: overridePosition ?? position,
+            builder: (elapsed) => Text(
+              formatDuration(elapsed),
+              style: textStyle,
+            ),
+          ),
+          Text(
+            formatDuration(duration),
+            style: textStyle,
+          ),
+        ],
+      ),
     );
   }
 }

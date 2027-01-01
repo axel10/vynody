@@ -1651,7 +1651,10 @@ class _PlaybackPageState extends ConsumerState<PlaybackPage> {
                                                             .waveformStaticPortraitHeight
                                                       : 48.0)) +
                                             (isOverlayStyle
-                                                ? 0.0
+                                                ? (PlaybackHeroCardUiTuning
+                                                          .waveformOverlayTimeTopGap +
+                                                      PlaybackHeroCardUiTuning
+                                                          .waveformOverlayTimeRowHeight)
                                                 : (8.0 +
                                                       PlaybackHeroCardUiTuning
                                                           .controlsTimeRowHeight +
@@ -1660,8 +1663,11 @@ class _PlaybackPageState extends ConsumerState<PlaybackPage> {
                                                       PlaybackHeroCardUiTuning
                                                           .controlsMainButtonsHeight)) +
                                             (showAudioInfo
-                                                ? (PlaybackHeroCardUiTuning
-                                                          .audioInfoGap +
+                                                ? ((isOverlayStyle
+                                                          ? PlaybackHeroCardUiTuning
+                                                                .waveformOverlayAudioInfoGap
+                                                          : PlaybackHeroCardUiTuning
+                                                                .audioInfoGap) +
                                                       PlaybackHeroCardUiTuning
                                                           .audioInfoHeight)
                                                 : 0.0)) *

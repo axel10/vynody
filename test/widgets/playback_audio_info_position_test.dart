@@ -11,7 +11,9 @@ import 'package:vynody/player/audio/app_playback_mode.dart';
 import 'package:vynody/player/audio/audio_riverpod.dart';
 import 'package:vynody/player/audio/audio_service.dart';
 import 'package:vynody/player/audio/audio_snapshot.dart';
+import 'package:vynody/player/pro/pro_license_service.dart';
 import 'package:vynody/player/settings/settings_service.dart';
+import 'package:vynody/utils/playback_utils.dart';
 import 'package:vynody/widgets/playback/playback_controls.dart';
 import 'package:vynody/widgets/playback/playback_progress_section.dart';
 
@@ -235,5 +237,76 @@ void main() {
 
     // Audio info is below the progress section in landscape too
     expect(audioInfoTop, greaterThan(progressBottom));
+  });
+
+  testWidgets(
+      'PlaybackControls places white overlay time row below waveform and above PlaybackAudioInfoLabel in portrait scrolling waveform mode',
+      (tester) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          audioServiceProvider.overrideWith((ref) => testAudio),
+          audioServiceStateProvider.overrideWith(() => testAudio),
+          settingsServiceProvider.overrideWith((ref) => settings),
+          audioIsPlayingProvider.overrideWith((ref) => false),
+          effectiveProgressBarStyleProvider.overrideWithValue(
+            ProgressBarStyle.scrollingWaveform,
+          ),
+        ],
+        child: const OKToast(
+          child: MaterialApp(
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: Scaffold(
+              body: SingleChildScrollView(
+                child: PlaybackControls(
+                  width: 400.0,
+                  layoutWidth: 400.0,
+                  controlsScale: 1.0,
+                  tLyrics: 0.0,
+                  isLandscape: false,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final waveformLayerFinder = find.byType(PlaybackOverlayProgressTimeLayer);
+    final timeRowFinder = find.byType(PlaybackOverlayTimeRow);
+    final audioInfoFinder = find.byType(PlaybackAudioInfoLabel);
+
+    expect(waveformLayerFinder, findsOneWidget);
+    expect(timeRowFinder, findsOneWidget);
+    expect(audioInfoFinder, findsOneWidget);
+
+    final waveformBottom = tester.getBottomLeft(waveformLayerFinder).dy;
+    final timeRowTop = tester.getTopLeft(timeRowFinder).dy;
+    final timeRowBottom = tester.getBottomLeft(timeRowFinder).dy;
+    final audioInfoTop = tester.getTopLeft(audioInfoFinder).dy;
+
+    expect(timeRowTop, greaterThan(waveformBottom));
+    expect(audioInfoTop, greaterThan(timeRowBottom));
+
+    final elapsedText = tester.widget<Text>(
+      find.descendant(
+        of: timeRowFinder,
+        matching: find.text(formatDuration(const Duration(seconds: 50))),
+      ),
+    );
+    final durationText = tester.widget<Text>(
+      find.descendant(
+        of: timeRowFinder,
+        matching: find.text(formatDuration(const Duration(seconds: 200))),
+      ),
+    );
+    expect(elapsedText.style?.color, Colors.white);
+    expect(durationText.style?.color, Colors.white);
+    expect(
+      find.descendant(of: timeRowFinder, matching: find.byType(Container)),
+      findsNothing,
+    );
   });
 }

@@ -455,7 +455,9 @@ class _PlaybackHeroCardState extends ConsumerState<PlaybackHeroCard>
       isSmallWindow: isSmallWindow,
     );
     final double audioInfoHeight = showAudioInfo
-        ? (PlaybackHeroCardUiTuning.audioInfoGap +
+        ? ((isOverlayStyle
+                ? PlaybackHeroCardUiTuning.waveformOverlayAudioInfoGap
+                : PlaybackHeroCardUiTuning.audioInfoGap) +
             PlaybackHeroCardUiTuning.audioInfoHeight)
         : 0.0;
     final double pNormalControlsBaseIdealHeight =
@@ -469,7 +471,8 @@ class _PlaybackHeroCardState extends ConsumerState<PlaybackHeroCard>
                 ? PlaybackHeroCardUiTuning.waveformStaticPortraitHeight
                 : 48.0)) +
         (isOverlayStyle
-            ? 0.0
+            ? (PlaybackHeroCardUiTuning.waveformOverlayTimeTopGap +
+                PlaybackHeroCardUiTuning.waveformOverlayTimeRowHeight)
             : (8.0 +
                   PlaybackHeroCardUiTuning.controlsTimeRowHeight +
                   PlaybackHeroCardUiTuning.controlsRowPortraitGap +
@@ -1194,7 +1197,9 @@ class _PlaybackHeroCardState extends ConsumerState<PlaybackHeroCard>
     final bool isOverlayStyle = isScrollingWaveform;
 
     final double audioInfoHeight = showAudioInfo
-        ? (PlaybackHeroCardUiTuning.audioInfoGap +
+        ? ((isOverlayStyle
+                ? PlaybackHeroCardUiTuning.waveformOverlayAudioInfoGap
+                : PlaybackHeroCardUiTuning.audioInfoGap) +
             PlaybackHeroCardUiTuning.audioInfoHeight)
         : 0.0;
     final pNormalControlsBaseIdealHeight =
@@ -1208,7 +1213,8 @@ class _PlaybackHeroCardState extends ConsumerState<PlaybackHeroCard>
                 ? PlaybackHeroCardUiTuning.waveformStaticPortraitHeight
                 : 48.0)) +
         (isOverlayStyle
-            ? 0.0
+            ? (PlaybackHeroCardUiTuning.waveformOverlayTimeTopGap +
+                PlaybackHeroCardUiTuning.waveformOverlayTimeRowHeight)
             : (8.0 +
                   PlaybackHeroCardUiTuning.controlsTimeRowHeight +
                   PlaybackHeroCardUiTuning.controlsRowPortraitGap +

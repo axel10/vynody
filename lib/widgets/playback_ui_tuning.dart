@@ -345,9 +345,9 @@ class PlaybackHeroCardUiTuning {
   static const double topButtonsIconSize = 22.0; // 顶部按钮图标的基础大小
   static const double topButtonsInnerGap = 8.0; // 按钮之间的间距
   // 竖屏下滚动波形进度条高度
-  static const double waveformOverlayHeight = 180.0;
-  static const double waveformOverlayTimeSide = 20.0;
-  static const double waveformOverlayTimeBottom = 10.0;
+  static const double waveformOverlayHeight = 160.0;
+  static const double waveformOverlayTimeTopGap = 6.0;
+  static const double waveformOverlayTimeRowHeight = 18.0;
   static const double waveformStaticPortraitHeight = 52.0; // 竖屏下静态全景波形进度条的高度
   static const double waveformPortraitLyricsHeight =
       waveformStaticPortraitHeight; // 竖屏下波形进度条的高度（兼容旧引用）
@@ -363,7 +363,7 @@ class PlaybackHeroCardUiTuning {
   static const double waveformBarGapLandscape = 2; // 横屏下波形柱子间隙
   static const double audioInfoGap = 6.0; // 播放控制行底部音频信息间隙
   static const double audioInfoHeight = 18.0; // 播放控制行底部音频信息高度
-  static const double waveformOverlayAudioInfoGap = audioInfoGap; // 兼容旧名称
+  static const double waveformOverlayAudioInfoGap = 8.0; // 滚动波形时间行下方音频信息间隙
   static const double waveformOverlayAudioInfoHeight = audioInfoHeight; // 兼容旧名称
 
   // 竖屏滚动波形进度条上悬浮按钮及时间胶囊阴影参数 (Portrait scrolling waveform overlay shadow tuning)
@@ -387,15 +387,6 @@ class PlaybackHeroCardUiTuning {
   static const double waveformOverlayPlayKeyShadowAlpha = 0.20;
   static const double waveformOverlayPlayKeyBlurRadius = 4.0;
   static const double waveformOverlayPlayKeyOffsetY = 2.0;
-
-  // 时间胶囊阴影参数
-  static const double waveformOverlayTimeCapsuleAmbientShadowAlpha = 0.22;
-  static const double waveformOverlayTimeCapsuleAmbientBlurRadius = 8.0;
-  static const double waveformOverlayTimeCapsuleAmbientSpreadRadius = 0.5;
-  static const double waveformOverlayTimeCapsuleAmbientOffsetY = 3.0;
-  static const double waveformOverlayTimeCapsuleKeyShadowAlpha = 0.12;
-  static const double waveformOverlayTimeCapsuleKeyBlurRadius = 2.0;
-  static const double waveformOverlayTimeCapsuleKeyOffsetY = 1.0;
 
   /// 次级按钮双层阴影生成方法
   static List<BoxShadow> waveformOverlaySecondaryButtonShadow(double controlsScale) => [
@@ -432,25 +423,6 @@ class PlaybackHeroCardUiTuning {
       ),
       blurRadius: waveformOverlayPlayKeyBlurRadius * controlsScale,
       offset: Offset(0, waveformOverlayPlayKeyOffsetY * controlsScale),
-    ),
-  ];
-
-  /// 时间胶囊双层阴影生成方法
-  static List<BoxShadow> waveformOverlayTimeCapsuleShadow(double controlsScale) => [
-    BoxShadow(
-      color: Colors.black.withValues(
-        alpha: (waveformOverlayTimeCapsuleAmbientShadowAlpha * waveformOverlayShadowMasterOpacity).clamp(0.0, 1.0),
-      ),
-      blurRadius: waveformOverlayTimeCapsuleAmbientBlurRadius * controlsScale,
-      spreadRadius: waveformOverlayTimeCapsuleAmbientSpreadRadius * controlsScale,
-      offset: Offset(0, waveformOverlayTimeCapsuleAmbientOffsetY * controlsScale),
-    ),
-    BoxShadow(
-      color: Colors.black.withValues(
-        alpha: (waveformOverlayTimeCapsuleKeyShadowAlpha * waveformOverlayShadowMasterOpacity).clamp(0.0, 1.0),
-      ),
-      blurRadius: waveformOverlayTimeCapsuleKeyBlurRadius * controlsScale,
-      offset: Offset(0, waveformOverlayTimeCapsuleKeyOffsetY * controlsScale),
     ),
   ];
 

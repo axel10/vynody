@@ -981,6 +981,10 @@ class PlaybackControls extends ConsumerWidget {
 
 
     if (useOverlayStyle) {
+      final double overlayTimeRowWidth = math.min(
+        width,
+        unifiedWidth + mainControlsOverflowOffset * 2,
+      );
       return Column(
         key: const ValueKey('overlay_controls_column'),
         mainAxisSize: MainAxisSize.min,
@@ -1001,21 +1005,32 @@ class PlaybackControls extends ConsumerWidget {
                 controlsScale: controlsScale,
                 totalWidth: width,
                 overrideProgress: overrideProgress,
-                overridePosition: overridePosition,
                 overrideWaveform: overrideWaveform,
-                scrubProgressListenable: scrubProgressListenable,
                 onScrubbing: onScrubbing,
                 onSeek: onSeek,
                 isLandscape: effectiveIsLandscape,
                 isTransitioning: isTransitioning,
-                playButtonRowWidth: unifiedWidth,
               ),
               mainControlsRow,
             ],
           ),
+          SizedBox(
+            height:
+                PlaybackHeroCardUiTuning.waveformOverlayTimeTopGap *
+                controlsScale,
+          ),
+          PlaybackOverlayTimeRow(
+            key: const ValueKey('playback_overlay_time_row'),
+            controlsScale: controlsScale,
+            width: overlayTimeRowWidth,
+            overridePosition: overridePosition,
+            scrubProgressListenable: scrubProgressListenable,
+          ),
           if (ref.watch(showPlaybackAudioInfoRowProvider)) ...[
             SizedBox(
-              height: PlaybackHeroCardUiTuning.audioInfoGap * controlsScale,
+              height:
+                  PlaybackHeroCardUiTuning.waveformOverlayAudioInfoGap *
+                  controlsScale,
             ),
             PlaybackAudioInfoLabel(
               controlsScale: controlsScale,
