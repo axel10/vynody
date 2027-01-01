@@ -242,6 +242,7 @@ class VideoCoverService {
     final oldPath = existing.videoCoverPath!;
     await db.insertOrUpdateSong(existing.copyWith(videoCoverPath: null));
     await deleteIfUnreferenced(oldPath);
+    ArtworkResolver.invalidateCacheForPath(songPath);
   }
 
   /// Deletes [videoPath] if it resides inside the managed `video_covers`

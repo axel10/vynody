@@ -437,6 +437,8 @@ class _SongThumbnailState extends ConsumerState<SongThumbnail> {
         }
       } else {
         final hadCover = _artworkFilePath != null || widget.bytes != null;
+        _artworkFilePath = null;
+        _remoteArtworkUrl = null;
         _checkOrQueryArtwork();
         final nowHasCover = _artworkFilePath != null || widget.bytes != null;
         if (!hadCover && nowHasCover) {

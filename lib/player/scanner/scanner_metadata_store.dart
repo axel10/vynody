@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:scoped_file_access/scoped_file_access.dart';
 
 import 'package:vynody/models/music_folder.dart';
+import 'package:vynody/player/metadata/artwork_resolver.dart';
 import 'package:vynody/player/metadata/metadata_database.dart';
 import 'package:vynody/player/metadata/metadata_helper.dart';
 import 'package:vynody/player/metadata/thumbnail_scheduler.dart';
@@ -274,6 +275,9 @@ class ScannerMetadataStore {
   }) {
     final existing = _metadataMap[metadata.path];
     final isArtworkCleared = artworkBytes != null && artworkBytes.isEmpty;
+    if (artworkBytes != null) {
+      ArtworkResolver.invalidateCacheForPath(metadata.path);
+    }
     final mergedMetadata = metadata.copyWith(
       thumbnailPath: isArtworkCleared ? null : (metadata.thumbnailPath ?? existing?.thumbnailPath),
       artworkPath: isArtworkCleared ? null : (metadata.artworkPath ?? existing?.artworkPath),

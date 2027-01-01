@@ -8,6 +8,7 @@ import 'package:scoped_file_access/scoped_file_access.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:vynody/player/audio/loudness_normalization.dart';
 import 'package:vynody/player/metadata/metadata_database.dart';
+import 'package:vynody/player/metadata/artwork_resolver.dart';
 import 'package:vynody/player/scanner/scanner_path_utils.dart';
 import 'package:vynody/player/metadata/artwork_constants.dart';
 import 'package:vynody/player/metadata/disc_number_utils.dart';
@@ -401,6 +402,14 @@ class MetadataHelper {
       var resolvedArtworkHeight = artworkHeight ?? existing?.artworkHeight;
 
       final isArtworkCleared = artworkBytes != null && artworkBytes.isEmpty;
+      // 清除封面必须成功写回源文件，否则直接中止，避免数据库与源文件状态不一致。
+      if (isArtworkCleared && !writeToFile) {
+        lastWriteError = !isMetadataWritable(filePath)
+            ? 'File format is not supported for writing metadata'
+            : (lastWriteError ?? 'Clearing artwork requires writing to source file');
+        return null;
+      }
+
       Uint8List? themeColorsBlob = selectThemeColorsBlob(
         incoming: artworkThemeColors,
         existing: existing?.themeColorsBlob,
@@ -408,30 +417,11 @@ class MetadataHelper {
       );
 
       if (isArtworkCleared) {
-        if (existing?.artworkPath != null && existing!.artworkPath!.isNotEmpty) {
-          final oldArtworkFile = File(existing.artworkPath!); // scoped_file_access: allow-private-io
-          if (oldArtworkFile.existsSync()) {
-            try {
-              oldArtworkFile.deleteSync();
-            } catch (e) {
-              debugPrint('Error deleting old artwork file: $e');
-            }
-          }
-        }
-        if (existing?.thumbnailPath != null && existing!.thumbnailPath!.isNotEmpty) {
-          final oldThumbnailFile = File(existing.thumbnailPath!); // scoped_file_access: allow-private-io
-          if (oldThumbnailFile.existsSync()) {
-            try {
-              oldThumbnailFile.deleteSync();
-            } catch (e) {
-              debugPrint('Error deleting old thumbnail file: $e');
-            }
-          }
-        }
         resolvedArtworkPath = null;
         resolvedThumbnailPath = null;
         resolvedArtworkWidth = null;
         resolvedArtworkHeight = null;
+        // 旧封面/缩略图文件延迟到写回源文件成功后再删除，确保写失败中止时本地状态不变。
         // themeColorsBlob 已在上面由 selectThemeColorsBlob 置空，这里不再重复。
       }
 
@@ -578,7 +568,7 @@ class MetadataHelper {
             createdAt: mtime,
             isAppModified: false,
           );
-        } else if (fallbackToAppOnWriteFailure) {
+        } else if (fallbackToAppOnWriteFailure && !isArtworkCleared) {
           // 写不进文件也要让修改活下来：降级成「仅保存到 App」，原因交给界面讲。
           // 这里特意不把 `isAppModified` 清掉——库里和文件确实不一致，
           // 之后「保存到文件」还应该能重试。
@@ -592,7 +582,33 @@ class MetadataHelper {
         }
       }
 
+      if (isArtworkCleared) {
+        if (existing?.artworkPath != null && existing!.artworkPath!.isNotEmpty) {
+          final oldArtworkFile = File(existing.artworkPath!); // scoped_file_access: allow-private-io
+          if (oldArtworkFile.existsSync()) {
+            try {
+              oldArtworkFile.deleteSync();
+            } catch (e) {
+              debugPrint('Error deleting old artwork file: $e');
+            }
+          }
+        }
+        if (existing?.thumbnailPath != null && existing!.thumbnailPath!.isNotEmpty) {
+          final oldThumbnailFile = File(existing.thumbnailPath!); // scoped_file_access: allow-private-io
+          if (oldThumbnailFile.existsSync()) {
+            try {
+              oldThumbnailFile.deleteSync();
+            } catch (e) {
+              debugPrint('Error deleting old thumbnail file: $e');
+            }
+          }
+        }
+      }
+
       await db.insertOrUpdateSong(updated);
+      if (isArtworkCleared || needsArtworkSave) {
+        ArtworkResolver.invalidateCacheForPath(filePath);
+      }
       return SelectedMetadataSaveResult(
         metadata: updated,
         artworkBytes: artworkBytes,

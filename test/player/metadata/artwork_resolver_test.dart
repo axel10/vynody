@@ -166,4 +166,53 @@ void main() {
       expect(callCount, equals(1));
     },
   );
+
+  test(
+    'clearing artwork aborts and keeps local files intact when writeToFile is false',
+    () async {
+      final songFile = File(p.join(tempDir.path, 'clear_abort.mp3'))
+        ..writeAsBytesSync(const <int>[0, 1, 2, 3]);
+      final artFile = File(p.join(supportDir.path, 'clear_abort_art.jpg'))
+        ..writeAsBytesSync(const <int>[0xFF, 0xD8, 0xFF, 0xD9]);
+      final thumbFile = File(p.join(supportDir.path, 'clear_abort_thumb.jpg'))
+        ..writeAsBytesSync(const <int>[0xFF, 0xD8, 0xFF, 0xD9]);
+      addTearDown(() => ArtworkResolver.invalidateCacheForPath(songFile.path));
+
+      final existing = SongMetadata(
+        path: songFile.path,
+        title: 'Old Title',
+        artist: 'Old Artist',
+        album: 'Old Album',
+        artworkPath: artFile.path,
+        thumbnailPath: thumbFile.path,
+      );
+      await MetadataDatabase().insertOrUpdateSong(existing);
+      ArtworkResolver.recordCachedThumbnail(songFile.path, thumbFile.path);
+
+      final result = await MetadataHelper.saveSelectedSongMetadata(
+        filePath: songFile.path,
+        title: 'New Title',
+        artist: 'Old Artist',
+        album: 'Old Album',
+        artworkBytes: Uint8List(0),
+        writeToFile: false,
+        fallbackToAppOnWriteFailure: true,
+      );
+
+      expect(result, isNull);
+      expect(artFile.existsSync(), isTrue);
+      expect(thumbFile.existsSync(), isTrue);
+      expect(
+        ArtworkResolver.peekCachedThumbnail(
+          path: songFile.path,
+          thumbnailPath: thumbFile.path,
+        ),
+        equals(thumbFile.path),
+      );
+      final after = await MetadataDatabase().getSongMetadata(songFile.path);
+      expect(after?.title, equals('Old Title'));
+      expect(after?.artworkPath, equals(artFile.path));
+      expect(after?.thumbnailPath, equals(thumbFile.path));
+    },
+  );
 }

@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:vynody/player/metadata/artwork_resolver.dart';
 import 'package:vynody/widgets/song_thumbnail.dart';
 
 /// 1x1 透明 PNG，只用于让 Image 能正常解码。
@@ -93,5 +94,38 @@ void main() {
 
     expect(find.byType(Image), findsOneWidget);
     expect(imageGapless(tester), isFalse);
+  });
+
+  testWidgets('同一首歌清除封面后不再残留旧缩略图路径', (tester) async {
+    const songPath = '/music/clear_cover.mp3';
+    addTearDown(() => ArtworkResolver.invalidateCacheForPath(songPath));
+
+    await tester.pumpWidget(
+      wrap(
+        SongThumbnail(
+          path: songPath,
+          thumbnailPath: coverPath,
+          size: 56,
+        ),
+      ),
+    );
+    await tester.pump();
+    expect(find.byType(Image), findsOneWidget);
+
+    ArtworkResolver.invalidateCacheForPath(songPath);
+
+    await tester.pumpWidget(
+      wrap(
+        const SongThumbnail(
+          path: songPath,
+          thumbnailPath: null,
+          artworkPath: null,
+          size: 56,
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.byType(Image), findsNothing);
   });
 }

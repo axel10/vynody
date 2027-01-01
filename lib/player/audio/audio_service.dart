@@ -2970,6 +2970,7 @@ class AudioService extends Notifier<AudioSnapshot> {
     // 而 `getCachedArtwork` 的「字节更大者更清晰」是拿当前曲目的字节去覆盖缓存的，
     // 先同步缓存再换队列，正好留出一个「旧大图盖掉新封面」的窗口。
     if (artworkBytes != null) {
+      ArtworkResolver.invalidateCacheForPath(metadata.path);
       syncArtworkCacheAfterReplace(
         _artworkCache,
         path: metadata.path,

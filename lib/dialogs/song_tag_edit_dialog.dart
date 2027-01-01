@@ -758,6 +758,15 @@ class _SongTagEditSheetState extends State<SongTagEditSheet> {
         }
       }
 
+      final isArtworkCleared =
+          _isArtworkModified && _artworkBytes != null && _artworkBytes!.isEmpty;
+      if (isArtworkCleared && !canWriteThisFile) {
+        firstFailureReason ??= isFormatSupported
+            ? l10n.saveToSourceFileFailed
+            : l10n.currentFileFormatCannotWriteBack;
+        continue;
+      }
+
       final result = await MetadataHelper.saveSelectedSongMetadata(
         filePath: song.path,
         title: resolvedTitle,
@@ -773,7 +782,7 @@ class _SongTagEditSheetState extends State<SongTagEditSheet> {
         artworkBytes: _isArtworkModified ? _artworkBytes : null,
         existingMetadata: null,
         writeToFile: canWriteThisFile,
-        fallbackToAppOnWriteFailure: true,
+        fallbackToAppOnWriteFailure: !isArtworkCleared,
         fallbackMediaUri: effectiveMediaUri,
       );
 
