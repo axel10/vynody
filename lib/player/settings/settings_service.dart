@@ -2703,7 +2703,7 @@ class SettingsService extends ChangeNotifier {
 
   late final _showSongRatingProperty = SettingProperty<bool>(
     key: _keyShowSongRating,
-    defaultValue: true,
+    defaultValue: false,
     prefs: _prefs,
     onChanged: notifyListeners,
   );
