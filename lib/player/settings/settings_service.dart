@@ -749,6 +749,8 @@ class SettingsService extends ChangeNotifier {
   static const String _keyLyricsFontScaleTraditional =
       'lyrics_font_scale_traditional';
   static const String _keyLyricsFontScaleApple = 'lyrics_font_scale_apple';
+  static const String _keyLyricsFontScaleBaselineMigrated =
+      'lyrics_font_scale_baseline_90_migrated';
   static const String _keyGenerationPrimaryProvider =
       'lyrics_generation_primary_provider';
   static const String _keyGenerationPrimaryModelId =
@@ -806,6 +808,8 @@ class SettingsService extends ChangeNotifier {
   static const double minLyricsFontScale = 0.5;
   static const double maxLyricsFontScale = 1.5;
   static const double lyricsFontScaleStep = 0.1;
+  /// 歌词面板字号基准倍率（将原 90% 视为新的 100%，最小/最大值同步等比调整）。
+  static const double lyricsFontScaleBaseMultiplier = 0.9;
 
   static const double defaultPlaybackBackgroundNormalOpacity = 0.20;
   static const double defaultPlaybackBackgroundLyricsOpacity = 0.30;
@@ -3119,6 +3123,7 @@ class SettingsService extends ChangeNotifier {
        _shortcutBindings = _loadShortcutBindings(_prefs) {
     _customProviders = _loadAndMigrateCustomProviders();
     _syncLastKnownCustomProviders();
+    _migrateLyricsFontScaleBaseline();
     LocalizedText.overrideLanguageCode =
         _prefs.getString(_keyLocale) ?? 'system';
     AppIcons.setUseDesktopIcons(iconStyle == AppIconStyle.desktop);
@@ -5288,6 +5293,31 @@ class SettingsService extends ChangeNotifier {
       secureStorage: secureStorage,
       secureApiKeys: secureApiKeys,
     );
+  }
+
+  /// 将旧基准下用户手动调整过的歌词字号（非 1.0）转换为新 90% 基准下的等效值。
+  void _migrateLyricsFontScaleBaseline() {
+    if (_prefs.getBool(_keyLyricsFontScaleBaselineMigrated) ?? false) {
+      return;
+    }
+
+    final double? storedScale = _prefs.containsKey(_keyLyricsFontScaleApple)
+        ? _prefs.getDouble(_keyLyricsFontScaleApple)
+        : (_prefs.containsKey(_keyLyricsFontScale)
+              ? _prefs.getDouble(_keyLyricsFontScale)
+              : null);
+
+    if (storedScale != null) {
+      final normalizedOld = _normalizeLyricsFontScale(storedScale);
+      if ((normalizedOld - defaultLyricsFontScale).abs() > 0.001) {
+        final converted = _normalizeLyricsFontScale(
+          normalizedOld / lyricsFontScaleBaseMultiplier,
+        );
+        _prefs.setDouble(_keyLyricsFontScaleApple, converted);
+      }
+    }
+
+    _prefs.setBool(_keyLyricsFontScaleBaselineMigrated, true);
   }
 
   static double _normalizeLyricsFontScale(double value) {

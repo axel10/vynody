@@ -2120,9 +2120,12 @@ class _LyricsPanelState extends rpod.ConsumerState<LyricsPanel> {
           effectiveMinFontScale *= landscapeMinFactor;
         }
 
-        final double calculatedFontScale = (baseAdaptiveScale * userFontScale).clamp(
-          effectiveMinFontScale,
-          effectiveMaxFontScale,
+        const double defaultScaleMultiplier =
+            SettingsService.lyricsFontScaleBaseMultiplier;
+        final double calculatedFontScale =
+            (baseAdaptiveScale * userFontScale * defaultScaleMultiplier).clamp(
+          effectiveMinFontScale * defaultScaleMultiplier,
+          effectiveMaxFontScale * defaultScaleMultiplier,
         );
 
         final displayEntries = _displayEntriesFor(

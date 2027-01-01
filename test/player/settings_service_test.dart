@@ -933,5 +933,60 @@ void main() {
       expect(AppIconStyleX.fromStorageValue('mobile'), AppIconStyle.mobile);
     });
   });
+
+  group('SettingsService - Lyrics font scale baseline migration', () {
+    test('keeps unset scale at new default 1.0', () async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final settings = SettingsService(prefs);
+
+      expect(settings.lyricsFontScale, 1.0);
+      expect(prefs.getBool('lyrics_font_scale_baseline_90_migrated'), isTrue);
+    });
+
+    test('keeps stored default 1.0 at new default 1.0', () async {
+      SharedPreferences.setMockInitialValues({
+        'lyrics_font_scale_apple': 1.0,
+      });
+      final prefs = await SharedPreferences.getInstance();
+      final settings = SettingsService(prefs);
+
+      expect(settings.lyricsFontScale, 1.0);
+    });
+
+    test('converts manually adjusted apple scale to new 90% baseline once', () async {
+      SharedPreferences.setMockInitialValues({
+        'lyrics_font_scale_apple': 0.9,
+      });
+      final prefs = await SharedPreferences.getInstance();
+      final settings = SettingsService(prefs);
+
+      // 0.9 / 0.9 = 1.0
+      expect(settings.lyricsFontScale, 1.0);
+
+      // Changing scale and reloading should not re-migrate
+      settings.lyricsFontScale = 1.2;
+      final reloaded = SettingsService(prefs);
+      expect(reloaded.lyricsFontScale, 1.2);
+    });
+
+    test('converts legacy lyrics_font_scale key and clamps to max', () async {
+      SharedPreferences.setMockInitialValues({
+        'lyrics_font_scale': 1.2,
+      });
+      final prefs = await SharedPreferences.getInstance();
+      final settings = SettingsService(prefs);
+      // 1.2 / 0.9 = 1.333 -> 1.3
+      expect(settings.lyricsFontScale, 1.3);
+
+      SharedPreferences.setMockInitialValues({
+        'lyrics_font_scale_apple': 1.5,
+      });
+      final prefs2 = await SharedPreferences.getInstance();
+      final settings2 = SettingsService(prefs2);
+      // 1.5 / 0.9 = 1.667 -> clamped to 1.5
+      expect(settings2.lyricsFontScale, 1.5);
+    });
+  });
 }
 
