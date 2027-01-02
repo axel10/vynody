@@ -906,11 +906,10 @@ class _PlaybackHeroCardState extends ConsumerState<PlaybackHeroCard>
                           )
                         else
                           Positioned(
-                            top: layout.controls.top,
+                            top: layout.controls.top - 18.0,
                             left: layout.controls.left,
                             width: layout.controls.width,
-                            height: layout.controls.height +
-                                (effectiveIsLandscape ? 36.0 : 0.0),
+                            height: layout.controls.height + 36.0,
                             child: Opacity(
                               opacity: layout.controls.opacity.clamp(0.0, 1.0),
                               child: AnimatedOpacity(
@@ -1007,7 +1006,8 @@ class _PlaybackHeroCardState extends ConsumerState<PlaybackHeroCard>
                             ),
                           ),
                         Positioned(
-                          top: layout.info.top,
+                          top: layout.info.top -
+                              (effectiveIsLandscape ? 12.0 : 0.0),
                           left: layout.info.left,
                           width: layout.info.width,
                           height: layout.info.height +

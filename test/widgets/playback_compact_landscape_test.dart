@@ -301,4 +301,48 @@ void main() {
       expect(_isPointerIgnored(tester, find.byType(PlaybackControls)), isFalse);
     },
   );
+
+  testWidgets(
+    'phone landscape (844x390) normal mode vertically centers info and controls with cover without overlap',
+    (tester) async {
+      final testAudio = _TestAudioService();
+      final container = ProviderContainer(
+        overrides: [
+          audioServiceProvider.overrideWith((ref) => testAudio),
+          audioServiceStateProvider.overrideWith(() => testAudio),
+          settingsServiceProvider.overrideWith((ref) => settings),
+          audioSnapshotProvider.overrideWith(
+            (ref) => _createTestSnapshot(isLyricsActive: false),
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      await tester.binding.setSurfaceSize(const Size(844, 390));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      final coverKey = GlobalKey();
+      await tester.pumpWidget(
+        buildCard(
+          container: container,
+          isLyricsMode: false,
+          coverKey: coverKey,
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+
+      final coverRect = tester.getRect(find.byKey(coverKey));
+      final infoRect = tester.getRect(find.byType(PlaybackTrackInfo));
+      final controlsRect = tester.getRect(find.byType(PlaybackControls));
+
+      expect(infoRect.bottom, lessThanOrEqualTo(controlsRect.top));
+      final rightBlockCenterY = (infoRect.top + controlsRect.bottom) / 2;
+      expect(
+        (rightBlockCenterY - coverRect.center.dy).abs(),
+        lessThanOrEqualTo(6.0),
+      );
+    },
+  );
 }
