@@ -16,6 +16,8 @@ class _Projection {
     required double progress,
     required double entrance,
     required Rect origin,
+    Rect? ejectFrom,
+    double ejectProgress = 1,
   }) {
     final pull = (progress - 1).clamp(0.0, 1.0);
     final peek = ((progress - .72) / .28).clamp(0.0, 1.0);
@@ -53,15 +55,28 @@ class _Projection {
     final rotation = Matrix4.identity()
       ..rotateX(pitch)
       ..rotateY(yaw);
-    Matrix4 project(double x, double y) => Matrix4.identity()
-      ..translateByDouble(center.dx + x, center.dy + y, 0, 1)
-      ..scaleByDouble(scale, scale, scale, 1)
+    Matrix4 project(Offset point, double s) => Matrix4.identity()
+      ..translateByDouble(point.dx, point.dy, 0, 1)
+      ..scaleByDouble(s, s, s, 1)
       ..multiply(Matrix4.identity()..setEntry(3, 2, -1 / _eye))
       ..multiply(rotation);
-    jacket = project(offset, -lift);
+    jacket = project(center + Offset(offset, -lift), scale);
     // 露出时唱片与袋口共用坐标，完全抽出后绕自己的轴转动。
     final detach = Curves.easeInOut.transform(pull);
-    record = project(offset + extent * (slide * detach - .92 * stack), lift)
+    var point =
+        center + Offset(offset + extent * (slide * detach - .92 * stack), lift);
+    var discScale = scale;
+    if (ejectFrom != null) {
+      // 先抬离中轴，再移回封套旁。弧高和放大幅度在两端都归零。
+      final travel = Curves.easeInOut.transform(ejectProgress);
+      final arc = math.sin(math.pi * travel);
+      point =
+          Offset.lerp(ejectFrom.center, point, travel)! -
+          Offset(0, ejectFrom.width * .10 * arc);
+      final startScale = ejectFrom.width / _side * (1 - 2 / _eye);
+      discScale = ui.lerpDouble(startScale, scale, travel)! * (1 + .08 * arc);
+    }
+    record = project(point, discScale)
       ..translateByDouble(_side * slide * (1 - detach), 0, 0, 1);
 
     // 相机在物体局部坐标中的位置，决定可见面、侧边及材料受光。
@@ -137,6 +152,7 @@ class _VinylScene extends StatelessWidget {
     this.progress,
     this.spin, {
     required this.artworkOpaque,
+    this.sleeveOpacity = 1,
     this.drag = Offset.zero,
     this.booklet,
     this.bookPull = 0,
@@ -147,6 +163,7 @@ class _VinylScene extends StatelessWidget {
   final Widget art;
   final ValueListenable<bool> artworkOpaque;
   final double progress;
+  final double sleeveOpacity;
   final Animation<double> spin;
   final Offset drag;
   final _Booklet? booklet;
@@ -215,52 +232,65 @@ class _VinylScene extends StatelessWidget {
     const h = _depth / 2;
     final insert = booklet != null && progress > 1;
     final discOnTop = progress >= 2 && (!insert || drag != Offset.zero);
+    final sleeve = <Widget>[
+      if (insert)
+        face(
+          p.bookPose(progress - 1, bookPull),
+          _BookCover(booklet!, back: !front),
+          width: 360,
+          height: 480,
+        ),
+      if (p.eyeX.abs() > _half)
+        face(
+          p.jacket.clone()
+            ..translateByDouble(p.eyeX.sign * _half, 0, 0, 1)
+            ..rotateY(p.eyeX.sign * math.pi / 2),
+          _Edge(album, p.eyeX > 0, film),
+          width: _depth,
+        ),
+      if (p.eyeY.abs() > _half)
+        face(
+          p.jacket.clone()
+            ..translateByDouble(0, p.eyeY.sign * _half, 0, 1)
+            ..rotateX(-p.eyeY.sign * math.pi / 2),
+          const ColoredBox(color: Color(0xff696563)),
+          height: _depth,
+        ),
+      if (p.eyeZ.abs() > h)
+        face(
+          p.jacket.clone()
+            ..translateByDouble(0, 0, z * h, 1)
+            ..rotateY(front ? 0 : math.pi),
+          ColoredBox(
+            color: const Color(0xff252426),
+            child: CustomPaint(
+              foregroundPainter: _Laminate(p.light * z, film, front),
+              child: RepaintBoundary(
+                child: front
+                    ? _SleeveFront(album, art, artworkOpaque)
+                    : _BackCover(album),
+              ),
+            ),
+          ),
+        ),
+    ];
     return IgnorePointer(
       child: Stack(
         clipBehavior: Clip.none,
         children: [
-          Positioned.fill(child: CustomPaint(painter: _JacketShadow(p))),
+          Positioned.fill(
+            child: Opacity(
+              opacity: sleeveOpacity,
+              child: CustomPaint(painter: _JacketShadow(p)),
+            ),
+          ),
           if (progress > .72 && !discOnTop) ...record,
-          if (insert)
-            face(
-              p.bookPose(progress - 1, bookPull),
-              _BookCover(booklet!, back: !front),
-              width: 360,
-              height: 480,
+          Positioned.fill(
+            child: Opacity(
+              opacity: sleeveOpacity,
+              child: Stack(clipBehavior: Clip.none, children: sleeve),
             ),
-          if (p.eyeX.abs() > _half)
-            face(
-              p.jacket.clone()
-                ..translateByDouble(p.eyeX.sign * _half, 0, 0, 1)
-                ..rotateY(p.eyeX.sign * math.pi / 2),
-              _Edge(album, p.eyeX > 0, film),
-              width: _depth,
-            ),
-          if (p.eyeY.abs() > _half)
-            face(
-              p.jacket.clone()
-                ..translateByDouble(0, p.eyeY.sign * _half, 0, 1)
-                ..rotateX(-p.eyeY.sign * math.pi / 2),
-              const ColoredBox(color: Color(0xff696563)),
-              height: _depth,
-            ),
-          if (p.eyeZ.abs() > h)
-            face(
-              p.jacket.clone()
-                ..translateByDouble(0, 0, z * h, 1)
-                ..rotateY(front ? 0 : math.pi),
-              ColoredBox(
-                color: const Color(0xff252426),
-                child: CustomPaint(
-                  foregroundPainter: _Laminate(p.light * z, film, front),
-                  child: RepaintBoundary(
-                    child: front
-                        ? _SleeveFront(album, art, artworkOpaque)
-                        : _BackCover(album),
-                  ),
-                ),
-              ),
-            ),
+          ),
           if (discOnTop) ...record,
         ],
       ),

@@ -9,6 +9,7 @@ class _Turntable extends StatefulWidget {
     required this.front,
     required this.booklet,
     required this.onEject,
+    required this.ejecting,
     this.onOpenBooklet,
   });
   final Animation<double> entrance;
@@ -17,7 +18,8 @@ class _Turntable extends StatefulWidget {
   final ValueListenable<bool> artworkOpaque;
   final bool front;
   final _Booklet? booklet;
-  final ValueChanged<bool> onEject;
+  final bool ejecting;
+  final void Function(bool front, double angle, RenderBox record) onEject;
   final VoidCallback? onOpenBooklet;
   @override
   State<_Turntable> createState() => _TurntableState();
@@ -28,6 +30,7 @@ class _Motor extends Simulation {
   _Motor(this.initial, this.speed, this.target);
   final double initial, speed, target;
   static const ramp = .56;
+  static const settleTime = Duration(milliseconds: 570);
   @override
   double x(double time) {
     final t = math.min(ramp, time);
@@ -47,6 +50,7 @@ class _Motor extends Simulation {
 enum _Part { arm, volume, record }
 
 class _TurntableState extends State<_Turntable> with TickerProviderStateMixin {
+  final _recordKey = GlobalKey();
   late final _spin = AnimationController.unbounded(vsync: this);
   late final _move = AnimationController(
     vsync: this,
@@ -207,7 +211,7 @@ class _TurntableState extends State<_Turntable> with TickerProviderStateMixin {
     final version = _audio.selectionVersion;
     _audio.eject();
     // The arm must clear the rim before the record lifts off the spindle.
-    await Future<void>.delayed(const Duration(milliseconds: 570));
+    await Future<void>.delayed(_Motor.settleTime);
     if (!mounted) return;
     setState(() => _flipping = true);
     try {
@@ -228,19 +232,17 @@ class _TurntableState extends State<_Turntable> with TickerProviderStateMixin {
 
   Future<void> _eject() async {
     if (_busy || _move.isAnimating) return;
+    final needsSettle = _spin.isAnimating || _current != null;
     setState(() {
       _busy = true;
       _motor(false);
     });
     _audio.eject();
-    await Future<void>.delayed(const Duration(milliseconds: 470));
-    if (!mounted) return;
-    try {
-      await _move.reverse().orCancel;
-    } on TickerCanceled {
-      return;
-    }
-    if (mounted) widget.onEject(_front);
+    // 等唱臂归位、转盘停稳后再交给检视界面，保留盘标的最终角度。
+    if (needsSettle) await Future<void>.delayed(_Motor.settleTime);
+    if (_leaving) return;
+    final record = _recordKey.currentContext!.findRenderObject()! as RenderBox;
+    widget.onEject(_front, _spin.value, record);
   }
 
   void _togglePower() {
@@ -365,6 +367,7 @@ class _TurntableState extends State<_Turntable> with TickerProviderStateMixin {
         final height = _flipping ? math.sin(t * math.pi) : 1 - t;
         final front = turn > math.pi / 2 ? !_front : _front;
         return Transform(
+          key: _recordKey,
           alignment: Alignment.center,
           transform: Matrix4.identity()
             ..setEntry(3, 2, -.00048)
@@ -426,14 +429,15 @@ class _TurntableState extends State<_Turntable> with TickerProviderStateMixin {
                     child: CustomPaint(painter: _Plinth()),
                   ),
                 ),
-                Positioned.fromRect(
-                  rect: Rect.fromCenter(
-                    center: _hub,
-                    width: 600,
-                    height: 600,
+                if (!widget.ejecting)
+                  Positioned.fromRect(
+                    rect: Rect.fromCenter(
+                      center: _hub,
+                      width: _side,
+                      height: _side,
+                    ),
+                    child: _record(),
                   ),
-                  child: _record(),
-                ),
                 if (preview != null)
                   Positioned.fromRect(
                     rect: Rect.fromCircle(

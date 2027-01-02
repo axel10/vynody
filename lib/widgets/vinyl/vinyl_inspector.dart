@@ -156,6 +156,7 @@ class _InspectorState extends State<_Inspector> with TickerProviderStateMixin {
   Offset _pullAxis = Offset.zero;
   void Function()? _frame;
   bool? _mountedFront;
+  Rect? _ejectFrom;
   final _artKey = GlobalKey();
   _Booklet? _booklet;
   late bool _artworkLoaded = widget.album.buildArtwork == null;
@@ -172,6 +173,27 @@ class _InspectorState extends State<_Inspector> with TickerProviderStateMixin {
     _spin.stop();
     if (_booklet != null) _bookletColorLocked = true;
     setState(() => _mountedFront = front || widget.album.tracks.length == 1);
+  }
+
+  void _eject(bool front, double angle, RenderBox record) {
+    // 以实际布局为起点，包含唱机的缩放、安全区和横竖屏偏移。
+    _ejectFrom = MatrixUtils.transformRect(
+      record.getTransformTo(context.findRenderObject()),
+      Offset.zero & record.size,
+    );
+    _spin.value = front ? angle : -angle;
+    _zoom = 1;
+    _frame = () {
+      final t = Curves.easeInOut.transform(_motion.value);
+      _yaw = front ? -.13 * t : math.pi;
+      _pitch = -.15 * t;
+      if (_motion.value == 1) {
+        _mountedFront = null;
+        _ejectFrom = null;
+      }
+    };
+    _motion.duration = const Duration(milliseconds: 720);
+    _motion.forward(from: 0);
   }
 
   @override
@@ -530,6 +552,12 @@ class _InspectorState extends State<_Inspector> with TickerProviderStateMixin {
             ),
             builder: (context, background) {
               final t = Curves.easeInOutCubic.transform(widget.entrance.value);
+              final ejecting = _ejectFrom != null;
+              // 两组标题和操作栏错开显隐，避免叠字。
+              const fadeOut = Interval(.04, .50, curve: Curves.easeInOut);
+              const fadeIn = Interval(.42, .94, curve: Curves.easeInOut);
+              final fade = ejecting ? fadeOut.transform(_motion.value) : 0.0;
+              final reveal = ejecting ? fadeIn.transform(_motion.value) : 1.0;
               final p = _Projection(
                 size: size,
                 yaw: _yaw * t,
@@ -538,6 +566,8 @@ class _InspectorState extends State<_Inspector> with TickerProviderStateMixin {
                 progress: _progress * t,
                 entrance: t,
                 origin: widget.origin,
+                ejectFrom: _ejectFrom,
+                ejectProgress: _motion.value,
               );
               final stage = _progress.round();
               final action = [
@@ -557,7 +587,7 @@ class _InspectorState extends State<_Inspector> with TickerProviderStateMixin {
                   Opacity(opacity: t, child: background),
                   if (_mountedFront != null)
                     Opacity(
-                      opacity: t,
+                      opacity: t * (1 - fade),
                       child: _Turntable(
                         booklet: _booklet,
                         entrance: widget.entrance,
@@ -566,17 +596,11 @@ class _InspectorState extends State<_Inspector> with TickerProviderStateMixin {
                         artworkOpaque: _artworkOpaque,
                         front: _mountedFront!,
                         onOpenBooklet: () => _bookletColorLocked = true,
-                        onEject: (front) {
-                          setState(() {
-                            _mountedFront = null;
-                            _yaw = front ? -.13 : math.pi;
-                            _pitch = -.15;
-                            _zoom = 1;
-                          });
-                        },
+                        onEject: _eject,
+                        ejecting: ejecting,
                       ),
-                    )
-                  else ...[
+                    ),
+                  if (_mountedFront == null || ejecting) ...[
                     Listener(
                       onPointerDown: (e) => _down = e.localPosition,
                       onPointerSignal: (e) {
@@ -623,6 +647,7 @@ class _InspectorState extends State<_Inspector> with TickerProviderStateMixin {
                           _liveArtwork,
                           _progress * t,
                           _spin,
+                          sleeveOpacity: reveal,
                           artworkOpaque: _artworkOpaque,
                           film: _progress.clamp(0.0, 1.0),
                           booklet: _reading ? null : _booklet,
@@ -634,7 +659,7 @@ class _InspectorState extends State<_Inspector> with TickerProviderStateMixin {
                       ),
                     ),
                     Opacity(
-                      opacity: t,
+                      opacity: t * reveal,
                       child: SafeArea(
                         child: Padding(
                           padding: EdgeInsets.symmetric(
@@ -754,6 +779,12 @@ class _InspectorState extends State<_Inspector> with TickerProviderStateMixin {
                                         style: FilledButton.styleFrom(
                                           backgroundColor: _amber,
                                           foregroundColor: _ink,
+                                          disabledBackgroundColor: ejecting
+                                              ? _amber
+                                              : null,
+                                          disabledForegroundColor: ejecting
+                                              ? _ink
+                                              : null,
                                           minimumSize: const Size(110, 46),
                                         ),
                                         icon: const Icon(Icons.album_rounded),
@@ -782,6 +813,7 @@ class _InspectorState extends State<_Inspector> with TickerProviderStateMixin {
                       ),
                     ),
                   ],
+                  if (ejecting) const AbsorbPointer(),
                 ],
               );
             },

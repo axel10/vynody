@@ -410,6 +410,62 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('vinyl-booklet')), findsOneWidget);
   });
+  testWidgets('未落针时立即取盘，转场中不能重复放盘', (tester) async {
+    await _open(tester);
+    await tester.tap(find.byTooltip('取下唱片'));
+    await tester.pump();
+    expect(find.byKey(const ValueKey('vinyl-stage')), findsOneWidget);
+    await tester.pump(const Duration(milliseconds: 550));
+    final mount = find.byKey(const ValueKey('vinyl-mount'));
+    expect(mount.hitTestable(), findsNothing);
+    await tester.pumpAndSettle();
+    expect(mount.hitTestable(), findsOneWidget);
+  });
+
+  for (final (size, side) in const [
+    (Size(1024, 600), 'A'),
+    (Size(390, 844), 'B'),
+  ]) {
+    testWidgets('取盘时 $side 面盘标从中轴连续移动到封套旁，落位后可收回', (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = size;
+      addTearDown(tester.view.reset);
+      final audio = await _open(tester);
+      if (side == 'B') {
+        await tester.tap(find.text('翻面'));
+        await tester.pumpAndSettle();
+      }
+      await _drop(tester);
+      await tester.tap(find.byTooltip('取下唱片'));
+      await tester.pump();
+      expect(audio.playing, isFalse);
+
+      final label = find.text('SIDE  $side');
+      final deck = find.byKey(const ValueKey('turntable'));
+      // 比较盘标上偏离中轴的文字，位置跳动和旋转角度重置都能被检测到。
+      await tester.pump(const Duration(milliseconds: 560));
+      final stopped = tester.getCenter(label);
+      await tester.pump(const Duration(milliseconds: 10));
+      expect((tester.getCenter(label) - stopped).distance, lessThan(1));
+      await tester.pump(const Duration(milliseconds: 360));
+      expect(deck, findsOneWidget);
+      expect(find.text('收回唱片'), findsOneWidget);
+      final midway = tester.getCenter(label);
+      expect((midway - stopped).distance, greaterThan(10));
+      await tester.pump(const Duration(milliseconds: 350));
+      final nearEnd = tester.getCenter(label);
+      await tester.pumpAndSettle();
+      final end = tester.getCenter(label);
+      expect((nearEnd - end).distance, lessThan(1));
+      expect((end - midway).distance, greaterThan(10));
+      expect(midway.dy, lessThan((stopped.dy + end.dy) / 2));
+      expect(deck, findsNothing);
+      await tester.tap(find.text('收回唱片'));
+      await tester.pumpAndSettle();
+      expect(find.text('抽出唱片'), findsOneWidget);
+    });
+  }
+
   testWidgets('同一首歌内唱针沿音槽向内移动，回跳时退回对应位置', (tester) async {
     final audio = await _open(tester);
     await _drop(tester);
