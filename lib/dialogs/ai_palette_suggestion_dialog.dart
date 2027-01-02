@@ -101,8 +101,9 @@ Future<AiPaletteOverwriteAction?> showAiPaletteOverwriteConfirmDialog(
 Future<void> showAiPaletteSuggestionDialog(
   BuildContext context,
   WidgetRef ref,
-  MusicFile song,
-) async {
+  MusicFile song, {
+  bool? isLandscape,
+}) async {
   if (!AppFeatures.enableAi) return;
 
   final l10n = AppLocalizations.of(context)!;
@@ -147,7 +148,12 @@ Future<void> showAiPaletteSuggestionDialog(
     final action = await showAiPaletteOverwriteConfirmDialog(context);
     if (!context.mounted) return;
     if (action == AiPaletteOverwriteAction.viewExisting) {
-      await showPaletteSchemePickerDialog(context, ref, song);
+      await showPaletteSchemePickerDialog(
+        context,
+        ref,
+        song,
+        isLandscape: isLandscape,
+      );
       return;
     }
     if (action != AiPaletteOverwriteAction.continueGenerate) {
@@ -171,7 +177,12 @@ Future<void> showAiPaletteSuggestionDialog(
   );
 
   if (openSchemePicker == true && context.mounted) {
-    await showPaletteSchemePickerDialog(context, ref, song);
+    await showPaletteSchemePickerDialog(
+      context,
+      ref,
+      song,
+      isLandscape: isLandscape,
+    );
   }
 }
 

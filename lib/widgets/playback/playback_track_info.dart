@@ -691,6 +691,7 @@ class PlaybackTrackInfo extends ConsumerWidget {
                             context,
                             ref,
                             currentMusic!,
+                            isLandscape: landscapeT >= 0.5,
                           );
                         }
                         break;
@@ -700,12 +701,17 @@ class PlaybackTrackInfo extends ConsumerWidget {
                             context,
                             ref,
                             currentMusic!,
+                            isLandscape: landscapeT >= 0.5,
                           );
                         }
                         break;
                     }
                   },
-                  itemBuilder: (context) => [
+                  itemBuilder: (context) {
+                    final showPaletteActions = supportsPlaybackPaletteSchemes(
+                      ref.read(settingsServiceProvider).playbackBackgroundType,
+                    );
+                    return [
                     if (hasTranslation || AppFeatures.enableAi)
                       buildContextMenuItem<String>(
                         value: 'translation',
@@ -795,48 +801,50 @@ class PlaybackTrackInfo extends ConsumerWidget {
                           ? Theme.of(context).colorScheme.primary
                           : null,
                     ),
-                    if (AppFeatures.enableAi &&
-                        currentMusic != null &&
-                        ref.read(settingsServiceProvider).aiPaletteEnabled) ...[
+                    if (showPaletteActions) ...[
+                      if (AppFeatures.enableAi &&
+                          currentMusic != null &&
+                          ref.read(settingsServiceProvider).aiPaletteEnabled)
+                        buildContextMenuItem<String>(
+                          value: 'ai_palette',
+                          enabled: () {
+                            final bytes =
+                                currentMusic!.artworkBytes ??
+                                ref
+                                    .read(audioServiceProvider)
+                                    .getCachedArtwork(currentMusic!.path);
+                            final coverPath =
+                                currentMusic!.artworkPath ??
+                                currentMusic!.thumbnailPath;
+                            return (bytes != null && bytes.isNotEmpty) ||
+                                (coverPath != null &&
+                                    File(coverPath).existsSync());
+                          }(),
+                          label: l10n.aiPaletteMenuAction,
+                          icon: AppIcons.pick(
+                            AppIcons.palette,
+                            Icons.palette_outlined,
+                          ),
+                          context: context,
+                        ),
                       buildContextMenuItem<String>(
-                        value: 'ai_palette',
-                        enabled: () {
-                          final bytes =
-                              currentMusic!.artworkBytes ??
-                              ref
-                                  .read(audioServiceProvider)
-                                  .getCachedArtwork(currentMusic!.path);
-                          final coverPath =
-                              currentMusic!.artworkPath ??
-                              currentMusic!.thumbnailPath;
-                          return (bytes != null && bytes.isNotEmpty) ||
-                              (coverPath != null &&
-                                  File(coverPath).existsSync());
-                        }(),
-                        label: l10n.aiPaletteMenuAction,
+                        value: 'palette_schemes',
+                        label: l10n.aiPaletteSchemePanelAction,
                         icon: AppIcons.pick(
-                          AppIcons.palette,
-                          Icons.palette_outlined,
+                          AppIcons.sliders,
+                          Icons.tune_rounded,
                         ),
                         context: context,
                       ),
                     ],
-                    buildContextMenuItem<String>(
-                      value: 'palette_schemes',
-                      label: l10n.aiPaletteSchemePanelAction,
-                      icon: AppIcons.pick(
-                        AppIcons.sliders,
-                        Icons.tune_rounded,
-                      ),
-                      context: context,
-                    ),
                     buildContextMenuItem<String>(
                       value: 'effects',
                       label: l10n.effects,
                       icon: AppIcons.pick(AppIcons.sliders, Icons.tune_rounded),
                       context: context,
                     ),
-                  ],
+                  ];
+                  },
                       ),
                     ),
                   ),

@@ -15,13 +15,23 @@ import 'package:vynody/utils/app_surface_palette.dart';
 import 'package:vynody/utils/artwork_export_helper.dart';
 import 'package:vynody/widgets/playback/blended_artwork_background.dart';
 
+/// 播放页背景类型：动态流变 v1（mesh_gradient）。
+const int kPlaybackBackgroundMeshGradient = 1;
+
+/// 当前播放页背景是否使用可配置的配色方案（仅动态流变 v1 与融合封面）。
+bool supportsPlaybackPaletteSchemes(int backgroundType) {
+  return backgroundType == kPlaybackBackgroundMeshGradient ||
+      backgroundType == kPlaybackBackgroundBlendedArtwork;
+}
+
 /// 打开「配色方案」选择面板，允许用户分别在「动态流变」与「融合封面」模式下
 /// 无损切换算法配色与已生成的 AI 配色，互不影响。
 Future<void> showPaletteSchemePickerDialog(
   BuildContext context,
   WidgetRef ref,
-  MusicFile song,
-) async {
+  MusicFile song, {
+  bool? isLandscape,
+}) async {
   final audioService = ref.read(audioServiceProvider);
   final rawBytes = song.artworkBytes ?? audioService.getCachedArtwork(song.path);
   final coverPath = song.artworkPath ?? song.thumbnailPath;
@@ -69,6 +79,7 @@ Future<void> showPaletteSchemePickerDialog(
         baseColors: baseColors,
         originalColors: originalColors,
         initialMode: initialMode,
+        isLandscape: isLandscape,
       );
     },
   );
@@ -77,7 +88,12 @@ Future<void> showPaletteSchemePickerDialog(
       context.mounted &&
       AppFeatures.enableAi &&
       ref.read(settingsServiceProvider).aiPaletteEnabled) {
-    await showAiPaletteSuggestionDialog(context, ref, song);
+    await showAiPaletteSuggestionDialog(
+      context,
+      ref,
+      song,
+      isLandscape: isLandscape,
+    );
   }
 }
 
@@ -90,6 +106,7 @@ class _PaletteSchemePickerDialog extends ConsumerStatefulWidget {
     required this.baseColors,
     required this.originalColors,
     required this.initialMode,
+    this.isLandscape,
   });
 
   final MusicFile song;
@@ -99,6 +116,7 @@ class _PaletteSchemePickerDialog extends ConsumerStatefulWidget {
   final Map<String, Color> baseColors;
   final Map<String, Color> originalColors;
   final PaletteBackgroundMode initialMode;
+  final bool? isLandscape;
 
   @override
   ConsumerState<_PaletteSchemePickerDialog> createState() =>
@@ -198,6 +216,7 @@ class _PaletteSchemePickerDialogState
       initialBlendedColors: _resolveCurrentBlendedColorsForEdit(),
       originalThemeColors: widget.baseColors,
       baseProfile: _buildPreviewProfile(),
+      isLandscape: widget.isLandscape,
     );
     if (!mounted) return;
     if (result == null) {

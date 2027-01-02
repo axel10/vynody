@@ -62,6 +62,10 @@ class PlaybackAlbumArt extends ConsumerWidget {
     final bool hasCover =
         (bytes != null && bytes.isNotEmpty) ||
         (path != null && File(path).existsSync());
+    final int backgroundType =
+        ref.read(settingsServiceProvider).playbackBackgroundType;
+    final bool showPaletteActions =
+        supportsPlaybackPaletteSchemes(backgroundType);
 
     final selected = await AppContextMenu.show<String>(
       context: context,
@@ -88,23 +92,24 @@ class PlaybackAlbumArt extends ConsumerWidget {
           icon: AppIcons.pick(AppIcons.download, Icons.file_download_outlined),
           context: context,
         ),
-        if (AppFeatures.enableAi &&
-            ref.read(settingsServiceProvider).aiPaletteEnabled) ...[
+        if (showPaletteActions) ...[
+          if (AppFeatures.enableAi &&
+              ref.read(settingsServiceProvider).aiPaletteEnabled)
+            buildContextMenuItem<String>(
+              value: 'ai_palette',
+              enabled: hasCover,
+              label: l10n.aiPaletteMenuAction,
+              icon: AppIcons.pick(AppIcons.palette, Icons.palette_outlined),
+              context: context,
+            ),
           buildContextMenuItem<String>(
-            value: 'ai_palette',
-            enabled: hasCover,
-            label: l10n.aiPaletteMenuAction,
-            icon: AppIcons.pick(AppIcons.palette, Icons.palette_outlined),
+            value: 'palette_schemes',
+            enabled: true,
+            label: l10n.aiPaletteSchemePanelAction,
+            icon: AppIcons.pick(AppIcons.sliders, Icons.tune_rounded),
             context: context,
           ),
         ],
-        buildContextMenuItem<String>(
-          value: 'palette_schemes',
-          enabled: true,
-          label: l10n.aiPaletteSchemePanelAction,
-          icon: AppIcons.pick(AppIcons.sliders, Icons.tune_rounded),
-          context: context,
-        ),
       ],
     );
 
@@ -310,9 +315,19 @@ class PlaybackAlbumArt extends ConsumerWidget {
         }
       }
     } else if (selected == 'ai_palette') {
-      await showAiPaletteSuggestionDialog(context, ref, currentMusic);
+      await showAiPaletteSuggestionDialog(
+        context,
+        ref,
+        currentMusic,
+        isLandscape: isLandscape,
+      );
     } else if (selected == 'palette_schemes') {
-      await showPaletteSchemePickerDialog(context, ref, currentMusic);
+      await showPaletteSchemePickerDialog(
+        context,
+        ref,
+        currentMusic,
+        isLandscape: isLandscape,
+      );
     }
   }
 

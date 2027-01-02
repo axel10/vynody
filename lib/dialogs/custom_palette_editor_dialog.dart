@@ -27,6 +27,20 @@ class CustomPaletteEditResult {
   final BlendedPaletteColors? blendedColors;
 }
 
+/// 根据配色模式与当前横竖屏状态，计算手动取色编辑器默认选中的色槽下标。
+///
+/// - 动态流变模式：始终从第 1 色槽（`0`）开始；
+/// - 融合封面模式：横屏选中横屏近端色（`0`），竖屏选中竖屏近端色（`2`）。
+int resolveInitialCustomPaletteSlot({
+  required PaletteBackgroundMode mode,
+  required bool isLandscape,
+}) {
+  if (mode == PaletteBackgroundMode.blended && !isLandscape) {
+    return 2; // portraitNear
+  }
+  return 0; // mesh1 or landscapeNear
+}
+
 /// 打开手动取色 / 色号编辑弹窗。
 ///
 /// 支持从封面图片点击或拖动实时吸管取色、直接输入 `#RRGGBB` 色号以及打开色盘微调；
@@ -42,7 +56,12 @@ Future<CustomPaletteEditResult?> showCustomPaletteEditorDialog({
   required BlendedPaletteColors initialBlendedColors,
   required Map<String, Color> originalThemeColors,
   required SongPaletteProfile baseProfile,
+  bool? isLandscape,
 }) {
+  final bool initialIsLandscape = isLandscape ?? () {
+    final size = MediaQuery.sizeOf(context);
+    return size.width > size.height;
+  }();
   return showDialog<CustomPaletteEditResult>(
     context: context,
     barrierColor: Colors.black.withValues(alpha: 0.42),
@@ -56,6 +75,7 @@ Future<CustomPaletteEditResult?> showCustomPaletteEditorDialog({
         initialBlendedColors: initialBlendedColors,
         originalThemeColors: originalThemeColors,
         baseProfile: baseProfile,
+        initialIsLandscape: initialIsLandscape,
       );
     },
   );
@@ -71,6 +91,7 @@ class _CustomPaletteEditorDialog extends ConsumerStatefulWidget {
     required this.initialBlendedColors,
     required this.originalThemeColors,
     required this.baseProfile,
+    required this.initialIsLandscape,
   });
 
   final MusicFile song;
@@ -81,6 +102,7 @@ class _CustomPaletteEditorDialog extends ConsumerStatefulWidget {
   final BlendedPaletteColors initialBlendedColors;
   final Map<String, Color> originalThemeColors;
   final SongPaletteProfile baseProfile;
+  final bool initialIsLandscape;
 
   @override
   ConsumerState<_CustomPaletteEditorDialog> createState() =>
@@ -131,6 +153,10 @@ class _CustomPaletteEditorDialogState
       ];
     }
 
+    _selectedSlot = resolveInitialCustomPaletteSlot(
+      mode: widget.mode,
+      isLandscape: widget.initialIsLandscape,
+    );
     _hexController = TextEditingController(
       text: ThemeColorHelper.formatHexRgb(_slots[_selectedSlot]),
     );
