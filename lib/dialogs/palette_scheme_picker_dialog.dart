@@ -7,6 +7,7 @@ import 'package:vynody/dialogs/custom_palette_editor_dialog.dart';
 import 'package:vynody/l10n/app_localizations.dart';
 import 'package:vynody/models/music_file.dart';
 import 'package:vynody/player/audio/audio_riverpod.dart';
+import 'package:vynody/player/audio/audio_service.dart';
 import 'package:vynody/player/pro/app_channel.dart';
 import 'package:vynody/player/settings/theme_color_helper.dart';
 import 'package:vynody/utils/app_icons.dart';
@@ -125,6 +126,7 @@ class _PaletteSchemePickerDialog extends ConsumerStatefulWidget {
 
 class _PaletteSchemePickerDialogState
     extends ConsumerState<_PaletteSchemePickerDialog> {
+  late final AudioService _audioService;
   late PaletteBackgroundMode _activeMode;
   late PaletteChoice _meshChoice;
   late int _meshAiIndex;
@@ -138,6 +140,7 @@ class _PaletteSchemePickerDialogState
   @override
   void initState() {
     super.initState();
+    _audioService = ref.read(audioServiceProvider);
     _activeMode = widget.initialMode;
     _meshChoice = widget.profile.meshActive;
     _meshAiIndex = widget.profile.activeAiMeshIndex;
@@ -150,10 +153,14 @@ class _PaletteSchemePickerDialogState
   @override
   void dispose() {
     if (!_applied) {
-      final audioService = ref.read(audioServiceProvider);
-      if (audioService.currentMusic?.path == widget.song.path) {
-        audioService.previewThemeColors(widget.originalColors);
-      }
+      final audioService = _audioService;
+      final songPath = widget.song.path;
+      final originalColors = widget.originalColors;
+      Future<void>.microtask(() {
+        if (audioService.currentMusic?.path == songPath) {
+          audioService.previewThemeColors(originalColors);
+        }
+      });
     }
     super.dispose();
   }

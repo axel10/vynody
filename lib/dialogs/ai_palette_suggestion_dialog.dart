@@ -9,6 +9,7 @@ import 'package:vynody/l10n/app_localizations.dart';
 import 'package:vynody/models/music_file.dart';
 import 'package:vynody/player/ai/ai_palette_service.dart';
 import 'package:vynody/player/audio/audio_riverpod.dart';
+import 'package:vynody/player/audio/audio_service.dart';
 import 'package:vynody/player/pro/app_channel.dart';
 import 'package:vynody/player/settings/theme_color_helper.dart';
 import 'package:vynody/utils/app_icons.dart';
@@ -231,6 +232,7 @@ class _AiPaletteSuggestionDialog extends ConsumerStatefulWidget {
 
 class _AiPaletteSuggestionDialogState
     extends ConsumerState<_AiPaletteSuggestionDialog> {
+  late final AudioService _audioService;
   final AiPaletteService _service = AiPaletteService();
   CancelToken? _cancelToken;
   bool _isLoading = true;
@@ -247,6 +249,7 @@ class _AiPaletteSuggestionDialogState
   @override
   void initState() {
     super.initState();
+    _audioService = ref.read(audioServiceProvider);
     final bgType = ref.read(settingsServiceProvider).playbackBackgroundType;
     if (bgType == kPlaybackBackgroundBlendedArtwork) {
       _applyToMesh = false;
@@ -267,10 +270,14 @@ class _AiPaletteSuggestionDialogState
   void dispose() {
     _cancelToken?.cancel();
     if (!_applied) {
-      final audioService = ref.read(audioServiceProvider);
-      if (audioService.currentMusic?.path == widget.song.path) {
-        audioService.previewThemeColors(widget.originalColors);
-      }
+      final audioService = _audioService;
+      final songPath = widget.song.path;
+      final originalColors = widget.originalColors;
+      Future<void>.microtask(() {
+        if (audioService.currentMusic?.path == songPath) {
+          audioService.previewThemeColors(originalColors);
+        }
+      });
     }
     super.dispose();
   }

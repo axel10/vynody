@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:oktoast/oktoast.dart';
 import 'package:vynody/l10n/app_localizations.dart';
 import 'package:vynody/player/audio/audio_riverpod.dart';
+import 'package:vynody/player/audio/audio_service.dart';
 
 class WaveformProgressBar extends ConsumerStatefulWidget {
   final List<double> waveform;
@@ -93,6 +94,7 @@ class _WaveformProgressBarState extends ConsumerState<WaveformProgressBar>
   bool _suspendedForBackground = false;
 
   // Double speed fast forward states
+  late final AudioService _audioService;
   bool _isDoubleSpeedLocked = false;
   bool _isDoubleSpeedActive = false;
   Offset? _longPressStartOffset;
@@ -101,6 +103,7 @@ class _WaveformProgressBarState extends ConsumerState<WaveformProgressBar>
   @override
   void initState() {
     super.initState();
+    _audioService = ref.read(audioServiceProvider);
     _animationController = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 400),
@@ -147,9 +150,13 @@ class _WaveformProgressBarState extends ConsumerState<WaveformProgressBar>
     _hoverProgressNotifier.dispose();
     _pictureCache.clear();
     if (_isDoubleSpeedActive || _isDoubleSpeedLocked) {
-      try {
-        ref.read(audioServiceProvider).setPlaybackSpeed(_originalSpeed);
-      } catch (_) {}
+      final audioService = _audioService;
+      final originalSpeed = _originalSpeed;
+      Future<void>.microtask(() {
+        try {
+          unawaited(audioService.setPlaybackSpeed(originalSpeed));
+        } catch (_) {}
+      });
     }
     super.dispose();
   }

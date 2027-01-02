@@ -4,6 +4,7 @@ import 'package:audio_core/audio_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:vynody/dialogs/custom_palette_editor_dialog.dart';
 import 'package:vynody/dialogs/palette_scheme_picker_dialog.dart';
 import 'package:vynody/l10n/app_localizations.dart';
@@ -12,6 +13,7 @@ import 'package:vynody/player/audio/app_playback_mode.dart';
 import 'package:vynody/player/audio/audio_riverpod.dart';
 import 'package:vynody/player/audio/audio_service.dart';
 import 'package:vynody/player/audio/audio_snapshot.dart';
+import 'package:vynody/player/settings/settings_service.dart';
 import 'package:vynody/player/settings/theme_color_helper.dart';
 import 'package:vynody/widgets/playback/blended_artwork_background.dart';
 
@@ -58,6 +60,7 @@ class _TestPaletteAudioService extends AudioService {
   _TestPaletteAudioService(this._snapshot);
 
   final AudioSnapshot _snapshot;
+  final List<Map<String, Color>> previewedColors = <Map<String, Color>>[];
 
   @override
   AudioSnapshot build() => _snapshot;
@@ -66,7 +69,20 @@ class _TestPaletteAudioService extends AudioService {
   MusicFile? get currentMusic => _snapshot.currentMusic;
 
   @override
-  void previewThemeColors(Map<String, Color> colors) {}
+  Uint8List? getCachedArtwork(String? path) => null;
+
+  @override
+  Future<SongPaletteProfile> getPaletteProfileForSong(
+    MusicFile song, {
+    Uint8List? artworkBytes,
+  }) async {
+    return const SongPaletteProfile();
+  }
+
+  @override
+  void previewThemeColors(Map<String, Color> colors) {
+    previewedColors.add(colors);
+  }
 }
 
 void main() {
@@ -252,6 +268,74 @@ void main() {
           textField.controller?.text,
           ThemeColorHelper.formatHexRgb(testBlendedColors.portraitNear),
         );
+      },
+    );
+  });
+
+  group('showPaletteSchemePickerDialog dispose restoration', () {
+    testWidgets(
+      'dismissing without applying does not throw and restores original colors',
+      (tester) async {
+        SharedPreferences.setMockInitialValues({});
+        final prefs = await SharedPreferences.getInstance();
+        final settings = SettingsService(prefs);
+
+        const originalColor = Color(0xFF123456);
+        final snapshot = _createSnapshot(testSong).copyWith(
+          currentThemeColorsMap: const <String, Color>{
+            'primary': originalColor,
+          },
+        );
+        final audio = _TestPaletteAudioService(snapshot);
+        final container = ProviderContainer(
+          overrides: [
+            audioServiceProvider.overrideWith((ref) => audio),
+            audioServiceStateProvider.overrideWith(() => audio),
+            settingsServiceProvider.overrideWith((ref) => settings),
+          ],
+        );
+        addTearDown(container.dispose);
+
+        await tester.pumpWidget(
+          UncontrolledProviderScope(
+            container: container,
+            child: MaterialApp(
+              locale: const Locale('zh'),
+              localizationsDelegates: AppLocalizations.localizationsDelegates,
+              supportedLocales: AppLocalizations.supportedLocales,
+              home: Consumer(
+                builder: (context, ref, _) {
+                  return Scaffold(
+                    body: Center(
+                      child: ElevatedButton(
+                        onPressed: () {
+                          showPaletteSchemePickerDialog(
+                            context,
+                            ref,
+                            testSong,
+                          );
+                        },
+                        child: const Text('open picker'),
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
+          ),
+        );
+
+        await tester.tap(find.text('open picker'));
+        await tester.pumpAndSettle();
+
+        // Dismiss the dialog without applying.
+        final navigator = tester.state<NavigatorState>(find.byType(Navigator));
+        navigator.pop();
+        await tester.pumpAndSettle();
+
+        expect(tester.takeException(), isNull);
+        expect(audio.previewedColors, isNotEmpty);
+        expect(audio.previewedColors.last['primary'], equals(originalColor));
       },
     );
   });

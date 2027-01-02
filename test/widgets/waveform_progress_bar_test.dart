@@ -626,6 +626,80 @@ void main() {
       expect(SchedulerBinding.instance.transientCallbackCount, 0);
     },
   );
+
+  testWidgets(
+    'WaveformProgressBar restores playback speed when unmounted during double speed',
+    (WidgetTester tester) async {
+      final testAudio = _TestAudioService();
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final settings = SettingsService(prefs);
+      settings.enableWaveformLongPressSeek = true;
+      settings.waveformLongPressSeekSpeed = 2.5;
+
+      StateSetter? setHostState;
+      bool showWaveform = true;
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            audioServiceProvider.overrideWith((ref) => testAudio),
+            audioServiceStateProvider.overrideWith(() => testAudio),
+            settingsServiceProvider.overrideWith((ref) => settings),
+          ],
+          child: OKToast(
+            child: MaterialApp(
+              localizationsDelegates: AppLocalizations.localizationsDelegates,
+              supportedLocales: AppLocalizations.supportedLocales,
+              home: Scaffold(
+                body: Center(
+                  child: StatefulBuilder(
+                    builder: (context, setState) {
+                      setHostState = setState;
+                      if (!showWaveform) {
+                        return const SizedBox.shrink();
+                      }
+                      return SizedBox(
+                        width: 300,
+                        height: 80,
+                        child: WaveformProgressBar(
+                          waveform: List.generate(100, (i) => 0.5),
+                          progress: 0.5,
+                          duration: const Duration(seconds: 200),
+                          isPlaying: true,
+                          isScrolling: true,
+                          onScrubbing: (_) {},
+                          onSeek: (_) {},
+                        ),
+                      );
+                    },
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      final topLeft = tester.getTopLeft(find.byType(WaveformProgressBar));
+      final gesture = await tester.startGesture(topLeft + const Offset(30, 40));
+      await tester.pump(const Duration(milliseconds: 600));
+      expect(testAudio.currentSpeed, equals(2.5));
+
+      // Unmount while double-speed is active without releasing the gesture.
+      setHostState!(() {
+        showWaveform = false;
+      });
+      await tester.pump();
+
+      expect(tester.takeException(), isNull);
+      expect(testAudio.currentSpeed, equals(1.0));
+
+      await gesture.cancel();
+      dismissAllToast(showAnim: false);
+      await tester.pump(const Duration(seconds: 3));
+    },
+  );
 }
 
 /// 从树里取出当前生效的波形 painter，用于读取 repaint notifier 的进度值。
