@@ -1687,7 +1687,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get lyricsSectionDescription =>
-      'Esta configuración solo afecta la generación de letras y línea de tiempo.';
+      'Configura la visualización, las letras de escritorio, el almacenamiento, las copias de seguridad y los servicios de IA de letras.';
 
   @override
   String get lyricsTranslationTargetLanguageLabel =>
@@ -2328,7 +2328,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get resetOnboardingDesc =>
-      'Limpiar el estado de la guía de inicio. Se volverá a mostrar al reiniciar la aplicación.';
+      'Limpia el estado de la guía de inicio y vuelve de inmediato al inicio para mostrarla de nuevo.';
 
   @override
   String get songProperties => 'Propiedades de la canción';
@@ -4095,7 +4095,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get audioSettingsDescription =>
-      'Administrar reproducción de audio, bandas de ecualizador y velocidad de reproducción';
+      'Administra la salida de audio, el ecualizador, el fundido y la normalización de volumen.';
 
   @override
   String get equalizerBandCount => 'Cantidad de bandas del ecualizador';
@@ -7490,4 +7490,31 @@ class AppLocalizationsEs extends AppLocalizations {
   ) {
     return '新增 $added · 更新 $updated · 跳过 $skipped · 未匹配 $missing · 多候选 $ambiguous · 失败 $failed';
   }
+
+  @override
+  String get searchSettingsHint => 'Buscar ajustes';
+
+  @override
+  String get audioTransitionGroup => 'Transiciones de reproducción';
+
+  @override
+  String get windowsSectionDescription =>
+      'Configura integraciones de Windows como asociaciones de archivos y accesos directos del menú Inicio.';
+
+  @override
+  String get windowsSystemIntegrationGroup => 'Integración del sistema';
+
+  @override
+  String get resetOnboardingConfirmTitle => 'Restablecer guía de inicio';
+
+  @override
+  String get resetOnboardingConfirmContent =>
+      '¿Limpiar el estado de la guía y volver de inmediato al inicio para mostrarla de nuevo?';
+
+  @override
+  String get onboardingAndGuideGroup => 'Guía y ayuda';
+
+  @override
+  String get storageSectionDescription =>
+      'Administra la caché de streaming de audio remoto y la caché local de formas de onda.';
 }

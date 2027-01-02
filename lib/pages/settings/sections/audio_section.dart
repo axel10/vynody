@@ -697,7 +697,7 @@ class AudioSection extends ConsumerWidget {
           ],
         ),
         SettingsGroupCard(
-          title: l10n.playbackBehaviorGroup,
+          title: l10n.audioTransitionGroup,
           icon: AppIcons.pick(AppIcons.waveform, Icons.graphic_eq_rounded),
           children: [
             SwitchListTile(

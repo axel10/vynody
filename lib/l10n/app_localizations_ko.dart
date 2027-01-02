@@ -1631,7 +1631,8 @@ class AppLocalizationsKo extends AppLocalizations {
   String get lyricsSectionTitle => '가사';
 
   @override
-  String get lyricsSectionDescription => '이 설정들은 가사 생성 및 타임라인 생성에만 영향을 줍니다.';
+  String get lyricsSectionDescription =>
+      '가사 표시, 데스크톱 가사, 저장 방식, 백업 및 AI 가사 서비스를 설정합니다.';
 
   @override
   String get lyricsTranslationTargetLanguageLabel => '번역 대상 언어';
@@ -2250,7 +2251,8 @@ class AppLocalizationsKo extends AppLocalizations {
   String get resetOnboarding => '온보딩 초기화';
 
   @override
-  String get resetOnboardingDesc => '온보딩 상태를 지웁니다. 다음 시작 시 환영 가이드가 다시 표시됩니다.';
+  String get resetOnboardingDesc =>
+      '온보딩 상태를 지우고 즉시 홈 화면으로 돌아가 환영 가이드를 다시 표시합니다.';
 
   @override
   String get songProperties => '곡 속성';
@@ -3917,7 +3919,8 @@ class AppLocalizationsKo extends AppLocalizations {
   String get audioSettings => '오디오 설정';
 
   @override
-  String get audioSettingsDescription => '오디오 재생, 이퀄라이저 밴드 및 재생 속도 설정 관리';
+  String get audioSettingsDescription =>
+      '오디오 출력, 이퀄라이저, 페이드 효과 및 음량 정규화 설정 관리.';
 
   @override
   String get equalizerBandCount => '이퀄라이저 밴드 수';
@@ -7179,4 +7182,30 @@ class AppLocalizationsKo extends AppLocalizations {
   ) {
     return '新增 $added · 更新 $updated · 跳过 $skipped · 未匹配 $missing · 多候选 $ambiguous · 失败 $failed';
   }
+
+  @override
+  String get searchSettingsHint => '설정 검색';
+
+  @override
+  String get audioTransitionGroup => '재생 전환';
+
+  @override
+  String get windowsSectionDescription =>
+      '파일 연결 및 시작 메뉴 바로 가기 등 Windows 시스템 통합을 설정합니다.';
+
+  @override
+  String get windowsSystemIntegrationGroup => '시스템 통합';
+
+  @override
+  String get resetOnboardingConfirmTitle => '온보딩 초기화';
+
+  @override
+  String get resetOnboardingConfirmContent =>
+      '온보딩 상태를 지우고 즉시 홈 화면으로 돌아가 환영 가이드를 다시 표시할까요?';
+
+  @override
+  String get onboardingAndGuideGroup => '가이드 및 도움말';
+
+  @override
+  String get storageSectionDescription => '원격 오디오 스트림 캐시와 로컬 파형 캐시를 관리합니다.';
 }

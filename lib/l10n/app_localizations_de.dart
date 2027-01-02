@@ -1689,7 +1689,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get lyricsSectionDescription =>
-      'Diese Einstellungen betreffen nur die Generierung von Songtexten und Zeitachsen.';
+      'Anzeige, Desktop-Songtexte, Speicherung, Sicherungen und KI-Songtextdienste konfigurieren.';
 
   @override
   String get lyricsTranslationTargetLanguageLabel => 'Übersetzungszielsprache';
@@ -2325,7 +2325,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get resetOnboardingDesc =>
-      'Der Einführungsguide wird beim nächsten Start erneut angezeigt.';
+      'Einführungsstatus zurücksetzen und sofort zur Startseite zurückkehren, um die Einführung erneut anzuzeigen.';
 
   @override
   String get songProperties => 'Song-Eigenschaften';
@@ -4095,7 +4095,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get audioSettingsDescription =>
-      'Audiowiedergabe, Equalizer-Bänder und Wiedergabegeschwindigkeit verwalten';
+      'Audioausgabe, Equalizer, Überblendung und Lautheitsnormalisierung verwalten.';
 
   @override
   String get equalizerBandCount => 'Anzahl der Equalizer-Bänder';
@@ -7474,4 +7474,31 @@ class AppLocalizationsDe extends AppLocalizations {
   ) {
     return '新增 $added · 更新 $updated · 跳过 $skipped · 未匹配 $missing · 多候选 $ambiguous · 失败 $failed';
   }
+
+  @override
+  String get searchSettingsHint => 'Einstellungen suchen';
+
+  @override
+  String get audioTransitionGroup => 'Wiedergabeübergänge';
+
+  @override
+  String get windowsSectionDescription =>
+      'Windows-Systemintegrationen wie Dateizuordnungen und Startmenü-Verknüpfungen konfigurieren.';
+
+  @override
+  String get windowsSystemIntegrationGroup => 'Systemintegration';
+
+  @override
+  String get resetOnboardingConfirmTitle => 'Einführung zurücksetzen';
+
+  @override
+  String get resetOnboardingConfirmContent =>
+      'Einführungsstatus zurücksetzen und sofort zur Startseite zurückkehren, um die Einführung erneut anzuzeigen?';
+
+  @override
+  String get onboardingAndGuideGroup => 'Einführung & Hilfe';
+
+  @override
+  String get storageSectionDescription =>
+      'Cache für Remote-Audiostreams und lokalen Wellenform-Cache verwalten.';
 }

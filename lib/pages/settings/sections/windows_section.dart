@@ -50,10 +50,10 @@ class _WindowsSectionState extends ConsumerState<WindowsSection> {
       children: [
         SettingsSectionHeader(
           title: l10n.windowsSettingsTitle,
-          description: l10n.fileAssociationDescription,
+          description: l10n.windowsSectionDescription,
         ),
         SettingsGroupCard(
-          title: l10n.fileAssociationTitle,
+          title: l10n.windowsSystemIntegrationGroup,
           icon: AppIcons.export,
           children: [
             ListTile(

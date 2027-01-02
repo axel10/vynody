@@ -19,11 +19,13 @@ class ProxySection extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
 
+    final String customAddress = settings.proxyCustomHost.trim().isEmpty
+        ? l10n.proxyModeCustom
+        : '${settings.proxyCustomHost}:${settings.proxyCustomPort}';
     final String proxyModeSubtitle = switch (settings.proxyMode) {
       AppProxyMode.system => l10n.proxyModeSystemDesc,
       AppProxyMode.direct => l10n.proxyModeDirectDesc,
-      AppProxyMode.custom =>
-        '${settings.proxyCustomHost}:${settings.proxyCustomPort}',
+      AppProxyMode.custom => l10n.proxySettingsDescription,
     };
 
     return ListView(
@@ -79,7 +81,7 @@ class ProxySection extends StatelessWidget {
                 leading: Icon(AppIcons.pick(AppIcons.plug, Icons.settings_ethernet_rounded)),
                 title: Text(l10n.proxyModeCustom),
                 subtitle: Text(
-                  '${settings.proxyCustomHost}:${settings.proxyCustomPort}'
+                  '$customAddress'
                   '${settings.proxyCustomBypass.isNotEmpty ? '  ·  ${settings.proxyCustomBypass}' : ''}',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,

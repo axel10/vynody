@@ -594,7 +594,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get collapseButtonsInLandscapeLyricsDescription =>
-      '进入横屏歌词模式时收起 7 按钮行、标题左对齐并在右侧显示快捷按钮';
+      '进入横屏歌词模式时收起扩展操作栏，标题左对齐并在右侧保留常用快捷按钮';
 
   @override
   String get expandPortraitLyricsControlsOnScroll => '竖屏歌词滚动展开播放控件';
@@ -1608,7 +1608,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get lyricsSectionTitle => '歌词';
 
   @override
-  String get lyricsSectionDescription => '这里的配置只影响歌词生成和时间轴生成。';
+  String get lyricsSectionDescription => '配置歌词显示、桌面歌词、保存方式、备份及 AI 歌词服务。';
 
   @override
   String get lyricsTranslationTargetLanguageLabel => '翻译目标语言';
@@ -1629,7 +1629,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get lyricsSaveMethodEmbedded => '内嵌';
 
   @override
-  String get lyricsSaveMethodLrcFile => 'LRC文件';
+  String get lyricsSaveMethodLrcFile => 'LRC 文件';
 
   @override
   String get lyricsStyleLabel => '歌词面板样式';
@@ -1802,7 +1802,8 @@ class AppLocalizationsZh extends AppLocalizations {
   String get acoustidApiKeySaved => 'AcoustID API Key 已保存';
 
   @override
-  String get acoustidApiKeyDefault => '当前使用应用内置的默认 key，建议申请你自己的 key 后替换。';
+  String get acoustidApiKeyDefault =>
+      '当前使用应用内置的默认 API Key，建议申请你自己的 API Key 后替换。';
 
   @override
   String get applyForApiKey =>
@@ -2123,7 +2124,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get associationSuccess =>
-      '关联成功！若双击文件未生效，请在 Windows 系统设置的【默认应用】中选择 Vynody。';
+      '关联成功！若双击文件未生效，请在 Windows 系统设置的「默认应用」中选择 Vynody。';
 
   @override
   String get disassociationSuccess => '已成功清除文件关联。';
@@ -2217,7 +2218,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get resetOnboarding => '重置新手引导';
 
   @override
-  String get resetOnboardingDesc => '清除首次启动引导状态，下次启动应用时重新显示新手引导。';
+  String get resetOnboardingDesc => '清除首次启动引导状态，并立即返回首页重新展示新手引导。';
 
   @override
   String get songProperties => '歌曲属性';
@@ -2805,7 +2806,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get lyricsKaraokeModel => '逐字歌词模型';
 
   @override
-  String get lyricsKaraokeModelDescription => '用于将歌词转换为逐字卡拉OK时间轴的高精度音频对齐模型。';
+  String get lyricsKaraokeModelDescription => '用于将歌词转换为逐字卡拉 OK 时间轴的高精度音频对齐模型。';
 
   @override
   String get lyricsTranslationModel => '歌词翻译模型';
@@ -3497,7 +3498,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get confirmDisableShortcutRepairContent =>
-      '如果缺少开始菜单快捷方式，Windows 媒体控制中心（音量调节弹窗）将会把软件显示为\"未知应用\"，并且无法展示应用图标。是否确定关闭此功能？';
+      '如果缺少开始菜单快捷方式，Windows 媒体控制中心（音量调节弹窗）将会把应用显示为「未知应用」，并且无法展示应用图标。是否确定关闭此功能？';
 
   @override
   String get confirmDisable => '确定关闭';
@@ -3846,7 +3847,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get audioSettings => '音频';
 
   @override
-  String get audioSettingsDescription => '管理音频播放、均衡器频段与播放速度相关配置';
+  String get audioSettingsDescription => '管理音频输出、均衡器、淡入淡出与响度均衡配置。';
 
   @override
   String get equalizerBandCount => '均衡器频段数量';
@@ -3872,7 +3873,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get playbackButtonLayoutTitle => '播放页按钮布局';
 
   @override
-  String get playbackButtonLayoutDescription => '自定义播放页 7 按钮行与 5 按钮行的按键显示与排列顺序';
+  String get playbackButtonLayoutDescription => '自定义播放页主控制栏与扩展操作栏的按键显示及排列顺序';
 
   @override
   String get topButtonsRowTitle => '7按钮行排序';
@@ -4181,7 +4182,7 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get proSettingsUpgradePrompt => '可升级解锁 AI 歌词、FFT 频谱与高级特性';
+  String get proSettingsUpgradePrompt => '升级解锁 AI 逐字歌词、跨设备同步、FFT 频谱与高级特性';
 
   @override
   String get proSettingsLifetimeNotice => '享有全部高级特性与更新支持';
@@ -4192,7 +4193,7 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get proSettingsCardExpiredSubtitle => '升级解锁 AI 逐字歌词生成、跨设备同步与高级特性';
+  String get proSettingsCardExpiredSubtitle => '升级解锁 AI 逐字歌词、跨设备同步、FFT 频谱与高级特性';
 
   @override
   String get proSettingsCardActivatedSubtitle => '已解锁 AI 逐字歌词、跨设备同步等全部特权';
@@ -6315,7 +6316,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get includePrereleaseUpdatesTitle => '接收测试版更新';
 
   @override
-  String get includePrereleaseUpdatesDescription => '提前体验尚未正式发布的新特性，可能存在不稳定情形';
+  String get includePrereleaseUpdatesDescription => '提前体验尚未正式发布的新特性，可能存在不稳定情况';
 
   @override
   String get enablePrereleaseDialogTitle => '启用测试版更新通道';
@@ -7054,6 +7055,30 @@ class AppLocalizationsZh extends AppLocalizations {
   ) {
     return '新增 $added · 更新 $updated · 跳过 $skipped · 未匹配 $missing · 多候选 $ambiguous · 失败 $failed';
   }
+
+  @override
+  String get searchSettingsHint => '搜索设置项';
+
+  @override
+  String get audioTransitionGroup => '播放过渡';
+
+  @override
+  String get windowsSectionDescription => '配置文件打开方式关联与开始菜单快捷方式等 Windows 系统集成项。';
+
+  @override
+  String get windowsSystemIntegrationGroup => '系统集成';
+
+  @override
+  String get resetOnboardingConfirmTitle => '重置新手引导';
+
+  @override
+  String get resetOnboardingConfirmContent => '确定要清除引导状态并立即返回首页重新展示新手引导吗？';
+
+  @override
+  String get onboardingAndGuideGroup => '引导与帮助';
+
+  @override
+  String get storageSectionDescription => '管理远程音频流缓存与本地波形缓存占用。';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -8651,7 +8676,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get lyricsSectionTitle => '歌詞';
 
   @override
-  String get lyricsSectionDescription => '這裡的設定只影響歌詞生成和時間軸生成。';
+  String get lyricsSectionDescription => '設定歌詞顯示、桌面歌詞、儲存方式、備份及 AI 歌詞服務。';
 
   @override
   String get lyricsTranslationTargetLanguageLabel => '翻譯目標語言';
@@ -9260,7 +9285,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get resetOnboarding => '重設新手引導';
 
   @override
-  String get resetOnboardingDesc => '清除首次啟動引導狀態，下次啟動應用程式時重新顯示新手引導。';
+  String get resetOnboardingDesc => '清除首次啟動引導狀態，並立即返回首頁重新顯示新手引導。';
 
   @override
   String get songProperties => '歌曲屬性';
@@ -10889,7 +10914,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get audioSettings => '音訊設定';
 
   @override
-  String get audioSettingsDescription => '管理音訊播放、等化器頻段與播放速度相關設定';
+  String get audioSettingsDescription => '管理音訊輸出、等化器、淡入淡出與響度均衡設定。';
 
   @override
   String get equalizerBandCount => '等化器頻段數量';
@@ -13778,4 +13803,28 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   @override
   String get cloudBackupOAuthHint =>
       '點按「測試連線」會開啟系統瀏覽器完成帳號授權，授權權杖以加密方式儲存在本機；也可以直接儲存，在首次備份或還原時再授權。';
+
+  @override
+  String get searchSettingsHint => '搜尋設定項目';
+
+  @override
+  String get audioTransitionGroup => '播放過渡';
+
+  @override
+  String get windowsSectionDescription => '設定檔案開啟方式關聯與開始功能表捷徑等 Windows 系統整合項目。';
+
+  @override
+  String get windowsSystemIntegrationGroup => '系統整合';
+
+  @override
+  String get resetOnboardingConfirmTitle => '重設新手引導';
+
+  @override
+  String get resetOnboardingConfirmContent => '確定要清除引導狀態並立即返回首頁重新顯示新手引導嗎？';
+
+  @override
+  String get onboardingAndGuideGroup => '引導與說明';
+
+  @override
+  String get storageSectionDescription => '管理遠端音訊串流快取與本機波形快取佔用。';
 }

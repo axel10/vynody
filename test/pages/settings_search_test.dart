@@ -61,6 +61,13 @@ void main() {
       return item.matches(audioSectionTitle, l10n, testContext);
     }).toList();
     expect(audioMatches.any((item) => item.section == SettingsSection.audio), isTrue);
+
+    // 6. 验证已废弃的幽灵项已移除，高频漏录项已补齐
+    final ids = settingsSearchRegistry.map((item) => item.id).toSet();
+    expect(ids, isNot(contains('lyrics.style')));
+    expect(ids, contains('audio.loudness_normalization'));
+    expect(ids, contains('lyrics.font'));
+    expect(ids, contains('scanning.remote_media_folders'));
   });
 
   testWidgets('SettingsPage search filtering and navigation in landscape mode', (tester) async {

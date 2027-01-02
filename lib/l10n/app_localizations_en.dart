@@ -604,7 +604,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get collapseButtonsInLandscapeLyricsDescription =>
-      'Collapse the 7-button row, left-align title, and add action buttons in landscape lyrics mode';
+      'Collapse the extended action bar, left-align the title, and show quick actions on the right in landscape lyrics mode';
 
   @override
   String get expandPortraitLyricsControlsOnScroll =>
@@ -1667,7 +1667,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get lyricsSectionDescription =>
-      'These settings only affect lyric generation and timeline generation.';
+      'Configure lyrics display, desktop lyrics, storage, backups, and AI lyrics services.';
 
   @override
   String get lyricsTranslationTargetLanguageLabel =>
@@ -2302,7 +2302,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get resetOnboardingDesc =>
-      'Clear the onboarding status. The welcome guide will be shown again on next startup.';
+      'Clear onboarding status and return to the home screen immediately to show the welcome guide again.';
 
   @override
   String get songProperties => 'Song Properties';
@@ -4047,7 +4047,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get audioSettingsDescription =>
-      'Manage audio playback, equalizer bands, and speed configurations';
+      'Manage audio output, equalizer, fade effects, and loudness normalization.';
 
   @override
   String get equalizerBandCount => 'Equalizer Band Count';
@@ -4076,7 +4076,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get playbackButtonLayoutDescription =>
-      'Customize button order and icons on the playback page';
+      'Customize button visibility and order on the playback page';
 
   @override
   String get topButtonsRowTitle => '7-Button Row Order';
@@ -4422,7 +4422,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get proSettingsUpgradePrompt =>
-      'Upgrade to unlock AI lyrics, FFT visualizer, and Pro features';
+      'Upgrade to unlock AI synced lyrics, cross-device sync, FFT visualizer, and Pro features';
 
   @override
   String get proSettingsLifetimeNotice =>
@@ -4435,7 +4435,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get proSettingsCardExpiredSubtitle =>
-      'Upgrade to unlock AI synced lyrics, cross-device sync & pro features';
+      'Upgrade to unlock AI synced lyrics, cross-device sync, FFT visualizer, and Pro features';
 
   @override
   String get proSettingsCardActivatedSubtitle =>
@@ -7397,4 +7397,31 @@ class AppLocalizationsEn extends AppLocalizations {
   ) {
     return 'Added $added · Updated $updated · Skipped $skipped · Missing $missing · Ambiguous $ambiguous · Failed $failed';
   }
+
+  @override
+  String get searchSettingsHint => 'Search settings';
+
+  @override
+  String get audioTransitionGroup => 'Playback Transitions';
+
+  @override
+  String get windowsSectionDescription =>
+      'Configure Windows system integrations such as file associations and Start Menu shortcuts.';
+
+  @override
+  String get windowsSystemIntegrationGroup => 'System Integration';
+
+  @override
+  String get resetOnboardingConfirmTitle => 'Reset Onboarding';
+
+  @override
+  String get resetOnboardingConfirmContent =>
+      'Clear onboarding status and return to the home screen immediately to show the welcome guide again?';
+
+  @override
+  String get onboardingAndGuideGroup => 'Guide & Help';
+
+  @override
+  String get storageSectionDescription =>
+      'Manage remote audio stream cache and local waveform cache.';
 }

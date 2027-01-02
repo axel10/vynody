@@ -2,7 +2,6 @@ import 'dart:io';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:window_manager/window_manager.dart';
 
 import '../l10n/app_localizations.dart';
 import '../utils/app_icons.dart';
@@ -131,7 +130,7 @@ class SettingsPageState extends ConsumerState<SettingsPage> {
       child: LibrarySearchField(
         controller: _searchController,
         focusNode: focusNode,
-        hintText: l10n.search,
+        hintText: l10n.searchSettingsHint,
         query: _searchQuery,
         onChanged: (val) {
           setState(() {
@@ -149,7 +148,7 @@ class SettingsPageState extends ConsumerState<SettingsPage> {
     final colorScheme = theme.colorScheme;
 
     final results = settingsSearchRegistry.where((item) {
-      return item.matches(_searchQuery, l10n, context);
+      return item.section.isAvailable && item.matches(_searchQuery, l10n, context);
     }).toList(growable: false);
 
     if (results.isEmpty) {
@@ -678,7 +677,6 @@ class SettingsPageState extends ConsumerState<SettingsPage> {
 
 Widget wrapSettingsWithWindowFrame(BuildContext context, Widget child) {
   final theme = Theme.of(context);
-  final isMacOS = Platform.isMacOS;
   final showCustomTitleBar =
       Platform.isWindows || Platform.isLinux || Platform.isMacOS;
 
@@ -686,15 +684,12 @@ Widget wrapSettingsWithWindowFrame(BuildContext context, Widget child) {
     child: child,
   );
 
-  if (showCustomTitleBar || isMacOS) {
+  if (showCustomTitleBar) {
     return Material(
       color: theme.colorScheme.surface,
       child: Column(
         children: [
-          if (showCustomTitleBar)
-            DesktopWindowTitleBar(brightness: theme.brightness)
-          else
-            const DragToMoveArea(child: SizedBox(height: 32)),
+          DesktopWindowTitleBar(brightness: theme.brightness),
           Expanded(child: content),
         ],
       ),

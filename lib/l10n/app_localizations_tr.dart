@@ -1671,7 +1671,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get lyricsSectionDescription =>
-      'Bu ayarlar yalnızca söz oluşturma ve zaman çizelgesi hizalamayı etkiler.';
+      'Şarkı sözü görünümünü, masaüstü sözlerini, depolamayı, yedekleri ve yapay zeka söz hizmetlerini yapılandırın.';
 
   @override
   String get lyricsTranslationTargetLanguageLabel => 'Çeviri hedef dili';
@@ -2306,7 +2306,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get resetOnboardingDesc =>
-      'İlk açılış rehberi durumunu sıfırlar. Uygulama bir sonraki başlatmada başlangıç rehberini tekrar gösterir.';
+      'Başlangıç rehberi durumunu temizler ve rehberi yeniden göstermek için hemen ana ekrana döner.';
 
   @override
   String get songProperties => 'Şarkı Özellikleri';
@@ -4058,7 +4058,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get audioSettingsDescription =>
-      'Ses çalma, ekolayzer bantları ve hız yapılandırmalarını yönetin';
+      'Ses çıkışı, ekolayzer, geçiş efektleri ve ses seviyesi dengeleme ayarlarını yönetin.';
 
   @override
   String get equalizerBandCount => 'Ekolayzer Bant Sayısı';
@@ -7423,4 +7423,31 @@ class AppLocalizationsTr extends AppLocalizations {
   ) {
     return '新增 $added · 更新 $updated · 跳过 $skipped · 未匹配 $missing · 多候选 $ambiguous · 失败 $failed';
   }
+
+  @override
+  String get searchSettingsHint => 'Ayarlarda ara';
+
+  @override
+  String get audioTransitionGroup => 'Oynatma geçişleri';
+
+  @override
+  String get windowsSectionDescription =>
+      'Dosya ilişkilendirmeleri ve Başlat Menüsü kısayolları gibi Windows sistem entegrasyonlarını yapılandırın.';
+
+  @override
+  String get windowsSystemIntegrationGroup => 'Sistem entegrasyonu';
+
+  @override
+  String get resetOnboardingConfirmTitle => 'Başlangıç rehberini sıfırla';
+
+  @override
+  String get resetOnboardingConfirmContent =>
+      'Başlangıç rehberi durumu temizlensin ve rehberi yeniden göstermek için hemen ana ekrana dönülsün mü?';
+
+  @override
+  String get onboardingAndGuideGroup => 'Rehber ve yardım';
+
+  @override
+  String get storageSectionDescription =>
+      'Uzak ses akışı önbelleğini ve yerel dalga formu önbelleğini yönetin.';
 }

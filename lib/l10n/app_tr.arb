@@ -652,7 +652,7 @@
   "edit": "Düzenle",
   "done": "Bitti",
   "lyricsSectionTitle": "Şarkı Sözleri",
-  "lyricsSectionDescription": "Bu ayarlar yalnızca söz oluşturma ve zaman çizelgesi hizalamayı etkiler.",
+  "lyricsSectionDescription": "Şarkı sözü görünümünü, masaüstü sözlerini, depolamayı, yedekleri ve yapay zeka söz hizmetlerini yapılandırın.",
   "lyricsTranslationTargetLanguageLabel": "Çeviri hedef dili",
   "lyricsTranslationTargetLanguageDescription": "Varsayılan olarak sistem dilini kullanır veya manuel olarak seçebilirsiniz.",
   "lyricsSaveMethodLabel": "Şarkı Sözü Depolama Yeri",
@@ -944,7 +944,7 @@
   "onboardingNext": "İleri",
   "onboardingBack": "Geri",
   "resetOnboarding": "Başlangıç Rehberini Sıfırla",
-  "resetOnboardingDesc": "İlk açılış rehberi durumunu sıfırlar. Uygulama bir sonraki başlatmada başlangıç rehberini tekrar gösterir.",
+  "resetOnboardingDesc": "Başlangıç rehberi durumunu temizler ve rehberi yeniden göstermek için hemen ana ekrana döner.",
   "songProperties": "Şarkı Özellikleri",
   "failedToLoadDetails": "Ayrıntılar alınamadı",
   "remoteAudioNotCachedHint": "Bu parça bulutta ve yerel olarak önbelleğe alınmamış. Tüm ses özelliklerini görmek için parçayı çalın veya indirin.",
@@ -1656,7 +1656,7 @@
     }
   },
   "audioSettings": "Ses Ayarları",
-  "audioSettingsDescription": "Ses çalma, ekolayzer bantları ve hız yapılandırmalarını yönetin",
+  "audioSettingsDescription": "Ses çıkışı, ekolayzer, geçiş efektleri ve ses seviyesi dengeleme ayarlarını yönetin.",
   "equalizerBandCount": "Ekolayzer Bant Sayısı",
   "equalizerBandCountDescription": "Ekolayzer panelindeki bant sayısını yapılandırın. Yüksek bant modları otomatik olarak yatay kaydırmayı etkinleştirir.",
   "bandsCountOption": "{count} Bant",
@@ -2633,5 +2633,13 @@
   "cloudBackupRestorePlaylists": "Çalma listelerini geri yükle",
   "cloudBackupDesktopOnly": "Şu anda yalnızca masaüstünde destekleniyor",
   "cloudBackupNotConfigured": "Uygulama kimlik bilgileri yapılandırılmadı",
-  "cloudBackupOAuthHint": "«Bağlantıyı Test Et» seçeneğine dokunduğunuzda sistem tarayıcısı açılır ve hesabınızı yetkilendirirsiniz. Yetkilendirme belirteci bu cihazda şifrelenerek saklanır. Şimdi kaydedip ilk yedekleme veya geri yükleme sırasında da yetkilendirebilirsiniz."
+  "cloudBackupOAuthHint": "«Bağlantıyı Test Et» seçeneğine dokunduğunuzda sistem tarayıcısı açılır ve hesabınızı yetkilendirirsiniz. Yetkilendirme belirteci bu cihazda şifrelenerek saklanır. Şimdi kaydedip ilk yedekleme veya geri yükleme sırasında da yetkilendirebilirsiniz.",
+  "searchSettingsHint": "Ayarlarda ara",
+  "audioTransitionGroup": "Oynatma geçişleri",
+  "windowsSectionDescription": "Dosya ilişkilendirmeleri ve Başlat Menüsü kısayolları gibi Windows sistem entegrasyonlarını yapılandırın.",
+  "windowsSystemIntegrationGroup": "Sistem entegrasyonu",
+  "resetOnboardingConfirmTitle": "Başlangıç rehberini sıfırla",
+  "resetOnboardingConfirmContent": "Başlangıç rehberi durumu temizlensin ve rehberi yeniden göstermek için hemen ana ekrana dönülsün mü?",
+  "onboardingAndGuideGroup": "Rehber ve yardım",
+  "storageSectionDescription": "Uzak ses akışı önbelleğini ve yerel dalga formu önbelleğini yönetin."
 }

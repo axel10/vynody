@@ -1630,7 +1630,8 @@ class AppLocalizationsJa extends AppLocalizations {
   String get lyricsSectionTitle => '歌詞';
 
   @override
-  String get lyricsSectionDescription => 'これらの設定は歌詞生成とタイムライン生成にのみ影響します。';
+  String get lyricsSectionDescription =>
+      '歌詞表示、デスクトップ歌詞、保存方法、バックアップ、AI 歌詞サービスを設定します。';
 
   @override
   String get lyricsTranslationTargetLanguageLabel => '翻訳対象言語';
@@ -2248,7 +2249,8 @@ class AppLocalizationsJa extends AppLocalizations {
   String get resetOnboarding => 'オンボーディングをリセット';
 
   @override
-  String get resetOnboardingDesc => 'オンボーディング状態をクリアします。次回起動時にウェルカムガイドが再表示されます。';
+  String get resetOnboardingDesc =>
+      'オンボーディング状態をクリアし、すぐにホーム画面へ戻ってウェルカムガイドを再表示します。';
 
   @override
   String get songProperties => '楽曲のプロパティ';
@@ -3912,7 +3914,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get audioSettings => 'オーディオ設定';
 
   @override
-  String get audioSettingsDescription => '音声再生、イコライザーバンド、再生速度の設定を管理';
+  String get audioSettingsDescription => '音声出力、イコライザー、フェード効果、ラウドネス正規化の設定を管理。';
 
   @override
   String get equalizerBandCount => 'イコライザーバンド数';
@@ -7171,4 +7173,30 @@ class AppLocalizationsJa extends AppLocalizations {
   ) {
     return '新增 $added · 更新 $updated · 跳过 $skipped · 未匹配 $missing · 多候选 $ambiguous · 失败 $failed';
   }
+
+  @override
+  String get searchSettingsHint => '設定を検索';
+
+  @override
+  String get audioTransitionGroup => '再生トランジション';
+
+  @override
+  String get windowsSectionDescription =>
+      'ファイルの関連付けやスタートメニューのショートカットなど、Windows のシステム連携を設定します。';
+
+  @override
+  String get windowsSystemIntegrationGroup => 'システム連携';
+
+  @override
+  String get resetOnboardingConfirmTitle => 'オンボーディングをリセット';
+
+  @override
+  String get resetOnboardingConfirmContent =>
+      'オンボーディング状態をクリアし、すぐにホーム画面へ戻ってウェルカムガイドを再表示しますか？';
+
+  @override
+  String get onboardingAndGuideGroup => 'ガイドとヘルプ';
+
+  @override
+  String get storageSectionDescription => 'リモート音声ストリームキャッシュとローカル波形キャッシュを管理します。';
 }

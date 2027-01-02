@@ -254,6 +254,33 @@ final List<SettingSearchItem> settingsSearchRegistry = [
     title: (l10n) => l10n.enableFadeEffect,
     description: (l10n) => l10n.enableFadeEffectDescription,
   ),
+  SettingSearchItem(
+    id: 'audio.loudness_normalization',
+    section: SettingsSection.audio,
+    icon: AppIcons.pick(AppIcons.volumeHigh, Icons.volume_up_rounded),
+    title: (l10n) => l10n.loudnessNormalizationTitle,
+    description: (l10n) => l10n.loudnessNormalizationDescription,
+  ),
+  SettingSearchItem(
+    id: 'audio.loudness_clipping_protection',
+    section: SettingsSection.audio,
+    icon: AppIcons.pick(AppIcons.shieldCheck, Icons.shield_outlined),
+    title: (l10n) => l10n.loudnessClippingProtectionTitle,
+    description: (l10n) => l10n.loudnessClippingProtectionDescription,
+  ),
+  SettingSearchItem(
+    id: 'audio.loudness_multithreaded_analysis',
+    section: SettingsSection.audio,
+    icon: AppIcons.pick(AppIcons.cpu, Icons.memory_rounded),
+    title: (l10n) => l10n.loudnessMultithreadedAnalysisTitle,
+    description: (l10n) => l10n.loudnessMultithreadedAnalysisDescription,
+  ),
+  SettingSearchItem(
+    id: 'audio.loudness_backfill',
+    section: SettingsSection.audio,
+    icon: AppIcons.pick(AppIcons.visualizer, Icons.analytics_outlined),
+    title: (l10n) => l10n.loudnessBackfillButton,
+  ),
 
   // --- 网络代理设置 (Proxy) ---
   if (Platform.isWindows || Platform.isLinux || Platform.isMacOS) ...[
@@ -287,6 +314,13 @@ final List<SettingSearchItem> settingsSearchRegistry = [
     icon: AppIcons.pick(AppIcons.refresh, Icons.restart_alt_rounded),
     title: (l10n) => l10n.rebuildIndex,
     description: (l10n) => l10n.rebuildIndexDescription,
+  ),
+  SettingSearchItem(
+    id: 'scanning.remote_media_folders',
+    section: SettingsSection.scanning,
+    icon: AppIcons.pick(AppIcons.cloud, Icons.cloud_sync_rounded),
+    title: (l10n) => l10n.remoteMediaFolders,
+    description: (l10n) => l10n.noIndexedRemoteFoldersDesc,
   ),
 
   // --- 标签设置 (Tags) ---
@@ -337,12 +371,41 @@ final List<SettingSearchItem> settingsSearchRegistry = [
     description: (l10n) => l10n.lyricsTimelineMaxHistoryDescription,
   ),
   SettingSearchItem(
-    id: 'lyrics.style',
+    id: 'lyrics.font',
     section: SettingsSection.lyrics,
-    icon: AppIcons.pick(AppIcons.genre, Icons.style_rounded),
-    title: (l10n) => l10n.lyricsStyleLabel,
-    description: (l10n) => l10n.lyricsStyleDescription,
+    icon: AppIcons.pick(AppIcons.textAa, Icons.font_download_outlined),
+    title: (l10n) => l10n.selectLyricsFont,
   ),
+  if (Platform.isWindows || Platform.isMacOS) ...[
+    SettingSearchItem(
+      id: 'lyrics.desktop_lyrics',
+      section: SettingsSection.lyrics,
+      icon: AppIcons.pick(AppIcons.desktopLyrics, Icons.subtitles_rounded),
+      title: (l10n) => l10n.enableDesktopLyrics,
+      description: (l10n) => l10n.enableDesktopLyricsDescription,
+    ),
+    SettingSearchItem(
+      id: 'lyrics.desktop_lyrics_lock',
+      section: SettingsSection.lyrics,
+      icon: AppIcons.pick(AppIcons.lock, Icons.lock_outline_rounded),
+      title: (l10n) => l10n.lockDesktopLyrics,
+      description: (l10n) => l10n.lockDesktopLyricsDescription,
+    ),
+    SettingSearchItem(
+      id: 'lyrics.desktop_lyrics_translation',
+      section: SettingsSection.lyrics,
+      icon: AppIcons.pick(AppIcons.translate, Icons.translate_rounded),
+      title: (l10n) => l10n.desktopLyricsShowTranslation,
+      description: (l10n) => l10n.desktopLyricsShowTranslationDescription,
+    ),
+    SettingSearchItem(
+      id: 'lyrics.desktop_lyrics_background',
+      section: SettingsSection.lyrics,
+      icon: AppIcons.pick(AppIcons.palette, Icons.contrast_rounded),
+      title: (l10n) => l10n.desktopLyricsShowBackground,
+      description: (l10n) => l10n.desktopLyricsShowBackgroundDescription,
+    ),
+  ],
   SettingSearchItem(
     id: 'lyrics.import',
     section: SettingsSection.lyrics,
@@ -358,30 +421,32 @@ final List<SettingSearchItem> settingsSearchRegistry = [
     description: (l10n) => l10n.exportLyricsDescription,
   ),
   if (AppFeatures.enableAi) ...[
-    SettingSearchItem(
-      id: 'lyrics.google_ai_key',
-      section: SettingsSection.lyrics,
-      icon: AppIcons.pick(AppIcons.brain, Icons.psychology_outlined),
-      title: (l10n) => l10n.googleAiStudioApiKey,
-    ),
-    SettingSearchItem(
-      id: 'lyrics.openrouter_key',
-      section: SettingsSection.lyrics,
-      icon: AppIcons.pick(AppIcons.robot, Icons.smart_toy_outlined),
-      title: (l10n) => l10n.openRouterApiKey,
-    ),
-    SettingSearchItem(
-      id: 'lyrics.doubao_key',
-      section: SettingsSection.lyrics,
-      icon: AppIcons.pick(AppIcons.chatText, Icons.chat_bubble_outline_rounded),
-      title: (l10n) => l10n.doubaoApiKey,
-    ),
-    SettingSearchItem(
-      id: 'lyrics.deepseek_key',
-      section: SettingsSection.lyrics,
-      icon: AppIcons.pick(AppIcons.sparkle, Icons.auto_awesome_rounded),
-      title: (l10n) => l10n.deepseekApiKey,
-    ),
+    if (!AppFeatures.aiCustomProviderOnly) ...[
+      SettingSearchItem(
+        id: 'lyrics.google_ai_key',
+        section: SettingsSection.lyrics,
+        icon: AppIcons.pick(AppIcons.brain, Icons.psychology_outlined),
+        title: (l10n) => l10n.googleAiStudioApiKey,
+      ),
+      SettingSearchItem(
+        id: 'lyrics.openrouter_key',
+        section: SettingsSection.lyrics,
+        icon: AppIcons.pick(AppIcons.robot, Icons.smart_toy_outlined),
+        title: (l10n) => l10n.openRouterApiKey,
+      ),
+      SettingSearchItem(
+        id: 'lyrics.doubao_key',
+        section: SettingsSection.lyrics,
+        icon: AppIcons.pick(AppIcons.chatText, Icons.chat_bubble_outline_rounded),
+        title: (l10n) => l10n.doubaoApiKey,
+      ),
+      SettingSearchItem(
+        id: 'lyrics.deepseek_key',
+        section: SettingsSection.lyrics,
+        icon: AppIcons.pick(AppIcons.sparkle, Icons.auto_awesome_rounded),
+        title: (l10n) => l10n.deepseekApiKey,
+      ),
+    ],
     SettingSearchItem(
       id: 'lyrics.custom_provider',
       section: SettingsSection.lyrics,
@@ -475,6 +540,13 @@ final List<SettingSearchItem> settingsSearchRegistry = [
       title: (l10n) => l10n.fileAssociationTitle,
       description: (l10n) => l10n.fileAssociationDescription,
     ),
+    SettingSearchItem(
+      id: 'windows.auto_repair_shortcut',
+      section: SettingsSection.windows,
+      icon: AppIcons.pick(AppIcons.wrench, Icons.build_outlined),
+      title: (l10n) => l10n.windowsAutoRepairShortcut,
+      description: (l10n) => l10n.windowsAutoRepairShortcutDescription,
+    ),
   ],
 
   // --- 关于 (About) ---
@@ -484,7 +556,7 @@ final List<SettingSearchItem> settingsSearchRegistry = [
     icon: AppIcons.pick(AppIcons.download, Icons.system_update_alt_rounded),
     title: (l10n) => l10n.checkForUpdates,
   ),
-  if (AppChannel.isGitHubRelease)
+  if (AppChannel.isGitHubRelease) ...[
     SettingSearchItem(
       id: 'about.auto_check_updates',
       section: SettingsSection.about,
@@ -492,6 +564,14 @@ final List<SettingSearchItem> settingsSearchRegistry = [
       title: (l10n) => l10n.autoCheckUpdatesTitle,
       description: (l10n) => l10n.autoCheckUpdatesDescription,
     ),
+    SettingSearchItem(
+      id: 'about.include_prerelease_updates',
+      section: SettingsSection.about,
+      icon: Icons.science_outlined,
+      title: (l10n) => l10n.includePrereleaseUpdatesTitle,
+      description: (l10n) => l10n.includePrereleaseUpdatesDescription,
+    ),
+  ],
   SettingSearchItem(
     id: 'about.export_logs',
     section: SettingsSection.about,

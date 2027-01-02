@@ -206,7 +206,7 @@
   "immersiveTabBar": "Immersive Navigation Bar",
   "immersiveTabBarDescription": "Hide the bottom navigation bar on the playback page to free up bottom space",
   "collapseButtonsInLandscapeLyrics": "Collapse buttons in landscape lyrics mode",
-  "collapseButtonsInLandscapeLyricsDescription": "Collapse the 7-button row, left-align title, and add action buttons in landscape lyrics mode",
+  "collapseButtonsInLandscapeLyricsDescription": "Collapse the extended action bar, left-align the title, and show quick actions on the right in landscape lyrics mode",
   "expandPortraitLyricsControlsOnScroll": "Expand controls on portrait lyrics scroll",
   "expandPortraitLyricsControlsOnScrollDescription": "Expand bottom playback controls and progress bar when scrolling lyrics in portrait mode",
   "floatingDockScrollCollapse": "Collapse the floating bar on scroll",
@@ -630,7 +630,7 @@
   "edit": "Edit",
   "done": "Done",
   "lyricsSectionTitle": "Lyrics",
-  "lyricsSectionDescription": "These settings only affect lyric generation and timeline generation.",
+  "lyricsSectionDescription": "Configure lyrics display, desktop lyrics, storage, backups, and AI lyrics services.",
   "lyricsTranslationTargetLanguageLabel": "Translation target language",
   "lyricsTranslationTargetLanguageDescription": "Defaults to the system language, or choose one manually.",
   "lyricsSaveMethodLabel": "Lyric Storage Location",
@@ -908,7 +908,7 @@
   "onboardingNext": "Next",
   "onboardingBack": "Back",
   "resetOnboarding": "Reset Onboarding",
-  "resetOnboardingDesc": "Clear the onboarding status. The welcome guide will be shown again on next startup.",
+  "resetOnboardingDesc": "Clear onboarding status and return to the home screen immediately to show the welcome guide again.",
   "songProperties": "Song Properties",
   "failedToLoadDetails": "Failed to load details",
   "remoteAudioNotCachedHint": "This track is in the cloud and not cached locally. Stream or download it to view full audio properties.",
@@ -1645,7 +1645,7 @@
     }
   },
   "audioSettings": "Audio Settings",
-  "audioSettingsDescription": "Manage audio playback, equalizer bands, and speed configurations",
+  "audioSettingsDescription": "Manage audio output, equalizer, fade effects, and loudness normalization.",
   "equalizerBandCount": "Equalizer Band Count",
   "equalizerBandCountDescription": "Configure number of bands in equalizer panel. High band modes will automatically enable smooth horizontal scrolling.",
   "bandsCountOption": "{count} Bands",
@@ -1660,7 +1660,7 @@
   "enableFadeEffectDescription": "Enable smooth fade transitions during song switching, play, and pause",
   "buttonLayoutSettings": "Button Layout",
   "playbackButtonLayoutTitle": "Playback Page Controls Layout",
-  "playbackButtonLayoutDescription": "Customize button order and icons on the playback page",
+  "playbackButtonLayoutDescription": "Customize button visibility and order on the playback page",
   "topButtonsRowTitle": "7-Button Row Order",
   "mainButtonsRowTitle": "5-Button Row Left & Right Buttons",
   "mainControlsLeftButton": "Left Button",
@@ -1810,7 +1810,7 @@
   "proStatusTrialExpiredTitle": "Status: Trial Expired (Limited Features)",
   "proStatusActivatedTitle": "Status: Vynody Pro Activated",
   "proSettingsTrialRemaining": "{days} days trial remaining",
-  "proSettingsUpgradePrompt": "Upgrade to unlock AI lyrics, FFT visualizer, and Pro features",
+  "proSettingsUpgradePrompt": "Upgrade to unlock AI synced lyrics, cross-device sync, FFT visualizer, and Pro features",
   "proSettingsLifetimeNotice": "Enjoy all Pro features and future updates",
   "@proSettingsCardTrialSubtitle": {
     "description": "Subtitle for Pro status card during trial",
@@ -1824,7 +1824,7 @@
   "@proSettingsCardExpiredSubtitle": {
     "description": "Subtitle for Pro status card when trial expired"
   },
-  "proSettingsCardExpiredSubtitle": "Upgrade to unlock AI synced lyrics, cross-device sync & pro features",
+  "proSettingsCardExpiredSubtitle": "Upgrade to unlock AI synced lyrics, cross-device sync, FFT visualizer, and Pro features",
   "@proSettingsCardActivatedSubtitle": {
     "description": "Subtitle for Pro status card when Pro is purchased"
   },
@@ -3408,5 +3408,13 @@
         "type": "int"
       }
     }
-  }
+  },
+  "searchSettingsHint": "Search settings",
+  "audioTransitionGroup": "Playback Transitions",
+  "windowsSectionDescription": "Configure Windows system integrations such as file associations and Start Menu shortcuts.",
+  "windowsSystemIntegrationGroup": "System Integration",
+  "resetOnboardingConfirmTitle": "Reset Onboarding",
+  "resetOnboardingConfirmContent": "Clear onboarding status and return to the home screen immediately to show the welcome guide again?",
+  "onboardingAndGuideGroup": "Guide & Help",
+  "storageSectionDescription": "Manage remote audio stream cache and local waveform cache."
 }

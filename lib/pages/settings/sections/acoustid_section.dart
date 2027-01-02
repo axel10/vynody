@@ -51,9 +51,10 @@ class AcoustidSection extends StatelessWidget {
                     },
                     child: Text(
                       l10n.applyForApiKey,
-                      style: const TextStyle(
-                        color: Colors.lightBlueAccent,
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.primary,
                         decoration: TextDecoration.underline,
+                        decorationColor: Theme.of(context).colorScheme.primary,
                       ),
                     ),
                   ),

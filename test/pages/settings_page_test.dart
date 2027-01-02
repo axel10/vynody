@@ -140,20 +140,24 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
-          body: SettingsDropdownTile<String>(
-            title: 'Dropdown Title',
-            value: selected,
-            options: const [
-              SettingsDropdownOption(value: 'opt1', label: 'Option 1'),
-              SettingsDropdownOption(
-                value: 'opt2',
-                label: 'Option 2',
-                trailing: Text('PRO_BADGE'),
-              ),
-            ],
-            onChanged: (val) {
-              if (val != null) selected = val;
-            },
+          body: StatefulBuilder(
+            builder: (context, setState) => SettingsDropdownTile<String>(
+              title: 'Dropdown Title',
+              value: selected,
+              options: const [
+                SettingsDropdownOption(value: 'opt1', label: 'Option 1'),
+                SettingsDropdownOption(
+                  value: 'opt2',
+                  label: 'Option 2',
+                  trailing: Text('PRO_BADGE'),
+                ),
+              ],
+              onChanged: (val) {
+                if (val != null) {
+                  setState(() => selected = val);
+                }
+              },
+            ),
           ),
         ),
       ),
@@ -161,6 +165,15 @@ void main() {
 
     expect(find.text('Dropdown Title'), findsOneWidget);
     expect(find.text('Option 1'), findsOneWidget);
+
+    // Tapping anywhere on the ListTile (the title) opens the popup menu.
+    await tester.tap(find.text('Dropdown Title'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Option 2').last);
+    await tester.pumpAndSettle();
+
+    expect(selected, 'opt2');
+    expect(find.text('Option 2'), findsOneWidget);
   });
 
   testWidgets('ShortcutsSection renders correctly', (tester) async {
@@ -547,6 +560,111 @@ void main() {
       expect(notifier.lastThreads, 1);
     },
   );
+
+  testWidgets('GeneralSection keeps developer options inside the same SettingsGroupCard', (tester) async {
+    tester.view.physicalSize = const Size(1200, 2400);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(() => tester.view.resetPhysicalSize());
+
+    final prefs = await SharedPreferences.getInstance();
+    final settings = SettingsService(prefs);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          settingsServiceProvider.overrideWith((ref) => settings),
+        ],
+        child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          locale: const Locale('zh'),
+          home: Scaffold(
+            body: ListenableBuilder(
+              listenable: settings,
+              builder: (context, _) => GeneralSection(settings: settings),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final l10n = await AppLocalizations.delegate.load(const Locale('zh'));
+    final advancedCard = find.widgetWithText(SettingsGroupCard, l10n.advanced);
+    expect(advancedCard, findsOneWidget);
+
+    final devSwitchInCard = find.descendant(
+      of: advancedCard,
+      matching: find.widgetWithText(SwitchListTile, l10n.showDeveloperOptions),
+    );
+    expect(devSwitchInCard, findsOneWidget);
+
+    await tester.ensureVisible(devSwitchInCard);
+    await tester.tap(devSwitchInCard);
+    await tester.pumpAndSettle();
+
+    expect(settings.showDeveloperOptions, isTrue);
+    expect(
+      find.descendant(of: advancedCard, matching: find.text(l10n.waveformSegments)),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: advancedCard, matching: find.text(l10n.sampleStride)),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('GeneralSection reset onboarding asks for confirmation and cancel keeps state', (tester) async {
+    tester.view.physicalSize = const Size(1200, 2400);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(() => tester.view.resetPhysicalSize());
+
+    final prefs = await SharedPreferences.getInstance();
+    final settings = SettingsService(prefs);
+    settings.hasShownOnboarding = true;
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          settingsServiceProvider.overrideWith((ref) => settings),
+        ],
+        child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          locale: const Locale('zh'),
+          home: Scaffold(
+            body: GeneralSection(settings: settings),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final l10n = await AppLocalizations.delegate.load(const Locale('zh'));
+    final resetTile = find.widgetWithText(ListTile, l10n.resetOnboarding);
+    final resetButton = find.descendant(
+      of: resetTile,
+      matching: find.widgetWithText(FilledButton, l10n.reset),
+    );
+    await tester.ensureVisible(resetButton);
+    await tester.tap(resetButton);
+    await tester.pumpAndSettle();
+
+    expect(
+      find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.text(l10n.resetOnboardingConfirmTitle),
+      ),
+      findsOneWidget,
+    );
+    expect(find.text(l10n.resetOnboardingConfirmContent), findsOneWidget);
+
+    await tester.tap(find.widgetWithText(TextButton, l10n.cancel));
+    await tester.pumpAndSettle();
+
+    expect(settings.hasShownOnboarding, isTrue);
+    expect(find.byType(AlertDialog), findsNothing);
+  });
 }
 
 class _RecordingLoudnessBackfillNotifier extends LoudnessBackfillNotifier {

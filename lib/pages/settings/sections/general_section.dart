@@ -716,14 +716,6 @@ class GeneralSection extends ConsumerWidget {
               trailing: Icon(AppIcons.pick(AppIcons.chevronRight, Icons.chevron_right_rounded)),
               onTap: () => showPlaybackButtonLayoutDialog(context, settings),
             ),
-            SwitchListTile(
-              title: Text(l10n.showDeveloperOptions),
-              subtitle: Text(l10n.showDeveloperOptionsDescription),
-              value: settings.showDeveloperOptions,
-              onChanged: (value) {
-                settings.showDeveloperOptions = value;
-              },
-            ),
           ],
         ),
         SettingsGroupCard(
@@ -844,34 +836,38 @@ class GeneralSection extends ConsumerWidget {
               ),
               ListTile(
                 title: Text(l10n.waveformLongPressSeekSpeed),
-                subtitle: Text(l10n.waveformLongPressSeekSpeedDescription),
-                trailing: SizedBox(
-                  width: 200,
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Slider(
-                          value: settings.waveformLongPressSeekSpeed.clamp(
-                            SettingsService.minWaveformLongPressSeekSpeed,
-                            SettingsService.maxWaveformLongPressSeekSpeed,
+                subtitle: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(l10n.waveformLongPressSeekSpeedDescription),
+                    const SizedBox(height: 4),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Slider(
+                            value: settings.waveformLongPressSeekSpeed.clamp(
+                              SettingsService.minWaveformLongPressSeekSpeed,
+                              SettingsService.maxWaveformLongPressSeekSpeed,
+                            ),
+                            min: SettingsService.minWaveformLongPressSeekSpeed,
+                            max: SettingsService.maxWaveformLongPressSeekSpeed,
+                            divisions: ((SettingsService.maxWaveformLongPressSeekSpeed -
+                                        SettingsService.minWaveformLongPressSeekSpeed) /
+                                    0.1)
+                                .round(),
+                            onChanged: (value) {
+                              settings.waveformLongPressSeekSpeed = value;
+                            },
                           ),
-                          min: SettingsService.minWaveformLongPressSeekSpeed,
-                          max: SettingsService.maxWaveformLongPressSeekSpeed,
-                          divisions: ((SettingsService.maxWaveformLongPressSeekSpeed -
-                                      SettingsService.minWaveformLongPressSeekSpeed) /
-                                  0.1)
-                              .round(),
-                          onChanged: (value) {
-                            settings.waveformLongPressSeekSpeed = value;
-                          },
                         ),
-                      ),
-                      Text(
-                        '${settings.waveformLongPressSeekSpeed.toStringAsFixed(1)}×',
-                        style: Theme.of(context).textTheme.labelMedium,
-                      ),
-                    ],
-                  ),
+                        const SizedBox(width: 8),
+                        Text(
+                          '${settings.waveformLongPressSeekSpeed.toStringAsFixed(1)}×',
+                          style: Theme.of(context).textTheme.labelMedium,
+                        ),
+                      ],
+                    ),
+                  ],
                 ),
               ),
             ],
@@ -880,8 +876,12 @@ class GeneralSection extends ConsumerWidget {
         if (AppFeatures.enableAi)
           _buildAiPaletteSettingsGroup(context, ref, settings),
         SettingsGroupCard(
-          title: l10n.systemWindowBehaviorGroup,
-          icon: AppIcons.pick(AppIcons.desktop, Icons.desktop_windows_outlined),
+          title: (Platform.isWindows || Platform.isLinux || Platform.isMacOS)
+              ? l10n.systemWindowBehaviorGroup
+              : l10n.onboardingAndGuideGroup,
+          icon: (Platform.isWindows || Platform.isLinux || Platform.isMacOS)
+              ? AppIcons.pick(AppIcons.desktop, Icons.desktop_windows_outlined)
+              : AppIcons.pick(AppIcons.question, Icons.help_outline_rounded),
           children: [
             if (Platform.isWindows || Platform.isLinux || Platform.isMacOS) ...[
               SwitchListTile(
@@ -930,7 +930,28 @@ class GeneralSection extends ConsumerWidget {
               title: Text(l10n.resetOnboarding),
               subtitle: Text(l10n.resetOnboardingDesc),
               trailing: FilledButton.tonal(
-                onPressed: () {
+                onPressed: () async {
+                  final confirmed = await showDialog<bool>(
+                    context: context,
+                    builder: (dialogContext) {
+                      final dialogL10n = AppLocalizations.of(dialogContext)!;
+                      return AlertDialog(
+                        title: Text(dialogL10n.resetOnboardingConfirmTitle),
+                        content: Text(dialogL10n.resetOnboardingConfirmContent),
+                        actions: [
+                          TextButton(
+                            onPressed: () => Navigator.of(dialogContext).pop(false),
+                            child: Text(dialogL10n.cancel),
+                          ),
+                          FilledButton(
+                            onPressed: () => Navigator.of(dialogContext).pop(true),
+                            child: Text(dialogL10n.confirm),
+                          ),
+                        ],
+                      );
+                    },
+                  );
+                  if (confirmed != true || !context.mounted) return;
                   settings.hasShownOnboarding = false;
                   settings.hasShownCoverTapLyricTip = false;
                   settings.hasShownLyricsMenuTip = false;
@@ -946,63 +967,66 @@ class GeneralSection extends ConsumerWidget {
             ),
           ],
         ),
-        if (settings.showDeveloperOptions) ...[
-          const SizedBox(height: 8),
-          SettingsSectionHeader(
-            title: l10n.advanced,
-            description: l10n.advancedOptionsDescription,
-          ),
-          ListTile(
-            title: Text(l10n.waveformSegments),
-            subtitle: Text(l10n.waveformSegmentsDescription),
-            trailing: SizedBox(
-              width: 120,
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.end,
-                children: [
-                  IconButton(
-                    icon: Icon(AppIcons.pick(AppIcons.minus, Icons.remove)),
-                    onPressed: settings.waveformChunks > 20
-                        ? () => settings.waveformChunks -= 10
-                        : null,
-                  ),
-                  Text('${settings.waveformChunks}'),
-                  IconButton(
-                    icon: Icon(AppIcons.pick(AppIcons.plus, Icons.add)),
-                    onPressed: settings.waveformChunks < 200
-                        ? () => settings.waveformChunks += 10
-                        : null,
-                  ),
-                ],
-              ),
+        SettingsGroupCard(
+          title: l10n.advanced,
+          icon: AppIcons.pick(AppIcons.code, Icons.developer_mode_rounded),
+          children: [
+            SwitchListTile(
+              title: Text(l10n.showDeveloperOptions),
+              subtitle: Text(l10n.showDeveloperOptionsDescription),
+              value: settings.showDeveloperOptions,
+              onChanged: (value) {
+                settings.showDeveloperOptions = value;
+              },
             ),
-          ),
-          ListTile(
-            title: Text(l10n.sampleStride),
-            subtitle: Text(l10n.sampleStrideDescription),
-            trailing: SizedBox(
-              width: 120,
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.end,
-                children: [
-                  IconButton(
-                    icon: Icon(AppIcons.pick(AppIcons.minus, Icons.remove)),
-                    onPressed: settings.sampleStride > 1
-                        ? () => settings.sampleStride -= 1
-                        : null,
-                  ),
-                  Text('${settings.sampleStride}'),
-                  IconButton(
-                    icon: Icon(AppIcons.pick(AppIcons.plus, Icons.add)),
-                    onPressed: settings.sampleStride < 16
-                        ? () => settings.sampleStride += 1
-                        : null,
-                  ),
-                ],
+            if (settings.showDeveloperOptions) ...[
+              ListTile(
+                title: Text(l10n.waveformSegments),
+                subtitle: Text(l10n.waveformSegmentsDescription),
+                trailing: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    IconButton(
+                      icon: Icon(AppIcons.pick(AppIcons.minus, Icons.remove)),
+                      onPressed: settings.waveformChunks > 20
+                          ? () => settings.waveformChunks -= 10
+                          : null,
+                    ),
+                    Text('${settings.waveformChunks}'),
+                    IconButton(
+                      icon: Icon(AppIcons.pick(AppIcons.plus, Icons.add)),
+                      onPressed: settings.waveformChunks < 200
+                          ? () => settings.waveformChunks += 10
+                          : null,
+                    ),
+                  ],
+                ),
               ),
-            ),
-          ),
-        ],
+              ListTile(
+                title: Text(l10n.sampleStride),
+                subtitle: Text(l10n.sampleStrideDescription),
+                trailing: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    IconButton(
+                      icon: Icon(AppIcons.pick(AppIcons.minus, Icons.remove)),
+                      onPressed: settings.sampleStride > 1
+                          ? () => settings.sampleStride -= 1
+                          : null,
+                    ),
+                    Text('${settings.sampleStride}'),
+                    IconButton(
+                      icon: Icon(AppIcons.pick(AppIcons.plus, Icons.add)),
+                      onPressed: settings.sampleStride < 16
+                          ? () => settings.sampleStride += 1
+                          : null,
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ],
+        ),
       ],
     );
   }

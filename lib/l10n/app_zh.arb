@@ -742,7 +742,7 @@
   "@collapseButtonsInLandscapeLyrics": {
     "description": "Collapse buttons in landscape lyrics mode label"
   },
-  "collapseButtonsInLandscapeLyricsDescription": "进入横屏歌词模式时收起 7 按钮行、标题左对齐并在右侧显示快捷按钮",
+  "collapseButtonsInLandscapeLyricsDescription": "进入横屏歌词模式时收起扩展操作栏，标题左对齐并在右侧保留常用快捷按钮",
   "@collapseButtonsInLandscapeLyricsDescription": {
     "description": "Collapse buttons in landscape lyrics mode description"
   },
@@ -1214,14 +1214,14 @@
   "edit": "编辑",
   "done": "完成",
   "lyricsSectionTitle": "歌词",
-  "lyricsSectionDescription": "这里的配置只影响歌词生成和时间轴生成。",
+  "lyricsSectionDescription": "配置歌词显示、桌面歌词、保存方式、备份及 AI 歌词服务。",
   "lyricsTranslationTargetLanguageLabel": "翻译目标语言",
   "lyricsTranslationTargetLanguageDescription": "默认跟随系统语言，也可以单独指定。",
   "lyricsSaveMethodLabel": "歌词保存位置",
   "lyricsSaveMethodDescription": "选择将歌词写入文件时的保存位置。",
   "lyricsSaveMethodOriginal": "原处",
   "lyricsSaveMethodEmbedded": "内嵌",
-  "lyricsSaveMethodLrcFile": "LRC文件",
+  "lyricsSaveMethodLrcFile": "LRC 文件",
   "lyricsStyleLabel": "歌词面板样式",
   "lyricsStyleDescription": "选择歌词面板的展示和交互样式。",
   "lyricsStyleTraditional": "传统滚动",
@@ -1283,7 +1283,7 @@
   "acoustidApiKeyTitle": "AcoustID API Key",
   "acoustidApiKeyHelp": "AcoustID 用于听歌识曲，建议使用你自己的 API Key。",
   "acoustidApiKeySaved": "AcoustID API Key 已保存",
-  "acoustidApiKeyDefault": "当前使用应用内置的默认 key，建议申请你自己的 key 后替换。",
+  "acoustidApiKeyDefault": "当前使用应用内置的默认 API Key，建议申请你自己的 API Key 后替换。",
   "applyForApiKey": "申请 API key: https://acoustid.org/new-application",
   "queueTabBarFavoriteAdded": "已加入收藏",
   "queueTabBarFavoriteRemoved": "已取消收藏",
@@ -1462,7 +1462,7 @@
   "fileAssociationDescription": "将常见的音乐格式（mp3, flac, wav 等）关联到此应用，支持双击直接打开播放。",
   "associateButton": "一键关联",
   "disassociateButton": "取消关联",
-  "associationSuccess": "关联成功！若双击文件未生效，请在 Windows 系统设置的【默认应用】中选择 Vynody。",
+  "associationSuccess": "关联成功！若双击文件未生效，请在 Windows 系统设置的「默认应用」中选择 Vynody。",
   "disassociationSuccess": "已成功清除文件关联。",
   "associationFailed": "关联失败：{error}",
   "@associationFailed": {
@@ -1509,7 +1509,7 @@
   "onboardingNext": "下一步",
   "onboardingBack": "上一步",
   "resetOnboarding": "重置新手引导",
-  "resetOnboardingDesc": "清除首次启动引导状态，下次启动应用时重新显示新手引导。",
+  "resetOnboardingDesc": "清除首次启动引导状态，并立即返回首页重新展示新手引导。",
   "songProperties": "歌曲属性",
   "failedToLoadDetails": "无法获取详细信息",
   "remoteAudioNotCachedHint": "此歌曲位于云端且未完全缓存，播放或下载后可解析完整声学参数。",
@@ -1713,7 +1713,7 @@
   "lyricsGenerationModel": "歌词生成模型",
   "lyricsGenerationModelDescription": "用于 AI 听歌生成歌词，以及给现有歌词生成/修正时间轴。",
   "lyricsKaraokeModel": "逐字歌词模型",
-  "lyricsKaraokeModelDescription": "用于将歌词转换为逐字卡拉OK时间轴的高精度音频对齐模型。",
+  "lyricsKaraokeModelDescription": "用于将歌词转换为逐字卡拉 OK 时间轴的高精度音频对齐模型。",
   "lyricsTranslationModel": "歌词翻译模型",
   "lyricsTranslationModelDescription": "用于把歌词翻译到目标语言。",
   "onlyForLyricTranslation": "仅用于歌词翻译",
@@ -2071,7 +2071,7 @@
   "windowsAutoRepairShortcut": "自动修复开始菜单快捷方式",
   "windowsAutoRepairShortcutDescription": "每次启动时自动检查并创建开始菜单快捷方式以正确显示媒体控制项名称与图标",
   "confirmDisableShortcutRepair": "确定关闭此功能吗？",
-  "confirmDisableShortcutRepairContent": "如果缺少开始菜单快捷方式，Windows 媒体控制中心（音量调节弹窗）将会把软件显示为\"未知应用\"，并且无法展示应用图标。是否确定关闭此功能？",
+  "confirmDisableShortcutRepairContent": "如果缺少开始菜单快捷方式，Windows 媒体控制中心（音量调节弹窗）将会把应用显示为「未知应用」，并且无法展示应用图标。是否确定关闭此功能？",
   "confirmDisable": "确定关闭",
   "enableSystemTray": "启用系统托盘",
   "enableSystemTrayDescription": "在系统任务栏托盘中显示图标，方便快速控制播放",
@@ -2243,7 +2243,7 @@
     }
   },
   "audioSettings": "音频",
-  "audioSettingsDescription": "管理音频播放、均衡器频段与播放速度相关配置",
+  "audioSettingsDescription": "管理音频输出、均衡器、淡入淡出与响度均衡配置。",
   "equalizerBandCount": "均衡器频段数量",
   "equalizerBandCountDescription": "设置均衡器面板显示的频段数量，高频段模式将自动开启平滑横向滚动",
   "bandsCountOption": "{count} 段",
@@ -2258,7 +2258,7 @@
   "enableFadeEffectDescription": "在切歌、播放/暂停时启用平滑淡入淡出和交叉叠化过渡",
   "buttonLayoutSettings": "按钮排序",
   "playbackButtonLayoutTitle": "播放页按钮布局",
-  "playbackButtonLayoutDescription": "自定义播放页 7 按钮行与 5 按钮行的按键显示与排列顺序",
+  "playbackButtonLayoutDescription": "自定义播放页主控制栏与扩展操作栏的按键显示及排列顺序",
   "topButtonsRowTitle": "7按钮行排序",
   "mainButtonsRowTitle": "5按钮行左右侧按钮",
   "mainControlsLeftButton": "左侧按钮",
@@ -2546,7 +2546,7 @@
   "@proSettingsUpgradePrompt": {
     "description": "Settings page Pro expired prompt"
   },
-  "proSettingsUpgradePrompt": "可升级解锁 AI 歌词、FFT 频谱与高级特性",
+  "proSettingsUpgradePrompt": "升级解锁 AI 逐字歌词、跨设备同步、FFT 频谱与高级特性",
   "@proSettingsLifetimeNotice": {
     "description": "Settings page Pro purchased notice"
   },
@@ -2563,7 +2563,7 @@
   "@proSettingsCardExpiredSubtitle": {
     "description": "Subtitle for Pro status card when trial expired"
   },
-  "proSettingsCardExpiredSubtitle": "升级解锁 AI 逐字歌词生成、跨设备同步与高级特性",
+  "proSettingsCardExpiredSubtitle": "升级解锁 AI 逐字歌词、跨设备同步、FFT 频谱与高级特性",
   "@proSettingsCardActivatedSubtitle": {
     "description": "Subtitle for Pro status card when Pro is purchased"
   },
@@ -4478,7 +4478,7 @@
     }
   },
   "includePrereleaseUpdatesTitle": "接收测试版更新",
-  "includePrereleaseUpdatesDescription": "提前体验尚未正式发布的新特性，可能存在不稳定情形",
+  "includePrereleaseUpdatesDescription": "提前体验尚未正式发布的新特性，可能存在不稳定情况",
   "enablePrereleaseDialogTitle": "启用测试版更新通道",
   "enablePrereleaseDialogContent": "测试版包含仍在验证中的新功能与改动，可能出现未知异常。此外，若测试版涉及本地数据架构升级，暂不支持直接降级回旧的正式版本。是否确认接收测试版更新？",
   "enablePrereleaseConfirm": "确认启用",
@@ -5042,5 +5042,13 @@
         "type": "int"
       }
     }
-  }
+  },
+  "searchSettingsHint": "搜索设置项",
+  "audioTransitionGroup": "播放过渡",
+  "windowsSectionDescription": "配置文件打开方式关联与开始菜单快捷方式等 Windows 系统集成项。",
+  "windowsSystemIntegrationGroup": "系统集成",
+  "resetOnboardingConfirmTitle": "重置新手引导",
+  "resetOnboardingConfirmContent": "确定要清除引导状态并立即返回首页重新展示新手引导吗？",
+  "onboardingAndGuideGroup": "引导与帮助",
+  "storageSectionDescription": "管理远程音频流缓存与本地波形缓存占用。"
 }

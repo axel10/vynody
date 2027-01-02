@@ -79,7 +79,10 @@ class _StorageSectionState extends ConsumerState<StorageSection> {
     return ListView(
       padding: const EdgeInsets.only(bottom: 100),
       children: [
-        SettingsSectionHeader(title: l10n.storageAndCache),
+        SettingsSectionHeader(
+          title: l10n.storageAndCache,
+          description: l10n.storageSectionDescription,
+        ),
         SettingsGroupCard(
           title: l10n.remoteAudioCache,
           icon: AppIcons.pick(AppIcons.cloudDownload, Icons.cloud_download_outlined),

@@ -216,13 +216,13 @@ class _LastFmSectionState extends ConsumerState<LastFmSection> {
                 settings.lastFmScrobblingEnabled = value;
               },
             ),
-            CheckboxListTile(
+            SwitchListTile(
               title: Text(l10n.lastFmScrobbleRemoteTitle),
               subtitle: Text(l10n.lastFmScrobbleRemoteDescription),
               value: settings.lastFmScrobbleRemote,
               onChanged: scrobblingEnabled
                   ? (value) {
-                      settings.lastFmScrobbleRemote = value ?? false;
+                      settings.lastFmScrobbleRemote = value;
                     }
                   : null,
             ),

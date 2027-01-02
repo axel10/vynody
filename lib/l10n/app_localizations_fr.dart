@@ -1691,7 +1691,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get lyricsSectionDescription =>
-      'Ces réglages n\'affectent que la génération de paroles et de chronologie.';
+      'Configurer l’affichage, les paroles sur le bureau, le stockage, les sauvegardes et les services IA de paroles.';
 
   @override
   String get lyricsTranslationTargetLanguageLabel =>
@@ -2330,7 +2330,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get resetOnboardingDesc =>
-      'Le guide de bienvenue sera réaffiché au prochain démarrage.';
+      'Efface l’état du guide de bienvenue et revient immédiatement à l’accueil pour le réafficher.';
 
   @override
   String get songProperties => 'Propriétés de la chanson';
@@ -4101,7 +4101,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get audioSettingsDescription =>
-      'Gérer la lecture audio, les bandes de l’égaliseur et la vitesse de lecture';
+      'Gérer la sortie audio, l’égaliseur, le fondu et la normalisation du volume.';
 
   @override
   String get equalizerBandCount => 'Nombre de bandes de l’égaliseur';
@@ -7499,4 +7499,32 @@ class AppLocalizationsFr extends AppLocalizations {
   ) {
     return '新增 $added · 更新 $updated · 跳过 $skipped · 未匹配 $missing · 多候选 $ambiguous · 失败 $failed';
   }
+
+  @override
+  String get searchSettingsHint => 'Rechercher dans les paramètres';
+
+  @override
+  String get audioTransitionGroup => 'Transitions de lecture';
+
+  @override
+  String get windowsSectionDescription =>
+      'Configurer les intégrations Windows telles que les associations de fichiers et les raccourcis du menu Démarrer.';
+
+  @override
+  String get windowsSystemIntegrationGroup => 'Intégration système';
+
+  @override
+  String get resetOnboardingConfirmTitle =>
+      'Réinitialiser le guide de bienvenue';
+
+  @override
+  String get resetOnboardingConfirmContent =>
+      'Effacer l’état du guide et revenir immédiatement à l’accueil pour le réafficher ?';
+
+  @override
+  String get onboardingAndGuideGroup => 'Guide et aide';
+
+  @override
+  String get storageSectionDescription =>
+      'Gérer le cache de streaming audio distant et le cache local des formes d’onde.';
 }
