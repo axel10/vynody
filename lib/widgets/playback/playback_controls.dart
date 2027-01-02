@@ -181,10 +181,9 @@ class PlaybackControls extends ConsumerWidget {
               style: IconButton.styleFrom(
                 tapTargetSize: MaterialTapTargetSize.shrinkWrap,
               ),
-              icon: Icon(
-                Icons.more_horiz_rounded,
-                size: (PlaybackHeroCardUiTuning.topButtonsIconSize + 2.0) * controlsScale,
-                color: Colors.white.withValues(alpha: 0.9),
+              icon: AppMoreHorizIcon(
+                size: PlaybackHeroCardUiTuning.topButtonsIconSize * controlsScale,
+                color: Colors.white70,
               ),
               onPressed: onShowMoreMenu,
             ),
@@ -752,10 +751,10 @@ class PlaybackControls extends ConsumerWidget {
         case 'more':
           return buildSecondaryControl(
             circleSize: (useOverlayStyle ? 42 : 40),
-            iconBuilder: (color, isWhiteBg) => Icon(
-              AppIcons.pick(AppIcons.moreHorizontal, Icons.more_horiz),
+            iconBuilder: (color, isWhiteBg) => AppMoreHorizIcon(
               size: (isWhiteBg ? 22 : 24) * controlsScale,
               color: color,
+              mobileIcon: Icons.more_horiz,
             ),
             onPressed: onShowMoreMenu,
             tooltip: l10n.more,

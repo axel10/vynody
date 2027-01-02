@@ -104,14 +104,14 @@ class PlaybackTrackInfo extends ConsumerWidget {
       settingsServiceProvider.select((s) => s.lyricsHeaderRightButton),
     );
 
-    final IconData iconData;
+    final IconData? iconData;
     final String tooltipMsg;
     final VoidCallback? onTapAction;
     final Color? iconColor;
 
     switch (headerKey) {
       case 'more':
-        iconData = AppIcons.pick(AppIcons.moreHorizontal, Icons.more_horiz);
+        iconData = null;
         tooltipMsg = l10n.more;
         onTapAction = onShowMoreMenu;
         iconColor = Colors.white70;
@@ -223,11 +223,19 @@ class PlaybackTrackInfo extends ConsumerWidget {
         style: IconButton.styleFrom(
           tapTargetSize: MaterialTapTargetSize.shrinkWrap,
         ),
-        icon: Icon(
-          iconData,
-          size: PlaybackHeroCardUiTuning.lLyricsTitleIconSize * buttonControlsScale,
-          color: iconColor,
-        ),
+        icon: iconData == null
+            ? AppMoreHorizIcon(
+                size: PlaybackHeroCardUiTuning.lLyricsTitleIconSize *
+                    buttonControlsScale,
+                color: iconColor,
+                mobileIcon: Icons.more_horiz,
+              )
+            : Icon(
+                iconData,
+                size: PlaybackHeroCardUiTuning.lLyricsTitleIconSize *
+                    buttonControlsScale,
+                color: iconColor,
+              ),
         onPressed: onTapAction,
       ),
     );
@@ -616,8 +624,7 @@ class PlaybackTrackInfo extends ConsumerWidget {
                           fixedSize: Size(moreButtonSize, moreButtonSize),
                           padding: EdgeInsets.zero,
                         ),
-                        icon: Icon(
-                          Icons.more_horiz_rounded,
+                        icon: AppMoreHorizIcon(
                           size: moreIconSize,
                           color: Colors.white.withValues(alpha: 0.9),
                         ),

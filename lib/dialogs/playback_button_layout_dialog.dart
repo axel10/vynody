@@ -14,6 +14,17 @@ class ButtonItemInfo {
     required this.icon,
     required this.getLabel,
   });
+
+  Widget buildIcon({double? size, Color? color}) {
+    if (key == 'more') {
+      return AppMoreHorizIcon(
+        size: size,
+        color: color,
+        mobileIcon: Icons.more_horiz,
+      );
+    }
+    return Icon(icon, size: size, color: color);
+  }
 }
 
 final List<ButtonItemInfo> allPlaybackCandidateButtons = [
@@ -300,8 +311,7 @@ class _PlaybackButtonLayoutViewState extends State<PlaybackButtonLayoutView> {
                       leading: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Icon(
-                            info.icon,
+                          info.buildIcon(
                             size: 20,
                             color: theme.colorScheme.primary,
                           ),
@@ -342,7 +352,7 @@ class _PlaybackButtonLayoutViewState extends State<PlaybackButtonLayoutView> {
                                 value: btn.key,
                                 child: Row(
                                   children: [
-                                    Icon(btn.icon, size: 18, color: theme.colorScheme.primary),
+                                    btn.buildIcon(size: 18, color: theme.colorScheme.primary),
                                     const SizedBox(width: 8),
                                     Text(btn.getLabel(l10n)),
                                   ],
@@ -491,8 +501,7 @@ class _PlaybackButtonLayoutViewState extends State<PlaybackButtonLayoutView> {
         shape: BoxShape.circle,
         color: isAccent ? theme.colorScheme.primaryContainer : Colors.transparent,
       ),
-      child: Icon(
-        info.icon,
+      child: info.buildIcon(
         size: 20,
         color: isAccent ? theme.colorScheme.primary : theme.colorScheme.onSurface,
       ),
@@ -542,7 +551,7 @@ class _PlaybackButtonLayoutViewState extends State<PlaybackButtonLayoutView> {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(selectedInfo.icon, size: 18, color: theme.colorScheme.primary),
+                selectedInfo.buildIcon(size: 18, color: theme.colorScheme.primary),
                 const SizedBox(width: 8),
                 Text(
                   selectedInfo.getLabel(l10n),
@@ -567,8 +576,7 @@ class _PlaybackButtonLayoutViewState extends State<PlaybackButtonLayoutView> {
               value: item.key,
               child: Row(
                 children: [
-                  Icon(
-                    item.icon,
+                  item.buildIcon(
                     size: 18,
                     color: isSelected
                         ? theme.colorScheme.primary

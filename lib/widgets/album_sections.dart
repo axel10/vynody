@@ -851,8 +851,7 @@ class AlbumSongTile extends StatelessWidget {
                         onTapDown: onSecondaryTapDown,
                         child: Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 4),
-                          child: Icon(
-                            AppIcons.pick(AppIcons.moreHorizontal, Icons.more_horiz_rounded),
+                          child: AppMoreHorizIcon(
                             size: 16,
                             color: theme.colorScheme.onSurfaceVariant
                                 .withValues(alpha: 0.7),

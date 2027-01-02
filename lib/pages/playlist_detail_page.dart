@@ -237,8 +237,7 @@ class _PlaylistDetailPageState extends ConsumerState<PlaylistDetailPage>
             ),
       PopupMenuButton<String>(
         tooltip: l10n.more,
-        icon: Icon(
-          AppIcons.pick(AppIcons.moreHorizontal, Icons.more_horiz_rounded),
+        icon: AppMoreHorizIcon(
           size: AppIcons.isDesktopPlatform ? 18 : 20,
         ),
         onSelected: (value) async {

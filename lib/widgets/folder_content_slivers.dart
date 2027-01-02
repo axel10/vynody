@@ -703,8 +703,7 @@ class FolderCueFilesSliver extends StatelessWidget {
                       ),
                       PopupMenuButton<String>(
                         tooltip: l10n.more,
-                        icon: Icon(
-                          AppIcons.pick(AppIcons.moreHorizontal, Icons.more_horiz_rounded),
+                        icon: AppMoreHorizIcon(
                           color: theme.colorScheme.onSurfaceVariant,
                         ),
                         onSelected: (value) {

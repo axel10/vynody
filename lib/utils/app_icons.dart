@@ -131,6 +131,7 @@ abstract final class AppIcons {
   static const IconData zoomIn = IconData(0xe310, fontFamily: _kRegularFont, matchTextDirection: true);
   static const IconData zoomOut = IconData(0xe30e, fontFamily: _kRegularFont, matchTextDirection: true);
   static const IconData locate = IconData(0xe1d6, fontFamily: _kRegularFont, matchTextDirection: true);
+  /// 原始 Phosphor 横向三点字形（圆点偏细小，界面统一推荐使用 [AppMoreHorizIcon]）。
   static const IconData moreHorizontal = IconData(0xe1fe, fontFamily: _kRegularFont, matchTextDirection: true);
   static const IconData moreVertical = IconData(0xe208, fontFamily: _kRegularFont, matchTextDirection: true);
   static const IconData swap = IconData(0xe83c, fontFamily: _kRegularFont, matchTextDirection: true);
@@ -254,4 +255,91 @@ abstract final class AppIcons {
   static const IconData users = IconData(0xe4d6, fontFamily: _kRegularFont, matchTextDirection: true);
   static const IconData hash = IconData(0xe2a2, fontFamily: _kRegularFont, matchTextDirection: true);
   static const IconData tray = IconData(0xe4aa, fontFamily: _kRegularFont, matchTextDirection: true);
+}
+
+/// 统一的横向三点「更多」图标。
+///
+/// 桌面图标风格下通过 [CustomPaint] 自绘三个实心圆点，解决 Phosphor 原生
+/// `dots-three` 过小、Material `more_horiz_rounded` 偏粗的问题；移动端风格下
+/// 保持原生 Material 图标。后续调整圆点粗细或间距只需修改此处常量即可全局生效。
+class AppMoreHorizIcon extends StatelessWidget {
+  const AppMoreHorizIcon({
+    super.key,
+    this.size,
+    this.color,
+    this.mobileIcon = Icons.more_horiz_rounded,
+    this.semanticLabel,
+  });
+
+  /// 单个圆点直径占图标边长的比例（Phosphor 约 0.094，Material 约 0.167）。
+  static const double dotDiameterFactor = 0.132;
+
+  /// 相邻圆点圆心间距占图标边长的比例。
+  static const double dotSpacingFactor = 0.27;
+
+  final double? size;
+  final Color? color;
+  final IconData mobileIcon;
+  final String? semanticLabel;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!AppIcons.isDesktopPlatform) {
+      return Icon(
+        mobileIcon,
+        size: size,
+        color: color,
+        semanticLabel: semanticLabel,
+      );
+    }
+
+    final iconTheme = IconTheme.of(context);
+    final effectiveSize = size ?? iconTheme.size ?? 24.0;
+    Color effectiveColor = color ?? iconTheme.color ?? const Color(0xFF000000);
+    final iconOpacity = iconTheme.opacity;
+    if (iconOpacity != null && iconOpacity != 1.0) {
+      effectiveColor = effectiveColor.withValues(
+        alpha: effectiveColor.a * iconOpacity,
+      );
+    }
+
+    return Semantics(
+      label: semanticLabel,
+      child: SizedBox.square(
+        dimension: effectiveSize,
+        child: CustomPaint(
+          painter: _MoreHorizDotsPainter(color: effectiveColor),
+        ),
+      ),
+    );
+  }
+}
+
+class _MoreHorizDotsPainter extends CustomPainter {
+  const _MoreHorizDotsPainter({required this.color});
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final side = size.shortestSide;
+    final radius = side * AppMoreHorizIcon.dotDiameterFactor / 2;
+    final spacing = side * AppMoreHorizIcon.dotSpacingFactor;
+    final cx = size.width / 2;
+    final cy = size.height / 2;
+
+    final paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.fill
+      ..isAntiAlias = true;
+
+    canvas.drawCircle(Offset(cx - spacing, cy), radius, paint);
+    canvas.drawCircle(Offset(cx, cy), radius, paint);
+    canvas.drawCircle(Offset(cx + spacing, cy), radius, paint);
+  }
+
+  @override
+  bool shouldRepaint(covariant _MoreHorizDotsPainter oldDelegate) {
+    return oldDelegate.color != color;
+  }
 }
