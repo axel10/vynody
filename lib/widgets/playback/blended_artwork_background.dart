@@ -690,6 +690,69 @@ List<Color> buildBlendedVideoFeatherOverlayColors({
   }, growable: false);
 }
 
+/// 生成略微越过视频封面边界（`+2dp`）并在边界内侧 [edgeInset] 完成羽化的顶层渐隐遮罩，
+/// 以纯实色背景梯度完全覆盖桌面端分数像素 / `Texture` 边界取整可能产生的 1px 接缝。
+@visibleForTesting
+({List<double> stops, List<Color> colors}) buildBlendedVideoFeatherOverlay({
+  required BlendedArtworkPalette palette,
+  required double seamStop,
+  required double coverExtent,
+  required double overlayExtent,
+  required double totalExtent,
+  double edgeInset = 1.5,
+}) {
+  final double safeTotal = totalExtent > 0.0 ? totalExtent : 1.0;
+  final double safeOverlay = overlayExtent > 0.0 ? overlayExtent : 1.0;
+  final double featherEndExtent = math.max(0.0, coverExtent - edgeInset);
+  final double featherEndStop = (featherEndExtent / safeOverlay).clamp(0.0, 1.0);
+
+  final List<double> stops = <double>[];
+  final List<Color> colors = <Color>[];
+  for (int i = 0; i < kBlendedCrispMaskStops.length; i++) {
+    final double stop = kBlendedCrispMaskStops[i] * featherEndStop;
+    final double pos = ((stop * safeOverlay) / safeTotal).clamp(0.0, 1.0);
+    final Color bg = sampleBlendedBackgroundColorAt(
+      palette: palette,
+      seamStop: seamStop,
+      positionFraction: pos,
+    );
+    final double overlayAlpha = (1.0 - kBlendedCrispMaskAlphas[i]).clamp(
+      0.0,
+      1.0,
+    );
+    stops.add(stop);
+    colors.add(bg.withValues(alpha: overlayAlpha));
+  }
+
+  if (coverExtent > featherEndExtent && coverExtent < safeOverlay) {
+    final double seamOverlayStop = (coverExtent / safeOverlay).clamp(
+      featherEndStop,
+      1.0,
+    );
+    if (seamOverlayStop > stops.last + 1e-6 && seamOverlayStop < 1.0 - 1e-6) {
+      final Color seamBg = sampleBlendedBackgroundColorAt(
+        palette: palette,
+        seamStop: seamStop,
+        positionFraction: (coverExtent / safeTotal).clamp(0.0, 1.0),
+      );
+      stops.add(seamOverlayStop);
+      colors.add(seamBg.withValues(alpha: 1.0));
+    }
+  }
+
+  if (stops.last < 1.0 - 1e-6) {
+    final Color endBg = sampleBlendedBackgroundColorAt(
+      palette: palette,
+      seamStop: seamStop,
+      positionFraction: (safeOverlay / safeTotal).clamp(0.0, 1.0),
+    );
+    stops.add(1.0);
+    colors.add(endBg.withValues(alpha: 1.0));
+  }
+
+  return (stops: stops, colors: colors);
+}
+
 /// 计算横屏左下角控件衬底 scrim 在归一化坐标 `(x, y)` 处的透明度（`y=0` 为顶部，`y=1` 为底部）。
 @visibleForTesting
 double sampleBlendedScrimAlpha(double x, double y) {
@@ -1506,78 +1569,84 @@ class _BlendedArtworkBackgroundState
                                 filterQuality: FilterQuality.medium,
                               ),
                             ),
-                          if (hasVideoCover)
+                          if (hasVideoCover) ...[
                             Positioned(
                               top: 0,
                               left: 0,
                               width: crispWidth,
                               height: crispHeight,
                               child: IgnorePointer(
-                                child: Stack(
-                                  fit: StackFit.expand,
-                                  children: [
-                                    VideoCoverView(
-                                      videoPath: currentVideoPath,
-                                      fallback: const SizedBox.shrink(),
-                                      shouldPlay: artworkLayerOpacity > 0.0,
-                                      fit: BoxFit.cover,
-                                      onReadyChanged: (ready) {
-                                        if (!mounted ||
-                                            widget.videoCoverPath !=
-                                                currentVideoPath) {
-                                          return;
-                                        }
-                                        if (_isVideoCoverReady != ready) {
-                                          setState(
-                                            () => _isVideoCoverReady = ready,
-                                          );
-                                        }
-                                      },
-                                    ),
-                                    Positioned.fill(
-                                      child: TweenAnimationBuilder<
-                                        BlendedArtworkPalette
-                                      >(
-                                        tween: _BlendedPaletteTween(
-                                          end: targetPalette,
-                                        ),
-                                        duration: const Duration(
-                                          milliseconds: 600,
-                                        ),
-                                        curve: Curves.easeInOut,
-                                        builder: (context, palette, _) {
-                                          final double totalExtent =
-                                              widget.isLandscape
-                                                  ? width
-                                                  : height;
-                                          final double coverExtentRatio =
-                                              totalExtent > 0.0
-                                                  ? (coverExtent / totalExtent)
-                                                      .clamp(0.0, 1.0)
-                                                  : 1.0;
-                                          return DecoratedBox(
-                                            decoration: BoxDecoration(
-                                              gradient: LinearGradient(
-                                                begin: beginAlign,
-                                                end: endAlign,
-                                                stops: kBlendedCrispMaskStops,
-                                                colors:
-                                                    buildBlendedVideoFeatherOverlayColors(
-                                                      palette: palette,
-                                                      seamStop: seamStop,
-                                                      coverExtentRatio:
-                                                          coverExtentRatio,
-                                                    ),
-                                              ),
-                                            ),
-                                          );
-                                        },
-                                      ),
-                                    ),
-                                  ],
+                                child: VideoCoverView(
+                                  videoPath: currentVideoPath,
+                                  fallback: const SizedBox.shrink(),
+                                  shouldPlay: artworkLayerOpacity > 0.0,
+                                  fit: BoxFit.cover,
+                                  onReadyChanged: (ready) {
+                                    if (!mounted ||
+                                        widget.videoCoverPath !=
+                                            currentVideoPath) {
+                                      return;
+                                    }
+                                    if (_isVideoCoverReady != ready) {
+                                      setState(
+                                        () => _isVideoCoverReady = ready,
+                                      );
+                                    }
+                                  },
                                 ),
                               ),
                             ),
+                            Positioned(
+                              top: 0,
+                              left: 0,
+                              width: widget.isLandscape
+                                  ? math.min(width, crispWidth + 2.0)
+                                  : width,
+                              height: widget.isLandscape
+                                  ? height
+                                  : math.min(height, crispHeight + 2.0),
+                              child: IgnorePointer(
+                                child: TweenAnimationBuilder<
+                                  BlendedArtworkPalette
+                                >(
+                                  tween: _BlendedPaletteTween(
+                                    end: targetPalette,
+                                  ),
+                                  duration: const Duration(milliseconds: 600),
+                                  curve: Curves.easeInOut,
+                                  builder: (context, palette, _) {
+                                    final double totalExtent =
+                                        widget.isLandscape ? width : height;
+                                    final double overlayExtent =
+                                        widget.isLandscape
+                                            ? math.min(width, crispWidth + 2.0)
+                                            : math.min(
+                                                height,
+                                                crispHeight + 2.0,
+                                              );
+                                    final overlay =
+                                        buildBlendedVideoFeatherOverlay(
+                                          palette: palette,
+                                          seamStop: seamStop,
+                                          coverExtent: coverExtent,
+                                          overlayExtent: overlayExtent,
+                                          totalExtent: totalExtent,
+                                        );
+                                    return DecoratedBox(
+                                      decoration: BoxDecoration(
+                                        gradient: LinearGradient(
+                                          begin: beginAlign,
+                                          end: endAlign,
+                                          stops: overlay.stops,
+                                          colors: overlay.colors,
+                                        ),
+                                      ),
+                                    );
+                                  },
+                                ),
+                              ),
+                            ),
+                          ],
                         ],
                       )
                     : Align(

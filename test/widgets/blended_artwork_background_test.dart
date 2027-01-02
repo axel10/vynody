@@ -792,6 +792,52 @@ void main() {
       expect(colors.last.a, closeTo(1.0, 0.001));
     });
 
+    test('buildBlendedVideoFeatherOverlay covers fractional cover edge with solid background band', () {
+      const palette = BlendedArtworkPalette(
+        seamColor: Color(0xFF102030),
+        settledNearColor: Color(0xFF405060),
+        farColor: Color(0xFF90A0B0),
+      );
+      const double coverExtent = 716.8;
+      const double overlayExtent = 718.8;
+      const double totalExtent = 1280.0;
+      const double seamStop = 0.56;
+
+      final overlay = buildBlendedVideoFeatherOverlay(
+        palette: palette,
+        seamStop: seamStop,
+        coverExtent: coverExtent,
+        overlayExtent: overlayExtent,
+        totalExtent: totalExtent,
+      );
+
+      expect(overlay.stops.length, overlay.colors.length);
+      expect(overlay.stops.first, closeTo(0.0, 1e-6));
+      expect(overlay.stops.last, closeTo(1.0, 1e-6));
+      for (int i = 1; i < overlay.stops.length; i++) {
+        expect(overlay.stops[i], greaterThanOrEqualTo(overlay.stops[i - 1]));
+      }
+
+      final double coverEdgeStop = coverExtent / overlayExtent;
+      final int firstOpaqueIndex =
+          overlay.colors.indexWhere((c) => c.a >= 0.999);
+      expect(firstOpaqueIndex, isNot(-1));
+      expect(overlay.stops[firstOpaqueIndex], lessThan(coverEdgeStop));
+      for (int i = firstOpaqueIndex; i < overlay.colors.length; i++) {
+        expect(overlay.colors[i].a, closeTo(1.0, 0.001));
+      }
+
+      final expectedEndBg = sampleBlendedBackgroundColorAt(
+        palette: palette,
+        seamStop: seamStop,
+        positionFraction: overlayExtent / totalExtent,
+      );
+      expect(overlay.colors.last.r, closeTo(expectedEndBg.r, 0.005));
+      expect(overlay.colors.last.g, closeTo(expectedEndBg.g, 0.005));
+      expect(overlay.colors.last.b, closeTo(expectedEndBg.b, 0.005));
+      expect(overlay.colors.last.a, closeTo(1.0, 0.001));
+    });
+
     testWidgets('uses zero ShaderMask widgets when videoCoverPath is provided', (tester) async {
       await tester.binding.setSurfaceSize(const Size(1280, 720));
       addTearDown(() => tester.binding.setSurfaceSize(null));
