@@ -12,6 +12,12 @@ class AppLocalizationsKo extends AppLocalizations {
   String get vinylMount => '턴테이블에 올리기';
 
   @override
+  String get vinylBooklet => '가사집';
+
+  @override
+  String get vinylOpenBooklet => '가사집 펼치기';
+
+  @override
   String get vinylLift => '바늘 올리기';
 
   @override

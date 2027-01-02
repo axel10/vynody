@@ -1,0 +1,385 @@
+part of 'vinyl_inspector.dart';
+
+class _Booklet {
+  const _Booklet(this.album, this.lyrics, [this.ink = const Color(0xff873e30)]);
+  final VinylCover album;
+  final List<String> lyrics;
+  final Color ink;
+
+  Future<void> open(BuildContext context, Offset origin, {int? track}) {
+    return showGeneralDialog<void>(
+      context: context,
+      barrierDismissible: true,
+      barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
+      barrierColor: const Color(0xc00c0b0a),
+      transitionDuration: const Duration(milliseconds: 370),
+      transitionBuilder: (context, animation, _, child) {
+        final t = Curves.easeOutCubic.transform(animation.value);
+        final delta = origin - MediaQuery.sizeOf(context).center(Offset.zero);
+        return Opacity(
+          opacity: t,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              const IgnorePointer(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        Color(0xff141210),
+                        Color(0xff141210),
+                        Colors.transparent,
+                        Colors.transparent,
+                        Color(0xff141210),
+                        Color(0xff141210),
+                      ],
+                      stops: [0, .09, .28, .69, .89, 1],
+                    ),
+                  ),
+                ),
+              ),
+              Transform.translate(
+                offset: delta * (1 - t),
+                child: Transform.scale(scale: .27 + .73 * t, child: child),
+              ),
+            ],
+          ),
+        );
+      },
+      pageBuilder: (_, _, _) => _BookReader(this, track),
+    );
+  }
+}
+
+class _BookReader extends StatefulWidget {
+  const _BookReader(this.book, this.track);
+  final _Booklet book;
+  final int? track;
+
+  @override
+  State<_BookReader> createState() => _BookReaderState();
+}
+
+class _BookReaderState extends State<_BookReader>
+    with SingleTickerProviderStateMixin {
+  late final _turn = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 460),
+  );
+  late final _pages = _typeset(widget.book.lyrics, Directionality.of(context));
+  // -1 is the front cover. The back follows the final lyric page.
+  late int _page = _pages.indexWhere((leaf) => leaf.track == widget.track);
+  int? _to;
+  Offset _tilt = Offset.zero;
+  double _drag = 0;
+  int get _end => _pages.length;
+  bool _cover(int p) => p < 0 || p == _end;
+
+  @override
+  void dispose() {
+    _turn.dispose();
+    super.dispose();
+  }
+
+  Future<void> _go(int target) async {
+    if (_to != null || target == _page) return;
+    setState(() {
+      _tilt = Offset.zero;
+      _to = target;
+    });
+    await _turn.forward(from: 0);
+    if (mounted) {
+      setState(() {
+        _page = target;
+        _to = null;
+      });
+    }
+  }
+
+  Widget _face(int p, {bool left = false}) {
+    if (_cover(p)) return _BookCover(widget.book, back: p == _end);
+    return _PrintedPage(widget.book, _pages[p], p + 1, left);
+  }
+
+  Widget _rotate(
+    Widget sheet,
+    double angle, {
+    Alignment hinge = Alignment.center,
+    double pitch = 0,
+  }) {
+    final shade = math.sin(angle).abs() * .25;
+    return Transform(
+      alignment: hinge,
+      transform: Matrix4.identity()
+        ..setEntry(3, 2, -.00031)
+        ..rotateX(pitch)
+        ..rotateY(angle),
+      child: Stack(
+        children: [
+          sheet,
+          if (shade > .001)
+            Positioned.fill(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    colors: [
+                      Colors.black.withValues(alpha: shade),
+                      Colors.transparent,
+                    ],
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _book(bool spread, int from, int to, double t) {
+    final forward = to > from;
+    final closed = _cover(from) && _cover(to);
+    final angle = (forward ? -1 : 1) * math.pi * (t < .5 ? t : t - 1);
+    if (closed || !spread) {
+      final reverse = _tilt.dx.abs() > math.pi / 2;
+      final face = reverse ? (from == -1 ? _end : -1) : (t < .5 ? from : to);
+      return _rotate(
+        _face(face),
+        angle + _tilt.dx - (reverse ? _tilt.dx.sign * math.pi : 0),
+        pitch: _tilt.dy,
+      );
+    }
+
+    // A spread has two stationary leaves and one leaf turning about the spine.
+    // Offset the spine as the book opens so each closed cover rests centrally.
+    final a = math.min(from, to), b = math.max(from, to);
+    final f = forward ? t : 1 - t;
+    final shift = a == -1 ? -180 * (1 - f) : (b == _end ? 180 * f : 0.0);
+    Widget right(int index) => index + 1 < _end
+        ? _face(index + 1)
+        : _PrintedPage(widget.book, null, _end + 1, false);
+    return SizedBox(
+      width: 720,
+      height: 480,
+      child: Transform.translate(
+        offset: Offset(shift, 0),
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            if (a >= 0) Positioned(left: 0, child: _face(a, left: true)),
+            if (b < _end && a != b) Positioned(left: 360, child: right(b)),
+            if (a == b)
+              Positioned(left: 360, child: right(a))
+            else if (f < .5)
+              Positioned(
+                left: 360,
+                child: _rotate(
+                  a < 0 ? _face(a) : right(a),
+                  -math.pi * f,
+                  hinge: Alignment.centerLeft,
+                ),
+              )
+            else
+              Positioned(
+                left: 0,
+                child: _rotate(
+                  _face(b, left: true),
+                  math.pi * (1 - f),
+                  hinge: Alignment.centerRight,
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _heading(AppLocalizations l) => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: 12),
+    child: Row(
+      children: [
+        const SizedBox(width: 48),
+        Expanded(
+          child: Text(
+            widget.book.album.title,
+            textAlign: TextAlign.center,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              color: _paper,
+              fontWeight: FontWeight.w600,
+              fontSize: 17,
+            ),
+          ),
+        ),
+        IconButton(
+          key: const ValueKey('booklet-close'),
+          tooltip: l.close,
+          onPressed: () => Navigator.pop(context),
+          icon: const Icon(Icons.close_rounded, color: _paper),
+        ),
+      ],
+    ),
+  );
+
+  @override
+  Widget build(BuildContext context) => Material(
+    type: MaterialType.transparency,
+    child: SafeArea(
+      child: MediaQuery.withNoTextScaling(
+        child: LayoutBuilder(builder: _layout),
+      ),
+    ),
+  );
+
+  Widget _layout(BuildContext context, BoxConstraints box) {
+    final l = AppLocalizations.of(context)!;
+    final material = MaterialLocalizations.of(context);
+    final spread = box.maxWidth > (box.maxHeight - 106) * 1.22;
+    final step = spread ? 2 : 1;
+    int align(int p) => _cover(p) ? p : p - p % step;
+    final current = align(_page);
+    final cover = _cover(current);
+    void next() => _go(current == -1 ? 0 : math.min(current + step, _end));
+    void previous() =>
+        _go(current == _end ? align(_end - 1) : math.max(-1, current - step));
+    void open() => current == -1 ? next() : previous();
+
+    final paper = GestureDetector(
+      key: const ValueKey('booklet-paper'),
+      behavior: HitTestBehavior.opaque,
+      onTapUp: (d) {
+        if (cover) {
+          open();
+          return;
+        }
+        if (d.globalPosition.dx < box.maxWidth / 2) {
+          previous();
+        } else {
+          next();
+        }
+      },
+      onPanStart: (_) => _drag = 0,
+      onPanUpdate: (d) {
+        if (_to != null) return;
+        _drag += d.delta.dx;
+        if (cover) {
+          setState(() {
+            _tilt = Offset(
+              (_tilt.dx + d.delta.dx * .013).clamp(-math.pi, math.pi),
+              (_tilt.dy - d.delta.dy * .009).clamp(-1.15, 1.15),
+            );
+          });
+        }
+      },
+      onPanCancel: () => setState(() => _tilt = Offset.zero),
+      onPanEnd: (d) {
+        if (cover) {
+          setState(() {
+            if (_tilt.dx.abs() > math.pi / 2) {
+              _page = current == -1 ? _end : -1;
+            }
+            _tilt = Offset.zero;
+          });
+        } else if (_drag.abs() > 28 ||
+            d.velocity.pixelsPerSecond.dx.abs() > 280) {
+          if (_drag > 0) {
+            previous();
+          } else {
+            next();
+          }
+        }
+      },
+      child: SizedBox(
+        width: spread && (!cover || _to != null) ? 1200 : 600,
+        height: 800,
+        child: FittedBox(
+          child: AnimatedBuilder(
+            animation: _turn,
+            builder: (_, _) {
+              final target = align(_to ?? current);
+              final t = _to == null
+                  ? 0.0
+                  : Curves.easeInOutCubic.transform(_turn.value);
+              return _book(spread, current, target, t);
+            },
+          ),
+        ),
+      ),
+    );
+
+    final controls = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (cover) ...[
+          TextButton.icon(
+            onPressed: () => _go(current == -1 ? _end : -1),
+            style: TextButton.styleFrom(foregroundColor: _paper),
+            icon: const Icon(Icons.flip_rounded),
+            label: Text(l.vinylFlip),
+          ),
+          const SizedBox(width: 22),
+          FilledButton.icon(
+            key: const ValueKey('booklet-open'),
+            onPressed: open,
+            style: FilledButton.styleFrom(
+              backgroundColor: _paper,
+              foregroundColor: _ink,
+            ),
+            icon: const Icon(Icons.menu_book_rounded),
+            label: Text(l.vinylOpenBooklet),
+          ),
+        ] else ...[
+          IconButton(
+            key: const ValueKey('booklet-prev'),
+            tooltip: material.previousPageTooltip,
+            onPressed: previous,
+            icon: const Icon(Icons.chevron_left, color: _paper),
+          ),
+          TextButton(
+            onPressed: () => _go(-1),
+            style: TextButton.styleFrom(foregroundColor: _paper),
+            child: Text(
+              '${current + 1}${spread && current + 1 < _end ? ' – ${current + 2}' : ''}   /   $_end',
+            ),
+          ),
+          IconButton(
+            key: const ValueKey('booklet-next'),
+            tooltip: material.nextPageTooltip,
+            onPressed: next,
+            icon: const Icon(Icons.chevron_right, color: _paper),
+          ),
+        ],
+      ],
+    );
+
+    return CallbackShortcuts(
+      bindings: {
+        const SingleActivator(LogicalKeyboardKey.arrowRight): next,
+        const SingleActivator(LogicalKeyboardKey.arrowLeft): previous,
+      },
+      child: Focus(
+        autofocus: true,
+        child: Column(
+          children: [
+            _heading(l),
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 10,
+                ),
+                child: Center(child: paper),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+              child: FittedBox(fit: BoxFit.scaleDown, child: controls),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

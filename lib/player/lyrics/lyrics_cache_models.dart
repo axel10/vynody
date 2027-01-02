@@ -193,6 +193,10 @@ class LyricsCacheRecord {
     required this.updatedAtMillis,
   });
 
+  bool get hasLyrics =>
+      source != LyricsCacheSource.none &&
+      ((syncedLyrics?.trim().isNotEmpty ?? false) || syncedLines.isNotEmpty);
+
   /// 跨设备导入专用：换成接收端派生出的 [cacheKey]，丢掉远端自增主键。
   ///
   /// 两条硬性理由：

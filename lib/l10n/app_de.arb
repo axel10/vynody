@@ -1,6 +1,8 @@
 {
   "@@locale": "de",
   "vinylMount": "Auflegen",
+  "vinylBooklet": "Textheft",
+  "vinylOpenBooklet": "Textheft öffnen",
   "vinylLift": "Nadel anheben",
   "vinylDrop": "Nadel senken",
   "vinylAuto": "Auto-Wende",

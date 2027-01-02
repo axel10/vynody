@@ -12,6 +12,12 @@ class AppLocalizationsJa extends AppLocalizations {
   String get vinylMount => 'ターンテーブルに載せる';
 
   @override
+  String get vinylBooklet => '歌詞カード';
+
+  @override
+  String get vinylOpenBooklet => '歌詞カードを開く';
+
+  @override
   String get vinylLift => '針を上げる';
 
   @override

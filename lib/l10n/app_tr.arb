@@ -1,6 +1,8 @@
 {
   "@@locale": "tr",
   "vinylMount": "Plağı yerleştir",
+  "vinylBooklet": "Şarkı sözü kitapçığı",
+  "vinylOpenBooklet": "Kitapçığı aç",
   "vinylLift": "İğneyi kaldır",
   "vinylDrop": "İğneyi indir",
   "vinylAuto": "Otomatik çevir",

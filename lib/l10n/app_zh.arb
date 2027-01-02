@@ -1,6 +1,8 @@
 {
   "@@locale": "zh",
   "vinylMount": "放上唱机",
+  "vinylBooklet": "歌词册",
+  "vinylOpenBooklet": "翻开歌词册",
   "vinylLift": "抬针",
   "vinylDrop": "落针",
   "vinylAuto": "自动翻面",

@@ -12,6 +12,7 @@ import 'package:vynody/utils/song_context_menu_utils.dart';
 import '../widgets/album_cover.dart';
 import '../widgets/vinyl/vinyl_inspector.dart';
 import '../player/metadata/artwork_resolver.dart';
+import '../player/metadata/metadata_database.dart' show MetadataDatabase;
 import '../widgets/album_detail_widgets.dart';
 import '../widgets/cover_flip_route.dart';
 import '../widgets/playback/playback_cover_flight.dart';
@@ -678,6 +679,7 @@ class _AlbumDetailPageState extends ConsumerState<AlbumDetailPage>
         showRemoteBadge: false,
       );
       return VinylCover(
+        readLyrics: (keys) => MetadataDatabase().getLyricsCachesByKeys(keys),
         createTransport: (tracks) => VinylSession(
           ref.read(audioServiceProvider),
           tracks,

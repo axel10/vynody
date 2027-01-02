@@ -1,6 +1,8 @@
 {
   "@@locale": "ko",
   "vinylMount": "턴테이블에 올리기",
+  "vinylBooklet": "가사집",
+  "vinylOpenBooklet": "가사집 펼치기",
   "vinylLift": "바늘 올리기",
   "vinylDrop": "바늘 내리기",
   "vinylAuto": "자동 뒤집기",

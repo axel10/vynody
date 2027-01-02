@@ -1,6 +1,8 @@
 {
   "@@locale": "ja",
   "vinylMount": "ターンテーブルに載せる",
+  "vinylBooklet": "歌詞カード",
+  "vinylOpenBooklet": "歌詞カードを開く",
   "vinylLift": "針を上げる",
   "vinylDrop": "針を落とす",
   "vinylAuto": "自動で裏返す",

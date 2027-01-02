@@ -12,6 +12,12 @@ class AppLocalizationsDe extends AppLocalizations {
   String get vinylMount => 'Auflegen';
 
   @override
+  String get vinylBooklet => 'Textheft';
+
+  @override
+  String get vinylOpenBooklet => 'Textheft öffnen';
+
+  @override
   String get vinylLift => 'Nadel anheben';
 
   @override

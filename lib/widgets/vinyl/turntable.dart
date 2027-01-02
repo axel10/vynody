@@ -5,11 +5,13 @@ class _Turntable extends StatefulWidget {
     required this.entrance,
     required this.album,
     required this.front,
+    required this.booklet,
     required this.onEject,
   });
   final Animation<double> entrance;
   final VinylCover album;
   final bool front;
+  final _Booklet? booklet;
   final ValueChanged<bool> onEject;
   @override
   State<_Turntable> createState() => _TurntableState();
@@ -482,8 +484,17 @@ class _TurntableState extends State<_Turntable> with TickerProviderStateMixin {
     );
   }
 
+  void _read(BuildContext source) {
+    final box = source.findRenderObject()! as RenderBox;
+    widget.booklet!.open(
+      context,
+      box.localToGlobal(box.size.center(Offset.zero)),
+      track: _current ?? _target ?? _sideMap.start,
+    );
+  }
+
   Widget _stage() {
-    final sleeve = GestureDetector(
+    final jacket = GestureDetector(
       onTap: _list,
       child: AspectRatio(
         aspectRatio: 1,
@@ -518,6 +529,38 @@ class _TurntableState extends State<_Turntable> with TickerProviderStateMixin {
         ),
       ),
     );
+    final book = widget.booklet;
+    final sleeve = book == null
+        ? jacket
+        : Stack(
+            children: [
+              jacket,
+              Positioned.fill(
+                child: Align(
+                  alignment: const Alignment(.95, .92),
+                  child: FractionallySizedBox(
+                    heightFactor: .74,
+                    child: Transform.rotate(
+                      angle: .13,
+                      child: AspectRatio(
+                        aspectRatio: .75,
+                        child: Builder(
+                          builder: (source) => GestureDetector(
+                            key: const ValueKey('vinyl-desk-booklet'),
+                            onTap: () => _read(source),
+                            child: MouseRegion(
+                              cursor: SystemMouseCursors.click,
+                              child: FittedBox(child: _BookCover(book)),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          );
     return LayoutBuilder(
       builder: (context, box) {
         final wide = box.maxWidth > box.maxHeight * 1.45;
@@ -607,6 +650,18 @@ class _TurntableState extends State<_Turntable> with TickerProviderStateMixin {
                         ),
                       ),
                     ),
+                    if (widget.booklet != null)
+                      Builder(
+                        builder: (source) => IconButton(
+                          key: const ValueKey('vinyl-booklet'),
+                          tooltip: l.vinylBooklet,
+                          onPressed: () => _read(source),
+                          icon: const Icon(
+                            Icons.menu_book_rounded,
+                            color: _paper,
+                          ),
+                        ),
+                      ),
                     IconButton(
                       tooltip: l.close,
                       onPressed: () => Navigator.pop(context),

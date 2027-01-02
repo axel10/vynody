@@ -204,7 +204,7 @@ class LyricsPreheatController extends Notifier<LyricsPreheatState> {
     for (final song in uniqueSongs) {
       final cacheKey = ScannerPathUtils.normalizeLyricCacheKey(song.path);
       final cached = await cacheRepo.getLyricsCache(cacheKey);
-      final hasLyrics = _hasValidLyricsRecord(cached);
+      final hasLyrics = cached?.hasLyrics ?? false;
       if (hasLyrics) {
         cachedLyricsCount++;
       } else {
@@ -453,9 +453,9 @@ class LyricsPreheatController extends Notifier<LyricsPreheatState> {
       var usedNetwork = false;
       var songFailed = false;
 
-      if (_hasValidLyricsRecord(cached)) {
+      if (cached != null && cached.hasLyrics) {
         hadLyricsInitially = true;
-        resolvedLyricsText = _lyricsTextFromRecord(cached!);
+        resolvedLyricsText = _lyricsTextFromRecord(cached);
         resolvedSyncedLines = cached.syncedLines;
         final parsedCached = LrcUtils.parseLyricsWithTranslation(
           resolvedLyricsText,
@@ -876,14 +876,6 @@ class LyricsPreheatController extends Notifier<LyricsPreheatState> {
     } catch (e) {
       debugPrint('[LyricsPreheat] Failed to cache embedded translation: $e');
     }
-  }
-
-  bool _hasValidLyricsRecord(LyricsCacheRecord? record) {
-    if (record == null || record.source == LyricsCacheSource.none) {
-      return false;
-    }
-    final hasText = record.syncedLyrics?.trim().isNotEmpty ?? false;
-    return hasText || record.syncedLines.isNotEmpty;
   }
 
   bool _hasTranslationForLanguage(

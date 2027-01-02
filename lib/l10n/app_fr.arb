@@ -1,6 +1,8 @@
 {
   "@@locale": "fr",
   "vinylMount": "Poser le disque",
+  "vinylBooklet": "Livret de paroles",
+  "vinylOpenBooklet": "Ouvrir le livret",
   "vinylLift": "Lever le bras",
   "vinylDrop": "Poser le bras",
   "vinylAuto": "Retour auto",

@@ -5,11 +5,16 @@ import 'dart:ui' as ui;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/physics.dart';
+import 'package:flutter/rendering.dart' show RenderRepaintBoundary;
+import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:vynody/l10n/app_localizations.dart';
 import 'package:vynody/models/music_file.dart';
 import 'package:vynody/player/audio/audio_service.dart' show VinylTransport;
 import 'vinyl_side.dart';
+import 'vinyl_lyrics.dart';
 
+part 'vinyl_booklet.dart';
+part 'vinyl_booklet_print.dart';
 part 'vinyl_geometry.dart';
 part 'vinyl_print.dart';
 part 'turntable.dart';
@@ -26,6 +31,7 @@ class VinylCover extends StatelessWidget {
     required this.artwork,
     this.year,
     this.loadOriginal,
+    this.readLyrics,
     this.createTransport,
   });
   final Widget child, artwork;
@@ -33,6 +39,7 @@ class VinylCover extends StatelessWidget {
   final String? year;
   final List<MusicFile> tracks;
   final Future<Widget?> Function()? loadOriginal;
+  final VinylLyricsReader? readLyrics;
   final VinylTransport Function(List<MusicFile>)? createTransport;
 
   @override
@@ -73,7 +80,7 @@ class VinylCover extends StatelessWidget {
   );
 }
 
-enum _Drag { rotate, peel, pull, spin, zoom, mount }
+enum _Drag { rotate, peel, pull, spin, zoom, mount, booklet }
 
 class _Inspector extends StatefulWidget {
   const _Inspector(this.album, this.origin, this.entrance, this.original);
@@ -102,6 +109,11 @@ class _InspectorState extends State<_Inspector> with TickerProviderStateMixin {
   Offset _pullAxis = Offset.zero;
   void Function()? _frame;
   bool? _mountedFront;
+  final _artKey = GlobalKey();
+  _Booklet? _booklet;
+  bool _sampledInk = false;
+  bool _reading = false;
+  double _bookPull = 0;
   bool get _canMount =>
       widget.album.createTransport != null && widget.album.tracks.isNotEmpty;
 
@@ -114,6 +126,50 @@ class _InspectorState extends State<_Inspector> with TickerProviderStateMixin {
   void initState() {
     super.initState();
     _motion.addListener(() => setState(() => _frame?.call()));
+    final read = widget.album.readLyrics;
+    if (read != null) unawaited(_checkLyrics(read));
+  }
+
+  Future<void> _checkLyrics(VinylLyricsReader read) async {
+    try {
+      final lyrics = await readVinylLyrics(widget.album.tracks, read);
+      if (!mounted || lyrics == null) return;
+      setState(() => _booklet = _Booklet(widget.album, lyrics));
+      if (_progress > 0) unawaited(_sampleInk());
+    } catch (error) {
+      debugPrint('[Vinyl] Booklet unavailable: $error');
+    }
+  }
+
+  // Wait for the unwrapping gesture so the cover has time to load.
+  Future<void> _sampleInk() async {
+    final book = _booklet;
+    if (book == null || _sampledInk) return;
+    _sampledInk = true;
+    try {
+      await WidgetsBinding.instance.endOfFrame;
+      if (!mounted) return;
+      final art = _artKey.currentContext?.findRenderObject();
+      if (art is! RenderRepaintBoundary || !art.hasSize || art.size.isEmpty) {
+        return;
+      }
+      final color = await _coverInk(art);
+      if (mounted && color != null) {
+        setState(() => _booklet = _Booklet(widget.album, book.lyrics, color));
+      }
+    } catch (error) {
+      debugPrint('[Vinyl] Using default booklet ink: $error');
+    }
+  }
+
+  Future<void> _takeBooklet(_Projection p) async {
+    final origin = p.bookCenter(_bookPull);
+    setState(() {
+      _reading = true;
+      _bookPull = 0;
+    });
+    await _booklet!.open(context, origin);
+    if (mounted) setState(() => _reading = false);
   }
 
   @override
@@ -169,6 +225,7 @@ class _InspectorState extends State<_Inspector> with TickerProviderStateMixin {
       _yaw + math.atan2(math.sin(target - _yaw), math.cos(target - _yaw));
 
   void _stage(double target) {
+    if (target >= 1) unawaited(_sampleInk());
     _move(
       progress: target,
       yaw: _nearest(target == 2 ? -.13 : -.34),
@@ -189,6 +246,8 @@ class _InspectorState extends State<_Inspector> with TickerProviderStateMixin {
       _drag = _Drag.peel;
     } else if (_progress == 1 && p.onRim(_down)) {
       _drag = _Drag.pull;
+    } else if (_progress == 2 && _booklet != null && p.onBooklet(_down)) {
+      _drag = _Drag.booklet;
     } else if (_progress == 2 &&
         (p.onRecord(_down)?.distance ?? double.infinity) <= _radius) {
       _drag = _canMount && p.onRecord(_down)!.distance > _radius - 39
@@ -210,6 +269,11 @@ class _InspectorState extends State<_Inspector> with TickerProviderStateMixin {
     if (d.pointerCount >= 2 && _drag == _Drag.rotate) _drag = _Drag.zoom;
     setState(() {
       switch (_drag!) {
+        case _Drag.booklet:
+          final offset = pos - _down;
+          _bookPull =
+              ((offset.dx * _pullAxis.dx + offset.dy * _pullAxis.dy) / p.scale)
+                  .clamp(0.0, 265.0);
         case _Drag.mount:
           break;
         case _Drag.rotate:
@@ -241,6 +305,12 @@ class _InspectorState extends State<_Inspector> with TickerProviderStateMixin {
     setState(() => _drag = null);
     final speed = d.velocity.pixelsPerSecond;
     switch (mode) {
+      case _Drag.booklet:
+        if (_bookPull * p.scale > 22) {
+          _takeBooklet(p);
+        } else {
+          _bookPull = 0;
+        }
       case _Drag.mount:
         if ((_last - _down).distance > 45) _mount(p.front);
       case _Drag.peel:
@@ -298,7 +368,10 @@ class _InspectorState extends State<_Inspector> with TickerProviderStateMixin {
                       child: FittedBox(
                         fit: BoxFit.cover,
                         clipBehavior: Clip.hardEdge,
-                        child: album.artwork,
+                        child: RepaintBoundary(
+                          key: _artKey,
+                          child: album.artwork,
+                        ),
                       ),
                     ),
                   ),
@@ -344,6 +417,7 @@ class _InspectorState extends State<_Inspector> with TickerProviderStateMixin {
                     Opacity(
                       opacity: t,
                       child: _Turntable(
+                        booklet: _booklet,
                         entrance: widget.entrance,
                         album: album,
                         front: _mountedFront!,
@@ -382,6 +456,12 @@ class _InspectorState extends State<_Inspector> with TickerProviderStateMixin {
                           }
                           if (stage == 1 && p.onRim(d.localPosition)) _stage(2);
                           if (stage == 2 &&
+                              _booklet != null &&
+                              p.onBooklet(d.localPosition)) {
+                            _takeBooklet(p);
+                            return;
+                          }
+                          if (stage == 2 &&
                               (p.onRecord(d.localPosition)?.distance ??
                                       double.infinity) <
                                   _radius) {
@@ -398,6 +478,8 @@ class _InspectorState extends State<_Inspector> with TickerProviderStateMixin {
                           _original,
                           _progress * t,
                           _spin,
+                          booklet: _reading ? null : _booklet,
+                          bookPull: _bookPull,
                           drag: _drag == _Drag.mount
                               ? _last - _down
                               : Offset.zero,
@@ -448,6 +530,16 @@ class _InspectorState extends State<_Inspector> with TickerProviderStateMixin {
                                       ],
                                     ),
                                   ),
+                                  if (stage == 2 && _booklet != null)
+                                    IconButton(
+                                      key: const ValueKey('vinyl-booklet'),
+                                      tooltip: l.vinylBooklet,
+                                      color: _paper,
+                                      icon: const Icon(Icons.menu_book_rounded),
+                                      onPressed: busy
+                                          ? null
+                                          : () => _takeBooklet(p),
+                                    ),
                                   IconButton(
                                     tooltip: l.close,
                                     color: Colors.white,

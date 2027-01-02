@@ -1,6 +1,8 @@
 {
   "@@locale": "es",
   "vinylMount": "Colocar disco",
+  "vinylBooklet": "Libreto de letras",
+  "vinylOpenBooklet": "Abrir libreto",
   "vinylLift": "Levantar aguja",
   "vinylDrop": "Bajar aguja",
   "vinylAuto": "Giro automático",

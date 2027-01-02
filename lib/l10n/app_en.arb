@@ -1,6 +1,8 @@
 {
   "@@locale": "en",
   "vinylMount": "Place on turntable",
+  "vinylBooklet": "Lyric booklet",
+  "vinylOpenBooklet": "Open booklet",
   "vinylLift": "Lift needle",
   "vinylDrop": "Drop needle",
   "vinylAuto": "Auto flip",

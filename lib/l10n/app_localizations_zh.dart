@@ -12,6 +12,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get vinylMount => '放上唱机';
 
   @override
+  String get vinylBooklet => '歌词册';
+
+  @override
+  String get vinylOpenBooklet => '翻开歌词册';
+
+  @override
   String get vinylLift => '抬针';
 
   @override
@@ -7215,6 +7221,12 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get vinylMount => '放上唱機';
+
+  @override
+  String get vinylBooklet => '歌詞冊';
+
+  @override
+  String get vinylOpenBooklet => '翻開歌詞冊';
 
   @override
   String get vinylLift => '抬針';

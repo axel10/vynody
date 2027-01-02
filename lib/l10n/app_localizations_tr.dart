@@ -12,6 +12,12 @@ class AppLocalizationsTr extends AppLocalizations {
   String get vinylMount => 'Plağı yerleştir';
 
   @override
+  String get vinylBooklet => 'Şarkı sözü kitapçığı';
+
+  @override
+  String get vinylOpenBooklet => 'Kitapçığı aç';
+
+  @override
   String get vinylLift => 'İğneyi kaldır';
 
   @override

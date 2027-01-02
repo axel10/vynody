@@ -91,6 +91,22 @@ class _Projection {
 
   Offset? onRecord(Offset screen) => _local(record, screen, front ? 2 : -2);
 
+  // The insert slides out of the same opening, just under the jacket.
+  Matrix4 bookPose(double pull, double drag) => jacket.clone()
+    ..translateByDouble(114 + 124 * pull + drag, 32, front ? 5 : -5, 1)
+    ..rotateY(front ? 0 : math.pi);
+
+  Offset bookCenter(double drag) =>
+      MatrixUtils.transformPoint(bookPose(1, drag), Offset.zero);
+
+  bool onBooklet(Offset screen) {
+    final point = _local(jacket, screen, front ? 5 : -5);
+    return point != null &&
+        point.dx >= 296 &&
+        point.dx <= 424 &&
+        (point.dy - 32).abs() <= 240;
+  }
+
   bool onStrip(Offset screen) {
     final p = _local(jacket, screen, _depth / 2);
     return front && p != null && (p.dx - 245).abs() < 40 && p.dy.abs() <= 320;
@@ -121,6 +137,8 @@ class _VinylScene extends StatelessWidget {
     this.progress,
     this.spin, {
     this.drag = Offset.zero,
+    this.booklet,
+    this.bookPull = 0,
   });
   final _Projection projection;
   final VinylCover album;
@@ -128,6 +146,8 @@ class _VinylScene extends StatelessWidget {
   final double progress;
   final Animation<double> spin;
   final Offset drag;
+  final _Booklet? booklet;
+  final double bookPull;
 
   @override
   Widget build(BuildContext context) {
@@ -182,12 +202,21 @@ class _VinylScene extends StatelessWidget {
       ),
     ];
     const h = _depth / 2;
+    final insert = booklet != null && progress > 1;
+    final discOnTop = progress >= 2 && (!insert || drag != Offset.zero);
     return IgnorePointer(
       child: Stack(
         clipBehavior: Clip.none,
         children: [
           Positioned.fill(child: CustomPaint(painter: _JacketShadow(p))),
-          if (progress > .72 && progress < 2) ...record,
+          if (progress > .72 && !discOnTop) ...record,
+          if (insert)
+            face(
+              p.bookPose(progress - 1, bookPull),
+              _BookCover(booklet!, back: !front),
+              width: 360,
+              height: 480,
+            ),
           if (p.eyeX.abs() > _half)
             face(
               p.jacket.clone()
@@ -219,7 +248,7 @@ class _VinylScene extends StatelessWidget {
                 ),
               ),
             ),
-          if (progress >= 2) ...record,
+          if (discOnTop) ...record,
         ],
       ),
     );

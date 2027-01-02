@@ -5,7 +5,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:vynody/l10n/app_localizations.dart';
 import 'package:vynody/models/music_file.dart';
 import 'package:vynody/player/audio/audio_service.dart';
+import 'package:vynody/player/lyrics/lyrics_cache_models.dart';
 import 'package:vynody/widgets/vinyl/vinyl_inspector.dart';
+import 'package:vynody/widgets/vinyl/vinyl_lyrics.dart';
 import 'package:vynody/widgets/vinyl/vinyl_side.dart';
 
 class _Transport extends VinylTransport {
@@ -76,6 +78,7 @@ Future<_Transport> _open(
   WidgetTester tester, {
   int count = 4,
   bool mount = true,
+  VinylLyricsReader? readLyrics,
 }) async {
   final transport = _Transport();
   await tester.pumpWidget(
@@ -89,6 +92,7 @@ Future<_Transport> _open(
             title: 'Moonlight',
             artist: 'River',
             tracks: _tracks(count),
+            readLyrics: readLyrics,
             createTransport: (_) => transport,
             artwork: const SizedBox.square(
               dimension: 600,
@@ -121,6 +125,56 @@ Future<void> _drop(WidgetTester tester) async {
 }
 
 void main() {
+  testWidgets('唱机旁打开定位当前曲，手动翻阅不切歌，接唱不抢页', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 844);
+    addTearDown(tester.view.reset);
+    final audio = await _open(
+      tester,
+      count: 6,
+      readLyrics: (keys) async => {
+        for (final (i, key) in keys.indexed)
+          key: LyricsCacheRecord(
+            cacheKey: key,
+            source: LyricsCacheSource.embedded,
+            isSynced: false,
+            syncedLyrics: 'Verse $i',
+            syncedLines: const [],
+            timelineOffsetMillis: 0,
+            updatedAtMillis: 0,
+          ),
+      },
+    );
+    await _drop(tester);
+    audio.onEnd!();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 850));
+    expect(audio.index, 1);
+    await tester.tap(find.byKey(const ValueKey('vinyl-desk-booklet')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.text('Verse 1', findRichText: true), findsOneWidget);
+    await tester.drag(
+      find.byKey(const ValueKey('booklet-paper')),
+      const Offset(130, 0),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 550));
+    expect(find.text('Verse 0', findRichText: true), findsOneWidget);
+    expect(audio.index, 1);
+    expect(audio.playing, isTrue);
+    audio.onEnd!();
+    await tester.pump();
+    expect(audio.index, 2);
+    expect(find.text('Verse 0', findRichText: true), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('booklet-close')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(audio.playing, isTrue);
+    await tester.tap(find.byTooltip('取下唱片'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('vinyl-booklet')), findsOneWidget);
+  });
   testWidgets('同一首歌内唱针沿音槽向内移动，回跳时退回对应位置', (tester) async {
     final audio = await _open(tester);
     await _drop(tester);
