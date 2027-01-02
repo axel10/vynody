@@ -9,6 +9,8 @@ import 'package:vynody/player/audio/playback_source.dart';
 import 'package:vynody/player/library/album_track_order.dart';
 import 'package:vynody/utils/song_context_menu_utils.dart';
 import '../widgets/album_cover.dart';
+import '../widgets/vinyl/vinyl_inspector.dart';
+import '../player/metadata/artwork_resolver.dart';
 import '../widgets/album_detail_widgets.dart';
 import '../widgets/cover_flip_route.dart';
 import '../widgets/playback/playback_cover_flight.dart';
@@ -649,7 +651,7 @@ class _AlbumDetailPageState extends ConsumerState<AlbumDetailPage>
       required double shadowBlur,
       required Offset shadowOffset,
     }) {
-      return SizedBox(
+      final cover = SizedBox(
         key: _coverSlotKey,
         width: size,
         height: size,
@@ -665,6 +667,41 @@ class _AlbumDetailPageState extends ConsumerState<AlbumDetailPage>
                   shadowOffset: shadowOffset,
                 ),
               ),
+      );
+      if (isTransitioningFlip || isSelectionMode) return cover;
+      final album = widget.album;
+      final artwork = AlbumCover(
+        album: album,
+        size: 600,
+        borderRadius: BorderRadius.zero,
+        showRemoteBadge: false,
+      );
+      return VinylCover(
+        title: album.title,
+        artist: album.artist,
+        tracks: _orderedSongs,
+        year: yearText,
+        artwork: artwork,
+        loadOriginal: () async {
+          final song = album.representativeSong;
+          final bytes = song.artworkBytes ??
+              (await ArtworkResolver.resolveForCarousel(
+                path: song.path,
+                id: song.id,
+                artworkPath: song.artworkPath,
+                thumbnailPath: song.thumbnailPath,
+                audioController: audio.player,
+              ))?.bytes;
+          if (bytes == null || bytes.isEmpty) return null;
+          return Image.memory(
+            bytes,
+            fit: BoxFit.cover,
+            cacheWidth: 1400,
+            frameBuilder: (_, image, frame, _) => frame == null ? artwork : image,
+            errorBuilder: (_, _, _) => artwork,
+          );
+        },
+        child: cover,
       );
     }
 

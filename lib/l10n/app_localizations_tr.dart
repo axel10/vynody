@@ -9,6 +9,33 @@ class AppLocalizationsTr extends AppLocalizations {
   AppLocalizationsTr([String locale = 'tr']) : super(locale);
 
   @override
+  String get vinylInspect => 'Plağı incele';
+
+  @override
+  String get vinylUnwrap => 'Ambalajı aç';
+
+  @override
+  String get vinylExtract => 'Plağı çıkar';
+
+  @override
+  String get vinylReturn => 'Plağı geri koy';
+
+  @override
+  String get vinylFlip => 'Ters çevir';
+
+  @override
+  String get vinylSealedHint =>
+      'Döndürmek için sürükleyin veya şeridi aşağı çekin';
+
+  @override
+  String get vinylOpenHint =>
+      'Döndürmek için sürükleyin veya plağı dışarı çekin';
+
+  @override
+  String get vinylSpinHint =>
+      'Plağı çevirin veya açıyı ayarlamak için boş alanda sürükleyin';
+
+  @override
   String get appTitle => 'Vynody';
 
   @override

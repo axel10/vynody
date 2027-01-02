@@ -13,6 +13,7 @@ import '../../player/remote/remote_server_riverpod.dart';
 import '../../player/remote/clients/remote_media_library_client.dart';
 import '../../player/remote/proxy/remote_media_resolver.dart';
 import '../../widgets/remote_artwork_widget.dart';
+import '../../widgets/vinyl/vinyl_inspector.dart';
 import '../../widgets/album_detail_widgets.dart';
 import '../../widgets/disc_section_header.dart';
 import '../../widgets/app_top_nav_bar.dart';
@@ -808,6 +809,26 @@ class _RemoteAlbumDetailPageState
                         );
     }
 
+    Widget cover(double radius) {
+      Widget artwork(double size, double corners) => RemoteArtworkWidget(
+        server: widget.server,
+        password: widget.password,
+        coverArtId: coverId,
+        size: size,
+        borderRadius: BorderRadius.circular(corners),
+      );
+      final child = artwork(220, radius);
+      if (isSelectionMode) return child;
+      return VinylCover(
+        title: albumTitle,
+        artist: artist,
+        tracks: _tracks,
+        year: year != null && year > 0 ? '$year' : null,
+        artwork: artwork(600, 0),
+        child: child,
+      );
+    }
+
     final Widget scrollBody = RefreshIndicator(
       onRefresh: () => _loadAlbumDetails(forceRefresh: true),
       child: ArtworkRevealScope(
@@ -829,13 +850,7 @@ child: CustomScrollView(
                     tagLabel: l10n.albumLabel.toUpperCase(),
                     metadata: metadataWidget,
                     actionButtons: actionButtons,
-                    coverWidget: RemoteArtworkWidget(
-                      server: widget.server,
-                      password: widget.password,
-                      coverArtId: coverId,
-                      size: 220,
-                      borderRadius: BorderRadius.circular(16),
-                    ),
+                    coverWidget: cover(16),
                     barHeight: barHeight,
                   )
                 : AlbumLandscapeHeaderBanner(
@@ -845,13 +860,7 @@ child: CustomScrollView(
                     metadata: metadataWidget,
                     actionButtons: actionButtons,
                     alignActionsToBottom: true,
-                    coverWidget: RemoteArtworkWidget(
-                      server: widget.server,
-                      password: widget.password,
-                      coverArtId: coverId,
-                      size: 220,
-                      borderRadius: BorderRadius.circular(12),
-                    ),
+                    coverWidget: cover(12),
                   ),
           ),
           if (isPortrait) const SliverToBoxAdapter(child: SizedBox(height: 8)),

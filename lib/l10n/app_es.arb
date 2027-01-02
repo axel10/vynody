@@ -1,5 +1,13 @@
 {
   "@@locale": "es",
+  "vinylInspect": "Ver vinilo",
+  "vinylUnwrap": "Desenvolver",
+  "vinylExtract": "Sacar disco",
+  "vinylReturn": "Guardar disco",
+  "vinylFlip": "Dar la vuelta",
+  "vinylSealedHint": "Arrastra para girar o tira de la tira hacia abajo para abrir",
+  "vinylOpenHint": "Arrastra para girar o desliza el disco hacia fuera",
+  "vinylSpinHint": "Gira el disco o arrastra fuera de él para inclinarlo",
   "appTitle": "Vynody",
   "alwaysOnTop": "Siempre visible",
   "@alwaysOnTop": {

@@ -1,5 +1,13 @@
 {
   "@@locale": "en",
+  "vinylInspect": "Inspect vinyl",
+  "vinylUnwrap": "Unwrap",
+  "vinylExtract": "Take out record",
+  "vinylReturn": "Put record back",
+  "vinylFlip": "Flip over",
+  "vinylSealedHint": "Drag to rotate or pull the strip down to unwrap",
+  "vinylOpenHint": "Drag to rotate or slide the record out",
+  "vinylSpinHint": "Spin the record or drag outside it to tilt",
   "appTitle": "Vynody",
   "alwaysOnTop": "Always on Top",
   "@alwaysOnTop": {

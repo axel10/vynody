@@ -1,5 +1,13 @@
 {
   "@@locale": "fr",
+  "vinylInspect": "Voir le vinyle",
+  "vinylUnwrap": "Déballer",
+  "vinylExtract": "Sortir le disque",
+  "vinylReturn": "Ranger le disque",
+  "vinylFlip": "Retourner",
+  "vinylSealedHint": "Faites pivoter la pochette ou tirez la bande vers le bas",
+  "vinylOpenHint": "Faites pivoter la pochette ou sortez le disque en le faisant glisser",
+  "vinylSpinHint": "Faites tourner le disque ou faites glisser le fond pour incliner la vue",
   "appTitle": "Vynody",
   "alwaysOnTop": "Toujours au premier plan",
   "@alwaysOnTop": {

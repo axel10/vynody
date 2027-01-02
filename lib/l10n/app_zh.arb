@@ -1,5 +1,13 @@
 {
   "@@locale": "zh",
+  "vinylInspect": "查看黑胶唱片",
+  "vinylUnwrap": "拆开封膜",
+  "vinylExtract": "抽出唱片",
+  "vinylReturn": "收回唱片",
+  "vinylFlip": "翻面",
+  "vinylSealedHint": "拖动封套旋转，向下拉动右侧封条拆封",
+  "vinylOpenHint": "拖动封套旋转，向外抽出唱片",
+  "vinylSpinHint": "拨动唱片使其旋转，拖动空白处调整视角",
   "appTitle": "Vynody",
   "@appTitle": {
     "description": "The title of the application"

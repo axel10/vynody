@@ -1,5 +1,13 @@
 {
   "@@locale": "ja",
+  "vinylInspect": "レコードを見る",
+  "vinylUnwrap": "開封する",
+  "vinylExtract": "取り出す",
+  "vinylReturn": "戻す",
+  "vinylFlip": "裏返す",
+  "vinylSealedHint": "ドラッグで回転、右のテープを下に引いて開封",
+  "vinylOpenHint": "ドラッグで回転、レコードを外側に引いて取り出す",
+  "vinylSpinHint": "盤を回すか、余白をドラッグして角度を調整",
   "appTitle": "Vynody",
   "alwaysOnTop": "常に最前面",
   "@alwaysOnTop": {

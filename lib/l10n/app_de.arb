@@ -1,5 +1,13 @@
 {
   "@@locale": "de",
+  "vinylInspect": "Schallplatte ansehen",
+  "vinylUnwrap": "Auspacken",
+  "vinylExtract": "Herausziehen",
+  "vinylReturn": "Zurückstecken",
+  "vinylFlip": "Umdrehen",
+  "vinylSealedHint": "Zum Drehen ziehen oder den Streifen nach unten abziehen",
+  "vinylOpenHint": "Zum Drehen ziehen oder die Platte herausziehen",
+  "vinylSpinHint": "Platte andrehen oder zum Kippen daneben ziehen",
   "appTitle": "Vynody",
   "alwaysOnTop": "Immer im Vordergrund",
   "@alwaysOnTop": {

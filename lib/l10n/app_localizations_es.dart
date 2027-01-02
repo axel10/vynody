@@ -9,6 +9,33 @@ class AppLocalizationsEs extends AppLocalizations {
   AppLocalizationsEs([String locale = 'es']) : super(locale);
 
   @override
+  String get vinylInspect => 'Ver vinilo';
+
+  @override
+  String get vinylUnwrap => 'Desenvolver';
+
+  @override
+  String get vinylExtract => 'Sacar disco';
+
+  @override
+  String get vinylReturn => 'Guardar disco';
+
+  @override
+  String get vinylFlip => 'Dar la vuelta';
+
+  @override
+  String get vinylSealedHint =>
+      'Arrastra para girar o tira de la tira hacia abajo para abrir';
+
+  @override
+  String get vinylOpenHint =>
+      'Arrastra para girar o desliza el disco hacia fuera';
+
+  @override
+  String get vinylSpinHint =>
+      'Gira el disco o arrastra fuera de él para inclinarlo';
+
+  @override
   String get appTitle => 'Vynody';
 
   @override

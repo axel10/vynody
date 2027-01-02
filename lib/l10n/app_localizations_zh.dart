@@ -9,6 +9,30 @@ class AppLocalizationsZh extends AppLocalizations {
   AppLocalizationsZh([String locale = 'zh']) : super(locale);
 
   @override
+  String get vinylInspect => '查看黑胶唱片';
+
+  @override
+  String get vinylUnwrap => '拆开封膜';
+
+  @override
+  String get vinylExtract => '抽出唱片';
+
+  @override
+  String get vinylReturn => '收回唱片';
+
+  @override
+  String get vinylFlip => '翻面';
+
+  @override
+  String get vinylSealedHint => '拖动封套旋转，向下拉动右侧封条拆封';
+
+  @override
+  String get vinylOpenHint => '拖动封套旋转，向外抽出唱片';
+
+  @override
+  String get vinylSpinHint => '拨动唱片使其旋转，拖动空白处调整视角';
+
+  @override
   String get appTitle => 'Vynody';
 
   @override
@@ -7091,6 +7115,30 @@ class AppLocalizationsZh extends AppLocalizations {
 /// The translations for Chinese, using the Han script (`zh_Hant`).
 class AppLocalizationsZhHant extends AppLocalizationsZh {
   AppLocalizationsZhHant() : super('zh_Hant');
+
+  @override
+  String get vinylInspect => '檢視黑膠唱片';
+
+  @override
+  String get vinylUnwrap => '拆開封膜';
+
+  @override
+  String get vinylExtract => '抽出唱片';
+
+  @override
+  String get vinylReturn => '收回唱片';
+
+  @override
+  String get vinylFlip => '翻面';
+
+  @override
+  String get vinylSealedHint => '拖曳封套旋轉，向下拉動右側封條拆封';
+
+  @override
+  String get vinylOpenHint => '拖曳封套旋轉，向外抽出唱片';
+
+  @override
+  String get vinylSpinHint => '撥動唱片使其旋轉，拖曳空白處調整視角';
 
   @override
   String get appTitle => 'Vynody';

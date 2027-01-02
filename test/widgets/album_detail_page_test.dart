@@ -17,6 +17,7 @@ import 'package:vynody/player/scanner/scanner_service.dart';
 import 'package:vynody/player/settings/settings_service.dart';
 import 'package:vynody/utils/app_icons.dart';
 import 'package:vynody/widgets/album_detail_widgets.dart';
+import 'package:vynody/widgets/vinyl/vinyl_inspector.dart';
 import 'package:vynody/widgets/app_top_nav_bar.dart';
 
 import 'helpers/mobile_screenshot_harness.dart';
@@ -164,6 +165,21 @@ void main() {
     expect(find.byKey(const ValueKey('app_top_nav_bar_capsule')), findsOneWidget);
     expect(find.byIcon(kAppBackIcon), findsOneWidget);
     expect(find.byKey(const ValueKey('album_title')), findsNothing);
+  });
+
+  testWidgets('点击详情页封面可检视唱片，退出后仍在当前专辑', (tester) async {
+    await tester.pumpWidget(buildTestApp(
+      child: AlbumDetailPage(album: sampleAlbum),
+    ));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(VinylCover));
+    await tester.pumpAndSettle();
+    expect(find.text('拆开封膜'), findsOneWidget);
+    await tester.tap(find.byTooltip('关闭'));
+    await tester.pumpAndSettle();
+    expect(find.text('拆开封膜'), findsNothing);
+    expect(find.byType(AlbumDetailPage), findsOneWidget);
+    expect(find.text(sampleAlbum.title), findsWidgets);
   });
 
   testWidgets('AlbumDetailPage - landscape mode renders banner aligned with track list', (tester) async {

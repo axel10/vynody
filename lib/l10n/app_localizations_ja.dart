@@ -9,6 +9,30 @@ class AppLocalizationsJa extends AppLocalizations {
   AppLocalizationsJa([String locale = 'ja']) : super(locale);
 
   @override
+  String get vinylInspect => 'レコードを見る';
+
+  @override
+  String get vinylUnwrap => '開封する';
+
+  @override
+  String get vinylExtract => '取り出す';
+
+  @override
+  String get vinylReturn => '戻す';
+
+  @override
+  String get vinylFlip => '裏返す';
+
+  @override
+  String get vinylSealedHint => 'ドラッグで回転、右のテープを下に引いて開封';
+
+  @override
+  String get vinylOpenHint => 'ドラッグで回転、レコードを外側に引いて取り出す';
+
+  @override
+  String get vinylSpinHint => '盤を回すか、余白をドラッグして角度を調整';
+
+  @override
   String get appTitle => 'Vynody';
 
   @override

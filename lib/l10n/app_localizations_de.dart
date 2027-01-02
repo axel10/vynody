@@ -9,6 +9,31 @@ class AppLocalizationsDe extends AppLocalizations {
   AppLocalizationsDe([String locale = 'de']) : super(locale);
 
   @override
+  String get vinylInspect => 'Schallplatte ansehen';
+
+  @override
+  String get vinylUnwrap => 'Auspacken';
+
+  @override
+  String get vinylExtract => 'Herausziehen';
+
+  @override
+  String get vinylReturn => 'Zurückstecken';
+
+  @override
+  String get vinylFlip => 'Umdrehen';
+
+  @override
+  String get vinylSealedHint =>
+      'Zum Drehen ziehen oder den Streifen nach unten abziehen';
+
+  @override
+  String get vinylOpenHint => 'Zum Drehen ziehen oder die Platte herausziehen';
+
+  @override
+  String get vinylSpinHint => 'Platte andrehen oder zum Kippen daneben ziehen';
+
+  @override
   String get appTitle => 'Vynody';
 
   @override

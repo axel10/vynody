@@ -9,6 +9,30 @@ class AppLocalizationsKo extends AppLocalizations {
   AppLocalizationsKo([String locale = 'ko']) : super(locale);
 
   @override
+  String get vinylInspect => 'LP 보기';
+
+  @override
+  String get vinylUnwrap => '포장 뜯기';
+
+  @override
+  String get vinylExtract => '음반 꺼내기';
+
+  @override
+  String get vinylReturn => '음반 넣기';
+
+  @override
+  String get vinylFlip => '뒤집기';
+
+  @override
+  String get vinylSealedHint => '드래그하여 회전하거나 오른쪽 띠를 아래로 당겨 개봉하세요';
+
+  @override
+  String get vinylOpenHint => '드래그하여 회전하거나 음반을 바깥으로 당기세요';
+
+  @override
+  String get vinylSpinHint => '음반을 돌리거나 빈 곳을 드래그하여 각도를 조절하세요';
+
+  @override
   String get appTitle => 'Vynody';
 
   @override

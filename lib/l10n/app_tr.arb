@@ -1,5 +1,13 @@
 {
   "@@locale": "tr",
+  "vinylInspect": "Plağı incele",
+  "vinylUnwrap": "Ambalajı aç",
+  "vinylExtract": "Plağı çıkar",
+  "vinylReturn": "Plağı geri koy",
+  "vinylFlip": "Ters çevir",
+  "vinylSealedHint": "Döndürmek için sürükleyin veya şeridi aşağı çekin",
+  "vinylOpenHint": "Döndürmek için sürükleyin veya plağı dışarı çekin",
+  "vinylSpinHint": "Plağı çevirin veya açıyı ayarlamak için boş alanda sürükleyin",
   "appTitle": "Vynody",
   "alwaysOnTop": "Her Zaman Üstte",
   "backToRootDirectory": "Kök dizine dön",
