@@ -139,6 +139,7 @@ class _VinylScene extends StatelessWidget {
     this.drag = Offset.zero,
     this.booklet,
     this.bookPull = 0,
+    this.film,
   });
   final _Projection projection;
   final VinylCover album;
@@ -148,13 +149,14 @@ class _VinylScene extends StatelessWidget {
   final Offset drag;
   final _Booklet? booklet;
   final double bookPull;
+  final double? film;
 
   @override
   Widget build(BuildContext context) {
     final p = projection;
     final front = p.front;
     final z = front ? 1.0 : -1.0;
-    final film = progress.clamp(0.0, 1.0);
+    final film = (this.film ?? progress).clamp(0.0, 1.0);
     Widget face(
       Matrix4 matrix,
       Widget child, {

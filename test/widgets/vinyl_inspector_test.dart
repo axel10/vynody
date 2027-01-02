@@ -2,6 +2,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:vynody/l10n/app_localizations.dart';
 import 'package:vynody/models/music_file.dart';
 import 'package:vynody/widgets/vinyl/vinyl_inspector.dart';
@@ -9,7 +10,7 @@ import 'package:vynody/widgets/vinyl/vinyl_inspector.dart';
 void main() {
   final stage = find.byKey(const ValueKey('vinyl-stage'));
   final action = find.byKey(const ValueKey('vinyl-action'));
-  Future<void> open(WidgetTester tester) async {
+  Future<void> open(WidgetTester tester, {String? albumKey}) async {
     await tester.pumpWidget(
       MaterialApp(
         localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -18,6 +19,7 @@ void main() {
         home: Scaffold(
           body: Center(
             child: VinylCover(
+              albumKey: albumKey,
               title: 'Moonlight',
               artist: 'River',
               tracks: List.generate(
@@ -149,5 +151,62 @@ void main() {
     );
     expect(tester.getTopLeft(art.first).dx, greaterThan(0));
     expect(tester.getBottomRight(art.first).dy, lessThan(430));
+  });
+
+  group('拆封状态持久化', () {
+    setUp(() {
+      SharedPreferences.setMockInitialValues({});
+    });
+
+    testWidgets('拆封后关闭再打开同一张专辑保持已拆封，其他专辑仍未拆封', (tester) async {
+      await open(tester, albumKey: 'album-a');
+      expect(find.text('拆开封膜'), findsOneWidget);
+      await tap(tester, action);
+      expect(find.text('抽出唱片'), findsOneWidget);
+      await tap(tester, find.byTooltip('关闭'));
+      expect(stage, findsNothing);
+
+      await open(tester, albumKey: 'album-a');
+      expect(find.text('抽出唱片'), findsOneWidget);
+      await tap(tester, find.byTooltip('关闭'));
+
+      await open(tester, albumKey: 'album-b');
+      expect(find.text('拆开封膜'), findsOneWidget);
+    });
+
+    testWidgets('抽出唱片后关闭再打开回到已拆封状态', (tester) async {
+      await open(tester, albumKey: 'album-extract');
+      await tap(tester, action);
+      await tap(tester, action);
+      expect(find.text('收回唱片'), findsOneWidget);
+      await tap(tester, find.byTooltip('关闭'));
+
+      await open(tester, albumKey: 'album-extract');
+      expect(find.text('抽出唱片'), findsOneWidget);
+    });
+
+    testWidgets('点击重置清除持久化记录，重新打开仍为未拆封', (tester) async {
+      await open(tester, albumKey: 'album-reset');
+      await tap(tester, action);
+      expect(find.text('抽出唱片'), findsOneWidget);
+      await tap(tester, find.byTooltip('重置'));
+      expect(find.text('拆开封膜'), findsOneWidget);
+      await tap(tester, find.byTooltip('关闭'));
+
+      await open(tester, albumKey: 'album-reset');
+      expect(find.text('拆开封膜'), findsOneWidget);
+    });
+
+    testWidgets('短拖回弹不会将专辑记录为已拆封', (tester) async {
+      await open(tester, albumKey: 'album-short-drag');
+      const strip = Offset(550, 152);
+      await tester.dragFrom(strip, const Offset(0, 45));
+      await tester.pumpAndSettle();
+      expect(find.text('拆开封膜'), findsOneWidget);
+      await tap(tester, find.byTooltip('关闭'));
+
+      await open(tester, albumKey: 'album-short-drag');
+      expect(find.text('拆开封膜'), findsOneWidget);
+    });
   });
 }

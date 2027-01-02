@@ -12,6 +12,7 @@ import 'package:vynody/models/music_file.dart';
 import 'package:vynody/player/audio/audio_service.dart' show VinylTransport;
 import 'vinyl_side.dart';
 import 'vinyl_lyrics.dart';
+import 'vinyl_unwrap_store.dart';
 
 part 'vinyl_booklet.dart';
 part 'vinyl_booklet_print.dart';
@@ -32,6 +33,7 @@ class VinylCover extends StatelessWidget {
     required this.tracks,
     required this.artwork,
     this.year,
+    this.albumKey,
     this.loadOriginal,
     this.readLyrics,
     this.createTransport,
@@ -39,6 +41,7 @@ class VinylCover extends StatelessWidget {
   final Widget child, artwork;
   final String title, artist;
   final String? year;
+  final String? albumKey;
   final List<MusicFile> tracks;
   final Future<Widget?> Function()? loadOriginal;
   final VinylLyricsReader? readLyrics;
@@ -52,7 +55,7 @@ class VinylCover extends StatelessWidget {
       cursor: SystemMouseCursors.click,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
-        onTap: () {
+        onTap: () async {
           final box = context.findRenderObject()! as RenderBox;
           final overlay = Navigator.of(
             context,
@@ -63,18 +66,34 @@ class VinylCover extends StatelessWidget {
             Offset.zero & box.size,
           );
           final original = loadOriginal?.call().onError((_, _) => null);
-          showGeneralDialog<void>(
-            context: context,
-            barrierDismissible: true,
-            barrierLabel: MaterialLocalizations.of(
-              context,
-            ).modalBarrierDismissLabel,
-            barrierColor: Colors.transparent,
-            transitionDuration: const Duration(milliseconds: 440),
-            transitionBuilder: (_, _, _, child) => child,
-            pageBuilder: (_, animation, _) =>
-                _Inspector(this, origin, animation, original),
-          );
+          void open(bool initiallyUnwrapped) {
+            showGeneralDialog<void>(
+              context: context,
+              barrierDismissible: true,
+              barrierLabel: MaterialLocalizations.of(
+                context,
+              ).modalBarrierDismissLabel,
+              barrierColor: Colors.transparent,
+              transitionDuration: const Duration(milliseconds: 440),
+              transitionBuilder: (_, _, _, child) => child,
+              pageBuilder: (_, animation, _) => _Inspector(
+                this,
+                origin,
+                animation,
+                original,
+                initiallyUnwrapped: initiallyUnwrapped,
+              ),
+            );
+          }
+
+          final key = albumKey;
+          if (key != null && key.isNotEmpty) {
+            final unwrapped = await VinylUnwrapStore.isUnwrapped(key);
+            if (!context.mounted) return;
+            open(unwrapped);
+          } else {
+            open(false);
+          }
         },
         child: child,
       ),
@@ -85,11 +104,18 @@ class VinylCover extends StatelessWidget {
 enum _Drag { rotate, peel, pull, spin, zoom, mount, booklet }
 
 class _Inspector extends StatefulWidget {
-  const _Inspector(this.album, this.origin, this.entrance, this.original);
+  const _Inspector(
+    this.album,
+    this.origin,
+    this.entrance,
+    this.original, {
+    this.initiallyUnwrapped = false,
+  });
   final VinylCover album;
   final Rect origin;
   final Animation<double> entrance;
   final Future<Widget?>? original;
+  final bool initiallyUnwrapped;
   @override
   State<_Inspector> createState() => _InspectorState();
 }
@@ -102,7 +128,9 @@ class _InspectorState extends State<_Inspector> with TickerProviderStateMixin {
     builder: (_, snapshot) => snapshot.data ?? widget.album.artwork,
   );
   // 0 未拆封，1 已拆封且盘沿外露，2 已取出。
-  double _progress = 0, _yaw = -.34, _pitch = -.15, _zoom = 1;
+  late double _progress = widget.initiallyUnwrapped ? 1 : 0;
+  late bool _persistedUnwrapped = widget.initiallyUnwrapped;
+  double _yaw = -.34, _pitch = -.15, _zoom = 1;
   double _startZoom = 1;
   _Drag? _drag;
   Offset _down = Offset.zero;
@@ -227,7 +255,15 @@ class _InspectorState extends State<_Inspector> with TickerProviderStateMixin {
       _yaw + math.atan2(math.sin(target - _yaw), math.cos(target - _yaw));
 
   void _stage(double target) {
-    if (target >= 1) unawaited(_sampleInk());
+    final unwrapped = target >= 1;
+    if (unwrapped != _persistedUnwrapped) {
+      _persistedUnwrapped = unwrapped;
+      final key = widget.album.albumKey;
+      if (key != null && key.isNotEmpty) {
+        unawaited(VinylUnwrapStore.setUnwrapped(key, unwrapped));
+      }
+    }
+    if (unwrapped) unawaited(_sampleInk());
     _move(
       progress: target,
       yaw: _nearest(target == 2 ? -.13 : -.34),
@@ -480,6 +516,7 @@ class _InspectorState extends State<_Inspector> with TickerProviderStateMixin {
                           _original,
                           _progress * t,
                           _spin,
+                          film: _progress.clamp(0.0, 1.0),
                           booklet: _reading ? null : _booklet,
                           bookPull: _bookPull,
                           drag: _drag == _Drag.mount

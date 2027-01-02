@@ -821,6 +821,7 @@ class _RemoteAlbumDetailPageState
       final child = artwork(220, radius);
       if (isSelectionMode) return child;
       return VinylCover(
+        albumKey: 'remote-${widget.server.id}-${widget.albumId}',
         readLyrics: (keys) => MetadataDatabase().getLyricsCachesByKeys(keys),
         createTransport: (tracks) => VinylSession(
           ref.read(audioServiceProvider),

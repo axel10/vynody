@@ -679,6 +679,7 @@ class _AlbumDetailPageState extends ConsumerState<AlbumDetailPage>
         showRemoteBadge: false,
       );
       return VinylCover(
+        albumKey: album.id,
         readLyrics: (keys) => MetadataDatabase().getLyricsCachesByKeys(keys),
         createTransport: (tracks) => VinylSession(
           ref.read(audioServiceProvider),
