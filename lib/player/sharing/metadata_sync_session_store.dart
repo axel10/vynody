@@ -95,6 +95,7 @@ class MetadataPreflightPlan {
 
   // 歌词
   final Map<String, LyricsPreflightItem> lyricsItemsByKey;
+  final Map<String, String> lyricsItemKeyByTargetKey;
   final Map<String, String> lyricsMatchedSongPathByKey;
   final Map<String, String> lyricsMatchedCacheKeyByKey;
   final Set<String> lyricsAutoApplyKeys;
@@ -109,6 +110,7 @@ class MetadataPreflightPlan {
 
   // 自定义封面
   final Map<String, ArtworkPreflightItem> artworkItemsByKey;
+  final Map<String, String> artworkItemKeyByTargetKey;
   final Map<String, String> artworkMatchedSongPathByKey;
   final Set<String> artworkAutoApplyKeys;
   final Set<String> artworkAutoSkipKeys;
@@ -117,6 +119,7 @@ class MetadataPreflightPlan {
 
   // 视频封面
   final Map<String, VideoCoverPreflightItem> videoItemsByKey;
+  final Map<String, String> videoItemKeyByTargetKey;
   final Map<String, String> videoMatchedSongPathByKey;
   final Set<String> videoAutoApplyKeys;
   final Set<String> videoAutoSkipKeys;
@@ -127,6 +130,7 @@ class MetadataPreflightPlan {
     required this.scopes,
     required this.response,
     required this.lyricsItemsByKey,
+    required this.lyricsItemKeyByTargetKey,
     required this.lyricsMatchedSongPathByKey,
     required this.lyricsMatchedCacheKeyByKey,
     required this.lyricsAutoApplyKeys,
@@ -137,12 +141,14 @@ class MetadataPreflightPlan {
     required this.paletteAutoSkipHashes,
     required this.paletteConflictsByHash,
     required this.artworkItemsByKey,
+    required this.artworkItemKeyByTargetKey,
     required this.artworkMatchedSongPathByKey,
     required this.artworkAutoApplyKeys,
     required this.artworkAutoSkipKeys,
     required this.artworkConflictsByKey,
     required this.artworkLocalUpdatedAtByKey,
     required this.videoItemsByKey,
+    required this.videoItemKeyByTargetKey,
     required this.videoMatchedSongPathByKey,
     required this.videoAutoApplyKeys,
     required this.videoAutoSkipKeys,
@@ -176,6 +182,8 @@ class MetadataSyncSession {
   final Set<String> neededLyricsKeys = <String>{};
   final Set<String> forceOverwriteLyricsKeys = <String>{};
   final Set<String> forceOverwriteLyricsSenderPaths = <String>{};
+  final Set<String> forceOverwriteLyricsCacheKeys = <String>{};
+  final Set<String> skipLyricsCacheKeys = <String>{};
   final Set<String> neededPaletteHashes = <String>{};
   final Set<String> forceOverwritePaletteHashes = <String>{};
   final Map<String, MetadataNeededArtwork> neededArtworks =

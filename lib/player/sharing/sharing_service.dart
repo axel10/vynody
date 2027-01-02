@@ -2806,6 +2806,8 @@ class SharingService {
   Future<LanSyncOutcome> _importLyricsList(
     List<dynamic> lyrics, {
     Set<String> forceOverwriteSenderPaths = const {},
+    Set<String> forceOverwriteCacheKeys = const {},
+    Set<String> skipCacheKeys = const {},
   }) async {
     final db = MetadataDatabase();
 
@@ -2880,11 +2882,13 @@ class SharingService {
               : null,
         );
         final localCacheKey = localQuery.cacheKey;
+        if (skipCacheKeys.contains(localCacheKey)) continue;
 
         final senderPath = map['sender_path'] as String?;
         final forceOverwrite =
-            senderPath != null &&
-            forceOverwriteSenderPaths.contains(senderPath);
+            forceOverwriteCacheKeys.contains(localCacheKey) ||
+            (senderPath != null &&
+                forceOverwriteSenderPaths.contains(senderPath));
         final outcome = await _importLyricsPackageWithConflict(
           localCacheKey: localCacheKey,
           incomingPackage: map,
@@ -3304,6 +3308,9 @@ class SharingService {
       lyrics,
       forceOverwriteSenderPaths:
           metaSession?.forceOverwriteLyricsSenderPaths ?? const {},
+      forceOverwriteCacheKeys:
+          metaSession?.forceOverwriteLyricsCacheKeys ?? const {},
+      skipCacheKeys: metaSession?.skipLyricsCacheKeys ?? const {},
     );
     if (metaSession != null) {
       metaSession.lyricsScopeResult = LanSyncScopeResult(

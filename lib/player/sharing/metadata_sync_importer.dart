@@ -47,6 +47,7 @@ class MetadataSyncImporter {
 
     // --- 歌词 ---
     final lyricsItemsByKey = <String, LyricsPreflightItem>{};
+    final lyricsItemKeyByTargetKey = <String, String>{};
     final lyricsMatchedSongPathByKey = <String, String>{};
     final lyricsMatchedCacheKeyByKey = <String, String>{};
     final lyricsAutoApplyKeys = <String>{};
@@ -61,18 +62,23 @@ class MetadataSyncImporter {
           .where((e) => e.key.isNotEmpty)
           .toList(growable: false);
 
-      final matchedEntries = <LyricsPreflightItem, SongMetadata>{};
+      final matchedEntries =
+          <({
+            LyricsPreflightItem item,
+            SongMetadata song,
+            String targetKey,
+            String cacheKey,
+            int matchCount,
+          })>[];
       final cacheKeysToFetch = <String>{};
       var matched = 0;
       var missing = 0;
-      var ambiguous = 0;
       var skipped = 0;
       final missingSamples = <String>[];
-      final ambiguousSamples = <String>[];
 
       for (final item in parsedItems) {
         lyricsItemsByKey[item.key] = item;
-        final resolved = _matchSingleSong(
+        final resolved = await _matchSongs(
           matcher: matcher,
           songsByPath: songsByPath,
           senderPath: item.senderPath,
@@ -86,16 +92,25 @@ class MetadataSyncImporter {
           case _MatchStatus.missing:
             missing++;
             _pushSample(missingSamples, item.title);
-          case _MatchStatus.ambiguous:
-            ambiguous++;
-            _pushSample(ambiguousSamples, item.title);
           case _MatchStatus.remoteSkipped:
             skipped++;
           case _MatchStatus.matched:
-            matched++;
-            final song = resolved.song!;
-            matchedEntries[item] = song;
-            cacheKeysToFetch.add(_lyricsCacheKeyOf(song));
+            final seenCacheKeys = <String>{};
+            final matchCount = resolved.songs.length;
+            for (final song in resolved.songs) {
+              final cacheKey = _lyricsCacheKeyOf(song);
+              if (!seenCacheKeys.add(cacheKey)) continue;
+              matched++;
+              final targetKey = _targetKey(item.key, song.path, matchCount);
+              matchedEntries.add((
+                item: item,
+                song: song,
+                targetKey: targetKey,
+                cacheKey: cacheKey,
+                matchCount: matchCount,
+              ));
+              cacheKeysToFetch.add(cacheKey);
+            }
         }
       }
 
@@ -105,22 +120,24 @@ class MetadataSyncImporter {
       final conflicts = <MetadataConflictItem>[];
       var autoAdded = 0;
 
-      for (final entry in matchedEntries.entries) {
-        final item = entry.key;
-        final song = entry.value;
-        final cacheKey = _lyricsCacheKeyOf(song);
-        lyricsMatchedSongPathByKey[item.key] = song.path;
-        lyricsMatchedCacheKeyByKey[item.key] = cacheKey;
+      for (final entry in matchedEntries) {
+        final item = entry.item;
+        final song = entry.song;
+        final targetKey = entry.targetKey;
+        final cacheKey = entry.cacheKey;
+        lyricsItemKeyByTargetKey[targetKey] = item.key;
+        lyricsMatchedSongPathByKey[targetKey] = song.path;
+        lyricsMatchedCacheKeyByKey[targetKey] = cacheKey;
 
         final local = localCaches[cacheKey];
         if (local == null || local.source == LyricsCacheSource.none) {
-          lyricsAutoApplyKeys.add(item.key);
+          lyricsAutoApplyKeys.add(targetKey);
           autoAdded++;
           continue;
         }
         final localHash = lyricsContentHashOf(local);
         if (item.contentHash.isNotEmpty && localHash == item.contentHash) {
-          lyricsAutoSkipKeys.add(item.key);
+          lyricsAutoSkipKeys.add(targetKey);
           skipped++;
           continue;
         }
@@ -133,9 +150,13 @@ class MetadataSyncImporter {
         );
         final conflict = MetadataConflictItem(
           scope: LanMetadataScope.lyrics,
-          key: item.key,
+          key: targetKey,
           title: item.title.isEmpty ? song.title : item.title,
-          subtitle: item.artist.isEmpty ? song.artist : item.artist,
+          subtitle: _conflictSubtitle(
+            item.artist.isEmpty ? song.artist : item.artist,
+            song.path,
+            entry.matchCount,
+          ),
           senderPath: item.senderPath,
           defaultAction: decision == LyricsImportOutcome.skipped
               ? MetadataConflictAction.skip
@@ -145,7 +166,7 @@ class MetadataSyncImporter {
           localSourceLabel: local.source.dbValue,
           incomingSourceLabel: item.source,
         );
-        lyricsConflictsByKey[item.key] = conflict;
+        lyricsConflictsByKey[targetKey] = conflict;
         conflicts.add(conflict);
       }
 
@@ -157,9 +178,7 @@ class MetadataSyncImporter {
         added: autoAdded,
         skipped: skipped,
         missing: missing,
-        ambiguous: ambiguous,
         missingSamples: missingSamples,
-        ambiguousSamples: ambiguousSamples,
       );
     }
 
@@ -229,6 +248,7 @@ class MetadataSyncImporter {
 
     // --- 视频封面（先匹配，以便执行「同曲视频优先于静态封面」） ---
     final videoItemsByKey = <String, VideoCoverPreflightItem>{};
+    final videoItemKeyByTargetKey = <String, String>{};
     final videoMatchedSongPathByKey = <String, String>{};
     final videoAutoApplyKeys = <String>{};
     final videoAutoSkipKeys = <String>{};
@@ -244,9 +264,7 @@ class MetadataSyncImporter {
       var autoAdded = 0;
       var skipped = 0;
       var missing = 0;
-      var ambiguous = 0;
       final missingSamples = <String>[];
-      final ambiguousSamples = <String>[];
 
       for (final raw in rawVideos.whereType<Map<String, dynamic>>()) {
         final item = VideoCoverPreflightItem.fromJson(raw);
@@ -258,7 +276,7 @@ class MetadataSyncImporter {
         }
         videoItemsByKey[item.key] = item;
 
-        final resolved = _matchSingleSong(
+        final resolved = await _matchSongs(
           matcher: matcher,
           songsByPath: songsByPath,
           senderPath: item.senderPath,
@@ -272,58 +290,63 @@ class MetadataSyncImporter {
           case _MatchStatus.missing:
             missing++;
             _pushSample(missingSamples, item.title);
-          case _MatchStatus.ambiguous:
-            ambiguous++;
-            _pushSample(ambiguousSamples, item.title);
           case _MatchStatus.remoteSkipped:
             skipped++;
           case _MatchStatus.matched:
-            matched++;
-            final song = resolved.song!;
-            final normPath = _normalizeKey(song.path);
-            videoMatchedSongPathByKey[item.key] = song.path;
-            videoMatchedSongPaths.add(normPath);
-            videoLocalUpdatedAtByKey[item.key] = song.artworkUpdatedAt ?? 0;
+            final matchCount = resolved.songs.length;
+            for (final song in resolved.songs) {
+              matched++;
+              final normPath = _normalizeKey(song.path);
+              final targetKey = _targetKey(item.key, song.path, matchCount);
+              videoItemKeyByTargetKey[targetKey] = item.key;
+              videoMatchedSongPathByKey[targetKey] = song.path;
+              videoMatchedSongPaths.add(normPath);
+              videoLocalUpdatedAtByKey[targetKey] = song.artworkUpdatedAt ?? 0;
 
-            final localVideoPath = song.videoCoverPath;
-            final localVideoHash = extractArtworkHashFromPath(localVideoPath);
-            final localHasVideo =
-                localVideoPath != null &&
-                localVideoPath.isNotEmpty &&
-                File(localVideoPath).existsSync(); // scoped_file_access: allow-private-io
+              final localVideoPath = song.videoCoverPath;
+              final localVideoHash = extractArtworkHashFromPath(localVideoPath);
+              final localHasVideo =
+                  localVideoPath != null &&
+                  localVideoPath.isNotEmpty &&
+                  File(localVideoPath).existsSync(); // scoped_file_access: allow-private-io
 
-            if (!localHasVideo) {
-              videoAutoApplyKeys.add(item.key);
-              autoAdded++;
-            } else if (localVideoHash == item.videoCoverHash) {
-              final localArtHash = resolveArtworkHashSync(
-                artworkPath: song.artworkPath,
-                thumbnailPath: song.thumbnailPath,
-              );
-              if (localArtHash == item.firstFrameArtworkHash) {
-                videoAutoSkipKeys.add(item.key);
-                skipped++;
+              if (!localHasVideo) {
+                videoAutoApplyKeys.add(targetKey);
+                autoAdded++;
+              } else if (localVideoHash == item.videoCoverHash) {
+                final localArtHash = resolveArtworkHashSync(
+                  artworkPath: song.artworkPath,
+                  thumbnailPath: song.thumbnailPath,
+                );
+                if (localArtHash == item.firstFrameArtworkHash) {
+                  videoAutoSkipKeys.add(targetKey);
+                  skipped++;
+                } else {
+                  // 视频相同但首帧配色 Hash 不同：直接补拉首帧，不弹冲突框。
+                  videoAutoApplyKeys.add(targetKey);
+                }
               } else {
-                // 视频相同但首帧配色 Hash 不同：直接补拉首帧，不弹冲突框。
-                videoAutoApplyKeys.add(item.key);
+                final conflict = MetadataConflictItem(
+                  scope: LanMetadataScope.videoCover,
+                  key: targetKey,
+                  title: item.title.isEmpty ? song.title : item.title,
+                  subtitle: _conflictSubtitle(
+                    item.artist.isEmpty ? song.artist : item.artist,
+                    song.path,
+                    matchCount,
+                  ),
+                  artworkHash: item.firstFrameArtworkHash,
+                  senderPath: item.senderPath,
+                  defaultAction:
+                      item.updatedAtMillis > (song.artworkUpdatedAt ?? 0)
+                      ? MetadataConflictAction.overwrite
+                      : MetadataConflictAction.skip,
+                  localUpdatedAtMillis: song.artworkUpdatedAt ?? 0,
+                  incomingUpdatedAtMillis: item.updatedAtMillis,
+                );
+                videoConflictsByKey[targetKey] = conflict;
+                conflicts.add(conflict);
               }
-            } else {
-              final conflict = MetadataConflictItem(
-                scope: LanMetadataScope.videoCover,
-                key: item.key,
-                title: item.title.isEmpty ? song.title : item.title,
-                subtitle: item.artist.isEmpty ? song.artist : item.artist,
-                artworkHash: item.firstFrameArtworkHash,
-                senderPath: item.senderPath,
-                defaultAction:
-                    item.updatedAtMillis > (song.artworkUpdatedAt ?? 0)
-                    ? MetadataConflictAction.overwrite
-                    : MetadataConflictAction.skip,
-                localUpdatedAtMillis: song.artworkUpdatedAt ?? 0,
-                incomingUpdatedAtMillis: item.updatedAtMillis,
-              );
-              videoConflictsByKey[item.key] = conflict;
-              conflicts.add(conflict);
             }
         }
       }
@@ -336,14 +359,13 @@ class MetadataSyncImporter {
         added: autoAdded,
         skipped: skipped,
         missing: missing,
-        ambiguous: ambiguous,
         missingSamples: missingSamples,
-        ambiguousSamples: ambiguousSamples,
       );
     }
 
     // --- 自定义静态封面 ---
     final artworkItemsByKey = <String, ArtworkPreflightItem>{};
+    final artworkItemKeyByTargetKey = <String, String>{};
     final artworkMatchedSongPathByKey = <String, String>{};
     final artworkAutoApplyKeys = <String>{};
     final artworkAutoSkipKeys = <String>{};
@@ -358,9 +380,7 @@ class MetadataSyncImporter {
       var autoAdded = 0;
       var skipped = 0;
       var missing = 0;
-      var ambiguous = 0;
       final missingSamples = <String>[];
-      final ambiguousSamples = <String>[];
 
       for (final raw in rawArtworks.whereType<Map<String, dynamic>>()) {
         final item = ArtworkPreflightItem.fromJson(raw);
@@ -372,7 +392,7 @@ class MetadataSyncImporter {
         }
         artworkItemsByKey[item.key] = item;
 
-        final resolved = _matchSingleSong(
+        final resolved = await _matchSongs(
           matcher: matcher,
           songsByPath: songsByPath,
           senderPath: item.senderPath,
@@ -386,68 +406,74 @@ class MetadataSyncImporter {
           case _MatchStatus.missing:
             missing++;
             _pushSample(missingSamples, item.title);
-          case _MatchStatus.ambiguous:
-            ambiguous++;
-            _pushSample(ambiguousSamples, item.title);
           case _MatchStatus.remoteSkipped:
             skipped++;
           case _MatchStatus.matched:
-            matched++;
-            final song = resolved.song!;
-            final normPath = _normalizeKey(song.path);
-            artworkMatchedSongPathByKey[item.key] = song.path;
-            artworkLocalUpdatedAtByKey[item.key] = song.artworkUpdatedAt ?? 0;
+            final matchCount = resolved.songs.length;
+            for (final song in resolved.songs) {
+              matched++;
+              final normPath = _normalizeKey(song.path);
+              final targetKey = _targetKey(item.key, song.path, matchCount);
+              artworkItemKeyByTargetKey[targetKey] = item.key;
+              artworkMatchedSongPathByKey[targetKey] = song.path;
+              artworkLocalUpdatedAtByKey[targetKey] = song.artworkUpdatedAt ?? 0;
 
-            // 同曲本次同时命中视频封面，或本机已有活跃视频封面：视频优先，静态项跳过。
-            final localHasActiveVideo =
-                song.videoCoverPath != null &&
-                song.videoCoverPath!.isNotEmpty &&
-                File(song.videoCoverPath!).existsSync(); // scoped_file_access: allow-private-io
-            if (videoMatchedSongPaths.contains(normPath) || localHasActiveVideo) {
-              artworkAutoSkipKeys.add(item.key);
-              skipped++;
-              continue;
+              // 同曲本次同时命中视频封面，或本机已有活跃视频封面：视频优先，静态项跳过。
+              final localHasActiveVideo =
+                  song.videoCoverPath != null &&
+                  song.videoCoverPath!.isNotEmpty &&
+                  File(song.videoCoverPath!).existsSync(); // scoped_file_access: allow-private-io
+              if (videoMatchedSongPaths.contains(normPath) ||
+                  localHasActiveVideo) {
+                artworkAutoSkipKeys.add(targetKey);
+                skipped++;
+                continue;
+              }
+
+              final localHash = resolveArtworkHashSync(
+                artworkPath: song.artworkPath,
+                thumbnailPath: song.thumbnailPath,
+              );
+              final localCacheOk =
+                  localHash == item.artworkHash &&
+                  song.artworkPath != null &&
+                  File(song.artworkPath!).existsSync(); // scoped_file_access: allow-private-io
+              if (localCacheOk) {
+                artworkAutoSkipKeys.add(targetKey);
+                skipped++;
+                continue;
+              }
+
+              if (song.artworkSource == ArtworkSource.auto) {
+                // 自动来源被远端自定义封面升级为自定义封面不属于冲突。
+                artworkAutoApplyKeys.add(targetKey);
+                autoAdded++;
+                continue;
+              }
+
+              final conflict = MetadataConflictItem(
+                scope: LanMetadataScope.customArtwork,
+                key: targetKey,
+                title: item.title.isEmpty ? song.title : item.title,
+                subtitle: _conflictSubtitle(
+                  item.artist.isEmpty ? song.artist : item.artist,
+                  song.path,
+                  matchCount,
+                ),
+                artworkHash: item.artworkHash,
+                senderPath: item.senderPath,
+                defaultAction:
+                    item.updatedAtMillis > (song.artworkUpdatedAt ?? 0)
+                    ? MetadataConflictAction.overwrite
+                    : MetadataConflictAction.skip,
+                localUpdatedAtMillis: song.artworkUpdatedAt ?? 0,
+                incomingUpdatedAtMillis: item.updatedAtMillis,
+                localSourceLabel: _artworkSourceLabel(song.artworkSource),
+                incomingSourceLabel: _artworkSourceLabel(item.artworkSource),
+              );
+              artworkConflictsByKey[targetKey] = conflict;
+              conflicts.add(conflict);
             }
-
-            final localHash = resolveArtworkHashSync(
-              artworkPath: song.artworkPath,
-              thumbnailPath: song.thumbnailPath,
-            );
-            final localCacheOk =
-                localHash == item.artworkHash &&
-                song.artworkPath != null &&
-                File(song.artworkPath!).existsSync(); // scoped_file_access: allow-private-io
-            if (localCacheOk) {
-              artworkAutoSkipKeys.add(item.key);
-              skipped++;
-              continue;
-            }
-
-            if (song.artworkSource == ArtworkSource.auto) {
-              // 自动来源被远端自定义封面升级为自定义封面不属于冲突。
-              artworkAutoApplyKeys.add(item.key);
-              autoAdded++;
-              continue;
-            }
-
-            final conflict = MetadataConflictItem(
-              scope: LanMetadataScope.customArtwork,
-              key: item.key,
-              title: item.title.isEmpty ? song.title : item.title,
-              subtitle: item.artist.isEmpty ? song.artist : item.artist,
-              artworkHash: item.artworkHash,
-              senderPath: item.senderPath,
-              defaultAction:
-                  item.updatedAtMillis > (song.artworkUpdatedAt ?? 0)
-                  ? MetadataConflictAction.overwrite
-                  : MetadataConflictAction.skip,
-              localUpdatedAtMillis: song.artworkUpdatedAt ?? 0,
-              incomingUpdatedAtMillis: item.updatedAtMillis,
-              localSourceLabel: _artworkSourceLabel(song.artworkSource),
-              incomingSourceLabel: _artworkSourceLabel(item.artworkSource),
-            );
-            artworkConflictsByKey[item.key] = conflict;
-            conflicts.add(conflict);
         }
       }
 
@@ -459,9 +485,7 @@ class MetadataSyncImporter {
         added: autoAdded,
         skipped: skipped,
         missing: missing,
-        ambiguous: ambiguous,
         missingSamples: missingSamples,
-        ambiguousSamples: ambiguousSamples,
       );
     }
 
@@ -474,6 +498,7 @@ class MetadataSyncImporter {
       scopes: session.scopes,
       response: response,
       lyricsItemsByKey: lyricsItemsByKey,
+      lyricsItemKeyByTargetKey: lyricsItemKeyByTargetKey,
       lyricsMatchedSongPathByKey: lyricsMatchedSongPathByKey,
       lyricsMatchedCacheKeyByKey: lyricsMatchedCacheKeyByKey,
       lyricsAutoApplyKeys: lyricsAutoApplyKeys,
@@ -484,12 +509,14 @@ class MetadataSyncImporter {
       paletteAutoSkipHashes: paletteAutoSkipHashes,
       paletteConflictsByHash: paletteConflictsByHash,
       artworkItemsByKey: artworkItemsByKey,
+      artworkItemKeyByTargetKey: artworkItemKeyByTargetKey,
       artworkMatchedSongPathByKey: artworkMatchedSongPathByKey,
       artworkAutoApplyKeys: artworkAutoApplyKeys,
       artworkAutoSkipKeys: artworkAutoSkipKeys,
       artworkConflictsByKey: artworkConflictsByKey,
       artworkLocalUpdatedAtByKey: artworkLocalUpdatedAtByKey,
       videoItemsByKey: videoItemsByKey,
+      videoItemKeyByTargetKey: videoItemKeyByTargetKey,
       videoMatchedSongPathByKey: videoMatchedSongPathByKey,
       videoAutoApplyKeys: videoAutoApplyKeys,
       videoAutoSkipKeys: videoAutoSkipKeys,
@@ -514,6 +541,8 @@ class MetadataSyncImporter {
     session.neededLyricsKeys.clear();
     session.forceOverwriteLyricsKeys.clear();
     session.forceOverwriteLyricsSenderPaths.clear();
+    session.forceOverwriteLyricsCacheKeys.clear();
+    session.skipLyricsCacheKeys.clear();
     session.neededPaletteHashes.clear();
     session.forceOverwritePaletteHashes.clear();
     session.neededArtworks.clear();
@@ -528,7 +557,18 @@ class MetadataSyncImporter {
           plan.response.nonConflictCounts[LanMetadataScope.lyrics] ??
           const LanSyncScopeResult();
       var skipped = base.skipped;
-      session.neededLyricsKeys.addAll(plan.lyricsAutoApplyKeys);
+      for (final targetKey in plan.lyricsAutoApplyKeys) {
+        final itemKey = plan.lyricsItemKeyByTargetKey[targetKey];
+        if (itemKey != null) {
+          session.neededLyricsKeys.add(itemKey);
+        }
+      }
+      for (final targetKey in plan.lyricsAutoSkipKeys) {
+        final cacheKey = plan.lyricsMatchedCacheKeyByKey[targetKey];
+        if (cacheKey != null) {
+          session.skipLyricsCacheKeys.add(cacheKey);
+        }
+      }
 
       final overwriteSet =
           resolution.overwriteKeysByScope[LanMetadataScope.lyrics] ?? const {};
@@ -536,23 +576,29 @@ class MetadataSyncImporter {
           resolution.skipKeysByScope[LanMetadataScope.lyrics] ?? const {};
 
       for (final entry in plan.lyricsConflictsByKey.entries) {
-        final key = entry.key;
+        final targetKey = entry.key;
         final conflict = entry.value;
         final shouldOverwrite = _resolveDecision(
-          key: key,
+          key: targetKey,
           defaultAction: conflict.defaultAction,
           overwriteSet: overwriteSet,
           skipSet: skipSet,
         );
+        final cacheKey = plan.lyricsMatchedCacheKeyByKey[targetKey];
         if (shouldOverwrite) {
-          session.neededLyricsKeys.add(key);
-          session.forceOverwriteLyricsKeys.add(key);
-          final senderPath = plan.lyricsItemsByKey[key]?.senderPath;
-          if (senderPath != null && senderPath.isNotEmpty) {
-            session.forceOverwriteLyricsSenderPaths.add(senderPath);
+          final itemKey = plan.lyricsItemKeyByTargetKey[targetKey];
+          if (itemKey != null) {
+            session.neededLyricsKeys.add(itemKey);
+          }
+          session.forceOverwriteLyricsKeys.add(targetKey);
+          if (cacheKey != null) {
+            session.forceOverwriteLyricsCacheKeys.add(cacheKey);
           }
         } else {
           skipped++;
+          if (cacheKey != null) {
+            session.skipLyricsCacheKeys.add(cacheKey);
+          }
         }
       }
 
@@ -636,8 +682,10 @@ class MetadataSyncImporter {
       }
 
       for (final entry in approvedKeys.entries) {
-        final item = plan.videoItemsByKey[entry.key];
-        final localSongPath = plan.videoMatchedSongPathByKey[entry.key];
+        final targetKey = entry.key;
+        final itemKey = plan.videoItemKeyByTargetKey[targetKey];
+        final item = itemKey == null ? null : plan.videoItemsByKey[itemKey];
+        final localSongPath = plan.videoMatchedSongPathByKey[targetKey];
         if (item == null || localSongPath == null) continue;
 
         final ext = normalizeBlobExtension(item.videoExt, fallback: 'mp4');
@@ -679,14 +727,14 @@ class MetadataSyncImporter {
 
         session.pendingVideoBindings.add(
           PendingVideoBinding(
-            key: item.key,
+            key: targetKey,
             localSongPath: localSongPath,
             displayName: item.title.isEmpty ? p.basename(localSongPath) : item.title,
             videoCoverHash: item.videoCoverHash,
             videoSizeBytes: item.videoSizeBytes,
             videoExt: ext,
             incomingUpdatedAtMillis: item.updatedAtMillis,
-            localUpdatedAtMillis: plan.videoLocalUpdatedAtByKey[item.key] ?? 0,
+            localUpdatedAtMillis: plan.videoLocalUpdatedAtByKey[targetKey] ?? 0,
             isForcedOverwrite: entry.value,
             firstFrameArtworkHash: item.firstFrameArtworkHash,
             firstFrameBlobMd5: item.firstFrameBlobMd5,
@@ -745,8 +793,10 @@ class MetadataSyncImporter {
       }
 
       for (final entry in approvedKeys.entries) {
-        final item = plan.artworkItemsByKey[entry.key];
-        final localSongPath = plan.artworkMatchedSongPathByKey[entry.key];
+        final targetKey = entry.key;
+        final itemKey = plan.artworkItemKeyByTargetKey[targetKey];
+        final item = itemKey == null ? null : plan.artworkItemsByKey[itemKey];
+        final localSongPath = plan.artworkMatchedSongPathByKey[targetKey];
         if (item == null || localSongPath == null) continue;
 
         final cacheOk = await _hasValidArtworkCache(item.artworkHash);
@@ -768,7 +818,7 @@ class MetadataSyncImporter {
 
         session.pendingArtworkBindings.add(
           PendingArtworkBinding(
-            key: item.key,
+            key: targetKey,
             localSongPath: localSongPath,
             displayName: item.title.isEmpty ? p.basename(localSongPath) : item.title,
             artworkHash: item.artworkHash,
@@ -777,7 +827,7 @@ class MetadataSyncImporter {
                 : ArtworkSource.userCustom,
             incomingUpdatedAtMillis: item.updatedAtMillis,
             localUpdatedAtMillis:
-                plan.artworkLocalUpdatedAtByKey[item.key] ?? 0,
+                plan.artworkLocalUpdatedAtByKey[targetKey] ?? 0,
             isForcedOverwrite: entry.value,
             isRawOriginal: item.isRawOriginal,
             blobMd5: item.blobMd5,
@@ -1270,7 +1320,7 @@ class MetadataSyncImporter {
     return result;
   }
 
-  static _SongMatch _matchSingleSong({
+  static Future<_SongMatch> _matchSongs({
     required RemoteSongMatcher matcher,
     required Map<String, SongMetadata> songsByPath,
     required String? senderPath,
@@ -1279,14 +1329,13 @@ class MetadataSyncImporter {
     required String? album,
     required int? durationMs,
     required bool allowRemote,
-  }) {
+  }) async {
+    final candidates = <String, SongMetadata>{};
+
     if (senderPath != null && senderPath.isNotEmpty) {
       final exact = songsByPath[_normalizeKey(senderPath)];
-      if (exact != null && File(exact.path).existsSync()) {
-        if (!allowRemote && RemoteMediaResolver.isRemoteUri(exact.path)) {
-          return const _SongMatch(_MatchStatus.remoteSkipped, null);
-        }
-        return _SongMatch(_MatchStatus.matched, exact);
+      if (exact != null && await matcher.exists(exact.path)) {
+        candidates[_normalizeKey(exact.path)] = exact;
       }
     }
 
@@ -1296,17 +1345,40 @@ class MetadataSyncImporter {
       album: album,
       durationMs: durationMs,
     );
-    if (match.isEmpty) {
-      return const _SongMatch(_MatchStatus.missing, null);
+    for (final song in match.matches) {
+      candidates.putIfAbsent(_normalizeKey(song.path), () => song);
     }
-    if (match.matches.length > 1) {
-      return const _SongMatch(_MatchStatus.ambiguous, null);
+
+    if (candidates.isEmpty) {
+      return const _SongMatch(_MatchStatus.missing, []);
     }
-    final song = match.matches.single;
-    if (!allowRemote && RemoteMediaResolver.isRemoteUri(song.path)) {
-      return const _SongMatch(_MatchStatus.remoteSkipped, null);
+
+    final filtered = allowRemote
+        ? candidates.values.toList(growable: false)
+        : candidates.values
+              .where((song) => !RemoteMediaResolver.isRemoteUri(song.path))
+              .toList(growable: false);
+    if (filtered.isEmpty) {
+      return const _SongMatch(_MatchStatus.remoteSkipped, []);
     }
-    return _SongMatch(_MatchStatus.matched, song);
+    return _SongMatch(_MatchStatus.matched, filtered);
+  }
+
+  static String _targetKey(String itemKey, String songPath, int matchCount) {
+    return matchCount <= 1 ? itemKey : '$itemKey#$songPath';
+  }
+
+  static String _conflictSubtitle(
+    String artist,
+    String songPath,
+    int matchCount,
+  ) {
+    if (matchCount <= 1) return artist;
+    final folder = p.basename(p.dirname(songPath));
+    if (folder.isEmpty || folder == '.' || folder == p.separator) {
+      return artist;
+    }
+    return artist.isEmpty ? folder : '$artist · $folder';
   }
 
   static String _normalizeKey(String path) {
@@ -1343,11 +1415,11 @@ class MetadataSyncImporter {
   }
 }
 
-enum _MatchStatus { missing, ambiguous, remoteSkipped, matched }
+enum _MatchStatus { missing, remoteSkipped, matched }
 
 class _SongMatch {
   final _MatchStatus status;
-  final SongMetadata? song;
+  final List<SongMetadata> songs;
 
-  const _SongMatch(this.status, this.song);
+  const _SongMatch(this.status, this.songs);
 }

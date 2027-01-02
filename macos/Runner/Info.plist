@@ -49,5 +49,10 @@
 	<string>This app requires access to your media library to scan, display, and play your local audio files.</string>
 	<key>LSApplicationCategoryType</key>
 	<string>public.app-category.music</string>
+	<!-- Temporarily disable Impeller on macOS to work around Flutter 3.50.x
+	     FlutterBackBufferCache wrong-size surface crash in impeller::Canvas::SetupRenderPass
+	     (flutter/flutter#192522, #196518). Remove after upgrading to a stable Flutter release containing the fix. -->
+	<key>FLTEnableImpeller</key>
+	<false/>
 </dict>
 </plist>

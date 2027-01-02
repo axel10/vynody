@@ -10,6 +10,7 @@ import 'package:vynody/models/lyric_line.dart';
 import 'package:vynody/player/lyrics/lyrics_service.dart';
 import 'package:vynody/player/metadata/metadata_database.dart';
 import 'package:vynody/player/metadata/metadata_helper.dart';
+import 'package:vynody/player/metadata/video_cover_service.dart';
 import 'package:vynody/player/sharing/lan_sync_protocol.dart';
 import 'package:vynody/player/sharing/lyrics_import_conflict.dart';
 import 'package:vynody/player/sharing/lyrics_package_importer.dart';
@@ -86,6 +87,7 @@ void main() {
   tearDown(() async {
     MetadataHelper.debugSupportDirOverride = null;
     MetadataHelper.debugBuildArtworkFilesOverride = null;
+    VideoCoverService.debugStorageDirOverride = null;
     await store.clearAll();
   });
 
@@ -377,5 +379,423 @@ void main() {
     final saved = await db.getLyricsCache(key);
     expect(saved?.syncedLyrics, '[00:01.00]remote');
     expect(saved!.updatedAtMillis, greaterThan(90000));
+  });
+
+  test('video cover applies to all duplicated album copies without marking ambiguous', () async {
+    VideoCoverService.debugStorageDirOverride = () async => supportDir;
+    const videoHash = '55555555555555555555555555555555';
+    const frameHash = '66666666666666666666666666666666';
+    final videoBytes = Uint8List.fromList([0, 0, 0, 1, 2, 3, 4]);
+    final frameBytes = Uint8List.fromList([0x52, 0x49, 0x46, 0x46, 9, 8, 7]);
+    final frameMd5 = artworkBytesMd5(frameBytes);
+
+    const copyAPath = '/music/album_a/track1.flac';
+    const copyBPath = '/music/album_b/track1.flac';
+    await db.insertOrUpdateSong(
+      const SongMetadata(
+        path: copyAPath,
+        title: 'Track One',
+        album: 'Shared Album',
+        artist: 'Same Artist',
+        duration: 210000,
+        artworkSource: ArtworkSource.auto,
+      ),
+    );
+    await db.insertOrUpdateSong(
+      const SongMetadata(
+        path: copyBPath,
+        title: 'Track One',
+        album: 'Shared Album',
+        artist: 'Same Artist',
+        duration: 210000,
+        artworkSource: ArtworkSource.auto,
+      ),
+    );
+
+    final session = await store.createSession(
+      senderId: 'sender-dup-video',
+      senderName: 'PC',
+      scopes: {LanMetadataScope.videoCover},
+    );
+    final importer = MetadataSyncImporter(
+      db,
+      videoCoversDirProvider: () async => videoCoversDir,
+    );
+
+    final preflight = await importer.runPreflight(session, {
+      'video_covers': [
+        {
+          'key': '/sender/track1.flac',
+          'sender_path': '/sender/track1.flac',
+          'title': 'Track One',
+          'artist': 'Same Artist',
+          'album': 'Shared Album',
+          'duration_ms': 210000,
+          'video_cover_hash': videoHash,
+          'video_size_bytes': videoBytes.length,
+          'video_ext': 'mp4',
+          'updated_at_millis': 5000,
+          'first_frame_artwork_hash': frameHash,
+          'first_frame_blob_md5': frameMd5,
+          'first_frame_size_bytes': frameBytes.length,
+          'first_frame_is_raw': false,
+          'first_frame_ext': 'webp',
+        },
+      ],
+    });
+
+    expect(preflight.hasConflicts, isFalse);
+    final counts = preflight.nonConflictCounts[LanMetadataScope.videoCover]!;
+    expect(counts.matched, 2);
+    expect(counts.added, 2);
+    expect(counts.ambiguous, 0);
+
+    final resolved = await importer.applyResolution(
+      session,
+      const MetadataConflictResolution(),
+    );
+    expect(resolved.neededVideos.length, 1);
+    expect(resolved.neededVideos.single.videoCoverHash, videoHash);
+    expect(resolved.neededArtworks.length, 1);
+    expect(resolved.neededArtworks.single.artworkHash, frameHash);
+    expect(session.pendingVideoBindings.length, 2);
+
+    // 模拟流式接收完成并提交。
+    final destVideo = File(p.join(videoCoversDir.path, '$videoHash.mp4'));
+    await destVideo.writeAsBytes(videoBytes);
+    final stagedFrame = File(p.join(session.tempDir.path, '$frameHash.webp'));
+    await stagedFrame.writeAsBytes(frameBytes);
+    session.receivedVideoPaths[videoHash] = destVideo.path;
+    session.receivedArtworkPaths[frameHash] = stagedFrame.path;
+
+    final result = await importer.commitMedia(session);
+    expect(result.updatedSongs.length, 2);
+    expect(result.outcome.added, 2);
+    expect(result.outcome.ambiguous, 0);
+    expect(result.outcome.failed, 0);
+
+    final savedA = await db.getSongMetadata(copyAPath);
+    final savedB = await db.getSongMetadata(copyBPath);
+    expect(savedA?.videoCoverPath, destVideo.path);
+    expect(savedB?.videoCoverPath, destVideo.path);
+    expect(savedA?.artworkSource, ArtworkSource.videoFirstFrame);
+    expect(savedB?.artworkSource, ArtworkSource.videoFirstFrame);
+  });
+
+  test('video cover duplicated copies with mixed state evaluate conflicts per copy (skip and overwrite)', () async {
+    VideoCoverService.debugStorageDirOverride = () async => supportDir;
+    const oldVideoHash = '77777777777777777777777777777777';
+    const newVideoHash = '88888888888888888888888888888888';
+    const frameHash = '99999999999999999999999999999999';
+    final oldVideoFile = File(p.join(videoCoversDir.path, '$oldVideoHash.mp4'));
+    await oldVideoFile.writeAsBytes([1, 2, 3]);
+    final newVideoFile = File(p.join(videoCoversDir.path, '$newVideoHash.mp4'));
+    await newVideoFile.writeAsBytes([4, 5, 6, 7]);
+    final frameBytes = Uint8List.fromList([0x52, 0x49, 0x46, 0x46, 4, 3, 2]);
+    final frameMd5 = artworkBytesMd5(frameBytes);
+
+    const copyAPath = '/music/album_a/dup.flac';
+    const copyBPath = '/music/album_b/dup.flac';
+
+    Future<void> seedSongs() async {
+      await MetadataDriftDatabase.instance.customStatement('DELETE FROM songs');
+      await db.insertOrUpdateSong(
+        const SongMetadata(
+          path: copyAPath,
+          title: 'Dup Track',
+          album: 'Shared Album',
+          artist: 'Same Artist',
+          duration: 180000,
+          artworkSource: ArtworkSource.auto,
+        ),
+      );
+      await db.insertOrUpdateSong(
+        SongMetadata(
+          path: copyBPath,
+          title: 'Dup Track',
+          album: 'Shared Album',
+          artist: 'Same Artist',
+          duration: 180000,
+          videoCoverPath: oldVideoFile.path,
+          artworkSource: ArtworkSource.videoFirstFrame,
+          artworkUpdatedAt: 9000,
+        ),
+      );
+    }
+
+    final payload = {
+      'video_covers': [
+        {
+          'key': '/sender/dup.flac',
+          'sender_path': '/sender/dup.flac',
+          'title': 'Dup Track',
+          'artist': 'Same Artist',
+          'album': 'Shared Album',
+          'duration_ms': 180000,
+          'video_cover_hash': newVideoHash,
+          'video_size_bytes': 4,
+          'video_ext': 'mp4',
+          'updated_at_millis': 5000, // 旧于副本 B 的 9000 -> default skip
+          'first_frame_artwork_hash': frameHash,
+          'first_frame_blob_md5': frameMd5,
+          'first_frame_size_bytes': frameBytes.length,
+          'first_frame_is_raw': false,
+          'first_frame_ext': 'webp',
+        },
+      ],
+    };
+
+    final importer = MetadataSyncImporter(
+      db,
+      videoCoversDirProvider: () async => videoCoversDir,
+    );
+
+    // 1. 跳过副本 B：副本 A 仍自动应用，副本 B 保留旧视频。
+    await seedSongs();
+    final skipSession = await store.createSession(
+      senderId: 'sender-mixed-skip',
+      senderName: 'PC',
+      scopes: {LanMetadataScope.videoCover},
+    );
+    final pf1 = await importer.runPreflight(skipSession, payload);
+    expect(pf1.nonConflictCounts[LanMetadataScope.videoCover]!.ambiguous, 0);
+    expect(pf1.nonConflictCounts[LanMetadataScope.videoCover]!.added, 1);
+    final conflicts1 = pf1.conflictsByScope[LanMetadataScope.videoCover]!;
+    expect(conflicts1.length, 1);
+    final conflictKey = conflicts1.single.key;
+    expect(conflictKey, contains(copyBPath));
+    expect(conflicts1.single.subtitle, 'Same Artist · album_b');
+    expect(conflicts1.single.defaultAction, MetadataConflictAction.skip);
+
+    await importer.applyResolution(
+      skipSession,
+      MetadataConflictResolution(
+        skipKeysByScope: {
+          LanMetadataScope.videoCover: {conflictKey},
+        },
+      ),
+    );
+    final stagedFrame1 = File(p.join(skipSession.tempDir.path, '$frameHash.webp'));
+    await stagedFrame1.writeAsBytes(frameBytes);
+    skipSession.receivedVideoPaths[newVideoHash] = newVideoFile.path;
+    skipSession.receivedArtworkPaths[frameHash] = stagedFrame1.path;
+    await importer.commitMedia(skipSession);
+
+    expect((await db.getSongMetadata(copyAPath))?.videoCoverPath, newVideoFile.path);
+    expect((await db.getSongMetadata(copyBPath))?.videoCoverPath, oldVideoFile.path);
+
+    // 2. 覆盖副本 B：两份都更新，且副本 B 时间戳抬升大于 9000。
+    await seedSongs();
+    final overwriteSession = await store.createSession(
+      senderId: 'sender-mixed-overwrite',
+      senderName: 'PC',
+      scopes: {LanMetadataScope.videoCover},
+    );
+    final pf2 = await importer.runPreflight(overwriteSession, payload);
+    final overwriteKey = pf2.conflictsByScope[LanMetadataScope.videoCover]!.single.key;
+    await importer.applyResolution(
+      overwriteSession,
+      MetadataConflictResolution(
+        overwriteKeysByScope: {
+          LanMetadataScope.videoCover: {overwriteKey},
+        },
+      ),
+    );
+    final stagedFrame2 = File(
+      p.join(overwriteSession.tempDir.path, '$frameHash.webp'),
+    );
+    await stagedFrame2.writeAsBytes(frameBytes);
+    overwriteSession.receivedVideoPaths[newVideoHash] = newVideoFile.path;
+    overwriteSession.receivedArtworkPaths[frameHash] = stagedFrame2.path;
+    await importer.commitMedia(overwriteSession);
+
+    final updatedA = await db.getSongMetadata(copyAPath);
+    final updatedB = await db.getSongMetadata(copyBPath);
+    expect(updatedA?.videoCoverPath, newVideoFile.path);
+    expect(updatedB?.videoCoverPath, newVideoFile.path);
+    expect(updatedB!.artworkUpdatedAt!, greaterThan(9000));
+  });
+
+  test('custom artwork applies to all duplicated copies with single deduplicated blob', () async {
+    const artHash = 'abababababababababababababababab';
+    final artBytes = Uint8List.fromList([0x52, 0x49, 0x46, 0x46, 1, 2, 3, 4]);
+    final artMd5 = artworkBytesMd5(artBytes);
+
+    const copyAPath = '/music/copy_a/art.flac';
+    const copyBPath = '/music/copy_b/art.flac';
+    await db.insertOrUpdateSong(
+      const SongMetadata(
+        path: copyAPath,
+        title: 'Art Song',
+        album: 'Dup Album',
+        artist: 'Artist',
+        duration: 190000,
+        artworkSource: ArtworkSource.auto,
+      ),
+    );
+    await db.insertOrUpdateSong(
+      const SongMetadata(
+        path: copyBPath,
+        title: 'Art Song',
+        album: 'Dup Album',
+        artist: 'Artist',
+        duration: 190000,
+        artworkSource: ArtworkSource.auto,
+      ),
+    );
+
+    final session = await store.createSession(
+      senderId: 'sender-dup-art',
+      senderName: 'PC',
+      scopes: {LanMetadataScope.customArtwork},
+    );
+    final importer = MetadataSyncImporter(
+      db,
+      videoCoversDirProvider: () async => videoCoversDir,
+    );
+
+    final preflight = await importer.runPreflight(session, {
+      'artworks': [
+        {
+          'key': '/sender/art.flac',
+          'sender_path': '/sender/art.flac',
+          'title': 'Art Song',
+          'artist': 'Artist',
+          'album': 'Dup Album',
+          'duration_ms': 190000,
+          'artwork_hash': artHash,
+          'artwork_source': ArtworkSource.userCustom,
+          'updated_at_millis': 6000,
+          'blob_md5': artMd5,
+          'size_bytes': artBytes.length,
+          'is_raw_original': false,
+          'ext': 'webp',
+        },
+      ],
+    });
+    expect(preflight.hasConflicts, isFalse);
+    final counts = preflight.nonConflictCounts[LanMetadataScope.customArtwork]!;
+    expect(counts.matched, 2);
+    expect(counts.added, 2);
+    expect(counts.ambiguous, 0);
+
+    final resolved = await importer.applyResolution(
+      session,
+      const MetadataConflictResolution(),
+    );
+    expect(resolved.neededArtworks.length, 1);
+    expect(resolved.neededArtworks.single.artworkHash, artHash);
+    expect(session.pendingArtworkBindings.length, 2);
+
+    final stagedArt = File(p.join(session.tempDir.path, '$artHash.webp'));
+    await stagedArt.writeAsBytes(artBytes);
+    session.receivedArtworkPaths[artHash] = stagedArt.path;
+
+    final result = await importer.commitMedia(session);
+    expect(result.outcome.added, 2);
+    expect(result.outcome.ambiguous, 0);
+    expect(result.outcome.failed, 0);
+    expect(
+      (await db.getSongMetadata(copyAPath))?.artworkSource,
+      ArtworkSource.userCustom,
+    );
+    expect(
+      (await db.getSongMetadata(copyBPath))?.artworkSource,
+      ArtworkSource.userCustom,
+    );
+  });
+
+  test('lyrics duplicated copies evaluate conflicts per copy and populate skip/force cache keys', () async {
+    const copyAPath = '/music/lyrics_a/song.flac';
+    const copyBPath = '/music/lyrics_b/song.flac';
+    await db.insertOrUpdateSong(
+      const SongMetadata(
+        path: copyAPath,
+        title: 'Lyr Dup',
+        album: 'Dup Album',
+        artist: 'Artist',
+        duration: 160000,
+      ),
+    );
+    await db.insertOrUpdateSong(
+      const SongMetadata(
+        path: copyBPath,
+        title: 'Lyr Dup',
+        album: 'Dup Album',
+        artist: 'Artist',
+        duration: 160000,
+      ),
+    );
+
+    final cacheKeyB = LyricsQuery(
+      filePath: copyBPath,
+      fileName: 'song.flac',
+      title: 'Lyr Dup',
+      artist: 'Artist',
+      album: 'Dup Album',
+      duration: const Duration(milliseconds: 160000),
+    ).cacheKey;
+    await db.insertOrUpdateLyricsCache(
+      LyricsCacheRecord(
+        cacheKey: cacheKeyB,
+        source: LyricsCacheSource.lrclib,
+        isSynced: true,
+        syncedLyrics: '[00:01.00]local-b',
+        syncedLines: const [
+          LyricLine(timestamp: Duration(milliseconds: 1000), text: 'local-b'),
+        ],
+        timelineOffsetMillis: 0,
+        updatedAtMillis: 90000,
+      ),
+    );
+
+    final session = await store.createSession(
+      senderId: 'sender-dup-lyrics',
+      senderName: 'PC',
+      scopes: {LanMetadataScope.lyrics},
+    );
+    final importer = MetadataSyncImporter(
+      db,
+      videoCoversDirProvider: () async => videoCoversDir,
+    );
+
+    final preflight = await importer.runPreflight(session, {
+      'lyrics': [
+        {
+          'key': 'remote-lyr-key',
+          'sender_path': '/sender/song.flac',
+          'title': 'Lyr Dup',
+          'artist': 'Artist',
+          'album': 'Dup Album',
+          'duration_ms': 160000,
+          'content_hash': 'different-hash',
+          'source': 'lrclib',
+          'updated_at_millis': 10000,
+          'translation_count': 0,
+        },
+      ],
+    });
+
+    final counts = preflight.nonConflictCounts[LanMetadataScope.lyrics]!;
+    expect(counts.matched, 2);
+    expect(counts.added, 1);
+    expect(counts.ambiguous, 0);
+
+    final conflicts = preflight.conflictsByScope[LanMetadataScope.lyrics]!;
+    expect(conflicts.length, 1);
+    expect(conflicts.single.key, contains(copyBPath));
+    expect(conflicts.single.subtitle, 'Artist · lyrics_b');
+
+    final resolved = await importer.applyResolution(
+      session,
+      MetadataConflictResolution(
+        skipKeysByScope: {
+          LanMetadataScope.lyrics: {conflicts.single.key},
+        },
+      ),
+    );
+    expect(resolved.neededLyricsKeys, {'remote-lyr-key'});
+    expect(session.skipLyricsCacheKeys, {cacheKeyB});
+    expect(session.forceOverwriteLyricsCacheKeys, isEmpty);
   });
 }
