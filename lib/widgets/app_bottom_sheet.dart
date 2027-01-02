@@ -384,6 +384,9 @@ class AppAdaptiveSheet extends StatefulWidget {
   /// Bottom Sheet 模式下是否启用 SafeArea 底部安全区保护，默认 true
   final bool useSafeArea;
 
+  /// 覆盖整个面板（含拖拽条、标题栏与内容区内边距）的浮层组件，渲染在圆角裁剪内部
+  final Widget? overlay;
+
   const AppAdaptiveSheet({
     super.key,
     required this.child,
@@ -417,6 +420,7 @@ class AppAdaptiveSheet extends StatefulWidget {
     this.maxHeightFactor = 0.92,
     this.barrierDismissible = true,
     this.useSafeArea = true,
+    this.overlay,
   });
 
   @override
@@ -779,6 +783,23 @@ class _AppAdaptiveSheetState extends State<AppAdaptiveSheet>
       children: children,
     );
 
+    final Widget body = (isDialog || !widget.useSafeArea)
+        ? cardContent
+        : SafeArea(
+            top: false,
+            bottom: false,
+            child: cardContent,
+          );
+
+    final Widget sheetBody = widget.overlay == null
+        ? body
+        : Stack(
+            children: [
+              body,
+              Positioned.fill(child: widget.overlay!),
+            ],
+          );
+
     Widget sheetCard = GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: () {}, // 拦截卡片区域内的点击事件
@@ -796,13 +817,7 @@ class _AppAdaptiveSheetState extends State<AppAdaptiveSheet>
             borderRadius: borderRadius,
             child: Material(
               type: MaterialType.transparency,
-              child: (isDialog || !widget.useSafeArea)
-                  ? cardContent
-                  : SafeArea(
-                      top: false,
-                      bottom: false,
-                      child: cardContent,
-                    ),
+              child: sheetBody,
             ),
           ),
         ),

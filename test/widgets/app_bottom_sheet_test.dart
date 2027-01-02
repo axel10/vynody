@@ -355,5 +355,41 @@ void main() {
 
       expect(find.text('Draggable Modal Sheet'), findsNothing);
     });
+
+    testWidgets('overlay covers entire sheet card including header and padding', (tester) async {
+      tester.view.physicalSize = const Size(400, 800);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() => tester.view.resetPhysicalSize());
+
+      const overlayKey = Key('sheet_overlay');
+
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(
+            body: AppAdaptiveSheet(
+              asDialog: false,
+              title: 'Sheet Title',
+              expandHeight: true,
+              overlay: ColoredBox(
+                key: overlayKey,
+                color: Color(0x59000000),
+              ),
+              child: Text('Body Content'),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final clipRect = tester.getRect(
+        find.descendant(
+          of: find.byType(AppAdaptiveSheet),
+          matching: find.byType(ClipRRect),
+        ).first,
+      );
+      final overlayRect = tester.getRect(find.byKey(overlayKey));
+
+      expect(overlayRect, equals(clipRect));
+    });
   });
 }

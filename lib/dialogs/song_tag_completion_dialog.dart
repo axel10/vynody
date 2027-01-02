@@ -1218,28 +1218,23 @@ class _SongTagCompletionSheetState
           ),
         ],
       ),
-      child: Stack(
+      overlay: controller.isApplying
+          ? ColoredBox(
+              color: Colors.black.withValues(alpha: 0.35),
+              child: const Center(child: CircularProgressIndicator()),
+            )
+          : null,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              if (_isMusicBrainzSearchExpanded) ...[
-                _buildSearchField(context, l10n, theme, isDark),
-                const SizedBox(height: 10),
-              ],
-              _buildSummary(context, l10n, controller),
-              _buildDirectoryCoverOption(context, l10n),
-              const SizedBox(height: 14),
-              Expanded(child: _buildBody(context, l10n, controller)),
-            ],
-          ),
-          if (controller.isApplying)
-            Positioned.fill(
-              child: ColoredBox(
-                color: Colors.black.withValues(alpha: 0.35),
-                child: const Center(child: CircularProgressIndicator()),
-              ),
-            ),
+          if (_isMusicBrainzSearchExpanded) ...[
+            _buildSearchField(context, l10n, theme, isDark),
+            const SizedBox(height: 10),
+          ],
+          _buildSummary(context, l10n, controller),
+          _buildDirectoryCoverOption(context, l10n),
+          const SizedBox(height: 14),
+          Expanded(child: _buildBody(context, l10n, controller)),
         ],
       ),
     );
