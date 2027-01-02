@@ -5,7 +5,32 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:vynody/l10n/app_localizations.dart';
 import 'package:vynody/models/music_file.dart';
+import 'package:vynody/player/audio/audio_service.dart';
 import 'package:vynody/widgets/vinyl/vinyl_inspector.dart';
+
+class _NoopTransport extends VinylTransport {
+  @override
+  int selectionVersion = 0;
+  @override
+  int? index;
+  @override
+  bool playing = false;
+  @override
+  double progress = 0;
+  @override
+  double volume = 50;
+  @override
+  Future<bool> cue(int index, double fraction, {bool automatic = false}) async =>
+      true;
+  @override
+  Future<void> pause() async {}
+  @override
+  Future<void> resume() async {}
+  @override
+  Future<void> setVolume(double volume) async => this.volume = volume;
+  @override
+  void eject() {}
+}
 
 void main() {
   final stage = find.byKey(const ValueKey('vinyl-stage'));
@@ -207,6 +232,120 @@ void main() {
 
       await open(tester, albumKey: 'album-short-drag');
       expect(find.text('拆开封膜'), findsOneWidget);
+    });
+  });
+
+  group('无封面与延迟加载封面', () {
+    final blankSleeve = find.byKey(const ValueKey('vinyl-blank-sleeve'));
+    final blankLabel = find.byKey(const ValueKey('vinyl-blank-label'));
+
+    testWidgets('无封面专辑可完整进入彩蛋，封套、盘芯和唱机均显示复古素纸样式', (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          locale: const Locale('zh'),
+          home: Scaffold(
+            body: Center(
+              child: VinylCover(
+                title: 'Plain Pressing',
+                artist: 'Unknown',
+                year: '1978',
+                tracks: [
+                  MusicFile(path: '/1', name: 'One', title: 'One'),
+                  MusicFile(path: '/2', name: 'Two', title: 'Two'),
+                ],
+                createTransport: (_) => _NoopTransport(),
+                buildArtwork: (_) => const SizedBox.shrink(),
+                child: const SizedBox.square(dimension: 200),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(VinylCover));
+      await tester.pumpAndSettle();
+
+      // Sealed blank sleeve visible
+      expect(stage, findsOneWidget);
+      expect(blankSleeve, findsOneWidget);
+
+      // Flip to back cover and back
+      await tap(tester, find.text('翻面'));
+      expect(find.text('One'), findsOneWidget);
+      expect(find.text('Two'), findsOneWidget);
+      await tap(tester, find.text('翻面'));
+      expect(blankSleeve, findsOneWidget);
+
+      // Unwrap and extract disc -> blank label visible
+      await tap(tester, action);
+      await tap(tester, action);
+      expect(blankLabel, findsOneWidget);
+
+      // Mount on turntable -> desk sleeve and disc label both use blank style
+      await tap(tester, find.text('放上唱机'));
+      expect(blankSleeve, findsOneWidget);
+      expect(blankLabel, findsOneWidget);
+    });
+
+    testWidgets('延迟封面就绪后自动切换掉素纸封套，淡入中途关闭不会残留定时器', (tester) async {
+      final loaded = ValueNotifier<bool>(false);
+      addTearDown(loaded.dispose);
+      ValueChanged<bool>? reportLoaded;
+
+      await tester.pumpWidget(
+        MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          locale: const Locale('zh'),
+          home: Scaffold(
+            body: Center(
+              child: VinylCover(
+                title: 'Delayed Cover',
+                artist: 'Artist',
+                tracks: [MusicFile(path: '/1', name: 'One', title: 'One')],
+                buildArtwork: (onImageLoaded) {
+                  reportLoaded = onImageLoaded;
+                  return ValueListenableBuilder<bool>(
+                    valueListenable: loaded,
+                    builder: (_, isLoaded, _) => isLoaded
+                        ? const ColoredBox(color: Colors.teal)
+                        : const SizedBox.shrink(),
+                  );
+                },
+                child: const SizedBox.square(dimension: 200),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(VinylCover));
+      await tester.pumpAndSettle();
+      expect(blankSleeve, findsOneWidget);
+
+      // Immediate load replaces blank sleeve on next frame
+      loaded.value = true;
+      reportLoaded!(true);
+      await tester.pumpAndSettle();
+      expect(blankSleeve, findsNothing);
+
+      await tap(tester, find.byTooltip('关闭'));
+      expect(stage, findsNothing);
+
+      // Re-open with non-immediate fade-in load and close mid-fade
+      loaded.value = false;
+      await tester.tap(find.byType(VinylCover));
+      await tester.pumpAndSettle();
+      expect(blankSleeve, findsOneWidget);
+
+      loaded.value = true;
+      reportLoaded!(false);
+      await tester.pump(const Duration(milliseconds: 50));
+      // Close before the fade timer elapses — test teardown verifies no pending timer.
+      await tap(tester, find.byTooltip('关闭'));
+      expect(stage, findsNothing);
     });
   });
 }

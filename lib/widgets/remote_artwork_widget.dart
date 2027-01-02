@@ -332,6 +332,9 @@ class RemoteArtworkWidget extends StatefulWidget {
   final BoxFit fit;
   final bool isArtist;
   final IconData? fallbackIcon;
+  final double? cacheSize;
+  final Widget? fallbackWidget;
+  final ValueChanged<bool>? onImageLoaded;
 
   const RemoteArtworkWidget({
     super.key,
@@ -345,6 +348,9 @@ class RemoteArtworkWidget extends StatefulWidget {
     this.fit = BoxFit.cover,
     this.isArtist = false,
     this.fallbackIcon,
+    this.cacheSize,
+    this.fallbackWidget,
+    this.onImageLoaded,
   });
 
   @override
@@ -360,6 +366,7 @@ class _RemoteArtworkWidgetState extends State<RemoteArtworkWidget> {
 
   /// 非 null 表示这张封面在进程内已成功显示过 → 首帧不淡入、不画默认图标。
   String? _displayedKey;
+  String? _notifiedLoadedKey;
 
   ArtworkRevealCoordinator? _revealCoordinator;
   ArtworkRevealEntry? _revealEntry;
@@ -446,8 +453,10 @@ class _RemoteArtworkWidgetState extends State<RemoteArtworkWidget> {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.coverArtId != widget.coverArtId ||
         oldWidget.server?.id != widget.server?.id ||
-        oldWidget.size != widget.size) {
+        oldWidget.size != widget.size ||
+        oldWidget.cacheSize != widget.cacheSize) {
       _renderedImageUrl = null;
+      _notifiedLoadedKey = null;
       _syncDisplayedKey();
       final coordinator = _revealCoordinator;
       final newKey = _resolveSource()?.diskKey;
@@ -483,7 +492,9 @@ class _RemoteArtworkWidgetState extends State<RemoteArtworkWidget> {
       return null;
     }
 
-    final tier = RemoteArtworkWidget._sizeTierFor(widget.size);
+    final tier = RemoteArtworkWidget._sizeTierFor(
+      widget.cacheSize ?? widget.size,
+    );
     final cacheKey =
         '${server.id}_${server.type.name}_${coverArtId}_$tier';
     final cached = RemoteArtworkWidget._sourceCache[cacheKey];
@@ -564,6 +575,12 @@ class _RemoteArtworkWidgetState extends State<RemoteArtworkWidget> {
               RemoteArtworkWidget._markDisplayed(source.diskKey);
               if (hasRevealScope) {
                 _markRevealReady();
+              }
+              if (_notifiedLoadedKey != source.diskKey) {
+                _notifiedLoadedKey = source.diskKey;
+                widget.onImageLoaded?.call(
+                  wasSynchronouslyLoaded || skipFadeIn,
+                );
               }
             }
             if (hasRevealScope) {
@@ -653,6 +670,17 @@ class _RemoteArtworkWidgetState extends State<RemoteArtworkWidget> {
 
     if (!showIcon) {
       return SizedBox(width: w, height: h);
+    }
+
+    if (widget.fallbackWidget != null) {
+      return SizedBox(
+        width: w,
+        height: h,
+        child: ClipRRect(
+          borderRadius: radius,
+          child: widget.fallbackWidget!,
+        ),
+      );
     }
 
     if (widget.isArtist && widget.fallbackIcon == null) {

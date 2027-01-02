@@ -811,14 +811,13 @@ class _RemoteAlbumDetailPageState
     }
 
     Widget cover(double radius) {
-      Widget artwork(double size, double corners) => RemoteArtworkWidget(
+      final child = RemoteArtworkWidget(
         server: widget.server,
         password: widget.password,
         coverArtId: coverId,
-        size: size,
-        borderRadius: BorderRadius.circular(corners),
+        size: 220,
+        borderRadius: BorderRadius.circular(radius),
       );
-      final child = artwork(220, radius);
       if (isSelectionMode) return child;
       return VinylCover(
         albumKey: 'remote-${widget.server.id}-${widget.albumId}',
@@ -836,7 +835,27 @@ class _RemoteAlbumDetailPageState
         artist: artist,
         tracks: _tracks,
         year: year != null && year > 0 ? '$year' : null,
-        artwork: artwork(600, 0),
+        buildArtwork: (onImageLoaded) => RemoteArtworkWidget(
+          server: widget.server,
+          password: widget.password,
+          coverArtId: coverId,
+          size: 600,
+          cacheSize: 220, // Matches detail page 320px tier for zero-flash cache hit.
+          borderRadius: BorderRadius.zero,
+          fallbackWidget: const SizedBox.shrink(),
+          onImageLoaded: onImageLoaded,
+        ),
+        loadOriginal: (coverId == null || coverId.isEmpty)
+            ? null
+            : (onImageLoaded) async => RemoteArtworkWidget(
+                server: widget.server,
+                password: widget.password,
+                coverArtId: coverId,
+                size: 600, // 512px HD overlay.
+                borderRadius: BorderRadius.zero,
+                fallbackWidget: const SizedBox.shrink(),
+                onImageLoaded: onImageLoaded,
+              ),
         child: child,
       );
     }

@@ -1,9 +1,280 @@
 part of 'vinyl_inspector.dart';
 
 const _paper = Color(0xfff4eede);
+const _cardstock = Color(0xffe9e0cb);
+const _brick = Color(0xff873e30);
 const _ink = Color(0xff212124);
 const _amber = Color(0xffffbc65);
 const _center = Offset(_half, _half);
+
+/// 封套正面容器：在封面尚未就位或确认无封面时垫上复古素纸封套，
+/// 真实封面就绪且完全不透明后不再绘制兜底底图。
+class _SleeveFront extends StatelessWidget {
+  const _SleeveFront(this.album, this.artwork, this.artworkOpaque);
+  final VinylCover album;
+  final Widget artwork;
+  final ValueListenable<bool> artworkOpaque;
+
+  @override
+  Widget build(BuildContext context) {
+    return ValueListenableBuilder<bool>(
+      valueListenable: artworkOpaque,
+      builder: (_, opaque, art) => Stack(
+        fit: StackFit.expand,
+        children: [
+          if (!opaque) _BlankSleeve(album),
+          art!,
+        ],
+      ),
+      child: artwork,
+    );
+  }
+}
+
+/// 无封面专辑的复古硬卡纸素面封套（600×600 封套坐标系）。
+class _BlankSleeve extends StatelessWidget {
+  const _BlankSleeve(this.album);
+  final VinylCover album;
+
+  @override
+  Widget build(BuildContext context) {
+    final border = _ink.withValues(alpha: .22);
+    final muted = _ink.withValues(alpha: .72);
+    final yearText = (album.year != null && album.year!.isNotEmpty)
+        ? '${album.year}   /   33⅓ RPM'
+        : 'LP   /   33⅓ RPM';
+    return ColoredBox(
+      key: const ValueKey('vinyl-blank-sleeve'),
+      color: _cardstock,
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            border: Border.all(color: border, width: 1.5),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.all(8),
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                border: Border.all(color: _ink.withValues(alpha: .14), width: 1),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(30, 26, 30, 24),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      children: [
+                        const Expanded(
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerLeft,
+                            child: _Print(
+                              'V Y N O D Y   P R E S S I N G',
+                              11,
+                              bold: true,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        _Print(yearText, 11, bold: true),
+                      ],
+                    ),
+                    Divider(height: 22, thickness: 1, color: border),
+                    const Expanded(
+                      child: Center(
+                        child: SizedBox.square(
+                          dimension: 268,
+                          child: CustomPaint(
+                            painter: _EmbossedDiscPainter(),
+                            child: Center(
+                              child: _Rosette(_paper, 44),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    Text(
+                      album.title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      textScaler: TextScaler.noScaling,
+                      style: const TextStyle(
+                        fontFamilyFallback: _serif,
+                        fontSize: 38,
+                        height: 1.08,
+                        fontWeight: FontWeight.w700,
+                        color: _ink,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      album.artist,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      textScaler: TextScaler.noScaling,
+                      style: TextStyle(
+                        fontSize: 20,
+                        height: 1.2,
+                        fontWeight: FontWeight.w500,
+                        color: muted,
+                      ),
+                    ),
+                    Divider(height: 22, thickness: 1, color: border),
+                    Row(
+                      children: [
+                        const _Print('STEREO', 11, bold: true),
+                        const Spacer(),
+                        _Print(
+                          '${album.tracks.length} TRACKS',
+                          11,
+                          bold: true,
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _EmbossedDiscPainter extends CustomPainter {
+  const _EmbossedDiscPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = size.center(Offset.zero);
+    final outer = size.shortestSide / 2;
+    final fill = Paint()..style = PaintingStyle.fill;
+    final stroke = Paint()..style = PaintingStyle.stroke;
+
+    // 淡压痕底盘
+    canvas.drawCircle(
+      center,
+      outer,
+      fill..color = _ink.withValues(alpha: .06),
+    );
+    canvas.drawCircle(
+      center,
+      outer,
+      stroke
+        ..color = _ink.withValues(alpha: .22)
+        ..strokeWidth = 1.5,
+    );
+
+    // 细腻唱片纹路
+    for (var i = 1; i <= 6; i++) {
+      final r = outer * (0.48 + i * 0.075);
+      canvas.drawCircle(
+        center,
+        r,
+        stroke
+          ..color = _ink.withValues(alpha: i.isEven ? .11 : .06)
+          ..strokeWidth = 1,
+      );
+    }
+
+    // 中心砖红圆标
+    canvas.drawCircle(
+      center,
+      outer * 0.36,
+      fill..color = _brick,
+    );
+    canvas.drawCircle(
+      center,
+      outer * 0.32,
+      stroke
+        ..color = _paper.withValues(alpha: .42)
+        ..strokeWidth = 1,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_EmbossedDiscPainter old) => false;
+}
+
+/// 无封面专辑的盘芯上半部白标样式（避开 y=76..108 中心轴孔）。
+class _BlankLabelTop extends StatelessWidget {
+  const _BlankLabelTop(this.album);
+  final VinylCover album;
+
+  @override
+  Widget build(BuildContext context) {
+    return ColoredBox(
+      key: const ValueKey('vinyl-blank-label'),
+      color: _brick,
+      child: CustomPaint(
+        painter: const _BlankLabelArcsPainter(),
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            const Positioned(
+              left: 20,
+              right: 20,
+              top: 26,
+              child: Text(
+                'V Y N O D Y',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textScaler: TextScaler.noScaling,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 10,
+                  height: 1.2,
+                  color: _paper,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+            Positioned(
+              left: 20,
+              right: 20,
+              top: 44,
+              child: Text(
+                '33⅓ RPM',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textScaler: TextScaler.noScaling,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 8,
+                  height: 1.2,
+                  letterSpacing: 1.1,
+                  color: _paper.withValues(alpha: .75),
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _BlankLabelArcsPainter extends CustomPainter {
+  const _BlankLabelArcsPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = size.center(Offset.zero);
+    final paint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 0.8
+      ..color = _paper.withValues(alpha: .28);
+    for (final r in const [74.0, 82.0]) {
+      canvas.drawCircle(center, r, paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_BlankLabelArcsPainter old) => false;
+}
 
 class _Laminate extends CustomPainter {
   const _Laminate(this.light, this.peel, this.front);
@@ -289,9 +560,16 @@ class _Grooves extends CustomPainter {
 }
 
 class _Label extends StatelessWidget {
-  const _Label(this.album, this.front);
+  const _Label(
+    this.album,
+    this.front,
+    this.artwork, {
+    required this.artworkOpaque,
+  });
   final VinylCover album;
   final bool front;
+  final Widget artwork;
+  final ValueListenable<bool> artworkOpaque;
   @override
   Widget build(BuildContext context) {
     return ClipPath(
@@ -301,7 +579,17 @@ class _Label extends StatelessWidget {
         child: Stack(
           fit: StackFit.expand,
           children: [
-            album.artwork,
+            ValueListenableBuilder<bool>(
+              valueListenable: artworkOpaque,
+              builder: (_, opaque, art) => Stack(
+                fit: StackFit.expand,
+                children: [
+                  if (!opaque) _BlankLabelTop(album),
+                  art!,
+                ],
+              ),
+              child: artwork,
+            ),
             const Positioned.fill(top: 100, child: ColoredBox(color: _paper)),
             Positioned(
               left: 18,

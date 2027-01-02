@@ -4,15 +4,21 @@ class _Turntable extends StatefulWidget {
   const _Turntable({
     required this.entrance,
     required this.album,
+    required this.artwork,
+    required this.artworkOpaque,
     required this.front,
     required this.booklet,
     required this.onEject,
+    this.onOpenBooklet,
   });
   final Animation<double> entrance;
   final VinylCover album;
+  final Widget artwork;
+  final ValueListenable<bool> artworkOpaque;
   final bool front;
   final _Booklet? booklet;
   final ValueChanged<bool> onEject;
+  final VoidCallback? onOpenBooklet;
   @override
   State<_Turntable> createState() => _TurntableState();
 }
@@ -378,7 +384,14 @@ class _TurntableState extends State<_Turntable> with TickerProviderStateMixin {
                   animation: _spin,
                   builder: (_, label) =>
                       Transform.rotate(angle: _spin.value, child: label),
-                  child: RepaintBoundary(child: _Label(widget.album, front)),
+                  child: RepaintBoundary(
+                    child: _Label(
+                      widget.album,
+                      front,
+                      widget.artwork,
+                      artworkOpaque: widget.artworkOpaque,
+                    ),
+                  ),
                 ),
               ),
             ),
@@ -476,6 +489,7 @@ class _TurntableState extends State<_Turntable> with TickerProviderStateMixin {
   }
 
   void _read(BuildContext source) {
+    widget.onOpenBooklet?.call();
     final box = source.findRenderObject()! as RenderBox;
     widget.booklet!.open(
       context,
@@ -509,7 +523,11 @@ class _TurntableState extends State<_Turntable> with TickerProviderStateMixin {
                 dimension: _side,
                 child: CustomPaint(
                   foregroundPainter: const _Laminate(.3, 1, true),
-                  child: widget.album.artwork,
+                  child: _SleeveFront(
+                    widget.album,
+                    widget.artwork,
+                    widget.artworkOpaque,
+                  ),
                 ),
               ),
             ),

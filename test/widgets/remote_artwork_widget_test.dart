@@ -139,4 +139,122 @@ void main() {
     // diskKey 不含 password / token。
     expect(keyFor(coverId), isNot(contains('pw')));
   });
+
+  testWidgets('cacheSize 可复用指定档位缓存且不发网络请求', (tester) async {
+    bool? notifiedImmediate;
+    await tester.pumpWidget(
+      wrap(
+        RemoteArtworkWidget(
+          server: server,
+          password: 'pw',
+          coverArtId: coverId,
+          size: 600,
+          cacheSize: 220, // hits the seeded 320px tier cache
+          fallbackWidget: const SizedBox.shrink(),
+          onImageLoaded: (immediate) => notifiedImmediate = immediate,
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.byType(Image), findsOneWidget);
+    expect(RemoteArtworkWidget.debugNetworkRequests, 0);
+    // In fake-async test env without real frame decode, callback stays null until frame arrives.
+    expect(notifiedImmediate, isNull);
+  });
+
+  testWidgets('fallbackWidget 在无 coverArtId 或冷却期替代默认图标', (tester) async {
+    const customFallback = ColoredBox(
+      key: ValueKey('custom-fallback'),
+      color: Colors.amber,
+    );
+    await tester.pumpWidget(
+      wrap(
+        RemoteArtworkWidget(
+          server: server,
+          password: 'pw',
+          coverArtId: null,
+          size: size,
+          fallbackWidget: customFallback,
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.byKey(const ValueKey('custom-fallback')), findsOneWidget);
+    expect(
+      find.byIcon(AppIcons.pick(AppIcons.song, Icons.music_note_rounded)),
+      findsNothing,
+    );
+
+    for (var i = 0; i < 3; i++) {
+      RemoteArtworkWidget.debugRecordFailure(keyFor(coverId));
+    }
+    await tester.pumpWidget(
+      wrap(
+        RemoteArtworkWidget(
+          server: server,
+          password: 'pw',
+          coverArtId: coverId,
+          size: size,
+          fallbackWidget: customFallback,
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.byKey(const ValueKey('custom-fallback')), findsOneWidget);
+  });
+
+  testWidgets('onImageLoaded 在首帧到达时触发且按 diskKey 去重，缓存命中上报 immediate=true',
+      (tester) async {
+    final loadedEvents = <bool>[];
+    await tester.pumpWidget(
+      wrap(
+        RemoteArtworkWidget(
+          server: server,
+          password: 'pw',
+          coverArtId: coverId,
+          size: size,
+          onImageLoaded: loadedEvents.add,
+        ),
+      ),
+    );
+    await tester.pump();
+
+    final image = tester.widget<Image>(find.byType(Image));
+    final ctx = tester.element(find.byType(Image));
+    // Placeholder frame (frame == null) must not fire onImageLoaded.
+    image.frameBuilder!(ctx, const SizedBox.shrink(), null, false);
+    expect(loadedEvents, isEmpty);
+
+    // First decoded frame triggers callback with immediate=false (280ms fade pending).
+    image.frameBuilder!(ctx, const SizedBox.shrink(), 0, false);
+    expect(loadedEvents, [false]);
+
+    // Subsequent frame for same diskKey is deduplicated.
+    image.frameBuilder!(ctx, const SizedBox.shrink(), 1, false);
+    expect(loadedEvents, [false]);
+
+    // Re-mounting after displayed mark reports immediate=true.
+    await tester.pumpWidget(wrap(const SizedBox.shrink()));
+    await tester.pump();
+    loadedEvents.clear();
+    await tester.pumpWidget(
+      wrap(
+        RemoteArtworkWidget(
+          server: server,
+          password: 'pw',
+          coverArtId: coverId,
+          size: size,
+          onImageLoaded: loadedEvents.add,
+        ),
+      ),
+    );
+    await tester.pump();
+    final remounted = tester.widget<Image>(find.byType(Image));
+    final remountedCtx = tester.element(find.byType(Image));
+    remounted.frameBuilder!(remountedCtx, const SizedBox.shrink(), 0, false);
+    expect(loadedEvents, [true]);
+  });
 }

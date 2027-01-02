@@ -20,6 +20,8 @@ class AlbumCover extends StatelessWidget {
     this.showRemoteBadge = true,
     this.cacheSize,
     this.gaplessPlayback = false,
+    this.fallbackWidget,
+    this.onImageLoaded,
   });
 
   /// Whether to display a remote badge if all songs are from a remote media library.
@@ -52,6 +54,12 @@ class AlbumCover extends StatelessWidget {
   /// Whether to keep the previous decoded frame when image cache keys change.
   final bool gaplessPlayback;
 
+  /// Optional custom fallback widget forwarded to [SongThumbnail].
+  final Widget? fallbackWidget;
+
+  /// Forwarded to [SongThumbnail.onImageLoaded].
+  final ValueChanged<bool>? onImageLoaded;
+
   @override
   Widget build(BuildContext context) {
     // Hero 动画已全局禁用，直接使用原始封面组件
@@ -63,6 +71,8 @@ class AlbumCover extends StatelessWidget {
       borderRadius: borderRadius,
       cacheSize: cacheSize,
       gaplessPlayback: gaplessPlayback,
+      fallbackWidget: fallbackWidget,
+      onImageLoaded: onImageLoaded,
     );
 
     final double effectiveSize = width ?? height ?? size;

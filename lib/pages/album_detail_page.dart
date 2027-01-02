@@ -672,12 +672,6 @@ class _AlbumDetailPageState extends ConsumerState<AlbumDetailPage>
       );
       if (isTransitioningFlip || isSelectionMode) return cover;
       final album = widget.album;
-      final artwork = AlbumCover(
-        album: album,
-        size: 600,
-        borderRadius: BorderRadius.zero,
-        showRemoteBadge: false,
-      );
       return VinylCover(
         albumKey: album.id,
         readLyrics: (keys) => MetadataDatabase().getLyricsCachesByKeys(keys),
@@ -694,8 +688,15 @@ class _AlbumDetailPageState extends ConsumerState<AlbumDetailPage>
         artist: album.artist,
         tracks: _orderedSongs,
         year: yearText,
-        artwork: artwork,
-        loadOriginal: () async {
+        buildArtwork: (onImageLoaded) => AlbumCover(
+          album: album,
+          size: 600,
+          borderRadius: BorderRadius.zero,
+          showRemoteBadge: false,
+          fallbackWidget: const SizedBox.shrink(),
+          onImageLoaded: onImageLoaded,
+        ),
+        loadOriginal: (onImageLoaded) async {
           final song = album.representativeSong;
           final bytes = song.artworkBytes ??
               (await ArtworkResolver.resolveForCarousel(
@@ -706,12 +707,22 @@ class _AlbumDetailPageState extends ConsumerState<AlbumDetailPage>
                 audioController: audio.player,
               ))?.bytes;
           if (bytes == null || bytes.isEmpty) return null;
+          var notified = false;
           return Image.memory(
             bytes,
             fit: BoxFit.cover,
             cacheWidth: 1400,
-            frameBuilder: (_, image, frame, _) => frame == null ? artwork : image,
-            errorBuilder: (_, _, _) => artwork,
+            frameBuilder: (_, image, frame, wasSynchronouslyLoaded) {
+              if (frame != null || wasSynchronouslyLoaded) {
+                if (!notified) {
+                  notified = true;
+                  onImageLoaded(true);
+                }
+                return image;
+              }
+              return const SizedBox.shrink();
+            },
+            errorBuilder: (_, _, _) => const SizedBox.shrink(),
           );
         },
         child: cover,

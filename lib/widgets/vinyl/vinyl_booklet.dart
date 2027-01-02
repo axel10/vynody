@@ -1,10 +1,26 @@
 part of 'vinyl_inspector.dart';
 
 class _Booklet {
-  const _Booklet(this.album, this.lyrics, [this.ink = const Color(0xff873e30)]);
+  const _Booklet(
+    this.album,
+    this.lyrics, {
+    required this.artwork,
+    required this.artworkOpaque,
+    this.ink = const Color(0xff873e30),
+  });
   final VinylCover album;
   final List<String> lyrics;
+  final Widget artwork;
+  final ValueListenable<bool> artworkOpaque;
   final Color ink;
+
+  _Booklet withInk(Color color) => _Booklet(
+    album,
+    lyrics,
+    artwork: artwork,
+    artworkOpaque: artworkOpaque,
+    ink: color,
+  );
 
   Future<void> open(
     BuildContext context,

@@ -1,30 +1,39 @@
 part of 'vinyl_inspector.dart';
 
 // Sample the existing artwork, including remote covers, without another lookup.
-Future<Color?> _coverInk(RenderRepaintBoundary art) async {
+// Returns `opaque: false` when the boundary has not painted any opaque pixels yet.
+Future<({bool opaque, Color? color})> _coverInk(
+  RenderRepaintBoundary art,
+) async {
   final image = await art.toImage(pixelRatio: 24 / art.size.longestSide);
   try {
     final data = await image.toByteData(
       format: ui.ImageByteFormat.rawStraightRgba,
     );
-    if (data == null) return null;
+    if (data == null) return (opaque: false, color: null);
     final weights = List.filled(24, 0.0);
+    var opaqueCount = 0;
     for (var i = 0; i < data.lengthInBytes; i += 4) {
       if (data.getUint8(i + 3) < 128) continue;
+      opaqueCount++;
       final color = HSLColor.fromColor(
         Color(data.getUint32(i) >>> 8 | 0xff000000),
       );
       weights[color.hue ~/ 15 % 24] +=
           color.saturation * (1 - (2 * color.lightness - 1).abs());
     }
+    if (opaqueCount == 0) return (opaque: false, color: null);
     final best = weights.reduce(math.max);
-    if (best < 1) return null;
-    return HSLColor.fromAHSL(
-      1,
-      weights.indexOf(best) * 15 + 7.5,
-      .47,
-      .31,
-    ).toColor();
+    if (best < 1) return (opaque: true, color: null);
+    return (
+      opaque: true,
+      color: HSLColor.fromAHSL(
+        1,
+        weights.indexOf(best) * 15 + 7.5,
+        .47,
+        .31,
+      ).toColor(),
+    );
   } finally {
     image.dispose();
   }
@@ -93,10 +102,23 @@ class _BookCover extends StatelessWidget {
                   if (!back) ...[
                     SizedBox.square(
                       dimension: 252,
-                      child: FittedBox(
-                        fit: BoxFit.cover,
-                        clipBehavior: Clip.hardEdge,
-                        child: album.artwork,
+                      child: ValueListenableBuilder<bool>(
+                        valueListenable: book.artworkOpaque,
+                        builder: (_, opaque, art) => Stack(
+                          fit: StackFit.expand,
+                          children: [
+                            if (!opaque) _BlankBookletArt(ink),
+                            art!,
+                          ],
+                        ),
+                        child: FittedBox(
+                          fit: BoxFit.cover,
+                          clipBehavior: Clip.hardEdge,
+                          child: SizedBox.square(
+                            dimension: _side,
+                            child: book.artwork,
+                          ),
+                        ),
                       ),
                     ),
                     const SizedBox(height: 12),
@@ -184,6 +206,56 @@ String _trackNo(int i, int count) {
   final split = VinylSide.split(count);
   final n = i < split ? i + 1 : i + 1 - split;
   return '${i < split ? 'A' : 'B'}${n.toString().padLeft(2, '0')}';
+}
+
+class _BlankBookletArt extends StatelessWidget {
+  const _BlankBookletArt(this.ink);
+  final Color ink;
+
+  @override
+  Widget build(BuildContext context) {
+    return DecoratedBox(
+      key: const ValueKey('vinyl-blank-booklet-art'),
+      decoration: BoxDecoration(
+        color: ink.withValues(alpha: .08),
+        border: Border.all(color: ink.withValues(alpha: .35), width: 1.2),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(8),
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            border: Border.all(color: ink.withValues(alpha: .22), width: 0.9),
+          ),
+          child: CustomPaint(
+            painter: _BookletRingsPainter(ink),
+            child: Center(
+              child: _Rosette(ink, 84),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _BookletRingsPainter extends CustomPainter {
+  const _BookletRingsPainter(this.ink);
+  final Color ink;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = size.center(Offset.zero);
+    final paint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 0.8
+      ..color = ink.withValues(alpha: .16);
+    for (final factor in const [0.28, 0.35, 0.42]) {
+      canvas.drawCircle(center, size.shortestSide * factor, paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_BookletRingsPainter old) => old.ink != ink;
 }
 
 class _Rosette extends StatelessWidget {

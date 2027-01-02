@@ -136,6 +136,7 @@ class _VinylScene extends StatelessWidget {
     this.art,
     this.progress,
     this.spin, {
+    required this.artworkOpaque,
     this.drag = Offset.zero,
     this.booklet,
     this.bookPull = 0,
@@ -144,6 +145,7 @@ class _VinylScene extends StatelessWidget {
   final _Projection projection;
   final VinylCover album;
   final Widget art;
+  final ValueListenable<bool> artworkOpaque;
   final double progress;
   final Animation<double> spin;
   final Offset drag;
@@ -196,7 +198,14 @@ class _VinylScene extends StatelessWidget {
                 animation: spin,
                 builder: (_, child) =>
                     Transform.rotate(angle: spin.value * z, child: child),
-                child: RepaintBoundary(child: _Label(album, front)),
+                child: RepaintBoundary(
+                  child: _Label(
+                    album,
+                    front,
+                    art,
+                    artworkOpaque: artworkOpaque,
+                  ),
+                ),
               ),
             ),
           ),
@@ -245,7 +254,9 @@ class _VinylScene extends StatelessWidget {
                 child: CustomPaint(
                   foregroundPainter: _Laminate(p.light * z, film, front),
                   child: RepaintBoundary(
-                    child: front ? art : _BackCover(album),
+                    child: front
+                        ? _SleeveFront(album, art, artworkOpaque)
+                        : _BackCover(album),
                   ),
                 ),
               ),

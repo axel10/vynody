@@ -76,6 +76,10 @@ class SongThumbnail extends ConsumerStatefulWidget {
   /// cover can immediately hit the source thumbnail's already-decoded cache.
   final double? cacheSize;
 
+  /// Invoked when an image frame finishes loading. The boolean argument is
+  /// `true` when the image is already immediately opaque (no fade-in pending).
+  final ValueChanged<bool>? onImageLoaded;
+
   const SongThumbnail({
     super.key,
     required this.path,
@@ -91,6 +95,7 @@ class SongThumbnail extends ConsumerStatefulWidget {
     this.isAlbum = false,
     this.gaplessPlayback = false,
     this.cacheSize,
+    this.onImageLoaded,
   });
 
   /// Factory constructor for a [MusicFile].
@@ -105,6 +110,7 @@ class SongThumbnail extends ConsumerStatefulWidget {
     this.isAlbum = false,
     this.gaplessPlayback = false,
     this.cacheSize,
+    this.onImageLoaded,
   })  : path = song.path,
         id = song.id,
         thumbnailPath = song.thumbnailPath,
@@ -123,6 +129,7 @@ class SongThumbnail extends ConsumerStatefulWidget {
     this.isAlbum = true,
     this.gaplessPlayback = false,
     this.cacheSize,
+    this.onImageLoaded,
   })  : path = album.representativeSong.path,
         id = album.representativeSong.id,
         thumbnailPath = album.representativeSong.thumbnailPath,
@@ -141,6 +148,7 @@ class SongThumbnail extends ConsumerStatefulWidget {
     this.isAlbum = false,
     this.gaplessPlayback = false,
     this.cacheSize,
+    this.onImageLoaded,
   })  : path = metadata.path,
         id = metadata.id,
         thumbnailPath = metadata.thumbnailPath,
@@ -190,6 +198,7 @@ class _SongThumbnailState extends ConsumerState<SongThumbnail> {
   bool _revealAllowed = true;
   bool _revealFadeActive = false;
   bool _frameReadyForCurrentSource = false;
+  bool _notifiedImageLoaded = false;
   Object? _currentImageSourceKey;
 
   void _unregisterRevealEntry() {
@@ -427,6 +436,7 @@ class _SongThumbnailState extends ConsumerState<SongThumbnail> {
         _remoteArtworkUrl = null;
         _isGenerating = false;
         _needsFadeIn = false;
+        _notifiedImageLoaded = false;
         final coordinator = _revealCoordinator;
         if (coordinator != null) {
           _registerRevealEntry(coordinator);
@@ -526,6 +536,7 @@ class _SongThumbnailState extends ConsumerState<SongThumbnail> {
     if (imageSourceKey != _currentImageSourceKey) {
       _currentImageSourceKey = imageSourceKey;
       _frameReadyForCurrentSource = false;
+      _notifiedImageLoaded = false;
     }
 
     final bool shouldFadeIn = _needsFadeIn && !isPending;
@@ -649,6 +660,10 @@ class _SongThumbnailState extends ConsumerState<SongThumbnail> {
   ) {
     if (frame != null || wasSynchronouslyLoaded) {
       _markRevealReady();
+      if (!_notifiedImageLoaded) {
+        _notifiedImageLoaded = true;
+        widget.onImageLoaded?.call(wasSynchronouslyLoaded && !_needsFadeIn);
+      }
     }
     return child;
   }

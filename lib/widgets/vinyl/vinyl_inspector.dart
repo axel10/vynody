@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/physics.dart';
@@ -10,6 +11,7 @@ import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:vynody/l10n/app_localizations.dart';
 import 'package:vynody/models/music_file.dart';
 import 'package:vynody/player/audio/audio_service.dart' show VinylTransport;
+import 'package:vynody/widgets/artwork_fade.dart' show kArtworkFadeInDuration;
 import 'vinyl_side.dart';
 import 'vinyl_lyrics.dart';
 import 'vinyl_unwrap_store.dart';
@@ -31,19 +33,22 @@ class VinylCover extends StatelessWidget {
     required this.title,
     required this.artist,
     required this.tracks,
-    required this.artwork,
+    this.artwork,
+    this.buildArtwork,
     this.year,
     this.albumKey,
     this.loadOriginal,
     this.readLyrics,
     this.createTransport,
-  });
-  final Widget child, artwork;
+  }) : assert(artwork != null || buildArtwork != null);
+  final Widget child;
+  final Widget? artwork;
+  final Widget Function(ValueChanged<bool> onImageLoaded)? buildArtwork;
   final String title, artist;
   final String? year;
   final String? albumKey;
   final List<MusicFile> tracks;
-  final Future<Widget?> Function()? loadOriginal;
+  final Future<Widget?> Function(ValueChanged<bool> onImageLoaded)? loadOriginal;
   final VinylLyricsReader? readLyrics;
   final VinylTransport Function(List<MusicFile>)? createTransport;
 
@@ -65,7 +70,6 @@ class VinylCover extends StatelessWidget {
             box.getTransformTo(overlay),
             Offset.zero & box.size,
           );
-          final original = loadOriginal?.call().onError((_, _) => null);
           void open(bool initiallyUnwrapped) {
             showGeneralDialog<void>(
               context: context,
@@ -80,7 +84,6 @@ class VinylCover extends StatelessWidget {
                 this,
                 origin,
                 animation,
-                original,
                 initiallyUnwrapped: initiallyUnwrapped,
               ),
             );
@@ -107,14 +110,12 @@ class _Inspector extends StatefulWidget {
   const _Inspector(
     this.album,
     this.origin,
-    this.entrance,
-    this.original, {
+    this.entrance, {
     this.initiallyUnwrapped = false,
   });
   final VinylCover album;
   final Rect origin;
   final Animation<double> entrance;
-  final Future<Widget?>? original;
   final bool initiallyUnwrapped;
   @override
   State<_Inspector> createState() => _InspectorState();
@@ -123,9 +124,24 @@ class _Inspector extends StatefulWidget {
 class _InspectorState extends State<_Inspector> with TickerProviderStateMixin {
   late final _motion = AnimationController(vsync: this);
   late final _spin = AnimationController.unbounded(vsync: this);
-  late final _original = FutureBuilder<Widget?>(
-    future: widget.original,
-    builder: (_, snapshot) => snapshot.data ?? widget.album.artwork,
+  late final ValueNotifier<bool> _artworkOpaque =
+      ValueNotifier<bool>(widget.album.buildArtwork == null);
+  late final ValueNotifier<Widget?> _originalNotifier =
+      ValueNotifier<Widget?>(null);
+  late final Widget _baseArtwork =
+      widget.album.buildArtwork?.call(_onArtworkLoaded) ??
+          widget.album.artwork!;
+  // Keep Stack mounted permanently so _baseArtwork never remounts when HD arrives.
+  late final Widget _liveArtwork = ValueListenableBuilder<Widget?>(
+    valueListenable: _originalNotifier,
+    builder: (_, original, base) => Stack(
+      fit: StackFit.expand,
+      children: [
+        base!,
+        ?original,
+      ],
+    ),
+    child: _baseArtwork,
   );
   // 0 未拆封，1 已拆封且盘沿外露，2 已取出。
   late double _progress = widget.initiallyUnwrapped ? 1 : 0;
@@ -141,7 +157,11 @@ class _InspectorState extends State<_Inspector> with TickerProviderStateMixin {
   bool? _mountedFront;
   final _artKey = GlobalKey();
   _Booklet? _booklet;
+  late bool _artworkLoaded = widget.album.buildArtwork == null;
   bool _sampledInk = false;
+  bool _samplingInk = false;
+  bool _bookletColorLocked = false;
+  Timer? _fadeTimer;
   bool _reading = false;
   double _bookPull = 0;
   bool get _canMount =>
@@ -149,6 +169,7 @@ class _InspectorState extends State<_Inspector> with TickerProviderStateMixin {
 
   void _mount(bool front) {
     _spin.stop();
+    if (_booklet != null) _bookletColorLocked = true;
     setState(() => _mountedFront = front || widget.album.tracks.length == 1);
   }
 
@@ -156,43 +177,112 @@ class _InspectorState extends State<_Inspector> with TickerProviderStateMixin {
   void initState() {
     super.initState();
     _motion.addListener(() => setState(() => _frame?.call()));
+    final load = widget.album.loadOriginal;
+    if (load != null) {
+      unawaited(
+        load(_onArtworkLoaded)
+            .then((resolved) {
+              if (mounted && resolved != null) {
+                _originalNotifier.value = resolved;
+              }
+            })
+            .catchError((_) {}),
+      );
+    }
     final read = widget.album.readLyrics;
     if (read != null) unawaited(_checkLyrics(read));
+  }
+
+  void _onArtworkLoaded(bool immediate) {
+    if (_artworkLoaded &&
+        _artworkOpaque.value &&
+        (_sampledInk || _bookletColorLocked)) {
+      return;
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _artworkLoaded = true;
+      if (immediate) {
+        _fadeTimer?.cancel();
+        _fadeTimer = null;
+        _artworkOpaque.value = true;
+        if (_booklet != null && !_bookletColorLocked && !_sampledInk) {
+          unawaited(_sampleInk());
+        }
+      } else if (!_artworkOpaque.value && _fadeTimer == null) {
+        _fadeTimer = Timer(
+          kArtworkFadeInDuration + const Duration(milliseconds: 40),
+          () {
+            _fadeTimer = null;
+            if (!mounted) return;
+            _artworkOpaque.value = true;
+            if (_booklet != null && !_bookletColorLocked && !_sampledInk) {
+              unawaited(_sampleInk());
+            }
+          },
+        );
+      }
+    });
   }
 
   Future<void> _checkLyrics(VinylLyricsReader read) async {
     try {
       final lyrics = await readVinylLyrics(widget.album.tracks, read);
       if (!mounted || lyrics == null) return;
-      setState(() => _booklet = _Booklet(widget.album, lyrics));
-      if (_progress > 0) unawaited(_sampleInk());
+      setState(
+        () => _booklet = _Booklet(
+          widget.album,
+          lyrics,
+          artwork: _liveArtwork,
+          artworkOpaque: _artworkOpaque,
+        ),
+      );
+      if (_progress > 1 || _mountedFront != null) {
+        _bookletColorLocked = true;
+      } else if (_artworkOpaque.value && !_bookletColorLocked) {
+        unawaited(_sampleInk());
+      }
     } catch (error) {
       debugPrint('[Vinyl] Booklet unavailable: $error');
     }
   }
 
-  // Wait for the unwrapping gesture so the cover has time to load.
+  // Wait for real opaque artwork so we never sample placeholder cardstock.
   Future<void> _sampleInk() async {
     final book = _booklet;
-    if (book == null || _sampledInk) return;
-    _sampledInk = true;
+    if (book == null ||
+        _sampledInk ||
+        _samplingInk ||
+        _bookletColorLocked ||
+        !_artworkOpaque.value) {
+      return;
+    }
+    _samplingInk = true;
     try {
       await WidgetsBinding.instance.endOfFrame;
-      if (!mounted) return;
+      if (!mounted || _bookletColorLocked || _sampledInk) return;
       final art = _artKey.currentContext?.findRenderObject();
       if (art is! RenderRepaintBoundary || !art.hasSize || art.size.isEmpty) {
         return;
       }
-      final color = await _coverInk(art);
-      if (mounted && color != null) {
-        setState(() => _booklet = _Booklet(widget.album, book.lyrics, color));
+      final result = await _coverInk(art);
+      if (!mounted || _bookletColorLocked || _sampledInk) return;
+      if (result.opaque) {
+        _sampledInk = true;
+        final color = result.color;
+        if (color != null && _booklet != null) {
+          setState(() => _booklet = _booklet!.withInk(color));
+        }
       }
     } catch (error) {
       debugPrint('[Vinyl] Using default booklet ink: $error');
+    } finally {
+      _samplingInk = false;
     }
   }
 
   Future<void> _takeBooklet(_Projection p) async {
+    _bookletColorLocked = true;
     final origin = p.bookCenter(_bookPull);
     setState(() {
       _reading = true;
@@ -204,6 +294,9 @@ class _InspectorState extends State<_Inspector> with TickerProviderStateMixin {
 
   @override
   void dispose() {
+    _fadeTimer?.cancel();
+    _artworkOpaque.dispose();
+    _originalNotifier.dispose();
     _motion.dispose();
     _spin.dispose();
     super.dispose();
@@ -263,7 +356,11 @@ class _InspectorState extends State<_Inspector> with TickerProviderStateMixin {
         unawaited(VinylUnwrapStore.setUnwrapped(key, unwrapped));
       }
     }
-    if (unwrapped) unawaited(_sampleInk());
+    if (target > 1 && _booklet != null) {
+      _bookletColorLocked = true;
+    } else if (unwrapped) {
+      unawaited(_sampleInk());
+    }
     _move(
       progress: target,
       yaw: _nearest(target == 2 ? -.13 : -.34),
@@ -325,6 +422,9 @@ class _InspectorState extends State<_Inspector> with TickerProviderStateMixin {
           final offset = pos - _down;
           final distance = offset.dx * _pullAxis.dx + offset.dy * _pullAxis.dy;
           _progress = 1 + (distance / (.40 * extent)).clamp(0, 1);
+          if (_progress > 1 && _booklet != null) {
+            _bookletColorLocked = true;
+          }
         case _Drag.spin:
           final a = p.onRecord(pos - delta), b = p.onRecord(pos);
           if (a == null || b == null || a.distance < 16 || b.distance < 16) {
@@ -408,7 +508,10 @@ class _InspectorState extends State<_Inspector> with TickerProviderStateMixin {
                         clipBehavior: Clip.hardEdge,
                         child: RepaintBoundary(
                           key: _artKey,
-                          child: album.artwork,
+                          child: SizedBox.square(
+                            dimension: _side,
+                            child: _liveArtwork,
+                          ),
                         ),
                       ),
                     ),
@@ -458,7 +561,10 @@ class _InspectorState extends State<_Inspector> with TickerProviderStateMixin {
                         booklet: _booklet,
                         entrance: widget.entrance,
                         album: album,
+                        artwork: _liveArtwork,
+                        artworkOpaque: _artworkOpaque,
                         front: _mountedFront!,
+                        onOpenBooklet: () => _bookletColorLocked = true,
                         onEject: (front) {
                           setState(() {
                             _mountedFront = null;
@@ -513,9 +619,10 @@ class _InspectorState extends State<_Inspector> with TickerProviderStateMixin {
                         child: _VinylScene(
                           p,
                           album,
-                          _original,
+                          _liveArtwork,
                           _progress * t,
                           _spin,
+                          artworkOpaque: _artworkOpaque,
                           film: _progress.clamp(0.0, 1.0),
                           booklet: _reading ? null : _booklet,
                           bookPull: _bookPull,
