@@ -1,9 +1,11 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vynody/dialogs/song_tag_completion_riverpod.dart';
 import 'package:vynody/player/metadata/acoustid_service.dart';
+import 'package:vynody/player/metadata/metadata_database.dart';
 import 'package:vynody/player/metadata/musicbrainz_tag_completion_service.dart';
 import 'package:vynody/utils/network_client.dart';
 
@@ -42,7 +44,74 @@ class _MockNetworkClient implements NetworkClient {
   Dio get dio => throw UnimplementedError();
 }
 
-class _FakeAcoustIDService extends Fake implements AcoustIDService {}
+class _FakeMetadataDatabase extends Fake implements MetadataDatabase {}
+
+class _FakeAcoustIDService extends Fake implements AcoustIDService {
+  _FakeAcoustIDService({this.onDownloadCover});
+
+  final Future<Uint8List?> Function(
+    List<String?> candidateUrls,
+    CancelToken? cancelToken,
+  )?
+  onDownloadCover;
+
+  @override
+  Future<Uint8List?> downloadCoverBytes({
+    required List<String?> candidateUrls,
+    CancelToken? cancelToken,
+  }) {
+    final handler = onDownloadCover;
+    if (handler != null) {
+      return handler(candidateUrls, cancelToken);
+    }
+    throw UnimplementedError();
+  }
+}
+
+MusicBrainzReleaseMatch _sampleRelease() => const MusicBrainzReleaseMatch(
+  id: 'release-1',
+  title: 'Sample Album',
+  country: 'US',
+  dateLabel: '2024',
+  trackCount: 10,
+  releaseGroupId: 'rg-1',
+  raw: {},
+);
+
+MusicBrainzTrackMatch _sampleMatch(MusicBrainzReleaseMatch release) =>
+    MusicBrainzTrackMatch(
+      recordingId: 'rec-1',
+      title: 'Sample Song',
+      artist: 'Sample Artist',
+      album: release.title,
+      releaseId: release.id,
+      releaseGroupId: release.releaseGroupId,
+      releaseDate: release.dateLabel,
+      country: release.country,
+      durationMillis: 180000,
+      trackNumber: 1,
+      score: 100,
+      disambiguation: null,
+      releases: [release],
+      raw: const {},
+      resolvedCover: null,
+    );
+
+AcoustIDResult _sampleAcoustIDResult() => const AcoustIDResult(
+  id: 'acoustid-1',
+  score: 0.95,
+  recordings: [
+    AcoustIDRecording(
+      id: 'rec-a1',
+      title: 'AcoustID Song',
+      artist: 'AcoustID Artist',
+      durationMillis: 180000,
+      releaseGroups: [],
+      raw: {},
+    ),
+  ],
+  raw: {},
+);
 
 void main() {
   setUp(() {
@@ -494,6 +563,228 @@ void main() {
       expect(controller.musicBrainzErrorMessage, isNotNull);
       expect(controller.musicBrainzErrorMessage, isNotEmpty);
       controller.dispose();
+    });
+
+    test('applySelection cancels in-flight cover download without falling back', () async {
+      final requestedUrls = <String>[];
+      final started = Completer<void>();
+      final cancelToken = CancelToken();
+
+      final service = MusicBrainzTagCompletionService(
+        client: _MockNetworkClient((path, query, token) {
+          requestedUrls.add(path);
+          if (!started.isCompleted) started.complete();
+          final completer = Completer<Response<dynamic>>();
+          token?.whenCancel.then((err) {
+            if (!completer.isCompleted) {
+              completer.completeError(err);
+            }
+          });
+          return completer.future;
+        }),
+      );
+
+      final release = _sampleRelease();
+      final future = service.applySelection(
+        songPath: '/music/test.mp3',
+        match: _sampleMatch(release),
+        selectedRelease: release,
+        cancelToken: cancelToken,
+      );
+
+      await started.future;
+      cancelToken.cancel('dismissed');
+
+      await expectLater(
+        future,
+        throwsA(
+          isA<DioException>().having(
+            (e) => e.type,
+            'type',
+            DioExceptionType.cancel,
+          ),
+        ),
+      );
+      expect(requestedUrls, [release.largeUrl]);
+    });
+
+    test('applyMusicBrainzRelease cancels pending apply cleanly', () async {
+      final started = Completer<void>();
+      CancelToken? capturedToken;
+
+      final service = MusicBrainzTagCompletionService(
+        client: _MockNetworkClient((path, query, token) {
+          capturedToken = token;
+          if (!started.isCompleted) started.complete();
+          final completer = Completer<Response<dynamic>>();
+          token?.whenCancel.then((err) {
+            if (!completer.isCompleted) {
+              completer.completeError(err);
+            }
+          });
+          return completer.future;
+        }),
+      );
+
+      final controller = SongTagCompletionController(
+        songPath: '/music/test.mp3',
+        acoustidService: _FakeAcoustIDService(),
+        service: service,
+      );
+
+      final release = _sampleRelease();
+      final future = controller.applyMusicBrainzRelease(
+        match: _sampleMatch(release),
+        release: release,
+        fallbackDurationMillis: 180000,
+      );
+
+      await started.future;
+      expect(controller.isApplying, isTrue);
+
+      controller.cancelPendingApply();
+      final result = await future;
+
+      expect(capturedToken?.isCancelled, isTrue);
+      expect(result, isNull);
+      expect(controller.errorMessage, isNull);
+      expect(controller.isApplying, isFalse);
+      controller.dispose();
+    });
+
+    test('applyMusicBrainzRelease cancels on dispose without throwing', () async {
+      final started = Completer<void>();
+      CancelToken? capturedToken;
+
+      final service = MusicBrainzTagCompletionService(
+        client: _MockNetworkClient((path, query, token) {
+          capturedToken = token;
+          if (!started.isCompleted) started.complete();
+          final completer = Completer<Response<dynamic>>();
+          token?.whenCancel.then((err) {
+            if (!completer.isCompleted) {
+              completer.completeError(err);
+            }
+          });
+          return completer.future;
+        }),
+      );
+
+      final controller = SongTagCompletionController(
+        songPath: '/music/test.mp3',
+        acoustidService: _FakeAcoustIDService(),
+        service: service,
+      );
+
+      final release = _sampleRelease();
+      final future = controller.applyMusicBrainzRelease(
+        match: _sampleMatch(release),
+        release: release,
+        fallbackDurationMillis: 180000,
+      );
+
+      await started.future;
+      controller.dispose();
+      final result = await future;
+
+      expect(capturedToken?.isCancelled, isTrue);
+      expect(result, isNull);
+      expect(controller.errorMessage, isNull);
+    });
+
+    test('applyAcoustIDSelection cancels in-flight cover download cleanly', () async {
+      final started = Completer<void>();
+      CancelToken? capturedToken;
+
+      final acoustidService = _FakeAcoustIDService(
+        onDownloadCover: (urls, token) {
+          capturedToken = token;
+          if (!started.isCompleted) started.complete();
+          final completer = Completer<Uint8List?>();
+          token?.whenCancel.then((err) {
+            if (!completer.isCompleted) {
+              completer.completeError(err);
+            }
+          });
+          return completer.future;
+        },
+      );
+
+      final controller = SongTagCompletionController(
+        songPath: '/music/test.mp3',
+        acoustidService: acoustidService,
+      );
+
+      final acoustidResult = _sampleAcoustIDResult();
+      final future = controller.applyAcoustIDSelection(
+        trackResult: acoustidResult,
+        recording: acoustidResult.recordings.single,
+        albumTitle: 'AcoustID Album',
+        sourceLabel: 'AcoustID',
+        fallbackTitle: 'Fallback',
+        fallbackDurationMillis: 180000,
+        coverLargeUrl: 'https://coverartarchive.org/release/r1/front',
+        coverThumbnailUrl: 'https://coverartarchive.org/release/r1/front-250',
+      );
+
+      await started.future;
+      expect(controller.isApplying, isTrue);
+
+      controller.cancelPendingApply();
+      final result = await future;
+
+      expect(capturedToken?.isCancelled, isTrue);
+      expect(result, isNull);
+      expect(controller.errorMessage, isNull);
+      expect(controller.isApplying, isFalse);
+      controller.dispose();
+    });
+  });
+
+  group('AcoustIDService.downloadCoverBytes', () {
+    test('cancels in-flight download without trying fallback URL', () async {
+      final requestedUrls = <String>[];
+      final started = Completer<void>();
+      final cancelToken = CancelToken();
+
+      final service = AcoustIDService(
+        apiKey: 'test-key',
+        db: _FakeMetadataDatabase(),
+        client: _MockNetworkClient((path, query, token) {
+          requestedUrls.add(path);
+          if (!started.isCompleted) started.complete();
+          final completer = Completer<Response<dynamic>>();
+          token?.whenCancel.then((err) {
+            if (!completer.isCompleted) {
+              completer.completeError(err);
+            }
+          });
+          return completer.future;
+        }),
+      );
+
+      final future = service.downloadCoverBytes(
+        candidateUrls: const [
+          'https://coverartarchive.org/release/r1/front',
+          'https://coverartarchive.org/release/r1/front-250',
+        ],
+        cancelToken: cancelToken,
+      );
+
+      await started.future;
+      cancelToken.cancel('dismissed');
+
+      await expectLater(
+        future,
+        throwsA(
+          isA<DioException>().having(
+            (e) => e.type,
+            'type',
+            DioExceptionType.cancel,
+          ),
+        ),
+      );
+      expect(requestedUrls, ['https://coverartarchive.org/release/r1/front']);
     });
   });
 }

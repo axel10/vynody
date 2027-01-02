@@ -500,7 +500,15 @@ class MusicBrainzTagCompletionService {
     SongMetadata? existingMetadata,
     int? fallbackDurationMillis,
     bool writeToFile = false,
+    CancelToken? cancelToken,
   }) async {
+    if (cancelToken?.isCancelled == true) {
+      throw DioException.requestCancelled(
+        requestOptions: RequestOptions(path: songPath),
+        reason: cancelToken?.cancelError?.error,
+      );
+    }
+
     final effectiveRelease =
         selectedRelease ??
         (match.releases.isNotEmpty ? match.releases.first : null);
@@ -527,7 +535,14 @@ class MusicBrainzTagCompletionService {
     final cover = await _downloadCoverArt(
       effectiveMatch,
       selectedRelease: effectiveRelease,
+      cancelToken: cancelToken,
     );
+    if (cancelToken?.isCancelled == true) {
+      throw DioException.requestCancelled(
+        requestOptions: RequestOptions(path: songPath),
+        reason: cancelToken?.cancelError?.error,
+      );
+    }
     final saved = await MetadataHelper.saveSelectedSongMetadata(
       filePath: songPath,
       title: effectiveMatch.title,
@@ -630,7 +645,14 @@ class MusicBrainzTagCompletionService {
   Future<_CoverArtResult?> _downloadCoverArt(
     MusicBrainzTrackMatch match, {
     MusicBrainzReleaseMatch? selectedRelease,
+    CancelToken? cancelToken,
   }) async {
+    if (cancelToken?.isCancelled == true) {
+      throw DioException.requestCancelled(
+        requestOptions: RequestOptions(path: match.recordingId),
+        reason: cancelToken?.cancelError?.error,
+      );
+    }
     final release =
         selectedRelease ??
         (match.releases.isNotEmpty ? match.releases.first : null);
@@ -652,7 +674,10 @@ class MusicBrainzTagCompletionService {
         : await resolveCover(match);
     if (resolved == null || resolved.largeUrl == null) return null;
 
-    final cover = await _downloadResolvedCover(resolved);
+    final cover = await _downloadResolvedCover(
+      resolved,
+      cancelToken: cancelToken,
+    );
     if (cover != null) {
       _coverCache[cacheKey] = cover;
       return cover;
@@ -662,8 +687,9 @@ class MusicBrainzTagCompletionService {
   }
 
   Future<_CoverArtResult?> _downloadResolvedCover(
-    ResolvedCover resolved,
-  ) async {
+    ResolvedCover resolved, {
+    CancelToken? cancelToken,
+  }) async {
     try {
       final candidateUrls = <String>[
         if (_hasMeaningfulText(resolved.largeUrl)) resolved.largeUrl!,
@@ -674,11 +700,18 @@ class MusicBrainzTagCompletionService {
 
       Uint8List? bytes;
       for (final imageUrl in candidateUrls) {
+        if (cancelToken?.isCancelled == true) {
+          throw DioException.requestCancelled(
+            requestOptions: RequestOptions(path: imageUrl),
+            reason: cancelToken?.cancelError?.error,
+          );
+        }
         try {
           debugPrint('MusicBrainz cover image download: $imageUrl');
           final bytesResponse = await _getWithRetry<List<int>>(
             imageUrl,
             options: Options(responseType: ResponseType.bytes),
+            cancelToken: cancelToken,
           );
           final data = bytesResponse.data ?? const <int>[];
           if (data.isNotEmpty) {
@@ -686,8 +719,24 @@ class MusicBrainzTagCompletionService {
             break;
           }
         } catch (e) {
+          if (e is DioException && e.type == DioExceptionType.cancel) {
+            rethrow;
+          }
+          if (cancelToken?.isCancelled == true) {
+            throw DioException.requestCancelled(
+              requestOptions: RequestOptions(path: imageUrl),
+              reason: cancelToken?.cancelError?.error,
+            );
+          }
           debugPrint('MusicBrainz cover image candidate failed: $e');
         }
+      }
+
+      if (cancelToken?.isCancelled == true) {
+        throw DioException.requestCancelled(
+          requestOptions: RequestOptions(path: resolved.largeUrl ?? resolved.id),
+          reason: cancelToken?.cancelError?.error,
+        );
       }
 
       if (bytes == null || bytes.isEmpty) return null;
@@ -710,6 +759,9 @@ class MusicBrainzTagCompletionService {
         themeColorsBlob: artworkInfo['themeColorsBlob'] as Uint8List?,
       );
     } catch (e) {
+      if (e is DioException && e.type == DioExceptionType.cancel) {
+        rethrow;
+      }
       debugPrint('MusicBrainz cover download failed: $e');
       return null;
     }

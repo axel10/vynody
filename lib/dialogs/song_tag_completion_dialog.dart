@@ -75,6 +75,7 @@ class _SongTagCompletionSheetState
   bool _applyCoverToDirectory = false;
   DirectoryCoverScope? _directoryCoverScope;
   bool _hasEvaluatedDirectoryScope = false;
+  bool _isDismissing = false;
 
   @override
   void initState() {
@@ -103,6 +104,7 @@ class _SongTagCompletionSheetState
 
   @override
   void dispose() {
+    _controller.cancelPendingApply();
     _musicBrainzSearchController.removeListener(_onMusicBrainzSearchChanged);
     _musicBrainzSearchController.dispose();
     _musicBrainzSearchFocusNode.dispose();
@@ -435,7 +437,7 @@ class _SongTagCompletionSheetState
       existingMetadata: _fileMetadata,
       writeToFile: shouldSaveToSource,
     );
-    if (!mounted) return;
+    if (!mounted || _isDismissing) return;
     if (result == null) {
       final isOccupied = MetadataHelper.lastWriteError == 'file_occupied';
       showToast(
@@ -447,7 +449,7 @@ class _SongTagCompletionSheetState
       result: result,
       shouldSaveToSource: shouldSaveToSource,
     );
-    if (!mounted) return;
+    if (!mounted || _isDismissing) return;
     Navigator.of(context).pop(
       SongTagCompletionPopResult(
         selection: result,
@@ -526,7 +528,7 @@ class _SongTagCompletionSheetState
       writeToFile: shouldSaveToSource,
     );
 
-    if (!mounted) return;
+    if (!mounted || _isDismissing) return;
     if (result == null) {
       final isOccupied = MetadataHelper.lastWriteError == 'file_occupied';
       showToast(
@@ -538,7 +540,7 @@ class _SongTagCompletionSheetState
       result: result,
       shouldSaveToSource: shouldSaveToSource,
     );
-    if (!mounted) return;
+    if (!mounted || _isDismissing) return;
     Navigator.of(context).pop(
       SongTagCompletionPopResult(
         selection: result,
@@ -1179,63 +1181,71 @@ class _SongTagCompletionSheetState
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
 
-    return AppAdaptiveSheet(
-      asDialog: false,
-      title: l10n.tagCompletion,
-      subtitle: l10n.tagCompletionDescription,
-      sheetMaxWidth: 860,
-      landscapeMaxWidth: 1060,
-      expandHeight: true,
-      maxHeightFactor: 0.94,
-      headerTrailing: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          IconButton(
-            onPressed: _toggleMusicBrainzSearchPanel,
-            icon: Icon(
-              _isMusicBrainzSearchExpanded
-                  ? AppIcons.pick(AppIcons.search, Icons.search_off_rounded)
-                  : AppIcons.pick(AppIcons.search, Icons.search_rounded),
-              color: _hasMusicBrainzSearchQuery
-                  ? const Color(0xFF46D27A)
-                  : (isDark
-                      ? Colors.white70
-                      : theme.colorScheme.onSurfaceVariant),
+    return PopScope(
+      onPopInvokedWithResult: (didPop, result) {
+        if (didPop && result == null) {
+          _isDismissing = true;
+          _controller.cancelPendingApply();
+        }
+      },
+      child: AppAdaptiveSheet(
+        asDialog: false,
+        title: l10n.tagCompletion,
+        subtitle: l10n.tagCompletionDescription,
+        sheetMaxWidth: 860,
+        landscapeMaxWidth: 1060,
+        expandHeight: true,
+        maxHeightFactor: 0.94,
+        headerTrailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            IconButton(
+              onPressed: _toggleMusicBrainzSearchPanel,
+              icon: Icon(
+                _isMusicBrainzSearchExpanded
+                    ? AppIcons.pick(AppIcons.search, Icons.search_off_rounded)
+                    : AppIcons.pick(AppIcons.search, Icons.search_rounded),
+                color: _hasMusicBrainzSearchQuery
+                    ? const Color(0xFF46D27A)
+                    : (isDark
+                        ? Colors.white70
+                        : theme.colorScheme.onSurfaceVariant),
+              ),
+              tooltip: _isMusicBrainzSearchExpanded
+                  ? l10n.closeSearch
+                  : l10n.searchReleaseTitles,
             ),
-            tooltip: _isMusicBrainzSearchExpanded
-                ? l10n.closeSearch
-                : l10n.searchReleaseTitles,
-          ),
-          IconButton(
-            onPressed: controller.isMusicBrainzLoading ? null : _loadMatches,
-            icon: Icon(
-              AppIcons.pick(AppIcons.refresh, Icons.refresh_rounded),
-              color: isDark
-                  ? Colors.white70
-                  : theme.colorScheme.onSurfaceVariant,
+            IconButton(
+              onPressed: controller.isMusicBrainzLoading ? null : _loadMatches,
+              icon: Icon(
+                AppIcons.pick(AppIcons.refresh, Icons.refresh_rounded),
+                color: isDark
+                    ? Colors.white70
+                    : theme.colorScheme.onSurfaceVariant,
+              ),
+              tooltip: l10n.refreshResults,
             ),
-            tooltip: l10n.refreshResults,
-          ),
-        ],
-      ),
-      overlay: controller.isApplying
-          ? ColoredBox(
-              color: Colors.black.withValues(alpha: 0.35),
-              child: const Center(child: CircularProgressIndicator()),
-            )
-          : null,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          if (_isMusicBrainzSearchExpanded) ...[
-            _buildSearchField(context, l10n, theme, isDark),
-            const SizedBox(height: 10),
           ],
-          _buildSummary(context, l10n, controller),
-          _buildDirectoryCoverOption(context, l10n),
-          const SizedBox(height: 14),
-          Expanded(child: _buildBody(context, l10n, controller)),
-        ],
+        ),
+        overlay: controller.isApplying
+            ? ColoredBox(
+                color: Colors.black.withValues(alpha: 0.35),
+                child: const Center(child: CircularProgressIndicator()),
+              )
+            : null,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (_isMusicBrainzSearchExpanded) ...[
+              _buildSearchField(context, l10n, theme, isDark),
+              const SizedBox(height: 10),
+            ],
+            _buildSummary(context, l10n, controller),
+            _buildDirectoryCoverOption(context, l10n),
+            const SizedBox(height: 14),
+            Expanded(child: _buildBody(context, l10n, controller)),
+          ],
+        ),
       ),
     );
   }

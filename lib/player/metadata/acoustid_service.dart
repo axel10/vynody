@@ -340,9 +340,12 @@ abstract class AcoustIDResult with _$AcoustIDResult {
 }
 
 class AcoustIDService {
-  AcoustIDService({required this.apiKey, MetadataDatabase? db})
-    : _client = NetworkClient.instance,
-      _db = db ?? MetadataDatabase();
+  AcoustIDService({
+    required this.apiKey,
+    MetadataDatabase? db,
+    NetworkClient? client,
+  }) : _client = client ?? NetworkClient.instance,
+       _db = db ?? MetadataDatabase();
 
   final String apiKey;
   final NetworkClient _client;
@@ -392,8 +395,15 @@ class AcoustIDService {
 
   Future<Uint8List?> downloadCoverBytes({
     required List<String?> candidateUrls,
+    CancelToken? cancelToken,
   }) async {
     for (final url in candidateUrls) {
+      if (cancelToken?.isCancelled == true) {
+        throw DioException.requestCancelled(
+          requestOptions: RequestOptions(path: url ?? ''),
+          reason: cancelToken?.cancelError?.error,
+        );
+      }
       if (!_hasMeaningfulText(url)) continue;
       try {
         final response = await _client.get<List<int>>(
@@ -402,12 +412,22 @@ class AcoustIDService {
             responseType: ResponseType.bytes,
             headers: {'Accept': 'image/jpeg, image/png, image/*, */*'},
           ),
+          cancelToken: cancelToken,
         );
         final data = response.data;
         if (data != null && data.isNotEmpty) {
           return Uint8List.fromList(data);
         }
       } catch (e) {
+        if (e is DioException && e.type == DioExceptionType.cancel) {
+          rethrow;
+        }
+        if (cancelToken?.isCancelled == true) {
+          throw DioException.requestCancelled(
+            requestOptions: RequestOptions(path: url!),
+            reason: cancelToken?.cancelError?.error,
+          );
+        }
         debugPrint('AcoustID: Cover download failed for $url: $e');
       }
     }

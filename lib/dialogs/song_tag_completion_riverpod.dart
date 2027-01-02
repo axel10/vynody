@@ -50,6 +50,7 @@ class SongTagCompletionController extends ChangeNotifier {
 
   int _musicBrainzQueryRevision = 0;
   CancelToken? _musicBrainzCancelToken;
+  CancelToken? _applyCancelToken;
   bool _disposed = false;
 
   void _emit() {
@@ -58,11 +59,18 @@ class SongTagCompletionController extends ChangeNotifier {
     }
   }
 
+  void cancelPendingApply() {
+    _applyCancelToken?.cancel('cancelled');
+    _applyCancelToken = null;
+  }
+
   @override
   void dispose() {
     _disposed = true;
     _musicBrainzCancelToken?.cancel('disposed');
     _musicBrainzCancelToken = null;
+    _applyCancelToken?.cancel('disposed');
+    _applyCancelToken = null;
     super.dispose();
   }
 
@@ -184,6 +192,9 @@ class SongTagCompletionController extends ChangeNotifier {
   }) async {
     if (_disposed || isApplying) return null;
 
+    final cancelToken = CancelToken();
+    _applyCancelToken = cancelToken;
+
     isApplying = true;
     errorMessage = null;
     _emit();
@@ -191,7 +202,15 @@ class SongTagCompletionController extends ChangeNotifier {
     try {
       final coverArtBytes = await acoustidService.downloadCoverBytes(
         candidateUrls: [coverLargeUrl, coverThumbnailUrl],
+        cancelToken: cancelToken,
       );
+      if (_disposed || cancelToken.isCancelled) {
+        if (!_disposed) {
+          isApplying = false;
+          _emit();
+        }
+        return null;
+      }
       final durationMillis = recording.durationMillis ?? fallbackDurationMillis;
       final saved = await MetadataHelper.saveSelectedSongMetadata(
         filePath: songPath,
@@ -244,12 +263,29 @@ class SongTagCompletionController extends ChangeNotifier {
       isApplying = false;
       _emit();
       return result;
+    } on DioException catch (e) {
+      if (e.type == DioExceptionType.cancel) {
+        if (!_disposed) {
+          isApplying = false;
+          _emit();
+        }
+        return null;
+      }
+      if (_disposed) return null;
+      isApplying = false;
+      errorMessage = _l10n().saveFailed;
+      _emit();
+      return null;
     } catch (e) {
       if (_disposed) return null;
       isApplying = false;
       errorMessage = _l10n().saveFailed;
       _emit();
       return null;
+    } finally {
+      if (identical(_applyCancelToken, cancelToken)) {
+        _applyCancelToken = null;
+      }
     }
   }
 
@@ -261,6 +297,9 @@ class SongTagCompletionController extends ChangeNotifier {
     bool writeToFile = false,
   }) async {
     if (_disposed || isApplying) return null;
+
+    final cancelToken = CancelToken();
+    _applyCancelToken = cancelToken;
 
     isApplying = true;
     errorMessage = null;
@@ -274,18 +313,36 @@ class SongTagCompletionController extends ChangeNotifier {
         fallbackDurationMillis: fallbackDurationMillis,
         existingMetadata: existingMetadata,
         writeToFile: writeToFile,
+        cancelToken: cancelToken,
       );
 
       if (_disposed) return null;
       isApplying = false;
       _emit();
       return result;
+    } on DioException catch (e) {
+      if (e.type == DioExceptionType.cancel) {
+        if (!_disposed) {
+          isApplying = false;
+          _emit();
+        }
+        return null;
+      }
+      if (_disposed) return null;
+      isApplying = false;
+      errorMessage = _l10n().saveFailed;
+      _emit();
+      return null;
     } catch (e) {
       if (_disposed) return null;
       isApplying = false;
       errorMessage = _l10n().saveFailed;
       _emit();
       return null;
+    } finally {
+      if (identical(_applyCancelToken, cancelToken)) {
+        _applyCancelToken = null;
+      }
     }
   }
 
@@ -301,6 +358,9 @@ class SongTagCompletionController extends ChangeNotifier {
     if (_disposed || siblingSongs.isEmpty || artworkBytes.isEmpty) {
       return const [];
     }
+
+    final cancelToken = CancelToken();
+    _applyCancelToken = cancelToken;
 
     isApplying = true;
     _emit();
@@ -322,7 +382,7 @@ class SongTagCompletionController extends ChangeNotifier {
 
       final updatedSiblings = <SongMetadata>[];
       for (final sibling in siblingSongs) {
-        if (_disposed) break;
+        if (_disposed || cancelToken.isCancelled) break;
         final isWritable = writeToFile && isMetadataWritable(sibling.path);
         var canWriteThisFile = isWritable;
         String? effectiveMediaUri;
@@ -380,6 +440,10 @@ class SongTagCompletionController extends ChangeNotifier {
         _emit();
       }
       return const [];
+    } finally {
+      if (identical(_applyCancelToken, cancelToken)) {
+        _applyCancelToken = null;
+      }
     }
   }
 }
