@@ -1570,13 +1570,13 @@ class AppLocalizationsDe extends AppLocalizations {
   String get exportArtworkFailed => 'Cover-Export fehlgeschlagen';
 
   @override
-  String get importArtwork => '导入封面';
+  String get importArtwork => 'Cover importieren';
 
   @override
-  String get importArtworkSuccess => '封面已成功导入';
+  String get importArtworkSuccess => 'Cover erfolgreich importiert';
 
   @override
-  String get importArtworkFailed => '导入封面失败';
+  String get importArtworkFailed => 'Cover konnte nicht importiert werden';
 
   @override
   String get editSongTagsDescription =>
@@ -7221,318 +7221,334 @@ class AppLocalizationsDe extends AppLocalizations {
       'Tippen Sie auf „Verbindung testen“, um den Systembrowser zu öffnen und Ihr Konto zu autorisieren. Das Token wird verschlüsselt auf diesem Gerät gespeichert. Sie können auch jetzt speichern und beim ersten Backup oder bei der ersten Wiederherstellung autorisieren.';
 
   @override
-  String get aiPaletteSettingsGroup => 'AI 配色建议';
+  String get aiPaletteSettingsGroup => 'KI-Palettenvorschläge';
 
   @override
-  String get aiPaletteModelTitle => '视觉识别模型';
+  String get aiPaletteModelTitle => 'Vision-Modell';
 
   @override
-  String get aiPaletteNotConfiguredStatus => '尚未配置可用模型';
+  String get aiPaletteNotConfiguredStatus => 'Nicht konfiguriert';
 
   @override
   String get aiPaletteVisionModelHint =>
-      '请选择支持图像识别的多模态模型；若已配置 AI 歌词服务商，可直接复用现有凭据。';
+      'Wählen Sie ein multimodales Modell mit Bildverständnis. Bestehende Zugangsdaten des KI-Liedtext-Anbieters können wiederverwendet werden.';
 
   @override
-  String get aiPaletteConfigure => '配置';
+  String get aiPaletteConfigure => 'Konfigurieren';
 
   @override
-  String get aiPaletteMenuAction => 'AI 配色建议';
+  String get aiPaletteMenuAction => 'KI-Palettenvorschläge';
 
   @override
-  String get aiPaletteSuggestionTitle => 'AI 配色建议';
+  String get aiPaletteSuggestionTitle => 'KI-Palettenvorschläge';
 
   @override
-  String get aiPaletteNoCover => '当前曲目暂无可用封面，无法生成配色建议。';
+  String get aiPaletteNoCover =>
+      'Für diesen Titel ist kein Cover verfügbar, um Palettenvorschläge zu erstellen.';
 
   @override
-  String get aiPaletteGenerating => '正在解析封面色彩与构图，构思暗调与亮调多套配色方案…';
+  String get aiPaletteGenerating =>
+      'Cover wird analysiert und dunkle sowie helle Paletten werden erstellt…';
 
   @override
-  String get aiPaletteGenerateFailed => '配色方案生成失败';
+  String get aiPaletteGenerateFailed =>
+      'Palettenvorschläge konnten nicht erstellt werden';
 
   @override
-  String get aiPalettePreviewHint => '点击下方方案可实时预览播放页背景效果，确认后点击「应用配色」保存。';
+  String get aiPalettePreviewHint =>
+      'Wählen Sie eine Option für die Live-Vorschau im Hintergrund und klicken Sie anschließend auf „Palette anwenden“.';
 
   @override
-  String get aiPaletteMeshLabel => '流变背景（4 色）';
+  String get aiPaletteMeshLabel => 'Mesh-Verlauf (4 Farben)';
 
   @override
-  String get aiPaletteBlendedLandscapeLabel => '融合封面 · 横屏';
+  String get aiPaletteBlendedLandscapeLabel => 'Verschmolzen · Querformat';
 
   @override
-  String get aiPaletteBlendedPortraitLabel => '融合封面 · 竖屏';
+  String get aiPaletteBlendedPortraitLabel => 'Verschmolzen · Hochformat';
 
   @override
-  String get aiPaletteApplyToSameAlbum => '同时应用至同专辑曲目';
+  String get aiPaletteApplyToSameAlbum =>
+      'Auch auf Titel im selben Album anwenden';
 
   @override
-  String get aiPaletteApplyScopeLabel => '应用范围';
+  String get aiPaletteApplyScopeLabel => 'Anwenden auf';
 
   @override
-  String get aiPaletteScopeMesh => '动态流变';
+  String get aiPaletteScopeMesh => 'Dynamisches Mesh';
 
   @override
-  String get aiPaletteScopeBlended => '融合封面';
+  String get aiPaletteScopeBlended => 'Verschmolzenes Cover';
 
   @override
-  String get aiPaletteSchemePanelAction => '配色方案';
+  String get aiPaletteSchemePanelAction => 'Farbschemata';
 
   @override
-  String get aiPaletteSchemePanelTitle => '配色方案';
+  String get aiPaletteSchemePanelTitle => 'Farbschemata';
 
   @override
   String get aiPaletteSchemePanelHint =>
-      '可分别为不同背景模式选择算法取色、手动自定义配色或已生成的 AI 配色，互不影响。';
+      'Wählen Sie für jeden Hintergrundmodus unabhängig zwischen automatischer Extraktion, eigener Palette und gespeicherten KI-Paletten.';
 
   @override
   String get paletteSchemePanelHintNoAi =>
       'Wählen Sie für jeden Hintergrundmodus unabhängig zwischen algorithmischer Extraktion und Ihrer benutzerdefinierten Farbpalette.';
 
   @override
-  String get aiPaletteAlgorithmSchemeTitle => '算法配色';
+  String get aiPaletteAlgorithmSchemeTitle => 'Algorithmische Palette';
 
   @override
-  String get aiPaletteAlgorithmSchemeDesc => '依据封面主色调与边缘色彩自动提取';
+  String get aiPaletteAlgorithmSchemeDesc =>
+      'Automatisch aus Cover-Tönen und Randfarben extrahiert';
 
   @override
-  String get aiPaletteAiSchemeTitle => 'AI 配色';
+  String get aiPaletteAiSchemeTitle => 'KI-Palette';
 
   @override
-  String get aiPaletteNotGeneratedForMode => '该背景模式尚未生成 AI 配色';
+  String get aiPaletteNotGeneratedForMode =>
+      'Für diesen Modus wurde noch keine KI-Palette erstellt';
 
   @override
-  String get aiPaletteGenerateNow => '立即生成';
+  String get aiPaletteGenerateNow => 'Jetzt erstellen';
 
   @override
-  String get aiPaletteSchemeSwitchedSuccess => '已更新配色方案';
+  String get aiPaletteSchemeSwitchedSuccess => 'Farbschema aktualisiert';
 
   @override
-  String get aiPaletteToneDark => '暗调';
+  String get aiPaletteToneDark => 'Dunkel';
 
   @override
-  String get aiPaletteToneBright => '亮调';
+  String get aiPaletteToneBright => 'Hell';
 
   @override
-  String get aiPaletteToneDarkGroup => '暗调方案';
+  String get aiPaletteToneDarkGroup => 'Dunkle Schemata';
 
   @override
-  String get aiPaletteToneBrightGroup => '亮调方案';
+  String get aiPaletteToneBrightGroup => 'Helle Schemata';
 
   @override
-  String get aiPalettePrimaryBadge => '首选';
+  String get aiPalettePrimaryBadge => 'Primär';
 
   @override
-  String get aiPaletteAlternativeBadge => '备选';
+  String get aiPaletteAlternativeBadge => 'Alternativ';
 
   @override
   String aiPaletteSchemeSwitchedAlbum(int count) {
-    return '已为同专辑 $count 首曲目更新配色方案';
+    return 'Farbschema für $count Titel in diesem Album aktualisiert';
   }
 
   @override
-  String get aiPaletteRegenerate => '重新生成';
+  String get aiPaletteRegenerate => 'Neu generieren';
 
   @override
-  String get aiPaletteApply => '应用配色';
+  String get aiPaletteApply => 'Palette anwenden';
 
   @override
-  String get aiPaletteOverwriteConfirmTitle => '已有 AI 配色方案';
+  String get aiPaletteOverwriteConfirmTitle => 'Vorhandene KI-Palette';
 
   @override
   String get aiPaletteOverwriteConfirmMessage =>
-      '当前封面已保存 AI 配色方案。重新生成并在应用配色后，将覆盖原有 AI 配色方案；若仅预览后取消，原有方案仍会保留。';
+      'Für dieses Cover sind bereits KI-Paletten gespeichert. Durch erneutes Generieren und Anwenden werden die vorhandenen Schemata überschrieben. Ein Abbruch nach der Vorschau behält die aktuellen Schemata bei.';
 
   @override
-  String get aiPaletteViewExistingAction => '查看已有配色';
+  String get aiPaletteViewExistingAction => 'Gespeicherte Schemata ansehen';
 
   @override
-  String get aiPaletteContinueGenerateAction => '继续生成';
+  String get aiPaletteContinueGenerateAction => 'Weiter generieren';
 
   @override
-  String get aiPaletteAppliedSuccess => '已应用所选 AI 配色方案';
+  String get aiPaletteAppliedSuccess => 'Ausgewählte KI-Palette angewendet';
 
   @override
   String aiPaletteAppliedToAlbum(int count) {
-    return '已将所选 AI 配色方案应用至同专辑 $count 首曲目';
+    return 'Ausgewählte KI-Palette auf $count Titel in diesem Album angewendet';
   }
 
   @override
-  String get aiPaletteResetToDefault => '恢复默认取色';
+  String get aiPaletteResetToDefault => 'Standardpalette wiederherstellen';
 
   @override
-  String get aiPaletteResetSuccess => '已恢复默认算法取色';
+  String get aiPaletteResetSuccess =>
+      'Standardmäßig extrahierte Palette wiederhergestellt';
 
   @override
-  String get aiPaletteResetFailed => '未能恢复默认取色，请确认封面文件可访问。';
+  String get aiPaletteResetFailed =>
+      'Standardpalette konnte nicht wiederhergestellt werden. Bitte prüfen Sie den Zugriff auf das Cover.';
 
   @override
-  String get enableAiPaletteTitle => '启用 AI 配色建议';
+  String get enableAiPaletteTitle => 'KI-Palettenvorschläge aktivieren';
 
   @override
   String get aiPaletteEnabledDescription =>
       'Experimentell. Wenn aktiviert, erscheint die KI-Farbpalettenerstellung in den Wiedergabemenüs und im Farbschemapanel. Die ästhetische Qualität variiert je nach Visionsmodell, und die Kosten für Bildanalysen können höher sein.';
 
   @override
-  String get whatIsAiPaletteTitle => '什么是 AI 配色建议？';
+  String get whatIsAiPaletteTitle => 'Was sind KI-Palettenvorschläge?';
 
   @override
   String get aiPaletteIntroDescription =>
-      '当您对当前曲目的自动取色效果不满意时，AI 配色建议可将专辑封面与真实边缘采样色提交至视觉模型，一次生成深邃暗调与明快亮调两套流变背景及横竖屏融合封面方案，供您预览并择优应用。';
+      'Wenn die automatische Farbextraktion nicht überzeugt, sendet diese Funktion das Albumcover und abgetastete Randfarben an ein Vision-Modell, um zwei kontrastreiche Schemata – eines dunkel und atmosphärisch, eines hell und luftig – für das Mesh- sowie das verschmolzene Hintergrundbild vorzuschlagen.';
 
   @override
-  String get paletteCustomSchemeTitle => '手动配色';
+  String get paletteCustomSchemeTitle => 'Eigene Palette';
 
   @override
-  String get paletteCustomSchemeDesc => '从封面取色或输入色号自定义背景色彩';
+  String get paletteCustomSchemeDesc =>
+      'Farben vom Cover aufnehmen oder Hex-Codes eingeben';
 
   @override
-  String get paletteCustomNotConfigured => '该背景模式尚未自定义配色';
+  String get paletteCustomNotConfigured =>
+      'Für diesen Modus ist noch keine eigene Palette konfiguriert';
 
   @override
-  String get paletteCustomPickAction => '手动取色';
+  String get paletteCustomPickAction => 'Farben wählen';
 
   @override
-  String get paletteCustomEditAction => '编辑配色';
+  String get paletteCustomEditAction => 'Bearbeiten';
 
   @override
-  String get paletteCustomEditorTitle => '手动取色';
+  String get paletteCustomEditorTitle => 'Manueller Farbwähler';
 
   @override
-  String get paletteCustomCoverHint => '点击或拖动封面任意位置即可实时取色';
+  String get paletteCustomCoverHint =>
+      'Klicken oder ziehen Sie auf dem Cover, um eine Farbe aufzunehmen';
 
   @override
-  String get paletteCustomNoCoverHint => '当前曲目暂无可用封面，可直接输入色号或使用色盘调色';
+  String get paletteCustomNoCoverHint =>
+      'Kein Cover verfügbar. Geben Sie einen Hex-Code ein oder nutzen Sie das Farbrad.';
 
   @override
-  String get paletteCustomHexLabel => '十六进制色号';
+  String get paletteCustomHexLabel => 'Hex-Farbe';
 
   @override
-  String get paletteCustomHexInvalid => '请输入 6 位十六进制色号，例如 #1E293B';
+  String get paletteCustomHexInvalid =>
+      'Geben Sie einen 6-stelligen Hex-Code ein, z. B. #1E293B';
 
   @override
-  String get paletteCustomColorWheel => '色盘微调';
+  String get paletteCustomColorWheel => 'Farbrad';
 
   @override
   String paletteCustomMeshSlot(int index) {
-    return '流变色 $index';
+    return 'Farbe $index';
   }
 
   @override
-  String get paletteCustomNearColor => '近端底色';
+  String get paletteCustomNearColor => 'Vordere Basisfarbe';
 
   @override
-  String get paletteCustomFarColor => '远端氛围色';
+  String get paletteCustomFarColor => 'Ferne Akzentfarbe';
 
   @override
-  String get paletteCustomConfirm => '使用此配色';
+  String get paletteCustomConfirm => 'Palette verwenden';
 
   @override
-  String get syncMetadataToDeviceAction => '同步元数据至该设备';
+  String get syncMetadataToDeviceAction => 'Metadaten an dieses Gerät senden';
 
   @override
   String metadataSyncDialogTitle(String deviceName) {
-    return '同步元数据至 $deviceName';
+    return 'Metadaten mit $deviceName synchronisieren';
   }
 
   @override
-  String get metadataSyncScopeLyrics => '歌词与译文';
+  String get metadataSyncScopeLyrics => 'Liedtexte & Übersetzungen';
 
   @override
-  String get metadataSyncScopePalettes => '封面配色方案';
+  String get metadataSyncScopePalettes => 'Cover-Paletten';
 
   @override
-  String get metadataSyncScopeArtwork => '自定义封面';
+  String get metadataSyncScopeArtwork => 'Eigene Cover';
 
   @override
-  String get metadataSyncScopeVideoCover => '视频封面';
+  String get metadataSyncScopeVideoCover => 'Video-Cover';
 
   @override
   String metadataSyncScopeSummary(int count, String size) {
-    return '$count 项 · 预计 $size';
+    return '$count Einträge · ca. $size';
   }
 
   @override
   String metadataSyncScopeSummaryWithBlobs(int count, int blobs, String size) {
-    return '$count 项 · $blobs 个文件 · 预计 $size';
+    return '$count Einträge · $blobs Dateien · ca. $size';
   }
 
   @override
-  String get metadataSyncEmbeddedArtworkHint => '含内嵌原图待提取';
+  String get metadataSyncEmbeddedArtworkHint =>
+      'inkl. eingebetteter Originale zur Extraktion';
 
   @override
-  String get metadataSyncEstimatedTotal => '预计传输总量';
+  String get metadataSyncEstimatedTotal => 'Geschätztes Übertragungsvolumen';
 
   @override
   String get metadataSyncEstimateFootnote =>
-      '预估值为本地候选上限，实际传输量在对端曲目匹配、冲突裁决与内容去重后会更小。';
+      'Schätzwerte stellen die lokale Obergrenze dar. Nach Abgleich, Konfliktlösung und Deduplizierung ist die tatsächliche Datenmenge geringer.';
 
   @override
   String get metadataSyncLegacyPeerHint =>
-      '对端设备版本较低，暂不支持配色、封面与视频同步，已自动降级为仅同步歌词。';
+      'Dieses Gerät nutzt ein älteres Synchronisationsprotokoll und kann keine Paletten, Cover oder Video-Cover empfangen. Es werden nur Liedtexte synchronisiert.';
 
   @override
-  String get metadataSyncStartAction => '开始同步';
+  String get metadataSyncStartAction => 'Synchronisation starten';
 
   @override
-  String get incomingMetadataSyncTitle => '收到元数据同步请求';
+  String get incomingMetadataSyncTitle =>
+      'Eingehende Metadaten-Synchronisation';
 
   @override
   String incomingMetadataSyncFrom(String senderName, int count, String size) {
-    return '$senderName 请求同步元数据（共 $count 项，预计上限 $size）';
+    return '$senderName möchte Metadaten synchronisieren ($count Einträge, ca. bis zu $size)';
   }
 
   @override
   String metadataSyncConflictTitle(String deviceName, int count) {
-    return '与 $deviceName 存在 $count 项冲突';
+    return '$count Konflikte mit $deviceName';
   }
 
   @override
   String get metadataSyncConflictHint =>
-      '请按类目选择处理方式，或展开列表逐条勾选（勾选表示以本机覆盖对端）。不同类目互不影响。';
+      'Wählen Sie eine Strategie pro Kategorie oder erweitern Sie die Liste für einzelne Einträge (markierte Einträge überschreiben das Zielgerät). Kategorien sind unabhängig.';
 
   @override
   String metadataSyncConflictSelectedCount(int selected, int total) {
-    return '覆盖 $selected/$total';
+    return 'Überschreiben $selected/$total';
   }
 
   @override
-  String get metadataSyncStrategySmart => '智能合并';
+  String get metadataSyncStrategySmart => 'Intelligentes Zusammenführen';
 
   @override
-  String get metadataSyncStrategyOverwriteAll => '全部覆盖';
+  String get metadataSyncStrategyOverwriteAll => 'Alle überschreiben';
 
   @override
-  String get metadataSyncStrategySkipAll => '全部跳过';
+  String get metadataSyncStrategySkipAll => 'Alle überspringen';
 
   @override
-  String get metadataSyncConflictSenderTime => '本机';
+  String get metadataSyncConflictSenderTime => 'Lokal';
 
   @override
-  String get metadataSyncConflictLocalTime => '对端';
+  String get metadataSyncConflictLocalTime => 'Zielgerät';
 
   @override
-  String get metadataSyncConflictAbort => '中止同步';
+  String get metadataSyncConflictAbort => 'Abbrechen';
 
   @override
-  String get metadataSyncConflictContinue => '继续同步';
+  String get metadataSyncConflictContinue => 'Fortfahren';
 
   @override
   String lanSyncMetadataReceived(int added, int updated, int skipped) {
-    return '已接收元数据：新增 $added，更新 $updated，跳过 $skipped';
+    return 'Metadaten empfangen: $added hinzugefügt, $updated aktualisiert, $skipped übersprungen';
   }
 
   @override
   String lanSyncMetadataSent(int added, int updated, int skipped) {
-    return '已同步元数据：新增 $added，更新 $updated，跳过 $skipped';
+    return 'Metadaten synchronisiert: $added hinzugefügt, $updated aktualisiert, $skipped übersprungen';
   }
 
   @override
-  String get lanSyncResultFailed => '失败';
+  String get lanSyncResultFailed => 'Fehlgeschlagen';
 
   @override
   String lanSyncResultFailedCount(int count) {
-    return '其中 $count 项传输或校验失败';
+    return '$count Einträge bei Übertragung oder Prüfung fehlgeschlagen';
   }
 
   @override
@@ -7544,7 +7560,7 @@ class AppLocalizationsDe extends AppLocalizations {
     int ambiguous,
     int failed,
   ) {
-    return '新增 $added · 更新 $updated · 跳过 $skipped · 未匹配 $missing · 多候选 $ambiguous · 失败 $failed';
+    return 'Hinzugefügt $added · Aktualisiert $updated · Übersprungen $skipped · Nicht gefunden $missing · Mehrdeutig $ambiguous · Fehlgeschlagen $failed';
   }
 
   @override

@@ -8719,6 +8719,15 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get exportArtworkFailed => '匯出封面失敗';
 
   @override
+  String get importArtwork => '匯入封面';
+
+  @override
+  String get importArtworkSuccess => '封面已成功匯入';
+
+  @override
+  String get importArtworkFailed => '匯入封面失敗';
+
+  @override
   String get editSongTagsDescription => '修改後會寫回來源檔案；目前格式無法寫入時自動儲存到 App。';
 
   @override
@@ -14004,11 +14013,330 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
       '點按「測試連線」會開啟系統瀏覽器完成帳號授權，授權權杖以加密方式儲存在本機；也可以直接儲存，在首次備份或還原時再授權。';
 
   @override
+  String get aiPaletteSettingsGroup => 'AI 配色建議';
+
+  @override
+  String get aiPaletteModelTitle => '視覺辨識模型';
+
+  @override
+  String get aiPaletteNotConfiguredStatus => '尚未設定可用模型';
+
+  @override
+  String get aiPaletteVisionModelHint =>
+      '請選擇支援影像辨識的多模態模型；若已設定 AI 歌詞服務商，可直接沿用現有憑證。';
+
+  @override
+  String get aiPaletteConfigure => '設定';
+
+  @override
+  String get aiPaletteMenuAction => 'AI 配色建議';
+
+  @override
+  String get aiPaletteSuggestionTitle => 'AI 配色建議';
+
+  @override
+  String get aiPaletteNoCover => '目前曲目暫無可用封面，無法產生配色建議。';
+
+  @override
+  String get aiPaletteGenerating => '正在解析封面色彩與構圖，構思暗調與亮調多套配色方案…';
+
+  @override
+  String get aiPaletteGenerateFailed => '配色方案產生失敗';
+
+  @override
+  String get aiPalettePreviewHint => '點選下方方案可即時預覽播放頁背景效果，確認後點選「套用配色」儲存。';
+
+  @override
+  String get aiPaletteMeshLabel => '流變背景（4 色）';
+
+  @override
+  String get aiPaletteBlendedLandscapeLabel => '融合封面 · 橫向';
+
+  @override
+  String get aiPaletteBlendedPortraitLabel => '融合封面 · 直向';
+
+  @override
+  String get aiPaletteApplyToSameAlbum => '同時套用至同專輯曲目';
+
+  @override
+  String get aiPaletteApplyScopeLabel => '套用範圍';
+
+  @override
+  String get aiPaletteScopeMesh => '動態流變';
+
+  @override
+  String get aiPaletteScopeBlended => '融合封面';
+
+  @override
+  String get aiPaletteSchemePanelAction => '配色方案';
+
+  @override
+  String get aiPaletteSchemePanelTitle => '配色方案';
+
+  @override
+  String get aiPaletteSchemePanelHint =>
+      '可分別為不同背景模式選擇演算法取色、手動自訂配色或已產生的 AI 配色，互不影響。';
+
+  @override
   String get paletteSchemePanelHintNoAi => '可分別為不同背景模式選擇演算法取色或手動自訂配色，互不影響。';
+
+  @override
+  String get aiPaletteAlgorithmSchemeTitle => '演算法配色';
+
+  @override
+  String get aiPaletteAlgorithmSchemeDesc => '依據封面主色調與邊緣色彩自動擷取';
+
+  @override
+  String get aiPaletteAiSchemeTitle => 'AI 配色';
+
+  @override
+  String get aiPaletteNotGeneratedForMode => '此背景模式尚未產生 AI 配色';
+
+  @override
+  String get aiPaletteGenerateNow => '立即產生';
+
+  @override
+  String get aiPaletteSchemeSwitchedSuccess => '已更新配色方案';
+
+  @override
+  String get aiPaletteToneDark => '暗調';
+
+  @override
+  String get aiPaletteToneBright => '亮調';
+
+  @override
+  String get aiPaletteToneDarkGroup => '暗調方案';
+
+  @override
+  String get aiPaletteToneBrightGroup => '亮調方案';
+
+  @override
+  String get aiPalettePrimaryBadge => '首選';
+
+  @override
+  String get aiPaletteAlternativeBadge => '備選';
+
+  @override
+  String aiPaletteSchemeSwitchedAlbum(int count) {
+    return '已為同專輯 $count 首曲目更新配色方案';
+  }
+
+  @override
+  String get aiPaletteRegenerate => '重新產生';
+
+  @override
+  String get aiPaletteApply => '套用配色';
+
+  @override
+  String get aiPaletteOverwriteConfirmTitle => '已有 AI 配色方案';
+
+  @override
+  String get aiPaletteOverwriteConfirmMessage =>
+      '目前封面已儲存 AI 配色方案。重新產生並在套用配色後，將覆蓋原有 AI 配色方案；若僅預覽後取消，原有方案仍會保留。';
+
+  @override
+  String get aiPaletteViewExistingAction => '查看已有配色';
+
+  @override
+  String get aiPaletteContinueGenerateAction => '繼續產生';
+
+  @override
+  String get aiPaletteAppliedSuccess => '已套用所選 AI 配色方案';
+
+  @override
+  String aiPaletteAppliedToAlbum(int count) {
+    return '已將所選 AI 配色方案套用至同專輯 $count 首曲目';
+  }
+
+  @override
+  String get aiPaletteResetToDefault => '恢復預設取色';
+
+  @override
+  String get aiPaletteResetSuccess => '已恢復預設演算法取色';
+
+  @override
+  String get aiPaletteResetFailed => '未能恢復預設取色，請確認封面檔案可存取。';
+
+  @override
+  String get enableAiPaletteTitle => '啟用 AI 配色建議';
 
   @override
   String get aiPaletteEnabledDescription =>
       '實驗性功能。開啟後可在播放頁選單與配色方案面板中使用視覺模型產生背景配色；不同模型審美差異較大且識圖呼叫成本較高。';
+
+  @override
+  String get whatIsAiPaletteTitle => '什麼是 AI 配色建議？';
+
+  @override
+  String get aiPaletteIntroDescription =>
+      '當您對目前曲目的自動取色效果不滿意時，AI 配色建議可將專輯封面與真實邊緣取樣色提交至視覺模型，一次產生深邃暗調與明快亮調兩套流變背景及橫直向融合封面方案，供您預覽並擇優套用。';
+
+  @override
+  String get paletteCustomSchemeTitle => '手動配色';
+
+  @override
+  String get paletteCustomSchemeDesc => '從封面取色或輸入色碼自訂背景色彩';
+
+  @override
+  String get paletteCustomNotConfigured => '此背景模式尚未自訂配色';
+
+  @override
+  String get paletteCustomPickAction => '手動取色';
+
+  @override
+  String get paletteCustomEditAction => '編輯配色';
+
+  @override
+  String get paletteCustomEditorTitle => '手動取色';
+
+  @override
+  String get paletteCustomCoverHint => '點選或拖曳封面任意位置即可即時取色';
+
+  @override
+  String get paletteCustomNoCoverHint => '目前曲目暫無可用封面，可直接輸入色碼或使用色盤調色';
+
+  @override
+  String get paletteCustomHexLabel => '十六進位色碼';
+
+  @override
+  String get paletteCustomHexInvalid => '請輸入 6 位十六進位色碼，例如 #1E293B';
+
+  @override
+  String get paletteCustomColorWheel => '色盤微調';
+
+  @override
+  String paletteCustomMeshSlot(int index) {
+    return '流變色 $index';
+  }
+
+  @override
+  String get paletteCustomNearColor => '近端底色';
+
+  @override
+  String get paletteCustomFarColor => '遠端氛圍色';
+
+  @override
+  String get paletteCustomConfirm => '使用此配色';
+
+  @override
+  String get syncMetadataToDeviceAction => '同步中繼資料至此裝置';
+
+  @override
+  String metadataSyncDialogTitle(String deviceName) {
+    return '同步中繼資料至 $deviceName';
+  }
+
+  @override
+  String get metadataSyncScopeLyrics => '歌詞與譯文';
+
+  @override
+  String get metadataSyncScopePalettes => '封面配色方案';
+
+  @override
+  String get metadataSyncScopeArtwork => '自訂封面';
+
+  @override
+  String get metadataSyncScopeVideoCover => '影片封面';
+
+  @override
+  String metadataSyncScopeSummary(int count, String size) {
+    return '$count 項 · 預計 $size';
+  }
+
+  @override
+  String metadataSyncScopeSummaryWithBlobs(int count, int blobs, String size) {
+    return '$count 項 · $blobs 個檔案 · 預計 $size';
+  }
+
+  @override
+  String get metadataSyncEmbeddedArtworkHint => '含內嵌原圖待擷取';
+
+  @override
+  String get metadataSyncEstimatedTotal => '預計傳輸總量';
+
+  @override
+  String get metadataSyncEstimateFootnote =>
+      '預估值為本機候選上限，實際傳輸量在對端曲目比對、衝突裁決與內容去重後會更小。';
+
+  @override
+  String get metadataSyncLegacyPeerHint =>
+      '對端裝置版本較低，暫不支援配色、封面與影片同步，已自動降級為僅同步歌詞。';
+
+  @override
+  String get metadataSyncStartAction => '開始同步';
+
+  @override
+  String get incomingMetadataSyncTitle => '收到中繼資料同步請求';
+
+  @override
+  String incomingMetadataSyncFrom(String senderName, int count, String size) {
+    return '$senderName 請求同步中繼資料（共 $count 項，預計上限 $size）';
+  }
+
+  @override
+  String metadataSyncConflictTitle(String deviceName, int count) {
+    return '與 $deviceName 存在 $count 項衝突';
+  }
+
+  @override
+  String get metadataSyncConflictHint =>
+      '請依類目選擇處理方式，或展開列表逐筆勾選（勾選表示以本機覆蓋對端）。不同類目互不影響。';
+
+  @override
+  String metadataSyncConflictSelectedCount(int selected, int total) {
+    return '覆蓋 $selected/$total';
+  }
+
+  @override
+  String get metadataSyncStrategySmart => '智慧合併';
+
+  @override
+  String get metadataSyncStrategyOverwriteAll => '全部覆蓋';
+
+  @override
+  String get metadataSyncStrategySkipAll => '全部略過';
+
+  @override
+  String get metadataSyncConflictSenderTime => '本機';
+
+  @override
+  String get metadataSyncConflictLocalTime => '對端';
+
+  @override
+  String get metadataSyncConflictAbort => '中止同步';
+
+  @override
+  String get metadataSyncConflictContinue => '繼續同步';
+
+  @override
+  String lanSyncMetadataReceived(int added, int updated, int skipped) {
+    return '已接收中繼資料：新增 $added，更新 $updated，略過 $skipped';
+  }
+
+  @override
+  String lanSyncMetadataSent(int added, int updated, int skipped) {
+    return '已同步中繼資料：新增 $added，更新 $updated，略過 $skipped';
+  }
+
+  @override
+  String get lanSyncResultFailed => '失敗';
+
+  @override
+  String lanSyncResultFailedCount(int count) {
+    return '其中 $count 項傳輸或驗證失敗';
+  }
+
+  @override
+  String lanSyncScopeBreakdown(
+    int added,
+    int updated,
+    int skipped,
+    int missing,
+    int ambiguous,
+    int failed,
+  ) {
+    return '新增 $added · 更新 $updated · 略過 $skipped · 未比對 $missing · 多候選 $ambiguous · 失敗 $failed';
+  }
 
   @override
   String get searchSettingsHint => '搜尋設定項目';

@@ -1571,13 +1571,13 @@ class AppLocalizationsFr extends AppLocalizations {
   String get exportArtworkFailed => 'Échec de l\'exportation de la pochette';
 
   @override
-  String get importArtwork => '导入封面';
+  String get importArtwork => 'Importer la pochette';
 
   @override
-  String get importArtworkSuccess => '封面已成功导入';
+  String get importArtworkSuccess => 'Pochette importée avec succès';
 
   @override
-  String get importArtworkFailed => '导入封面失败';
+  String get importArtworkFailed => 'Échec de l’importation de la pochette';
 
   @override
   String get editSongTagsDescription =>
@@ -7247,318 +7247,335 @@ class AppLocalizationsFr extends AppLocalizations {
       'Appuyez sur « Tester la connexion » pour ouvrir le navigateur système et autoriser votre compte. Le jeton d’autorisation est stocké chiffré sur cet appareil. Vous pouvez aussi enregistrer maintenant et autoriser lors de la première sauvegarde ou restauration.';
 
   @override
-  String get aiPaletteSettingsGroup => 'AI 配色建议';
+  String get aiPaletteSettingsGroup => 'Suggestions de palette IA';
 
   @override
-  String get aiPaletteModelTitle => '视觉识别模型';
+  String get aiPaletteModelTitle => 'Modèle de vision';
 
   @override
-  String get aiPaletteNotConfiguredStatus => '尚未配置可用模型';
+  String get aiPaletteNotConfiguredStatus => 'Non configuré';
 
   @override
   String get aiPaletteVisionModelHint =>
-      '请选择支持图像识别的多模态模型；若已配置 AI 歌词服务商，可直接复用现有凭据。';
+      'Sélectionnez un modèle multimodal compatible avec la reconnaissance d’images. Les identifiants du fournisseur de paroles IA peuvent être réutilisés.';
 
   @override
-  String get aiPaletteConfigure => '配置';
+  String get aiPaletteConfigure => 'Configurer';
 
   @override
-  String get aiPaletteMenuAction => 'AI 配色建议';
+  String get aiPaletteMenuAction => 'Suggestions de palette IA';
 
   @override
-  String get aiPaletteSuggestionTitle => 'AI 配色建议';
+  String get aiPaletteSuggestionTitle => 'Suggestions de palette IA';
 
   @override
-  String get aiPaletteNoCover => '当前曲目暂无可用封面，无法生成配色建议。';
+  String get aiPaletteNoCover =>
+      'Aucune pochette disponible pour ce titre afin de générer des suggestions de palette.';
 
   @override
-  String get aiPaletteGenerating => '正在解析封面色彩与构图，构思暗调与亮调多套配色方案…';
+  String get aiPaletteGenerating =>
+      'Analyse de la pochette et création de palettes sombres et claires…';
 
   @override
-  String get aiPaletteGenerateFailed => '配色方案生成失败';
+  String get aiPaletteGenerateFailed =>
+      'Échec de la génération des suggestions de palette';
 
   @override
-  String get aiPalettePreviewHint => '点击下方方案可实时预览播放页背景效果，确认后点击「应用配色」保存。';
+  String get aiPalettePreviewHint =>
+      'Sélectionnez une option pour la prévisualiser en direct derrière cette boîte de dialogue, puis choisissez « Appliquer la palette ».';
 
   @override
-  String get aiPaletteMeshLabel => '流变背景（4 色）';
+  String get aiPaletteMeshLabel => 'Dégradé en maillage (4 couleurs)';
 
   @override
-  String get aiPaletteBlendedLandscapeLabel => '融合封面 · 横屏';
+  String get aiPaletteBlendedLandscapeLabel => 'Fusionnée · Paysage';
 
   @override
-  String get aiPaletteBlendedPortraitLabel => '融合封面 · 竖屏';
+  String get aiPaletteBlendedPortraitLabel => 'Fusionnée · Portrait';
 
   @override
-  String get aiPaletteApplyToSameAlbum => '同时应用至同专辑曲目';
+  String get aiPaletteApplyToSameAlbum =>
+      'Appliquer aussi aux titres du même album';
 
   @override
-  String get aiPaletteApplyScopeLabel => '应用范围';
+  String get aiPaletteApplyScopeLabel => 'Appliquer à';
 
   @override
-  String get aiPaletteScopeMesh => '动态流变';
+  String get aiPaletteScopeMesh => 'Maillage dynamique';
 
   @override
-  String get aiPaletteScopeBlended => '融合封面';
+  String get aiPaletteScopeBlended => 'Pochette fusionnée';
 
   @override
-  String get aiPaletteSchemePanelAction => '配色方案';
+  String get aiPaletteSchemePanelAction => 'Jeux de couleurs';
 
   @override
-  String get aiPaletteSchemePanelTitle => '配色方案';
+  String get aiPaletteSchemePanelTitle => 'Jeux de couleurs';
 
   @override
   String get aiPaletteSchemePanelHint =>
-      '可分别为不同背景模式选择算法取色、手动自定义配色或已生成的 AI 配色，互不影响。';
+      'Choisissez indépendamment entre l’extraction algorithmique, votre palette personnalisée et les palettes IA enregistrées pour chaque mode d’arrière-plan.';
 
   @override
   String get paletteSchemePanelHintNoAi =>
       'Choisissez indépendamment entre l’extraction algorithmique et votre palette personnalisée pour chaque mode d’arrière-plan.';
 
   @override
-  String get aiPaletteAlgorithmSchemeTitle => '算法配色';
+  String get aiPaletteAlgorithmSchemeTitle => 'Palette algorithmique';
 
   @override
-  String get aiPaletteAlgorithmSchemeDesc => '依据封面主色调与边缘色彩自动提取';
+  String get aiPaletteAlgorithmSchemeDesc =>
+      'Extraite automatiquement des tons et des bords de la pochette';
 
   @override
-  String get aiPaletteAiSchemeTitle => 'AI 配色';
+  String get aiPaletteAiSchemeTitle => 'Palette IA';
 
   @override
-  String get aiPaletteNotGeneratedForMode => '该背景模式尚未生成 AI 配色';
+  String get aiPaletteNotGeneratedForMode =>
+      'Aucune palette IA générée pour ce mode pour l’instant';
 
   @override
-  String get aiPaletteGenerateNow => '立即生成';
+  String get aiPaletteGenerateNow => 'Générer maintenant';
 
   @override
-  String get aiPaletteSchemeSwitchedSuccess => '已更新配色方案';
+  String get aiPaletteSchemeSwitchedSuccess => 'Jeu de couleurs mis à jour';
 
   @override
-  String get aiPaletteToneDark => '暗调';
+  String get aiPaletteToneDark => 'Sombre';
 
   @override
-  String get aiPaletteToneBright => '亮调';
+  String get aiPaletteToneBright => 'Clair';
 
   @override
-  String get aiPaletteToneDarkGroup => '暗调方案';
+  String get aiPaletteToneDarkGroup => 'Jeux sombres';
 
   @override
-  String get aiPaletteToneBrightGroup => '亮调方案';
+  String get aiPaletteToneBrightGroup => 'Jeux clairs';
 
   @override
-  String get aiPalettePrimaryBadge => '首选';
+  String get aiPalettePrimaryBadge => 'Principal';
 
   @override
-  String get aiPaletteAlternativeBadge => '备选';
+  String get aiPaletteAlternativeBadge => 'Alternatif';
 
   @override
   String aiPaletteSchemeSwitchedAlbum(int count) {
-    return '已为同专辑 $count 首曲目更新配色方案';
+    return 'Jeu de couleurs mis à jour pour $count titres de cet album';
   }
 
   @override
-  String get aiPaletteRegenerate => '重新生成';
+  String get aiPaletteRegenerate => 'Régénérer';
 
   @override
-  String get aiPaletteApply => '应用配色';
+  String get aiPaletteApply => 'Appliquer la palette';
 
   @override
-  String get aiPaletteOverwriteConfirmTitle => '已有 AI 配色方案';
+  String get aiPaletteOverwriteConfirmTitle => 'Palette IA existante';
 
   @override
   String get aiPaletteOverwriteConfirmMessage =>
-      '当前封面已保存 AI 配色方案。重新生成并在应用配色后，将覆盖原有 AI 配色方案；若仅预览后取消，原有方案仍会保留。';
+      'Cette pochette dispose déjà de palettes IA enregistrées. Régénérer et appliquer une nouvelle palette remplacera les existantes ; annuler après l’aperçu conservera les palettes actuelles.';
 
   @override
-  String get aiPaletteViewExistingAction => '查看已有配色';
+  String get aiPaletteViewExistingAction => 'Voir les palettes enregistrées';
 
   @override
-  String get aiPaletteContinueGenerateAction => '继续生成';
+  String get aiPaletteContinueGenerateAction => 'Continuer la génération';
 
   @override
-  String get aiPaletteAppliedSuccess => '已应用所选 AI 配色方案';
+  String get aiPaletteAppliedSuccess => 'Palette IA sélectionnée appliquée';
 
   @override
   String aiPaletteAppliedToAlbum(int count) {
-    return '已将所选 AI 配色方案应用至同专辑 $count 首曲目';
+    return 'Palette IA sélectionnée appliquée à $count titres de cet album';
   }
 
   @override
-  String get aiPaletteResetToDefault => '恢复默认取色';
+  String get aiPaletteResetToDefault => 'Restaurer la palette par défaut';
 
   @override
-  String get aiPaletteResetSuccess => '已恢复默认算法取色';
+  String get aiPaletteResetSuccess => 'Palette extraite par défaut restaurée';
 
   @override
-  String get aiPaletteResetFailed => '未能恢复默认取色，请确认封面文件可访问。';
+  String get aiPaletteResetFailed =>
+      'Impossible de restaurer la palette par défaut. Vérifiez l’accès à la pochette.';
 
   @override
-  String get enableAiPaletteTitle => '启用 AI 配色建议';
+  String get enableAiPaletteTitle => 'Activer les suggestions de palette IA';
 
   @override
   String get aiPaletteEnabledDescription =>
       'Fonctionnalité expérimentale. Une fois activée, la génération de palettes par IA apparaît dans les menus de lecture et le panneau des palettes. Le rendu esthétique varie selon le modèle de vision et le coût d’analyse d’image peut être plus élevé.';
 
   @override
-  String get whatIsAiPaletteTitle => '什么是 AI 配色建议？';
+  String get whatIsAiPaletteTitle =>
+      'Qu’est-ce que les suggestions de palette IA ?';
 
   @override
   String get aiPaletteIntroDescription =>
-      '当您对当前曲目的自动取色效果不满意时，AI 配色建议可将专辑封面与真实边缘采样色提交至视觉模型，一次生成深邃暗调与明快亮调两套流变背景及横竖屏融合封面方案，供您预览并择优应用。';
+      'Lorsque l’extraction automatique des couleurs ne suffit pas, cette fonctionnalité envoie la pochette et les couleurs échantillonnées sur ses bords à un modèle de vision pour proposer deux jeux contrastés — l’un sombre et immersif, l’autre clair et aérien — pour le maillage dynamique et la pochette fusionnée (paysage/portrait).';
 
   @override
-  String get paletteCustomSchemeTitle => '手动配色';
+  String get paletteCustomSchemeTitle => 'Palette personnalisée';
 
   @override
-  String get paletteCustomSchemeDesc => '从封面取色或输入色号自定义背景色彩';
+  String get paletteCustomSchemeDesc =>
+      'Prélevez des couleurs sur la pochette ou saisissez des codes hexadécimaux';
 
   @override
-  String get paletteCustomNotConfigured => '该背景模式尚未自定义配色';
+  String get paletteCustomNotConfigured =>
+      'Aucune palette personnalisée configurée pour ce mode';
 
   @override
-  String get paletteCustomPickAction => '手动取色';
+  String get paletteCustomPickAction => 'Choisir des couleurs';
 
   @override
-  String get paletteCustomEditAction => '编辑配色';
+  String get paletteCustomEditAction => 'Modifier';
 
   @override
-  String get paletteCustomEditorTitle => '手动取色';
+  String get paletteCustomEditorTitle => 'Sélecteur de couleurs manuel';
 
   @override
-  String get paletteCustomCoverHint => '点击或拖动封面任意位置即可实时取色';
+  String get paletteCustomCoverHint =>
+      'Cliquez ou faites glisser sur la pochette pour prélever une couleur';
 
   @override
-  String get paletteCustomNoCoverHint => '当前曲目暂无可用封面，可直接输入色号或使用色盘调色';
+  String get paletteCustomNoCoverHint =>
+      'Aucune pochette disponible. Saisissez un code hexadécimal ou utilisez la roue chromatique.';
 
   @override
-  String get paletteCustomHexLabel => '十六进制色号';
+  String get paletteCustomHexLabel => 'Couleur hexadécimale';
 
   @override
-  String get paletteCustomHexInvalid => '请输入 6 位十六进制色号，例如 #1E293B';
+  String get paletteCustomHexInvalid =>
+      'Saisissez un code hexadécimal à 6 chiffres, ex. #1E293B';
 
   @override
-  String get paletteCustomColorWheel => '色盘微调';
+  String get paletteCustomColorWheel => 'Roue chromatique';
 
   @override
   String paletteCustomMeshSlot(int index) {
-    return '流变色 $index';
+    return 'Couleur $index';
   }
 
   @override
-  String get paletteCustomNearColor => '近端底色';
+  String get paletteCustomNearColor => 'Base proche';
 
   @override
-  String get paletteCustomFarColor => '远端氛围色';
+  String get paletteCustomFarColor => 'Accent lointain';
 
   @override
-  String get paletteCustomConfirm => '使用此配色';
+  String get paletteCustomConfirm => 'Utiliser cette palette';
 
   @override
-  String get syncMetadataToDeviceAction => '同步元数据至该设备';
+  String get syncMetadataToDeviceAction =>
+      'Synchroniser les métadonnées vers cet appareil';
 
   @override
   String metadataSyncDialogTitle(String deviceName) {
-    return '同步元数据至 $deviceName';
+    return 'Synchroniser les métadonnées vers $deviceName';
   }
 
   @override
-  String get metadataSyncScopeLyrics => '歌词与译文';
+  String get metadataSyncScopeLyrics => 'Paroles et traductions';
 
   @override
-  String get metadataSyncScopePalettes => '封面配色方案';
+  String get metadataSyncScopePalettes => 'Palettes de pochette';
 
   @override
-  String get metadataSyncScopeArtwork => '自定义封面';
+  String get metadataSyncScopeArtwork => 'Pochettes personnalisées';
 
   @override
-  String get metadataSyncScopeVideoCover => '视频封面';
+  String get metadataSyncScopeVideoCover => 'Pochettes vidéo';
 
   @override
   String metadataSyncScopeSummary(int count, String size) {
-    return '$count 项 · 预计 $size';
+    return '$count éléments · env. $size';
   }
 
   @override
   String metadataSyncScopeSummaryWithBlobs(int count, int blobs, String size) {
-    return '$count 项 · $blobs 个文件 · 预计 $size';
+    return '$count éléments · $blobs fichiers · env. $size';
   }
 
   @override
-  String get metadataSyncEmbeddedArtworkHint => '含内嵌原图待提取';
+  String get metadataSyncEmbeddedArtworkHint =>
+      'inclut les originaux intégrés à extraire';
 
   @override
-  String get metadataSyncEstimatedTotal => '预计传输总量';
+  String get metadataSyncEstimatedTotal => 'Taille estimée du transfert';
 
   @override
   String get metadataSyncEstimateFootnote =>
-      '预估值为本地候选上限，实际传输量在对端曲目匹配、冲突裁决与内容去重后会更小。';
+      'Les estimations représentent la limite supérieure locale. La taille réelle sera plus faible après correspondance, résolution des conflits et déduplication.';
 
   @override
   String get metadataSyncLegacyPeerHint =>
-      '对端设备版本较低，暂不支持配色、封面与视频同步，已自动降级为仅同步歌词。';
+      'Cet appareil utilise un protocole de synchronisation plus ancien et ne peut pas recevoir les palettes, pochettes ni vidéos. Synchronisation limitée aux paroles.';
 
   @override
-  String get metadataSyncStartAction => '开始同步';
+  String get metadataSyncStartAction => 'Démarrer la synchronisation';
 
   @override
-  String get incomingMetadataSyncTitle => '收到元数据同步请求';
+  String get incomingMetadataSyncTitle =>
+      'Synchronisation de métadonnées entrante';
 
   @override
   String incomingMetadataSyncFrom(String senderName, int count, String size) {
-    return '$senderName 请求同步元数据（共 $count 项，预计上限 $size）';
+    return '$senderName souhaite synchroniser des métadonnées ($count éléments, env. jusqu’à $size)';
   }
 
   @override
   String metadataSyncConflictTitle(String deviceName, int count) {
-    return '与 $deviceName 存在 $count 项冲突';
+    return '$count conflits avec $deviceName';
   }
 
   @override
   String get metadataSyncConflictHint =>
-      '请按类目选择处理方式，或展开列表逐条勾选（勾选表示以本机覆盖对端）。不同类目互不影响。';
+      'Choisissez une stratégie par catégorie ou dépliez la liste pour sélectionner les éléments un par un (les éléments cochés écrasent l’appareil cible). Les catégories sont indépendantes.';
 
   @override
   String metadataSyncConflictSelectedCount(int selected, int total) {
-    return '覆盖 $selected/$total';
+    return 'Écraser $selected/$total';
   }
 
   @override
-  String get metadataSyncStrategySmart => '智能合并';
+  String get metadataSyncStrategySmart => 'Fusion intelligente';
 
   @override
-  String get metadataSyncStrategyOverwriteAll => '全部覆盖';
+  String get metadataSyncStrategyOverwriteAll => 'Tout écraser';
 
   @override
-  String get metadataSyncStrategySkipAll => '全部跳过';
+  String get metadataSyncStrategySkipAll => 'Tout ignorer';
 
   @override
-  String get metadataSyncConflictSenderTime => '本机';
+  String get metadataSyncConflictSenderTime => 'Local';
 
   @override
-  String get metadataSyncConflictLocalTime => '对端';
+  String get metadataSyncConflictLocalTime => 'Cible';
 
   @override
-  String get metadataSyncConflictAbort => '中止同步';
+  String get metadataSyncConflictAbort => 'Abandonner';
 
   @override
-  String get metadataSyncConflictContinue => '继续同步';
+  String get metadataSyncConflictContinue => 'Continuer';
 
   @override
   String lanSyncMetadataReceived(int added, int updated, int skipped) {
-    return '已接收元数据：新增 $added，更新 $updated，跳过 $skipped';
+    return 'Métadonnées reçues : $added ajoutées, $updated mises à jour, $skipped ignorées';
   }
 
   @override
   String lanSyncMetadataSent(int added, int updated, int skipped) {
-    return '已同步元数据：新增 $added，更新 $updated，跳过 $skipped';
+    return 'Métadonnées synchronisées : $added ajoutées, $updated mises à jour, $skipped ignorées';
   }
 
   @override
-  String get lanSyncResultFailed => '失败';
+  String get lanSyncResultFailed => 'Échec';
 
   @override
   String lanSyncResultFailedCount(int count) {
-    return '其中 $count 项传输或校验失败';
+    return '$count éléments ont échoué lors de la vérification ou du transfert';
   }
 
   @override
@@ -7570,7 +7587,7 @@ class AppLocalizationsFr extends AppLocalizations {
     int ambiguous,
     int failed,
   ) {
-    return '新增 $added · 更新 $updated · 跳过 $skipped · 未匹配 $missing · 多候选 $ambiguous · 失败 $failed';
+    return 'Ajoutés $added · Mis à jour $updated · Ignorés $skipped · Introuvables $missing · Ambigus $ambiguous · Échecs $failed';
   }
 
   @override
