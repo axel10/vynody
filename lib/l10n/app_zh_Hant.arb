@@ -1777,6 +1777,7 @@
   "desktopLyrics": "桌面歌詞",
   "enableDesktopLyrics": "啟用桌面歌詞",
   "enableDesktopLyricsDescription": "在作業系統桌面上顯示置頂半透明懸浮歌詞",
+  "desktopLyricsWaylandPinHint": "受 Wayland 協定限制，應用程式無法自動全域置頂。請按 Alt+Space 開啟視窗選單，或透過右鍵選單及系統視窗設定手動啟用「始終置頂」。",
   "lockDesktopLyrics": "鎖定歌詞位置",
   "lockDesktopLyricsDescription": "開啟後固定歌詞視窗位置禁止拖曳移動；懸停依然可呼出控制列及解鎖",
   "desktopLyricsShowTranslation": "顯示翻譯 / 雙行歌詞",

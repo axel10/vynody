@@ -5544,6 +5544,10 @@ class AppLocalizationsDe extends AppLocalizations {
       'Schwebende, durchscheinende Songtexte immer im Vordergrund anzeigen';
 
   @override
+  String get desktopLyricsWaylandPinHint =>
+      'Aufgrund von Wayland-Einschränkungen kann das Fenster nicht automatisch im Vordergrund bleiben. Drücken Sie Alt+Space für das Fenstermenü oder aktivieren Sie „Immer im Vordergrund“ über das Kontextmenü oder die Systemeinstellungen.';
+
+  @override
   String get lockDesktopLyrics => 'Songtext-Position sperren';
 
   @override

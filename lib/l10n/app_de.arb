@@ -2062,6 +2062,7 @@
   "desktopLyrics": "Desktop-Songtexte",
   "enableDesktopLyrics": "Desktop-Songtexte aktivieren",
   "enableDesktopLyricsDescription": "Schwebende, durchscheinende Songtexte immer im Vordergrund anzeigen",
+  "desktopLyricsWaylandPinHint": "Aufgrund von Wayland-Einschränkungen kann das Fenster nicht automatisch im Vordergrund bleiben. Drücken Sie Alt+Space für das Fenstermenü oder aktivieren Sie „Immer im Vordergrund“ über das Kontextmenü oder die Systemeinstellungen.",
   "lockDesktopLyrics": "Songtext-Position sperren",
   "lockDesktopLyricsDescription": "Fensterposition fixieren und Verschieben deaktivieren; Hovern blendet Steuerung ein",
   "desktopLyricsShowTranslation": "Übersetzung / zweizeilige Songtexte anzeigen",

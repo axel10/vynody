@@ -2425,6 +2425,7 @@
   "desktopLyrics": "Desktop Lyrics",
   "enableDesktopLyrics": "Enable Desktop Lyrics",
   "enableDesktopLyricsDescription": "Display floating translucent lyrics always on top on desktop",
+  "desktopLyricsWaylandPinHint": "Due to Wayland restrictions, the app cannot automatically keep the window on top. Press Alt+Space to open the window menu, or use the context menu or system settings to enable Always on Top.",
   "lockDesktopLyrics": "Lock Lyrics Position",
   "lockDesktopLyricsDescription": "Lock window position and disable dragging; hover to show controls and unlock",
   "desktopLyricsShowTranslation": "Show Translation / Dual-Line Lyrics",

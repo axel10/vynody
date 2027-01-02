@@ -5553,6 +5553,10 @@ class AppLocalizationsFr extends AppLocalizations {
       'Afficher des paroles flottantes translucides toujours au premier plan';
 
   @override
+  String get desktopLyricsWaylandPinHint =>
+      'En raison des restrictions de Wayland, l\'application ne peut pas maintenir la fenêtre au premier plan automatiquement. Appuyez sur Alt+Space pour ouvrir le menu de la fenêtre, ou activez « Toujours au premier plan » via le menu contextuel ou les paramètres système.';
+
+  @override
   String get lockDesktopLyrics => 'Verrouiller la position des paroles';
 
   @override

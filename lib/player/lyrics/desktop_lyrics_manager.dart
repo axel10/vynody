@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_desktop_lyrics/flutter_desktop_lyrics.dart';
+import 'package:oktoast/oktoast.dart';
 import 'package:vynody/models/lyric_line.dart';
 import 'package:vynody/models/music_file.dart';
 import 'package:vynody/models/music_lyric.dart';
@@ -10,6 +11,7 @@ import 'package:vynody/player/audio/audio_riverpod.dart';
 import 'package:vynody/player/lyrics/lyrics_riverpod.dart';
 import 'package:vynody/player/lyrics/lyrics_controller_state.dart';
 import 'package:vynody/player/settings/settings_service.dart';
+import 'package:vynody/utils/localized_text.dart';
 import 'package:vynody/widgets/lyrics_interlude_indicator.dart';
 
 class DesktopLyricsManager {
@@ -32,7 +34,7 @@ class DesktopLyricsManager {
   Duration _currentPosition = Duration.zero;
 
   DesktopLyricsManager(this.ref) {
-    if (!Platform.isWindows && !Platform.isMacOS) return;
+    if (!Platform.isWindows && !Platform.isLinux && !Platform.isMacOS) return;
     _init();
   }
 
@@ -171,10 +173,37 @@ class DesktopLyricsManager {
     );
   }
 
+  /// 判断当前是否运行在 Linux Wayland 会话下。
+  static bool isLinuxWaylandSession({
+    bool? isLinuxOverride,
+    Map<String, String>? environmentOverride,
+  }) {
+    final isLinux = isLinuxOverride ?? Platform.isLinux;
+    if (!isLinux) return false;
+    final env = environmentOverride ?? Platform.environment;
+    final sessionType = env['XDG_SESSION_TYPE']?.trim().toLowerCase();
+    if (sessionType == 'wayland') return true;
+    if (sessionType == 'x11') return false;
+    return env['WAYLAND_DISPLAY']?.trim().isNotEmpty ?? false;
+  }
+
+  static void _maybeShowWaylandPinToast() {
+    if (!isLinuxWaylandSession()) return;
+    try {
+      showToast(
+        currentAppL10n.desktopLyricsWaylandPinHint,
+        duration: const Duration(seconds: 5),
+      );
+    } catch (_) {
+      // 测试环境或无 OKToast 宿主时静默降级
+    }
+  }
+
   void _onSettingsChanged(SettingsService settings) {
     if (settings.enableDesktopLyrics) {
       if (!DesktopLyrics.controller.isShowing) {
         _openDesktopLyrics(settings);
+        _maybeShowWaylandPinToast();
       } else {
         if (DesktopLyrics.controller.isLocked != settings.desktopLyricsLocked) {
           DesktopLyrics.controller.setLocked(settings.desktopLyricsLocked);

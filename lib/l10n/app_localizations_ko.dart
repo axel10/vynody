@@ -5308,6 +5308,10 @@ class AppLocalizationsKo extends AppLocalizations {
   String get enableDesktopLyricsDescription => '바탕화면에 항상 위에 표시되는 반투명 플로팅 가사 표시';
 
   @override
+  String get desktopLyricsWaylandPinHint =>
+      'Wayland 제한으로 인해 창을 자동으로 항상 위에 고정할 수 없습니다. Alt+Space를 눌러 창 메뉴를 열거나, 우클릭 메뉴 또는 시스템 창 설정에서 \'항상 위에 표시\'를 수동으로 활성화하세요.';
+
+  @override
   String get lockDesktopLyrics => '가사 위치 잠금';
 
   @override

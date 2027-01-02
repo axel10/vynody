@@ -2062,6 +2062,7 @@
   "desktopLyrics": "Letras de escritorio",
   "enableDesktopLyrics": "Habilitar letras de escritorio",
   "enableDesktopLyricsDescription": "Mostrar letras flotantes translúcidas siempre en primer plano",
+  "desktopLyricsWaylandPinHint": "Debido a las restricciones de Wayland, la aplicación no puede fijar la ventana siempre encima automáticamente. Pulse Alt+Space para abrir el menú de la ventana o use el menú contextual o los ajustes del sistema para activar «Siempre encima».",
   "lockDesktopLyrics": "Bloquear posición de letras",
   "lockDesktopLyricsDescription": "Fija la posición de la ventana e impide moverla; pasa el cursor para controles",
   "desktopLyricsShowTranslation": "Mostrar traducción / letras de dos líneas",

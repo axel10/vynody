@@ -3278,6 +3278,10 @@
   "@enableDesktopLyricsDescription": {
     "description": "Description for enabling desktop lyrics"
   },
+  "desktopLyricsWaylandPinHint": "受 Wayland 协议限制，应用无法自动全局置顶。请按 Alt+Space 打开窗口菜单，或通过右键菜单及系统窗口设置手动启用「始终置顶」。",
+  "@desktopLyricsWaylandPinHint": {
+    "description": "Hint shown on Linux Wayland explaining manual always-on-top for desktop lyrics"
+  },
   "lockDesktopLyrics": "锁定歌词位置",
   "@lockDesktopLyrics": {
     "description": "Lock desktop lyrics window position"

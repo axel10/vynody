@@ -312,24 +312,23 @@ class _DesktopWindowTitleBarState extends ConsumerState<DesktopWindowTitleBar>
                               !settings.isSmallWindowMode;
                         },
                       ),
-                    if (!Platform.isLinux)
-                      _CapsuleButtonData(
-                        icon: settings.enableDesktopLyrics
-                            ? AppIcons.desktopLyricsActive
-                            : AppIcons.desktopLyrics,
-                        iconSize: isSmallWindowMode ? 14 : 15,
-                        tooltip: settings.enableDesktopLyrics
-                            ? (l10n?.closeDesktopLyrics ?? 'Close Desktop Lyrics')
-                            : (l10n?.desktopLyrics ?? 'Desktop Lyrics'),
-                        semanticsIdentifier: 'vynody.titlebar.desktop_lyrics',
-                        color: settings.enableDesktopLyrics
-                            ? Theme.of(context).colorScheme.primary
-                            : null,
-                        onPressed: () {
-                          settings.enableDesktopLyrics =
-                              !settings.enableDesktopLyrics;
-                        },
-                      ),
+                    _CapsuleButtonData(
+                      icon: settings.enableDesktopLyrics
+                          ? AppIcons.desktopLyricsActive
+                          : AppIcons.desktopLyrics,
+                      iconSize: isSmallWindowMode ? 14 : 15,
+                      tooltip: settings.enableDesktopLyrics
+                          ? (l10n?.closeDesktopLyrics ?? 'Close Desktop Lyrics')
+                          : (l10n?.desktopLyrics ?? 'Desktop Lyrics'),
+                      semanticsIdentifier: 'vynody.titlebar.desktop_lyrics',
+                      color: settings.enableDesktopLyrics
+                          ? Theme.of(context).colorScheme.primary
+                          : null,
+                      onPressed: () {
+                        settings.enableDesktopLyrics =
+                            !settings.enableDesktopLyrics;
+                      },
+                    ),
                     if (!isSmallWindowMode)
                       _CapsuleButtonData(
                         icon: (ref.watch(isStandaloneQueueWindowOpenProvider) ||

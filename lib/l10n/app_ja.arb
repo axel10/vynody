@@ -2161,6 +2161,7 @@
   "desktopLyrics": "デスクトップ歌詞",
   "enableDesktopLyrics": "デスクトップ歌詞を有効化",
   "enableDesktopLyricsDescription": "デスクトップ上に最前面の半透明フローティング歌詞を表示",
+  "desktopLyricsWaylandPinHint": "Wayland の制限により、ウィンドウを自動的に最前面へ固定できません。Alt+Space でウィンドウメニューを開くか、右クリックメニューまたはシステム設定から「常に最前面に表示」を手動で有効にしてください。",
   "lockDesktopLyrics": "歌詞の位置を固定",
   "lockDesktopLyricsDescription": "歌詞ウィンドウの位置を固定してドラッグを無効化。ホバーで操作バーを表示してロック解除可能",
   "desktopLyricsShowTranslation": "翻訳 / 2行歌詞を表示",

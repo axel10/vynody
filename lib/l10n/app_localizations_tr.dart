@@ -5501,6 +5501,10 @@ class AppLocalizationsTr extends AppLocalizations {
       'Masaüstünde her zaman üstte duran yarı saydam kayan sözler göster';
 
   @override
+  String get desktopLyricsWaylandPinHint =>
+      'Wayland kısıtlamaları nedeniyle uygulama pencereyi otomatik olarak her zaman üstte tutamaz. Pencere menüsünü açmak için Alt+Space tuşlarına basın veya sağ tık menüsü ya da sistem ayarlarından \"Her Zaman Üstte\" seçeneğini etkinleştirin.';
+
+  @override
   String get lockDesktopLyrics => 'Söz Konumunu Kilitle';
 
   @override

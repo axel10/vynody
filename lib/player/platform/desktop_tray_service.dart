@@ -221,22 +221,20 @@ class DesktopTrayService with WindowListener {
           id: _idToggleMute,
           label: isMuted ? l10n.unmute : l10n.mute,
         ),
-        if (!Platform.isLinux) ...[
-          ft.MenuItem.separator(_idSeparator),
+        ft.MenuItem.separator(_idSeparator),
+        ft.MenuItem(
+          id: _idToggleDesktopLyrics,
+          label: settingsService.enableDesktopLyrics
+              ? l10n.closeDesktopLyrics
+              : l10n.openDesktopLyrics,
+        ),
+        if (settingsService.enableDesktopLyrics)
           ft.MenuItem(
-            id: _idToggleDesktopLyrics,
-            label: settingsService.enableDesktopLyrics
-                ? l10n.closeDesktopLyrics
-                : l10n.openDesktopLyrics,
+            id: _idToggleDesktopLyricsLock,
+            label: settingsService.desktopLyricsLocked
+                ? l10n.unlockDesktopLyrics
+                : l10n.lockDesktopLyricsTray,
           ),
-          if (settingsService.enableDesktopLyrics)
-            ft.MenuItem(
-              id: _idToggleDesktopLyricsLock,
-              label: settingsService.desktopLyricsLocked
-                  ? l10n.unlockDesktopLyrics
-                  : l10n.lockDesktopLyricsTray,
-            ),
-        ],
         ft.MenuItem.separator(_idSeparator),
         ft.MenuItem(
           id: _idToggleWindow,

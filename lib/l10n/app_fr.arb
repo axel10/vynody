@@ -2062,6 +2062,7 @@
   "desktopLyrics": "Paroles sur le bureau",
   "enableDesktopLyrics": "Activer les paroles sur le bureau",
   "enableDesktopLyricsDescription": "Afficher des paroles flottantes translucides toujours au premier plan",
+  "desktopLyricsWaylandPinHint": "En raison des restrictions de Wayland, l'application ne peut pas maintenir la fenêtre au premier plan automatiquement. Appuyez sur Alt+Space pour ouvrir le menu de la fenêtre, ou activez « Toujours au premier plan » via le menu contextuel ou les paramètres système.",
   "lockDesktopLyrics": "Verrouiller la position des paroles",
   "lockDesktopLyricsDescription": "Verrouille la position de la fenêtre ; survolez pour afficher les commandes",
   "desktopLyricsShowTranslation": "Afficher la traduction / paroles sur deux lignes",

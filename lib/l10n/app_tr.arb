@@ -2194,6 +2194,7 @@
   "desktopLyrics": "Masaüstü Sözleri",
   "enableDesktopLyrics": "Masaüstü Sözlerini Etkinleştir",
   "enableDesktopLyricsDescription": "Masaüstünde her zaman üstte duran yarı saydam kayan sözler göster",
+  "desktopLyricsWaylandPinHint": "Wayland kısıtlamaları nedeniyle uygulama pencereyi otomatik olarak her zaman üstte tutamaz. Pencere menüsünü açmak için Alt+Space tuşlarına basın veya sağ tık menüsü ya da sistem ayarlarından \"Her Zaman Üstte\" seçeneğini etkinleştirin.",
   "lockDesktopLyrics": "Söz Konumunu Kilitle",
   "lockDesktopLyricsDescription": "Pencere konumunu sabitleyin ve sürüklemeyi kapatın; kontroller için üzerine gelin",
   "desktopLyricsShowTranslation": "Çeviriyi / Çift Satırlı Sözleri Göster",

@@ -7,6 +7,7 @@ import 'package:scoped_file_access/scoped_file_access.dart';
 import 'package:vynody/dialogs/ai_guide_dialog.dart';
 import 'package:vynody/l10n/app_localizations.dart';
 import 'package:vynody/player/ai/custom_ai_provider_profile.dart';
+import 'package:vynody/player/lyrics/desktop_lyrics_manager.dart';
 import 'package:vynody/player/lyrics/lyrics_cache_models.dart';
 import 'package:vynody/player/lyrics/lyrics_cache_repository.dart';
 import 'package:vynody/player/lyrics/lyrics_import_export_service.dart';
@@ -856,6 +857,8 @@ class LyricsSection extends ConsumerWidget {
     SettingsService settings,
   ) {
     final l10n = AppLocalizations.of(context)!;
+    final colorScheme = Theme.of(context).colorScheme;
+    final showWaylandHint = DesktopLyricsManager.isLinuxWaylandSession();
     return SettingsGroupCard(
       title: l10n.desktopLyrics,
       icon: AppIcons.pick(AppIcons.desktopLyrics, Icons.subtitles_rounded),
@@ -868,6 +871,29 @@ class LyricsSection extends ConsumerWidget {
             settings.enableDesktopLyrics = val;
           },
         ),
+        if (showWaylandHint)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(
+                  Icons.info_outline_rounded,
+                  size: 16,
+                  color: colorScheme.onSurfaceVariant,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    l10n.desktopLyricsWaylandPinHint,
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: colorScheme.onSurfaceVariant,
+                        ),
+                  ),
+                ),
+              ],
+            ),
+          ),
         if (settings.enableDesktopLyrics) ...[
           SwitchListTile(
             title: Text(l10n.lockDesktopLyrics),
@@ -928,7 +954,7 @@ class LyricsSection extends ConsumerWidget {
           description:
               AppFeatures.enableAi ? l10n.lyricsSectionDescription : null,
         ),
-        if (!kIsWeb && (Platform.isWindows || Platform.isMacOS))
+        if (!kIsWeb && (Platform.isWindows || Platform.isLinux || Platform.isMacOS))
           _buildDesktopLyricsGroup(context, settings),
         SettingsGroupCard(
           title: l10n.lyricsSectionTitle,

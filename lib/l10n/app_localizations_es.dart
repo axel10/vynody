@@ -5554,6 +5554,10 @@ class AppLocalizationsEs extends AppLocalizations {
       'Mostrar letras flotantes translúcidas siempre en primer plano';
 
   @override
+  String get desktopLyricsWaylandPinHint =>
+      'Debido a las restricciones de Wayland, la aplicación no puede fijar la ventana siempre encima automáticamente. Pulse Alt+Space para abrir el menú de la ventana o use el menú contextual o los ajustes del sistema para activar «Siempre encima».';
+
+  @override
   String get lockDesktopLyrics => 'Bloquear posición de letras';
 
   @override

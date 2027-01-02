@@ -5300,6 +5300,10 @@ class AppLocalizationsJa extends AppLocalizations {
   String get enableDesktopLyricsDescription => 'デスクトップ上に最前面の半透明フローティング歌詞を表示';
 
   @override
+  String get desktopLyricsWaylandPinHint =>
+      'Wayland の制限により、ウィンドウを自動的に最前面へ固定できません。Alt+Space でウィンドウメニューを開くか、右クリックメニューまたはシステム設定から「常に最前面に表示」を手動で有効にしてください。';
+
+  @override
   String get lockDesktopLyrics => '歌詞の位置を固定';
 
   @override

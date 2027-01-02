@@ -5209,6 +5209,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get enableDesktopLyricsDescription => '在操作系统桌面上显示置顶半透明悬浮歌词';
 
   @override
+  String get desktopLyricsWaylandPinHint =>
+      '受 Wayland 协议限制，应用无法自动全局置顶。请按 Alt+Space 打开窗口菜单，或通过右键菜单及系统窗口设置手动启用「始终置顶」。';
+
+  @override
   String get lockDesktopLyrics => '锁定歌词位置';
 
   @override
@@ -12408,6 +12412,10 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get enableDesktopLyricsDescription => '在作業系統桌面上顯示置頂半透明懸浮歌詞';
+
+  @override
+  String get desktopLyricsWaylandPinHint =>
+      '受 Wayland 協定限制，應用程式無法自動全域置頂。請按 Alt+Space 開啟視窗選單，或透過右鍵選單及系統視窗設定手動啟用「始終置頂」。';
 
   @override
   String get lockDesktopLyrics => '鎖定歌詞位置';

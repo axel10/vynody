@@ -5481,14 +5481,8 @@ class SettingsService extends ChangeNotifier {
     );
   }
 
-  bool get enableDesktopLyrics =>
-      defaultTargetPlatform == TargetPlatform.linux
-          ? false
-          : _enableDesktopLyricsProperty.value;
+  bool get enableDesktopLyrics => _enableDesktopLyricsProperty.value;
   set enableDesktopLyrics(bool value) {
-    if (defaultTargetPlatform == TargetPlatform.linux) {
-      return;
-    }
     _enableDesktopLyricsProperty.value = value;
   }
 

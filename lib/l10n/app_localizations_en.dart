@@ -5479,6 +5479,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Display floating translucent lyrics always on top on desktop';
 
   @override
+  String get desktopLyricsWaylandPinHint =>
+      'Due to Wayland restrictions, the app cannot automatically keep the window on top. Press Alt+Space to open the window menu, or use the context menu or system settings to enable Always on Top.';
+
+  @override
   String get lockDesktopLyrics => 'Lock Lyrics Position';
 
   @override
