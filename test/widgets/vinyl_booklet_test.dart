@@ -213,8 +213,12 @@ void main() {
   }
 
   Future<void> settleRaster(WidgetTester t) async {
-    await t.pumpAndSettle();
-    await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 80)));
+    for (var i = 0; i < 4; i++) {
+      await t.pumpAndSettle();
+      await t.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 80)),
+      );
+    }
     await t.pumpAndSettle();
   }
 

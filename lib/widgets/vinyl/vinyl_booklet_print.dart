@@ -398,10 +398,31 @@ class _PrintedPage extends StatelessWidget {
                       children: [
                         _Rosette(ink, 78),
                         const SizedBox(height: 22),
-                        _Print(album.title, 18, bold: true),
-                        _Print(album.artist, 14),
-                        const SizedBox(height: 18),
-                        const _Print('V Y N O D Y    R E C O R D S', 10),
+                        _Print(
+                          album.title,
+                          18,
+                          bold: true,
+                          center: true,
+                          maxLines: 3,
+                        ),
+                        const SizedBox(height: 6),
+                        _Print(album.artist, 14, center: true, maxLines: 2),
+                        const SizedBox(height: 24),
+                        const _Print(
+                          'V Y N O D Y    R E C O R D S',
+                          10,
+                          center: true,
+                        ),
+                        const SizedBox(height: 10),
+                        SvgPicture.asset(
+                          'assets/icons/logo.svg',
+                          width: 20,
+                          colorFilter: ColorFilter.mode(
+                            ink.withValues(alpha: 0.8),
+                            BlendMode.srcIn,
+                          ),
+                          excludeFromSemantics: true,
+                        ),
                       ],
                     ),
                   )

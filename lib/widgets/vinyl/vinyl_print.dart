@@ -649,14 +649,21 @@ class _LabelClipper extends CustomClipper<Path> {
 }
 
 class _Print extends StatelessWidget {
-  const _Print(this.text, this.size, {this.bold = false, this.center = false});
+  const _Print(
+    this.text,
+    this.size, {
+    this.bold = false,
+    this.center = false,
+    this.maxLines = 1,
+  });
   final String text;
   final double size;
   final bool bold, center;
+  final int maxLines;
   @override
   Widget build(BuildContext context) => Text(
     text,
-    maxLines: 1,
+    maxLines: maxLines,
     overflow: TextOverflow.ellipsis,
     textScaler: TextScaler.noScaling,
     textAlign: center ? TextAlign.center : TextAlign.start,
