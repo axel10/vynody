@@ -1,8 +1,11 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:vynody/player/audio/audio_riverpod.dart';
 import 'package:vynody/player/library/library_source_filter.dart';
 import 'package:vynody/player/remote/remote_server_models.dart';
 import 'package:vynody/player/remote/services/remote_scan_root.dart';
+import 'package:vynody/player/settings/settings_service.dart';
 
 class MockRemoteScanRootsNotifier extends RemoteScanRootsNotifier {
   final List<RemoteScanRoot> _roots;
@@ -10,6 +13,10 @@ class MockRemoteScanRootsNotifier extends RemoteScanRootsNotifier {
 
   @override
   Future<List<RemoteScanRoot>> build() async => _roots;
+
+  void setRoots(List<RemoteScanRoot> roots) {
+    state = AsyncData(roots);
+  }
 }
 
 void main() {
@@ -126,6 +133,156 @@ void main() {
       expect(smb.serverType, RemoteServerType.smb);
       expect(smb.totalSongs, 80);
       expect(smb.roots.length, 1);
+    });
+  });
+
+  group('LibrarySourceFilterNotifier persistence', () {
+    const nasRoot = RemoteScanRoot(
+      id: 'root-1',
+      serverId: 'nas',
+      serverName: 'Home NAS',
+      serverType: RemoteServerType.webdav,
+      remotePath: '/Music',
+      virtualUri: 'webdav://nas/Music',
+      addedAt: 1000,
+      songCount: 100,
+    );
+
+    setUp(() {
+      SharedPreferences.setMockInitialValues({});
+    });
+
+    ProviderContainer createContainer({
+      required SettingsService settings,
+      List<RemoteScanRoot> roots = const [],
+    }) {
+      final container = ProviderContainer(
+        overrides: [
+          settingsServiceProvider.overrideWith((ref) => settings),
+          remoteScanRootsProvider.overrideWith(
+            () => MockRemoteScanRootsNotifier(roots),
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
+      return container;
+    }
+
+    test('persists local and all across restarts', () async {
+      final prefs = await SharedPreferences.getInstance();
+      final container1 = createContainer(settings: SettingsService(prefs));
+
+      expect(
+        container1.read(librarySourceFilterProvider),
+        LibrarySourceFilter.all,
+      );
+
+      container1
+          .read(librarySourceFilterProvider.notifier)
+          .setFilter(LibrarySourceFilter.local);
+      expect(
+        prefs.getString(librarySourceFilterTypeKey),
+        LibrarySourceType.local.name,
+      );
+      expect(prefs.getString(librarySourceFilterServerIdKey), isNull);
+
+      final container2 = createContainer(settings: SettingsService(prefs));
+      expect(
+        container2.read(librarySourceFilterProvider),
+        LibrarySourceFilter.local,
+      );
+
+      container2.read(librarySourceFilterProvider.notifier).reset();
+      expect(prefs.getString(librarySourceFilterTypeKey), isNull);
+      expect(prefs.getString(librarySourceFilterServerIdKey), isNull);
+    });
+
+    test('restores remote server filter when server still exists', () async {
+      final prefs = await SharedPreferences.getInstance();
+      final container1 = createContainer(
+        settings: SettingsService(prefs),
+        roots: const [nasRoot],
+      );
+
+      final nasFilter = LibrarySourceFilter.remote(
+        serverId: 'nas',
+        serverName: 'Home NAS',
+        serverType: RemoteServerType.webdav,
+      );
+      container1.read(librarySourceFilterProvider.notifier).setFilter(nasFilter);
+      expect(
+        prefs.getString(librarySourceFilterTypeKey),
+        LibrarySourceType.remote.name,
+      );
+      expect(prefs.getString(librarySourceFilterServerIdKey), 'nas');
+
+      final container2 = createContainer(
+        settings: SettingsService(prefs),
+        roots: const [nasRoot],
+      );
+      expect(container2.read(librarySourceFilterProvider), equals(nasFilter));
+
+      await container2.read(remoteScanRootsProvider.future);
+      expect(container2.read(librarySourceFilterProvider), equals(nasFilter));
+    });
+
+    test('falls back to all when persisted remote server is missing', () async {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(
+        librarySourceFilterTypeKey,
+        LibrarySourceType.remote.name,
+      );
+      await prefs.setString(librarySourceFilterServerIdKey, 'removed-srv');
+
+      final container = createContainer(
+        settings: SettingsService(prefs),
+        roots: const [nasRoot],
+      );
+
+      // Before remote roots finish loading, keep persisted filter.
+      expect(
+        container.read(librarySourceFilterProvider).serverId,
+        'removed-srv',
+      );
+
+      await container.read(remoteScanRootsProvider.future);
+      expect(
+        container.read(librarySourceFilterProvider),
+        LibrarySourceFilter.all,
+      );
+      expect(prefs.getString(librarySourceFilterTypeKey), isNull);
+      expect(prefs.getString(librarySourceFilterServerIdKey), isNull);
+    });
+
+    test('falls back to all when active remote server is removed at runtime',
+        () async {
+      final prefs = await SharedPreferences.getInstance();
+      final rootsNotifier = MockRemoteScanRootsNotifier(const [nasRoot]);
+      final container = ProviderContainer(
+        overrides: [
+          settingsServiceProvider.overrideWith((ref) => SettingsService(prefs)),
+          remoteScanRootsProvider.overrideWith(() => rootsNotifier),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      await container.read(remoteScanRootsProvider.future);
+      container.read(librarySourceFilterProvider.notifier).setFilter(
+            LibrarySourceFilter.remote(
+              serverId: 'nas',
+              serverName: 'Home NAS',
+              serverType: RemoteServerType.webdav,
+            ),
+          );
+      expect(container.read(librarySourceFilterProvider).serverId, 'nas');
+
+      rootsNotifier.setRoots(const []);
+      expect(
+        container.read(librarySourceFilterProvider),
+        LibrarySourceFilter.all,
+      );
+      expect(prefs.getString(librarySourceFilterTypeKey), isNull);
+      expect(prefs.getString(librarySourceFilterServerIdKey), isNull);
     });
   });
 }

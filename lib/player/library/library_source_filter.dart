@@ -1,7 +1,12 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../audio/audio_riverpod.dart';
 import '../remote/proxy/remote_media_resolver.dart';
 import '../remote/remote_server_models.dart';
 import '../remote/services/remote_scan_root.dart';
+import '../settings/settings_service.dart';
+
+const String librarySourceFilterTypeKey = 'library_source_filter_type';
+const String librarySourceFilterServerIdKey = 'library_source_filter_server_id';
 
 enum LibrarySourceType {
   all,
@@ -69,15 +74,97 @@ class LibrarySourceFilter {
 }
 
 class LibrarySourceFilterNotifier extends Notifier<LibrarySourceFilter> {
+  SettingsService? _settingsOrNull() {
+    try {
+      return ref.read(settingsServiceProvider);
+    } on UnimplementedError {
+      return null;
+    }
+  }
+
+  LibrarySourceFilter _loadPersistedFilter() {
+    final prefs = _settingsOrNull()?.prefs;
+    if (prefs == null) return LibrarySourceFilter.all;
+
+    final rawType = prefs.getString(librarySourceFilterTypeKey);
+    if (rawType == LibrarySourceType.local.name) {
+      return LibrarySourceFilter.local;
+    }
+    if (rawType == LibrarySourceType.remote.name) {
+      final serverId = prefs.getString(librarySourceFilterServerIdKey);
+      if (serverId != null && serverId.isNotEmpty) {
+        return LibrarySourceFilter(
+          type: LibrarySourceType.remote,
+          serverId: serverId,
+        );
+      }
+    }
+    return LibrarySourceFilter.all;
+  }
+
+  void _persistFilter(LibrarySourceFilter filter) {
+    final prefs = _settingsOrNull()?.prefs;
+    if (prefs == null) return;
+
+    if (filter.type == LibrarySourceType.all) {
+      prefs.remove(librarySourceFilterTypeKey);
+      prefs.remove(librarySourceFilterServerIdKey);
+      return;
+    }
+    if (filter.type == LibrarySourceType.local) {
+      prefs.setString(librarySourceFilterTypeKey, LibrarySourceType.local.name);
+      prefs.remove(librarySourceFilterServerIdKey);
+      return;
+    }
+    final serverId = filter.serverId;
+    if (serverId == null || serverId.isEmpty) {
+      prefs.remove(librarySourceFilterTypeKey);
+      prefs.remove(librarySourceFilterServerIdKey);
+      return;
+    }
+    prefs.setString(librarySourceFilterTypeKey, LibrarySourceType.remote.name);
+    prefs.setString(librarySourceFilterServerIdKey, serverId);
+  }
+
+  bool _containsServer(List<RemoteScanRoot> roots, String? serverId) {
+    if (serverId == null || serverId.isEmpty) return false;
+    return roots.any((r) => r.serverId == serverId);
+  }
+
   @override
-  LibrarySourceFilter build() => LibrarySourceFilter.all;
+  LibrarySourceFilter build() {
+    final initial = _loadPersistedFilter();
+
+    ref.listen<AsyncValue<List<RemoteScanRoot>>>(
+      remoteScanRootsProvider,
+      (_, next) {
+        if (state.type != LibrarySourceType.remote) return;
+        if (next is AsyncData<List<RemoteScanRoot>> &&
+            !_containsServer(next.value, state.serverId)) {
+          reset();
+        }
+      },
+    );
+
+    if (initial.type == LibrarySourceType.remote) {
+      final rootsState = ref.read(remoteScanRootsProvider);
+      if (rootsState is AsyncData<List<RemoteScanRoot>> &&
+          !_containsServer(rootsState.value, initial.serverId)) {
+        _persistFilter(LibrarySourceFilter.all);
+        return LibrarySourceFilter.all;
+      }
+    }
+
+    return initial;
+  }
 
   void setFilter(LibrarySourceFilter filter) {
     state = filter;
+    _persistFilter(filter);
   }
 
   void reset() {
-    state = LibrarySourceFilter.all;
+    setFilter(LibrarySourceFilter.all);
   }
 }
 
