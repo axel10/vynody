@@ -260,8 +260,8 @@ class _Hardware extends CustomPainter {
     this.volume,
     this.showHub,
   );
-  final double angle, lift, volume;
-  final bool power, auto, showHub;
+  final double angle, lift, auto, volume;
+  final bool power, showHub;
   @override
   void paint(Canvas c, Size size) {
     if (showHub) _metal(c, _hub, 8);
@@ -306,10 +306,14 @@ class _Hardware extends CustomPainter {
       Colors.black,
       Color(0xff242222),
     ], 17);
-    if (auto) {
-      c.drawCircle(_switch - const Offset(15, 0), 6, Paint()..color = _amber);
+    if (auto > 0) {
+      c.drawCircle(
+        _switch - const Offset(15, 0),
+        6,
+        Paint()..color = _amber.withValues(alpha: auto),
+      );
     }
-    _metal(c, _switch + Offset(auto ? 18 : -18, 0), 14);
+    _metal(c, _switch + Offset(-18 + 36 * auto, 0), 14);
     _plate(c, Rect.fromCenter(center: _lever, width: 17, height: 74), const [
       Colors.black87,
       Colors.black,

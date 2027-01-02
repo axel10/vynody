@@ -38,7 +38,7 @@ class _Motor extends Simulation {
   bool isDone(double time) => target == 0 && time >= ramp;
 }
 
-enum _Part { arm, volume, record, view }
+enum _Part { arm, volume, record }
 
 class _TurntableState extends State<_Turntable> with TickerProviderStateMixin {
   late final _spin = AnimationController.unbounded(vsync: this);
@@ -60,7 +60,7 @@ class _TurntableState extends State<_Turntable> with TickerProviderStateMixin {
   double? _targetFraction;
   bool _hadTrack = false;
   double? _dragAngle;
-  double _tilt = -.32, _yaw = .04, _startVolume = 0;
+  double _startVolume = 0;
   Offset _down = Offset.zero;
   _Part? _part;
   bool get _leaving =>
@@ -267,8 +267,6 @@ class _TurntableState extends State<_Turntable> with TickerProviderStateMixin {
       _startVolume = _audio.volume;
     } else if ((p - _hub).distance < _radius) {
       _part = _Part.record;
-    } else {
-      _part = _Part.view;
     }
   }
 
@@ -291,11 +289,6 @@ class _TurntableState extends State<_Turntable> with TickerProviderStateMixin {
             ),
           ),
         );
-      case _Part.view:
-        setState(() {
-          _yaw = (_yaw + d.delta.dx * .002).clamp(-.32, .32);
-          _tilt = (_tilt - d.delta.dy * .002).clamp(-.68, -.08);
-        });
       case _Part.record:
         if ((p.dx - _down.dx).abs() > 112 && _canFlip) {
           _part = null;
@@ -379,7 +372,7 @@ class _TurntableState extends State<_Turntable> with TickerProviderStateMixin {
             ..rotateY(front == _front ? 0 : math.pi),
           child: RepaintBoundary(
             child: CustomPaint(
-              painter: _Grooves(_yaw, _tracks, front),
+              painter: _Grooves(0, _tracks, front),
               child: Center(
                 child: AnimatedBuilder(
                   animation: _spin,
@@ -401,73 +394,71 @@ class _TurntableState extends State<_Turntable> with TickerProviderStateMixin {
     return AspectRatio(
       aspectRatio: _deckSize.aspectRatio,
       child: FittedBox(
-        child: Transform(
-          alignment: Alignment.center,
-          transform: Matrix4.identity()
-            ..setEntry(3, 2, -.00036)
-            ..rotateX(_tilt)
-            ..rotateY(_yaw),
-          child: GestureDetector(
-            key: const ValueKey('turntable'),
-            behavior: HitTestBehavior.opaque,
-            onTapUp: (d) => _tap(d.localPosition),
-            onPanDown: (d) => _down = d.localPosition,
-            onPanStart: (_) => _start(_down),
-            onPanUpdate: _drag,
-            onPanEnd: (_) => _end(),
-            onPanCancel: () => _end(cancel: true),
-            child: SizedBox.fromSize(
-              size: _deckSize,
-              child: Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  const Positioned.fill(
-                    child: RepaintBoundary(
-                      child: CustomPaint(painter: _Plinth()),
-                    ),
+        child: GestureDetector(
+          key: const ValueKey('turntable'),
+          behavior: HitTestBehavior.opaque,
+          onTapUp: (d) => _tap(d.localPosition),
+          onPanDown: (d) => _down = d.localPosition,
+          onPanStart: (_) => _start(_down),
+          onPanUpdate: _drag,
+          onPanEnd: (_) => _end(),
+          onPanCancel: () => _end(cancel: true),
+          child: SizedBox.fromSize(
+            size: _deckSize,
+            child: Stack(
+              clipBehavior: Clip.none,
+              children: [
+                const Positioned.fill(
+                  child: RepaintBoundary(
+                    child: CustomPaint(painter: _Plinth()),
                   ),
+                ),
+                Positioned.fromRect(
+                  rect: Rect.fromCenter(
+                    center: _hub,
+                    width: 600,
+                    height: 600,
+                  ),
+                  child: _record(),
+                ),
+                if (preview != null)
                   Positioned.fromRect(
-                    rect: Rect.fromCenter(
+                    rect: Rect.fromCircle(
                       center: _hub,
-                      width: 600,
-                      height: 600,
+                      radius: _sideMap.radius(preview.index, 0),
                     ),
-                    child: _record(),
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        border: Border.all(color: _amber, width: 3),
+                      ),
+                    ),
                   ),
-                  if (preview != null)
-                    Positioned.fromRect(
-                      rect: Rect.fromCircle(
-                        center: _hub,
-                        radius: _sideMap.radius(preview.index, 0),
+                Positioned.fill(
+                  child: TweenAnimationBuilder<double>(
+                    duration: _dragAngle != null
+                        ? Duration.zero
+                        : tracking
+                        ? const Duration(milliseconds: 250)
+                        : const Duration(milliseconds: 370),
+                    curve: tracking ? Curves.linear : Curves.easeInOut,
+                    tween: Tween(end: _angle),
+                    builder: (_, angle, _) => TweenAnimationBuilder<double>(
+                      tween: Tween(
+                        end: _audio.playing && _dragAngle == null ? 0.0 : 1.0,
                       ),
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          border: Border.all(color: _amber, width: 3),
-                        ),
-                      ),
-                    ),
-                  Positioned.fill(
-                    child: TweenAnimationBuilder<double>(
-                      duration: _dragAngle != null
-                          ? Duration.zero
-                          : tracking
-                          ? const Duration(milliseconds: 250)
-                          : const Duration(milliseconds: 370),
-                      curve: tracking ? Curves.linear : Curves.easeInOut,
-                      tween: Tween(end: _angle),
-                      builder: (_, angle, _) => TweenAnimationBuilder<double>(
-                        tween: Tween(
-                          end: _audio.playing && _dragAngle == null ? 0.0 : 1.0,
-                        ),
+                      duration: const Duration(milliseconds: 180),
+                      builder: (_, lift, _) => TweenAnimationBuilder<double>(
+                        tween: Tween(end: _auto ? 1.0 : 0.0),
                         duration: const Duration(milliseconds: 180),
-                        builder: (_, lift, _) => CustomPaint(
+                        curve: Curves.easeInOut,
+                        builder: (_, auto, _) => CustomPaint(
                           key: const ValueKey('vinyl-hardware'),
                           painter: _Hardware(
                             angle,
                             lift,
                             _powerOn,
-                            _auto,
+                            auto,
                             _audio.volume,
                             !_flipping,
                           ),
@@ -475,8 +466,8 @@ class _TurntableState extends State<_Turntable> with TickerProviderStateMixin {
                       ),
                     ),
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
         ),
@@ -499,12 +490,8 @@ class _TurntableState extends State<_Turntable> with TickerProviderStateMixin {
       onTap: _list,
       child: AspectRatio(
         aspectRatio: 1,
-        child: Transform(
-          alignment: Alignment.center,
-          transform: Matrix4.identity()
-            ..setEntry(3, 2, -.0007)
-            ..rotateY(.17)
-            ..rotateZ(-.055),
+        child: Transform.rotate(
+          angle: -.055,
           child: DecoratedBox(
             decoration: const BoxDecoration(
               boxShadow: [
