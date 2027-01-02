@@ -73,7 +73,10 @@ Future<void> showPaletteSchemePickerDialog(
     },
   );
 
-  if (openGenerator == true && context.mounted && AppFeatures.enableAi) {
+  if (openGenerator == true &&
+      context.mounted &&
+      AppFeatures.enableAi &&
+      ref.read(settingsServiceProvider).aiPaletteEnabled) {
     await showAiPaletteSuggestionDialog(context, ref, song);
   }
 }
@@ -316,6 +319,9 @@ class _PaletteSchemePickerDialogState
     final colorScheme = theme.colorScheme;
 
     final isMeshTab = _activeMode == PaletteBackgroundMode.mesh;
+    final aiPaletteEnabled =
+        AppFeatures.enableAi &&
+        ref.watch(settingsServiceProvider.select((s) => s.aiPaletteEnabled));
     final currentChoice = isMeshTab ? _meshChoice : _blendedChoice;
     final currentAiIndex = isMeshTab ? _meshAiIndex : _blendedAiIndex;
     final hasAiForTab = isMeshTab
@@ -353,7 +359,9 @@ class _PaletteSchemePickerDialogState
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text(
-                l10n.aiPaletteSchemePanelHint,
+                aiPaletteEnabled
+                    ? l10n.aiPaletteSchemePanelHint
+                    : l10n.paletteSchemePanelHintNoAi,
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: colorScheme.onSurfaceVariant,
                 ),
@@ -478,41 +486,43 @@ class _PaletteSchemePickerDialogState
                     ],
                   ),
                 ),
-              const SizedBox(height: 10),
-              // AI 配色卡片（按暗调 / 亮调分组展示全部已保存方案及首选/备选标记）
-              if (hasAiForTab)
-                ..._buildGroupedAiSchemeCards(
-                  context: context,
-                  l10n: l10n,
-                  theme: theme,
-                  colorScheme: colorScheme,
-                  isMeshTab: isMeshTab,
-                  currentChoice: currentChoice,
-                  currentAiIndex: currentAiIndex,
-                )
-              else
-                Container(
-                  padding: const EdgeInsets.all(14),
-                  decoration: BoxDecoration(
-                    color: colorScheme.surfaceContainerHighest.withValues(
-                      alpha: 0.25,
-                    ),
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(
-                      color: colorScheme.outlineVariant.withValues(alpha: 0.4),
-                    ),
-                  ),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          l10n.aiPaletteNotGeneratedForMode,
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: colorScheme.onSurfaceVariant,
-                          ),
+              if (aiPaletteEnabled) ...[
+                const SizedBox(height: 10),
+                // AI 配色卡片（按暗调 / 亮调分组展示全部已保存方案及首选/备选标记）
+                if (hasAiForTab)
+                  ..._buildGroupedAiSchemeCards(
+                    context: context,
+                    l10n: l10n,
+                    theme: theme,
+                    colorScheme: colorScheme,
+                    isMeshTab: isMeshTab,
+                    currentChoice: currentChoice,
+                    currentAiIndex: currentAiIndex,
+                  )
+                else
+                  Container(
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: colorScheme.surfaceContainerHighest.withValues(
+                        alpha: 0.25,
+                      ),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: colorScheme.outlineVariant.withValues(
+                          alpha: 0.4,
                         ),
                       ),
-                      if (AppFeatures.enableAi) ...[
+                    ),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            l10n.aiPaletteNotGeneratedForMode,
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ),
                         const SizedBox(width: 8),
                         FilledButton.tonal(
                           onPressed: _isApplying
@@ -521,16 +531,16 @@ class _PaletteSchemePickerDialogState
                           child: Text(l10n.aiPaletteGenerateNow),
                         ),
                       ],
-                    ],
+                    ),
                   ),
-                ),
+              ],
             ],
           ),
         ),
       ),
       actionsAlignment: MainAxisAlignment.spaceBetween,
       actions: [
-        if (AppFeatures.enableAi)
+        if (aiPaletteEnabled)
           TextButton.icon(
             onPressed: _isApplying
                 ? null

@@ -2509,5 +2509,7 @@
   "resetOnboardingConfirmTitle": "Réinitialiser le guide de bienvenue",
   "resetOnboardingConfirmContent": "Effacer l’état du guide et revenir immédiatement à l’accueil pour le réafficher ?",
   "onboardingAndGuideGroup": "Guide et aide",
-  "storageSectionDescription": "Gérer le cache de streaming audio distant et le cache local des formes d’onde."
+  "storageSectionDescription": "Gérer le cache de streaming audio distant et le cache local des formes d’onde.",
+  "aiPaletteEnabledDescription": "Fonctionnalité expérimentale. Une fois activée, la génération de palettes par IA apparaît dans les menus de lecture et le panneau des palettes. Le rendu esthétique varie selon le modèle de vision et le coût d’analyse d’image peut être plus élevé.",
+  "paletteSchemePanelHintNoAi": "Choisissez indépendamment entre l’extraction algorithmique et votre palette personnalisée pour chaque mode d’arrière-plan."
 }

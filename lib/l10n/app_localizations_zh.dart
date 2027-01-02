@@ -6803,6 +6803,9 @@ class AppLocalizationsZh extends AppLocalizations {
       '可分别为不同背景模式选择算法取色、手动自定义配色或已生成的 AI 配色，互不影响。';
 
   @override
+  String get paletteSchemePanelHintNoAi => '可分别为不同背景模式选择算法取色或手动自定义配色，互不影响。';
+
+  @override
   String get aiPaletteAlgorithmSchemeTitle => '算法配色';
 
   @override
@@ -6881,6 +6884,10 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get enableAiPaletteTitle => '启用 AI 配色建议';
+
+  @override
+  String get aiPaletteEnabledDescription =>
+      '实验性功能。开启后可在播放页菜单与配色方案面板中使用视觉模型生成背景配色；不同模型审美差异较大且识图调用成本较高。';
 
   @override
   String get whatIsAiPaletteTitle => '什么是 AI 配色建议？';
@@ -13803,6 +13810,13 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   @override
   String get cloudBackupOAuthHint =>
       '點按「測試連線」會開啟系統瀏覽器完成帳號授權，授權權杖以加密方式儲存在本機；也可以直接儲存，在首次備份或還原時再授權。';
+
+  @override
+  String get paletteSchemePanelHintNoAi => '可分別為不同背景模式選擇演算法取色或手動自訂配色，互不影響。';
+
+  @override
+  String get aiPaletteEnabledDescription =>
+      '實驗性功能。開啟後可在播放頁選單與配色方案面板中使用視覺模型產生背景配色；不同模型審美差異較大且識圖呼叫成本較高。';
 
   @override
   String get searchSettingsHint => '搜尋設定項目';

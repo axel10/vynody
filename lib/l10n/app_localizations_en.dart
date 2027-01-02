@@ -7136,6 +7136,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Choose independently among algorithmic extraction, your custom palette, and saved AI palettes for each background mode.';
 
   @override
+  String get paletteSchemePanelHintNoAi =>
+      'Choose independently between algorithmic extraction and your custom palette for each background mode.';
+
+  @override
   String get aiPaletteAlgorithmSchemeTitle => 'Algorithmic Palette';
 
   @override
@@ -7217,6 +7221,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get enableAiPaletteTitle => 'Enable AI Palette Suggestions';
+
+  @override
+  String get aiPaletteEnabledDescription =>
+      'Experimental. When enabled, shows AI palette generation in playback menus and the palette scheme panel. Aesthetic quality varies by vision model and image token costs may be higher.';
 
   @override
   String get whatIsAiPaletteTitle => 'What are AI Palette Suggestions?';

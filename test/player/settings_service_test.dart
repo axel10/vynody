@@ -122,6 +122,24 @@ void main() {
       settingsService.ignoreNonRecommendedLyricsModelWarning = true;
       expect(settingsService.ignoreNonRecommendedLyricsModelWarning, true);
     });
+
+    test('aiPaletteEnabled defaults to false, toggles, and persists across reload', () async {
+      expect(settingsService.aiPaletteEnabled, isFalse);
+
+      settingsService.aiPaletteEnabled = true;
+      expect(settingsService.aiPaletteEnabled, isTrue);
+
+      final reloadedPrefs = await SharedPreferences.getInstance();
+      final reloadedService = SettingsService(reloadedPrefs);
+      expect(reloadedService.aiPaletteEnabled, isTrue);
+
+      reloadedService.aiPaletteEnabled = false;
+      expect(reloadedService.aiPaletteEnabled, isFalse);
+
+      final finalPrefs = await SharedPreferences.getInstance();
+      final finalService = SettingsService(finalPrefs);
+      expect(finalService.aiPaletteEnabled, isFalse);
+    });
   });
 
   group('SettingsService - LAN sharing directory state', () {

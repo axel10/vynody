@@ -7171,6 +7171,10 @@ class AppLocalizationsTr extends AppLocalizations {
       '可分别为不同背景模式选择算法取色、手动自定义配色或已生成的 AI 配色，互不影响。';
 
   @override
+  String get paletteSchemePanelHintNoAi =>
+      'Her arka plan modu için algoritmik çıkarım veya özel paletiniz arasında bağımsız olarak seçim yapın.';
+
+  @override
   String get aiPaletteAlgorithmSchemeTitle => '算法配色';
 
   @override
@@ -7249,6 +7253,10 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get enableAiPaletteTitle => '启用 AI 配色建议';
+
+  @override
+  String get aiPaletteEnabledDescription =>
+      'Deneysel özellik. Etkinleştirildiğinde oynatma menülerinde ve renk şeması panelinde görsel model ile arka plan paleti oluşturma görünür. Estetik kalite modele göre değişir ve görsel analiz maliyetleri daha yüksek olabilir.';
 
   @override
   String get whatIsAiPaletteTitle => '什么是 AI 配色建议？';

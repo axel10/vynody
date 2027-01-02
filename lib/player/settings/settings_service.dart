@@ -809,6 +809,7 @@ class SettingsService extends ChangeNotifier {
   static const String _keyPalettePrimaryModelId = 'palette_primary_model_id';
   static const String _keyPalettePrimaryCustomProviderId =
       'palette_primary_custom_provider_id';
+  static const String _keyAiPaletteEnabled = 'ai_palette_enabled';
   static const String _keyIgnoreNonRecommendedLyricsModelWarning =
       'ignore_non_recommended_lyrics_model_warning';
   static const String _legacyKeyLyricsAiProvider = 'lyrics_ai_provider';
@@ -2342,6 +2343,13 @@ class SettingsService extends ChangeNotifier {
         onChanged: notifyListeners,
       );
 
+  late final _aiPaletteEnabledProperty = SettingProperty<bool>(
+    key: _keyAiPaletteEnabled,
+    defaultValue: false,
+    prefs: _prefs,
+    onChanged: notifyListeners,
+  );
+
   late final _ignoreNonRecommendedLyricsModelWarningProperty =
       SettingProperty<bool>(
     key: _keyIgnoreNonRecommendedLyricsModelWarning,
@@ -3700,6 +3708,11 @@ class SettingsService extends ChangeNotifier {
   bool get hasPaletteAiConfigured =>
       palettePrimaryModel.modelId.trim().isNotEmpty &&
       hasApiKeyForSelection(palettePrimaryModel);
+
+  bool get aiPaletteEnabled => _aiPaletteEnabledProperty.value;
+  set aiPaletteEnabled(bool value) {
+    _aiPaletteEnabledProperty.value = value;
+  }
 
   bool get ignoreNonRecommendedLyricsModelWarning =>
       _ignoreNonRecommendedLyricsModelWarningProperty.value;

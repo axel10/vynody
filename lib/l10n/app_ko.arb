@@ -2509,5 +2509,7 @@
   "resetOnboardingConfirmTitle": "온보딩 초기화",
   "resetOnboardingConfirmContent": "온보딩 상태를 지우고 즉시 홈 화면으로 돌아가 환영 가이드를 다시 표시할까요?",
   "onboardingAndGuideGroup": "가이드 및 도움말",
-  "storageSectionDescription": "원격 오디오 스트림 캐시와 로컬 파형 캐시를 관리합니다."
+  "storageSectionDescription": "원격 오디오 스트림 캐시와 로컬 파형 캐시를 관리합니다.",
+  "aiPaletteEnabledDescription": "실험적 기능입니다. 활성화하면 재생 화면 메뉴와 배색 구성 패널에서 비전 모델로 배경 배색을 생성할 수 있습니다. 모델마다 미적 성향 차이가 크며 이미지 분석 호출 비용이 높을 수 있습니다.",
+  "paletteSchemePanelHintNoAi": "배경 모드별로 알고리즘 추출 또는 수동 사용자 지정 배색을 독립적으로 선택할 수 있습니다."
 }

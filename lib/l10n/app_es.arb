@@ -2509,5 +2509,7 @@
   "resetOnboardingConfirmTitle": "Restablecer guía de inicio",
   "resetOnboardingConfirmContent": "¿Limpiar el estado de la guía y volver de inmediato al inicio para mostrarla de nuevo?",
   "onboardingAndGuideGroup": "Guía y ayuda",
-  "storageSectionDescription": "Administra la caché de streaming de audio remoto y la caché local de formas de onda."
+  "storageSectionDescription": "Administra la caché de streaming de audio remoto y la caché local de formas de onda.",
+  "aiPaletteEnabledDescription": "Experimental. Al activarlo, se muestra la generación de paletas con IA en los menús de reproducción y en el panel de esquemas de color. La calidad estética varía según el modelo de visión y el costo de análisis de imágenes puede ser mayor.",
+  "paletteSchemePanelHintNoAi": "Elige de forma independiente entre la extracción algorítmica y tu paleta personalizada para cada modo de fondo."
 }

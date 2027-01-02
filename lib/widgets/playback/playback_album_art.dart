@@ -88,7 +88,8 @@ class PlaybackAlbumArt extends ConsumerWidget {
           icon: AppIcons.pick(AppIcons.download, Icons.file_download_outlined),
           context: context,
         ),
-        if (AppFeatures.enableAi) ...[
+        if (AppFeatures.enableAi &&
+            ref.read(settingsServiceProvider).aiPaletteEnabled) ...[
           buildContextMenuItem<String>(
             value: 'ai_palette',
             enabled: hasCover,

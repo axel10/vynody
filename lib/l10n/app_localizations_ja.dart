@@ -6921,6 +6921,10 @@ class AppLocalizationsJa extends AppLocalizations {
       '可分别为不同背景模式选择算法取色、手动自定义配色或已生成的 AI 配色，互不影响。';
 
   @override
+  String get paletteSchemePanelHintNoAi =>
+      '背景モードごとに、アルゴリズム抽出または手動カスタム配色を個別に選択できます。';
+
+  @override
   String get aiPaletteAlgorithmSchemeTitle => '算法配色';
 
   @override
@@ -6999,6 +7003,10 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get enableAiPaletteTitle => '启用 AI 配色建议';
+
+  @override
+  String get aiPaletteEnabledDescription =>
+      '試験運用機能です。有効にすると、再生画面のメニューや配色スキームパネルで視覚モデルによる背景配色の生成を利用できます。モデルごとに審美性の差が大きく、画像認識の呼び出しコストが高くなる場合があります。';
 
   @override
   String get whatIsAiPaletteTitle => '什么是 AI 配色建议？';

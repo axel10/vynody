@@ -2608,5 +2608,7 @@
   "resetOnboardingConfirmTitle": "オンボーディングをリセット",
   "resetOnboardingConfirmContent": "オンボーディング状態をクリアし、すぐにホーム画面へ戻ってウェルカムガイドを再表示しますか？",
   "onboardingAndGuideGroup": "ガイドとヘルプ",
-  "storageSectionDescription": "リモート音声ストリームキャッシュとローカル波形キャッシュを管理します。"
+  "storageSectionDescription": "リモート音声ストリームキャッシュとローカル波形キャッシュを管理します。",
+  "aiPaletteEnabledDescription": "試験運用機能です。有効にすると、再生画面のメニューや配色スキームパネルで視覚モデルによる背景配色の生成を利用できます。モデルごとに審美性の差が大きく、画像認識の呼び出しコストが高くなる場合があります。",
+  "paletteSchemePanelHintNoAi": "背景モードごとに、アルゴリズム抽出または手動カスタム配色を個別に選択できます。"
 }

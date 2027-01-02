@@ -7247,6 +7247,10 @@ class AppLocalizationsFr extends AppLocalizations {
       '可分别为不同背景模式选择算法取色、手动自定义配色或已生成的 AI 配色，互不影响。';
 
   @override
+  String get paletteSchemePanelHintNoAi =>
+      'Choisissez indépendamment entre l’extraction algorithmique et votre palette personnalisée pour chaque mode d’arrière-plan.';
+
+  @override
   String get aiPaletteAlgorithmSchemeTitle => '算法配色';
 
   @override
@@ -7325,6 +7329,10 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get enableAiPaletteTitle => '启用 AI 配色建议';
+
+  @override
+  String get aiPaletteEnabledDescription =>
+      'Fonctionnalité expérimentale. Une fois activée, la génération de palettes par IA apparaît dans les menus de lecture et le panneau des palettes. Le rendu esthétique varie selon le modèle de vision et le coût d’analyse d’image peut être plus élevé.';
 
   @override
   String get whatIsAiPaletteTitle => '什么是 AI 配色建议？';

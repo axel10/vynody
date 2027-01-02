@@ -558,6 +558,7 @@ class GeneralSection extends ConsumerWidget {
     SettingsService settings,
   ) {
     final l10n = AppLocalizations.of(context)!;
+    final isEnabled = settings.aiPaletteEnabled;
     final selection = settings.palettePrimaryModel;
     final isConfigured = settings.hasPaletteAiConfigured;
     final String providerLabel;
@@ -577,89 +578,103 @@ class GeneralSection extends ConsumerWidget {
     return SettingsGroupCard(
       title: l10n.aiPaletteSettingsGroup,
       icon: AppIcons.pick(AppIcons.palette, Icons.palette_outlined),
-      trailing: TextButton.icon(
-        style: TextButton.styleFrom(
-          visualDensity: VisualDensity.compact,
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-        ),
-        onPressed: () async {
-          final result = await showCustomProviderDialog(
-            context,
-            initialBaseUrl: '',
-            initialApiKey: '',
-            initialName: '',
-            isEditing: false,
-          );
-          if (result == null) return;
-          final created = settings.upsertCustomProvider(
-            CustomAiProviderProfile(
-              id: '',
-              name: result.name,
-              baseUrl: result.baseUrl,
-              apiKey: result.apiKey,
-              protocolOverride: result.protocolOverride,
-              openAiAudioFormat: result.openAiAudioFormat,
-              geminiAudioUploadMode: result.geminiAudioUploadMode,
-            ),
-          );
-          if (!context.mounted) return;
-          AppSnackBar.show(
-            context,
-            ref,
-            SnackBar(content: Text(l10n.savedCustomProviderConfig)),
-          );
-          if (!settings.hasPaletteAiConfigured) {
-            final selected = await showDialog<LyricsAiModelSelection>(
-              context: context,
-              builder: (dialogContext) => LyricsModelPickerDialog(
-                ref: ref,
-                purpose: LyricsAiModelPurpose.palette,
-                slot: LyricsAiModelSlot.primary,
-                initialSelection: LyricsAiModelSelection(
-                  provider: LyricsAiProvider.custom,
-                  modelId: '',
-                  customProviderId: created.id,
+      trailing: isEnabled
+          ? TextButton.icon(
+              style: TextButton.styleFrom(
+                visualDensity: VisualDensity.compact,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 6,
                 ),
               ),
-            );
-            if (selected != null && selected.modelId.trim().isNotEmpty) {
-              settings.palettePrimaryModel = selected;
-            }
-          }
-        },
-        icon: Icon(
-          AppIcons.pick(AppIcons.plus, Icons.add_rounded),
-          size: 18,
-        ),
-        label: Text(l10n.addCustomProvider),
-      ),
-      children: [
-        ListTile(
-          title: Text(l10n.aiPaletteModelTitle),
-          subtitle: Text('$statusText\n${l10n.aiPaletteVisionModelHint}'),
-          isThreeLine: true,
-          trailing: FilledButton.tonal(
-            onPressed: () async {
-              if (isConfigured) {
-                final selected = await showDialog<LyricsAiModelSelection>(
-                  context: context,
-                  builder: (dialogContext) => LyricsModelPickerDialog(
-                    ref: ref,
-                    purpose: LyricsAiModelPurpose.palette,
-                    slot: LyricsAiModelSlot.primary,
-                    initialSelection: settings.palettePrimaryModel,
+              onPressed: () async {
+                final result = await showCustomProviderDialog(
+                  context,
+                  initialBaseUrl: '',
+                  initialApiKey: '',
+                  initialName: '',
+                  isEditing: false,
+                );
+                if (result == null) return;
+                final created = settings.upsertCustomProvider(
+                  CustomAiProviderProfile(
+                    id: '',
+                    name: result.name,
+                    baseUrl: result.baseUrl,
+                    apiKey: result.apiKey,
+                    protocolOverride: result.protocolOverride,
+                    openAiAudioFormat: result.openAiAudioFormat,
+                    geminiAudioUploadMode: result.geminiAudioUploadMode,
                   ),
                 );
-                if (selected != null && selected.modelId.trim().isNotEmpty) {
-                  settings.palettePrimaryModel = selected;
+                if (!context.mounted) return;
+                AppSnackBar.show(
+                  context,
+                  ref,
+                  SnackBar(content: Text(l10n.savedCustomProviderConfig)),
+                );
+                if (!settings.hasPaletteAiConfigured) {
+                  final selected = await showDialog<LyricsAiModelSelection>(
+                    context: context,
+                    builder: (dialogContext) => LyricsModelPickerDialog(
+                      ref: ref,
+                      purpose: LyricsAiModelPurpose.palette,
+                      slot: LyricsAiModelSlot.primary,
+                      initialSelection: LyricsAiModelSelection(
+                        provider: LyricsAiProvider.custom,
+                        modelId: '',
+                        customProviderId: created.id,
+                      ),
+                    ),
+                  );
+                  if (selected != null && selected.modelId.trim().isNotEmpty) {
+                    settings.palettePrimaryModel = selected;
+                  }
                 }
-              } else {
-                await ensurePaletteAiConfigured(context, ref);
-              }
-            },
-            child: Text(isConfigured ? l10n.modify : l10n.aiPaletteConfigure),
-          ),
+              },
+              icon: Icon(
+                AppIcons.pick(AppIcons.plus, Icons.add_rounded),
+                size: 18,
+              ),
+              label: Text(l10n.addCustomProvider),
+            )
+          : null,
+      children: [
+        SwitchListTile(
+          title: Text(l10n.enableAiPaletteTitle),
+          subtitle: Text(l10n.aiPaletteEnabledDescription),
+          value: isEnabled,
+          onChanged: (value) {
+            settings.aiPaletteEnabled = value;
+          },
         ),
+        if (isEnabled)
+          ListTile(
+            title: Text(l10n.aiPaletteModelTitle),
+            subtitle: Text('$statusText\n${l10n.aiPaletteVisionModelHint}'),
+            isThreeLine: true,
+            trailing: FilledButton.tonal(
+              onPressed: () async {
+                if (isConfigured) {
+                  final selected = await showDialog<LyricsAiModelSelection>(
+                    context: context,
+                    builder: (dialogContext) => LyricsModelPickerDialog(
+                      ref: ref,
+                      purpose: LyricsAiModelPurpose.palette,
+                      slot: LyricsAiModelSlot.primary,
+                      initialSelection: settings.palettePrimaryModel,
+                    ),
+                  );
+                  if (selected != null && selected.modelId.trim().isNotEmpty) {
+                    settings.palettePrimaryModel = selected;
+                  }
+                } else {
+                  await ensurePaletteAiConfigured(context, ref);
+                }
+              },
+              child: Text(isConfigured ? l10n.modify : l10n.aiPaletteConfigure),
+            ),
+          ),
       ],
     );
   }

@@ -788,7 +788,9 @@ class PlaybackTrackInfo extends ConsumerWidget {
                           ? Theme.of(context).colorScheme.primary
                           : null,
                     ),
-                    if (AppFeatures.enableAi && currentMusic != null) ...[
+                    if (AppFeatures.enableAi &&
+                        currentMusic != null &&
+                        ref.read(settingsServiceProvider).aiPaletteEnabled) ...[
                       buildContextMenuItem<String>(
                         value: 'ai_palette',
                         enabled: () {

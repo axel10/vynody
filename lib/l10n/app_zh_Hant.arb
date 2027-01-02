@@ -2224,5 +2224,7 @@
   "resetOnboardingConfirmTitle": "重設新手引導",
   "resetOnboardingConfirmContent": "確定要清除引導狀態並立即返回首頁重新顯示新手引導嗎？",
   "onboardingAndGuideGroup": "引導與說明",
-  "storageSectionDescription": "管理遠端音訊串流快取與本機波形快取佔用。"
+  "storageSectionDescription": "管理遠端音訊串流快取與本機波形快取佔用。",
+  "aiPaletteEnabledDescription": "實驗性功能。開啟後可在播放頁選單與配色方案面板中使用視覺模型產生背景配色；不同模型審美差異較大且識圖呼叫成本較高。",
+  "paletteSchemePanelHintNoAi": "可分別為不同背景模式選擇演算法取色或手動自訂配色，互不影響。"
 }

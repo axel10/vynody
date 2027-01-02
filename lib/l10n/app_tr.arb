@@ -2641,5 +2641,7 @@
   "resetOnboardingConfirmTitle": "Başlangıç rehberini sıfırla",
   "resetOnboardingConfirmContent": "Başlangıç rehberi durumu temizlensin ve rehberi yeniden göstermek için hemen ana ekrana dönülsün mü?",
   "onboardingAndGuideGroup": "Rehber ve yardım",
-  "storageSectionDescription": "Uzak ses akışı önbelleğini ve yerel dalga formu önbelleğini yönetin."
+  "storageSectionDescription": "Uzak ses akışı önbelleğini ve yerel dalga formu önbelleğini yönetin.",
+  "aiPaletteEnabledDescription": "Deneysel özellik. Etkinleştirildiğinde oynatma menülerinde ve renk şeması panelinde görsel model ile arka plan paleti oluşturma görünür. Estetik kalite modele göre değişir ve görsel analiz maliyetleri daha yüksek olabilir.",
+  "paletteSchemePanelHintNoAi": "Her arka plan modu için algoritmik çıkarım veya özel paletiniz arasında bağımsız olarak seçim yapın."
 }
