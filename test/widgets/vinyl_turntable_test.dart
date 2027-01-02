@@ -124,27 +124,87 @@ Future<void> _drop(WidgetTester tester) async {
   await tester.pump(const Duration(milliseconds: 400));
 }
 
+Future<Map<String, LyricsCacheRecord>> _lyrics(Iterable<String> keys) async => {
+  for (final (i, key) in keys.indexed)
+    key: LyricsCacheRecord(
+      cacheKey: key,
+      source: LyricsCacheSource.embedded,
+      isSynced: false,
+      syncedLyrics: 'Verse $i',
+      syncedLines: const [],
+      timelineOffsetMillis: 0,
+      updatedAtMillis: 0,
+    ),
+};
+
 void main() {
+  final progress = find.byKey(const ValueKey('booklet-progress'));
+  final marker = find.byKey(const ValueKey('booklet-playing'));
+  final preview = find.byKey(const ValueKey('booklet-preview'));
+  testWidgets('跨页拖动只预览，松手直达目标，转为单页后保留选中的右页', (tester) async {
+    await _open(tester, count: 10, mount: false, readLyrics: _lyrics);
+    await tester.tap(find.byKey(const ValueKey('vinyl-booklet')));
+    await tester.pumpAndSettle();
+    expect(progress, findsNothing);
+    await tester.tap(find.byKey(const ValueKey('booklet-open')));
+    await tester.pumpAndSettle();
+    expect(marker, findsNothing);
+    final rect = tester.getRect(progress);
+    final drag = await tester.startGesture(
+      rect.centerLeft + const Offset(10, 0),
+    );
+    await drag.moveTo(rect.center);
+    await tester.pump();
+    expect(preview, findsOneWidget);
+    await drag.moveTo(rect.centerRight - const Offset(2, 0));
+    await tester.pump();
+    expect(find.text('B05 · Track 9'), findsOneWidget);
+    expect(find.text('10 / 10'), findsOneWidget);
+    expect(find.text('Verse 0', findRichText: true), findsOneWidget);
+    await drag.up();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(preview, findsNothing);
+    expect(find.text('Verse 8', findRichText: true), findsOneWidget);
+    expect(find.text('Verse 9', findRichText: true), findsOneWidget);
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(320, 680);
+    addTearDown(tester.view.reset);
+    await tester.pumpAndSettle();
+    expect(find.text('Verse 9', findRichText: true), findsOneWidget);
+    expect(find.text('Verse 8', findRichText: true), findsNothing);
+    await tester.tapAt(
+      tester.getRect(progress).centerLeft + const Offset(6, 0),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Verse 0', findRichText: true), findsOneWidget);
+    final cancel = await tester.startGesture(tester.getCenter(progress));
+    await cancel.moveBy(const Offset(83, 0));
+    await tester.pump();
+    await cancel.cancel();
+    await tester.pumpAndSettle();
+    expect(find.text('Verse 0', findRichText: true), findsOneWidget);
+    expect(preview, findsNothing);
+  });
+
+  testWidgets('仅一页时进度条不越界，未落针时没有播放标记，封底隐藏进度条', (tester) async {
+    await _open(tester, count: 1, readLyrics: _lyrics);
+    await tester.tap(find.byKey(const ValueKey('vinyl-booklet')));
+    await tester.pumpAndSettle();
+    expect(marker, findsNothing);
+    await tester.drag(progress, const Offset(125, 0));
+    await tester.pumpAndSettle();
+    expect(find.text('Verse 0', findRichText: true), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('booklet-next')));
+    await tester.pumpAndSettle();
+    expect(progress, findsNothing);
+  });
+
   testWidgets('唱机旁打开定位当前曲，手动翻阅不切歌，接唱不抢页', (tester) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(390, 844);
     addTearDown(tester.view.reset);
-    final audio = await _open(
-      tester,
-      count: 6,
-      readLyrics: (keys) async => {
-        for (final (i, key) in keys.indexed)
-          key: LyricsCacheRecord(
-            cacheKey: key,
-            source: LyricsCacheSource.embedded,
-            isSynced: false,
-            syncedLyrics: 'Verse $i',
-            syncedLines: const [],
-            timelineOffsetMillis: 0,
-            updatedAtMillis: 0,
-          ),
-      },
-    );
+    final audio = await _open(tester, count: 6, readLyrics: _lyrics);
     await _drop(tester);
     audio.onEnd!();
     await tester.pump();
@@ -154,6 +214,7 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
     expect(find.text('Verse 1', findRichText: true), findsOneWidget);
+    final before = tester.getCenter(marker);
     await tester.drag(
       find.byKey(const ValueKey('booklet-paper')),
       const Offset(130, 0),
@@ -167,6 +228,21 @@ void main() {
     await tester.pump();
     expect(audio.index, 2);
     expect(find.text('Verse 0', findRichText: true), findsOneWidget);
+    expect(tester.getCenter(marker).dx, greaterThan(before.dx));
+    audio.advance(.37);
+    await tester.tap(marker);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 550));
+    expect(find.text('Verse 2', findRichText: true), findsOneWidget);
+    await tester.tapAt(
+      tester.getRect(progress).centerRight - const Offset(4, 0),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 550));
+    expect(find.text('Verse 5', findRichText: true), findsOneWidget);
+    expect(audio.index, 2);
+    expect(audio.progress, .37);
+    expect(audio.playing, isTrue);
     await tester.tap(find.byKey(const ValueKey('booklet-close')));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));

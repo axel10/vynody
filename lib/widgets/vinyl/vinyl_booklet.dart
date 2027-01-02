@@ -6,7 +6,12 @@ class _Booklet {
   final List<String> lyrics;
   final Color ink;
 
-  Future<void> open(BuildContext context, Offset origin, {int? track}) {
+  Future<void> open(
+    BuildContext context,
+    Offset origin, {
+    int? track,
+    VinylTransport? transport,
+  }) {
     return showGeneralDialog<void>(
       context: context,
       barrierDismissible: true,
@@ -48,15 +53,16 @@ class _Booklet {
           ),
         );
       },
-      pageBuilder: (_, _, _) => _BookReader(this, track),
+      pageBuilder: (_, _, _) => _BookReader(this, track, transport),
     );
   }
 }
 
 class _BookReader extends StatefulWidget {
-  const _BookReader(this.book, this.track);
+  const _BookReader(this.book, this.track, this.transport);
   final _Booklet book;
   final int? track;
+  final VinylTransport? transport;
 
   @override
   State<_BookReader> createState() => _BookReaderState();
@@ -236,7 +242,7 @@ class _BookReaderState extends State<_BookReader>
   Widget _layout(BuildContext context, BoxConstraints box) {
     final l = AppLocalizations.of(context)!;
     final material = MaterialLocalizations.of(context);
-    final spread = box.maxWidth > (box.maxHeight - 106) * 1.22;
+    final spread = box.maxWidth > (box.maxHeight - 124) * 1.22;
     final step = spread ? 2 : 1;
     int align(int p) => _cover(p) ? p : p - p % step;
     final current = align(_page);
@@ -245,6 +251,15 @@ class _BookReaderState extends State<_BookReader>
     void previous() =>
         _go(current == _end ? align(_end - 1) : math.max(-1, current - step));
     void open() => current == -1 ? next() : previous();
+    void jump(int page) {
+      if (_to != null || page == _page) return;
+      if (align(page) == current) {
+        // Keep the chosen leaf when switching back to portrait.
+        setState(() => _page = page);
+      } else {
+        _go(page);
+      }
+    }
 
     final paper = GestureDetector(
       key: const ValueKey('booklet-paper'),
@@ -309,50 +324,64 @@ class _BookReaderState extends State<_BookReader>
       ),
     );
 
-    final controls = Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        if (cover) ...[
-          TextButton.icon(
-            onPressed: () => _go(current == -1 ? _end : -1),
-            style: TextButton.styleFrom(foregroundColor: _paper),
-            icon: const Icon(Icons.flip_rounded),
-            label: Text(l.vinylFlip),
-          ),
-          const SizedBox(width: 22),
-          FilledButton.icon(
-            key: const ValueKey('booklet-open'),
-            onPressed: open,
-            style: FilledButton.styleFrom(
-              backgroundColor: _paper,
-              foregroundColor: _ink,
+    final controls = cover
+        ? FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextButton.icon(
+                  onPressed: () => _go(current == -1 ? _end : -1),
+                  style: TextButton.styleFrom(foregroundColor: _paper),
+                  icon: const Icon(Icons.flip_rounded),
+                  label: Text(l.vinylFlip),
+                ),
+                const SizedBox(width: 22),
+                FilledButton.icon(
+                  key: const ValueKey('booklet-open'),
+                  onPressed: open,
+                  style: FilledButton.styleFrom(
+                    backgroundColor: _paper,
+                    foregroundColor: _ink,
+                  ),
+                  icon: const Icon(Icons.menu_book_rounded),
+                  label: Text(l.vinylOpenBooklet),
+                ),
+              ],
             ),
-            icon: const Icon(Icons.menu_book_rounded),
-            label: Text(l.vinylOpenBooklet),
-          ),
-        ] else ...[
-          IconButton(
-            key: const ValueKey('booklet-prev'),
-            tooltip: material.previousPageTooltip,
-            onPressed: previous,
-            icon: const Icon(Icons.chevron_left, color: _paper),
-          ),
-          TextButton(
-            onPressed: () => _go(-1),
-            style: TextButton.styleFrom(foregroundColor: _paper),
-            child: Text(
-              '${current + 1}${spread && current + 1 < _end ? ' – ${current + 2}' : ''}   /   $_end',
+          )
+        : ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 640),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                IconButton(
+                  key: const ValueKey('booklet-prev'),
+                  tooltip: material.previousPageTooltip,
+                  onPressed: previous,
+                  icon: const Icon(Icons.chevron_left, color: _paper),
+                ),
+                Expanded(
+                  child: _BookProgress(
+                    tracks: widget.book.album.tracks,
+                    pages: _pages,
+                    page: _to != null && !_cover(_to!) ? _to! : _page,
+                    transport: widget.transport,
+                    onJump: jump,
+                    onCover: () => _go(-1),
+                    counter:
+                        '${current + 1}${spread && current + 1 < _end ? ' – ${current + 2}' : ''}   /   $_end',
+                  ),
+                ),
+                IconButton(
+                  key: const ValueKey('booklet-next'),
+                  tooltip: material.nextPageTooltip,
+                  onPressed: next,
+                  icon: const Icon(Icons.chevron_right, color: _paper),
+                ),
+              ],
             ),
-          ),
-          IconButton(
-            key: const ValueKey('booklet-next'),
-            tooltip: material.nextPageTooltip,
-            onPressed: next,
-            icon: const Icon(Icons.chevron_right, color: _paper),
-          ),
-        ],
-      ],
-    );
+          );
 
     return CallbackShortcuts(
       bindings: {
@@ -374,8 +403,8 @@ class _BookReaderState extends State<_BookReader>
               ),
             ),
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
-              child: FittedBox(fit: BoxFit.scaleDown, child: controls),
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+              child: SizedBox(height: 68, child: Center(child: controls)),
             ),
           ],
         ),

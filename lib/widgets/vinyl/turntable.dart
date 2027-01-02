@@ -490,6 +490,7 @@ class _TurntableState extends State<_Turntable> with TickerProviderStateMixin {
       context,
       box.localToGlobal(box.size.center(Offset.zero)),
       track: _current ?? _target ?? _sideMap.start,
+      transport: _audio,
     );
   }
 
