@@ -16,6 +16,8 @@ import 'package:vynody/player/settings/settings_service.dart';
 import 'package:vynody/utils/playback_utils.dart';
 import 'package:vynody/widgets/playback/playback_controls.dart';
 import 'package:vynody/widgets/playback/playback_progress_section.dart';
+import 'package:vynody/widgets/playback_ui_tuning.dart';
+import 'package:vynody/widgets/waveform_progress_bar.dart';
 
 AudioSnapshot _createTestSnapshot() {
   return AudioSnapshot(
@@ -308,5 +310,162 @@ void main() {
       find.descendant(of: timeRowFinder, matching: find.byType(Container)),
       findsNothing,
     );
+  });
+
+  testWidgets(
+      'PlaybackOverlayProgressTimeLayer dims active waveform color in portrait scrolling overlay mode',
+      (tester) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          audioServiceProvider.overrideWith((ref) => testAudio),
+          audioServiceStateProvider.overrideWith(() => testAudio),
+          settingsServiceProvider.overrideWith((ref) => settings),
+          audioIsPlayingProvider.overrideWith((ref) => false),
+          effectiveProgressBarStyleProvider.overrideWithValue(
+            ProgressBarStyle.scrollingWaveform,
+          ),
+        ],
+        child: const OKToast(
+          child: MaterialApp(
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: Scaffold(
+              body: SingleChildScrollView(
+                child: PlaybackControls(
+                  width: 400.0,
+                  layoutWidth: 400.0,
+                  controlsScale: 1.0,
+                  tLyrics: 0.0,
+                  isLandscape: false,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final waveform = tester.widget<WaveformProgressBar>(
+      find.descendant(
+        of: find.byType(PlaybackOverlayProgressTimeLayer),
+        matching: find.byType(WaveformProgressBar),
+      ),
+    );
+    expect(
+      waveform.activeColor,
+      Colors.white.withValues(
+        alpha: PlaybackHeroCardUiTuning.waveformOverlayActiveOpacity,
+      ),
+    );
+  });
+
+  testWidgets(
+      'PlaybackControls fades and scales overlay main controls while scrubbing',
+      (tester) async {
+    final scrubNotifier = ValueNotifier<double?>(null);
+    addTearDown(scrubNotifier.dispose);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          audioServiceProvider.overrideWith((ref) => testAudio),
+          audioServiceStateProvider.overrideWith(() => testAudio),
+          settingsServiceProvider.overrideWith((ref) => settings),
+          audioIsPlayingProvider.overrideWith((ref) => false),
+          effectiveProgressBarStyleProvider.overrideWithValue(
+            ProgressBarStyle.scrollingWaveform,
+          ),
+        ],
+        child: OKToast(
+          child: MaterialApp(
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: Scaffold(
+              body: SingleChildScrollView(
+                child: PlaybackControls(
+                  width: 400.0,
+                  layoutWidth: 400.0,
+                  controlsScale: 1.0,
+                  tLyrics: 0.0,
+                  isLandscape: false,
+                  scrubProgressListenable: scrubNotifier,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final ignoreFinder =
+        find.byKey(const ValueKey('overlay_main_controls_scrub_ignore_pointer'));
+    final opacityFinder =
+        find.byKey(const ValueKey('overlay_main_controls_scrub_opacity'));
+    final scaleFinder =
+        find.byKey(const ValueKey('overlay_main_controls_scrub_scale'));
+    final elapsedScaleFinder =
+        find.byKey(const ValueKey('overlay_time_elapsed_scrub_scale'));
+    final durationScaleFinder =
+        find.byKey(const ValueKey('overlay_time_duration_scrub_scale'));
+    final audioInfoOpacityFinder =
+        find.byKey(const ValueKey('overlay_audio_info_scrub_opacity'));
+    final audioInfoScaleFinder =
+        find.byKey(const ValueKey('overlay_audio_info_scrub_scale'));
+
+    expect(tester.widget<IgnorePointer>(ignoreFinder).ignoring, isFalse);
+    expect(tester.widget<AnimatedOpacity>(opacityFinder).opacity, 1.0);
+    expect(tester.widget<AnimatedScale>(scaleFinder).scale, 1.0);
+    expect(tester.widget<AnimatedScale>(elapsedScaleFinder).scale, 1.0);
+    expect(
+      tester.widget<AnimatedScale>(elapsedScaleFinder).alignment,
+      Alignment.centerLeft,
+    );
+    expect(tester.widget<AnimatedScale>(durationScaleFinder).scale, 1.0);
+    expect(
+      tester.widget<AnimatedScale>(durationScaleFinder).alignment,
+      Alignment.centerRight,
+    );
+    expect(tester.widget<AnimatedOpacity>(audioInfoOpacityFinder).opacity, 1.0);
+    expect(tester.widget<AnimatedScale>(audioInfoScaleFinder).scale, 1.0);
+
+    scrubNotifier.value = 0.4;
+    await tester.pump();
+    expect(tester.widget<IgnorePointer>(ignoreFinder).ignoring, isTrue);
+    expect(tester.widget<AnimatedOpacity>(opacityFinder).opacity, 0.0);
+    expect(
+      tester.widget<AnimatedScale>(scaleFinder).scale,
+      PlaybackHeroCardUiTuning.waveformOverlayScrubControlsScale,
+    );
+    expect(
+      tester.widget<AnimatedScale>(elapsedScaleFinder).scale,
+      PlaybackHeroCardUiTuning.waveformOverlayScrubTimeFontScale,
+    );
+    expect(
+      tester.widget<AnimatedScale>(durationScaleFinder).scale,
+      PlaybackHeroCardUiTuning.waveformOverlayScrubTimeFontScale,
+    );
+    expect(
+      tester.widget<AnimatedOpacity>(audioInfoOpacityFinder).opacity,
+      PlaybackHeroCardUiTuning.waveformOverlayScrubAudioInfoOpacity,
+    );
+    expect(
+      tester.widget<AnimatedScale>(audioInfoScaleFinder).scale,
+      PlaybackHeroCardUiTuning.waveformOverlayScrubAudioInfoFontScale,
+    );
+    await tester.pumpAndSettle();
+
+    scrubNotifier.value = null;
+    await tester.pump();
+    expect(tester.widget<IgnorePointer>(ignoreFinder).ignoring, isFalse);
+    expect(tester.widget<AnimatedOpacity>(opacityFinder).opacity, 1.0);
+    expect(tester.widget<AnimatedScale>(scaleFinder).scale, 1.0);
+    expect(tester.widget<AnimatedScale>(elapsedScaleFinder).scale, 1.0);
+    expect(tester.widget<AnimatedScale>(durationScaleFinder).scale, 1.0);
+    expect(tester.widget<AnimatedOpacity>(audioInfoOpacityFinder).opacity, 1.0);
+    expect(tester.widget<AnimatedScale>(audioInfoScaleFinder).scale, 1.0);
+    await tester.pumpAndSettle();
   });
 }

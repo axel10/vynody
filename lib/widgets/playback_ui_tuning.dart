@@ -366,9 +366,21 @@ class PlaybackHeroCardUiTuning {
   static const double waveformOverlayAudioInfoGap = 8.0; // 滚动波形时间行下方音频信息间隙
   static const double waveformOverlayAudioInfoHeight = audioInfoHeight; // 兼容旧名称
 
+  // 竖屏滚动波形进度条叠加态已播放波形不透明度与拖动退隐参数
+  static const double waveformOverlayActiveOpacity = 0.82;
+  static const double waveformOverlayScrubControlsOpacity = 0.0;
+  static const double waveformOverlayScrubControlsScale = 0.92;
+  static const double waveformOverlayScrubTimeFontScale = 1.25;
+  static const double waveformOverlayScrubAudioInfoFontScale = 0.85;
+  static const double waveformOverlayScrubAudioInfoOpacity = 0.45;
+  static const Duration waveformOverlayScrubFadeOutDuration =
+      Duration(milliseconds: 140);
+  static const Duration waveformOverlayScrubFadeInDuration =
+      Duration(milliseconds: 220);
+
   // 竖屏滚动波形进度条上悬浮按钮及时间胶囊阴影参数 (Portrait scrolling waveform overlay shadow tuning)
   // 整体阴影不透明度总控系数 (Master shadow opacity multiplier: 0.0 为完全无投影, 1.0 为默认强度)
-  static const double waveformOverlayShadowMasterOpacity = 0.7;
+  static const double waveformOverlayShadowMasterOpacity = 0.8;
 
   // 次级按钮阴影参数 (上一曲/下一曲/功能键)
   static const double waveformOverlaySecondaryAmbientShadowAlpha = 0.28;

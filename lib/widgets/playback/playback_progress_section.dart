@@ -169,6 +169,62 @@ class _ScrubAwareTimeBuilder extends StatelessWidget {
   }
 }
 
+/// 仅在「是否处于拖动状态」切换时重建，避免拖动期间每个指针事件/抛掷帧都
+/// 无意义地重建动画包装层。
+class _ScrubbingStateBuilder extends StatefulWidget {
+  const _ScrubbingStateBuilder({
+    required this.listenable,
+    required this.builder,
+    this.child,
+  });
+
+  final ValueListenable<double?> listenable;
+  final Widget Function(BuildContext context, bool isScrubbing, Widget? child)
+  builder;
+  final Widget? child;
+
+  @override
+  State<_ScrubbingStateBuilder> createState() => _ScrubbingStateBuilderState();
+}
+
+class _ScrubbingStateBuilderState extends State<_ScrubbingStateBuilder> {
+  late bool _isScrubbing = widget.listenable.value != null;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.listenable.addListener(_handleChanged);
+  }
+
+  @override
+  void didUpdateWidget(covariant _ScrubbingStateBuilder oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.listenable != widget.listenable) {
+      oldWidget.listenable.removeListener(_handleChanged);
+      _isScrubbing = widget.listenable.value != null;
+      widget.listenable.addListener(_handleChanged);
+    }
+  }
+
+  @override
+  void dispose() {
+    widget.listenable.removeListener(_handleChanged);
+    super.dispose();
+  }
+
+  void _handleChanged() {
+    final bool next = widget.listenable.value != null;
+    if (next != _isScrubbing) {
+      setState(() => _isScrubbing = next);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return widget.builder(context, _isScrubbing, widget.child);
+  }
+}
+
 class PlaybackProgressSection extends ConsumerWidget {
   final MusicFile? currentMusic;
   final double controlsScale;
@@ -402,6 +458,7 @@ class PlaybackAudioInfoLabel extends ConsumerWidget {
   final double tLyrics;
   final AlignmentGeometry? alignment;
   final double? width;
+  final ValueListenable<double?>? scrubProgressListenable;
 
   const PlaybackAudioInfoLabel({
     super.key,
@@ -410,6 +467,7 @@ class PlaybackAudioInfoLabel extends ConsumerWidget {
     this.tLyrics = 0.0,
     this.alignment,
     this.width,
+    this.scrubProgressListenable,
   });
 
   Widget _buildUsbExclusiveBadge(
@@ -544,13 +602,46 @@ class PlaybackAudioInfoLabel extends ConsumerWidget {
       inner = const SizedBox.shrink();
     }
 
+    final listenable = scrubProgressListenable;
+    final Widget animatedInner = listenable == null
+        ? inner
+        : _ScrubbingStateBuilder(
+            listenable: listenable,
+            child: inner,
+            builder: (context, isScrubbing, child) {
+              final Duration duration = isScrubbing
+                  ? PlaybackHeroCardUiTuning.waveformOverlayScrubFadeOutDuration
+                  : PlaybackHeroCardUiTuning.waveformOverlayScrubFadeInDuration;
+              return AnimatedOpacity(
+                key: const ValueKey('overlay_audio_info_scrub_opacity'),
+                opacity: isScrubbing
+                    ? PlaybackHeroCardUiTuning
+                          .waveformOverlayScrubAudioInfoOpacity
+                    : 1.0,
+                duration: duration,
+                curve: Curves.easeOutCubic,
+                child: AnimatedScale(
+                  key: const ValueKey('overlay_audio_info_scrub_scale'),
+                  alignment: effectiveAlignment,
+                  scale: isScrubbing
+                      ? PlaybackHeroCardUiTuning
+                            .waveformOverlayScrubAudioInfoFontScale
+                      : 1.0,
+                  duration: duration,
+                  curve: Curves.easeOutCubic,
+                  child: child,
+                ),
+              );
+            },
+          );
+
     Widget content = SizedBox(
       height: PlaybackHeroCardUiTuning.audioInfoHeight * controlsScale,
       child: Align(
         alignment: effectiveAlignment,
         child: Padding(
           padding: EdgeInsets.symmetric(horizontal: horizontalPad),
-          child: inner,
+          child: animatedInner,
         ),
       ),
     );
@@ -620,6 +711,9 @@ class PlaybackOverlayProgressTimeLayer extends ConsumerWidget {
         progress: displayProgress,
         duration: duration,
         isPlaying: isPlaying,
+        activeColor: Colors.white.withValues(
+          alpha: PlaybackHeroCardUiTuning.waveformOverlayActiveOpacity,
+        ),
         onScrubbing: onScrubbing ?? (_) {},
         onSeek: onSeek ?? (_) {},
         isWindowMinimized: isMinimized,
@@ -670,12 +764,13 @@ class PlaybackOverlayTimeRow extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final position = ref.watch(audioPositionProvider);
     final duration = ref.watch(audioDurationProvider);
+    final double baseFontSize = math.max(
+      PlaybackHeroCardUiTuning.minProgressTimeFontSize,
+      12 * controlsScale,
+    );
     final textStyle = TextStyle(
       color: Colors.white,
-      fontSize: math.max(
-        PlaybackHeroCardUiTuning.minProgressTimeFontSize,
-        12 * controlsScale,
-      ),
+      fontSize: baseFontSize,
       fontWeight: FontWeight.w500,
       shadows: const [
         Shadow(color: Colors.black45, blurRadius: 4),
@@ -683,25 +778,75 @@ class PlaybackOverlayTimeRow extends ConsumerWidget {
       fontFeatures: const [FontFeature.tabularFigures()],
     );
 
+    final Widget elapsedWidget = _ScrubAwareTimeBuilder(
+      listenable: scrubProgressListenable,
+      duration: duration,
+      fallback: overridePosition ?? position,
+      builder: (elapsed) => Text(
+        formatDuration(elapsed),
+        style: textStyle,
+      ),
+    );
+    final Widget durationWidget = Text(
+      formatDuration(duration),
+      style: textStyle,
+    );
+
+    final listenable = scrubProgressListenable;
+    Widget wrapScrubScale({
+      required Key key,
+      required Alignment alignment,
+      required Widget child,
+    }) {
+      if (listenable == null) {
+        return child;
+      }
+      return _ScrubbingStateBuilder(
+        listenable: listenable,
+        child: child,
+        builder: (context, isScrubbing, child) {
+          final Duration animDuration = isScrubbing
+              ? PlaybackHeroCardUiTuning.waveformOverlayScrubFadeOutDuration
+              : PlaybackHeroCardUiTuning.waveformOverlayScrubFadeInDuration;
+          return AnimatedScale(
+            key: key,
+            alignment: alignment,
+            scale: isScrubbing
+                ? PlaybackHeroCardUiTuning.waveformOverlayScrubTimeFontScale
+                : 1.0,
+            duration: animDuration,
+            curve: Curves.easeOutCubic,
+            child: child,
+          );
+        },
+      );
+    }
+
+    final Widget row = Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        wrapScrubScale(
+          key: const ValueKey('overlay_time_elapsed_scrub_scale'),
+          alignment: Alignment.centerLeft,
+          child: elapsedWidget,
+        ),
+        wrapScrubScale(
+          key: const ValueKey('overlay_time_duration_scrub_scale'),
+          alignment: Alignment.centerRight,
+          child: durationWidget,
+        ),
+      ],
+    );
+
     return SizedBox(
       width: width,
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          _ScrubAwareTimeBuilder(
-            listenable: scrubProgressListenable,
-            duration: duration,
-            fallback: overridePosition ?? position,
-            builder: (elapsed) => Text(
-              formatDuration(elapsed),
-              style: textStyle,
-            ),
-          ),
-          Text(
-            formatDuration(duration),
-            style: textStyle,
-          ),
-        ],
+      height:
+          PlaybackHeroCardUiTuning.waveformOverlayTimeRowHeight * controlsScale,
+      child: OverflowBox(
+        minHeight: 0,
+        maxHeight: double.infinity,
+        alignment: Alignment.center,
+        child: row,
       ),
     );
   }

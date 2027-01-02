@@ -1010,7 +1010,49 @@ class PlaybackControls extends ConsumerWidget {
                 isLandscape: effectiveIsLandscape,
                 isTransitioning: isTransitioning,
               ),
-              mainControlsRow,
+              scrubProgressListenable == null
+                  ? mainControlsRow
+                  : ValueListenableBuilder<double?>(
+                      valueListenable: scrubProgressListenable!,
+                      child: mainControlsRow,
+                      builder: (context, scrubValue, child) {
+                        final bool isScrubbing = scrubValue != null;
+                        final Duration duration = isScrubbing
+                            ? PlaybackHeroCardUiTuning
+                                  .waveformOverlayScrubFadeOutDuration
+                            : PlaybackHeroCardUiTuning
+                                  .waveformOverlayScrubFadeInDuration;
+                        return IgnorePointer(
+                          key: const ValueKey(
+                            'overlay_main_controls_scrub_ignore_pointer',
+                          ),
+                          ignoring: isScrubbing,
+                          child: AnimatedOpacity(
+                            key: const ValueKey(
+                              'overlay_main_controls_scrub_opacity',
+                            ),
+                            opacity: isScrubbing
+                                ? PlaybackHeroCardUiTuning
+                                      .waveformOverlayScrubControlsOpacity
+                                : 1.0,
+                            duration: duration,
+                            curve: Curves.easeOutCubic,
+                            child: AnimatedScale(
+                              key: const ValueKey(
+                                'overlay_main_controls_scrub_scale',
+                              ),
+                              scale: isScrubbing
+                                  ? PlaybackHeroCardUiTuning
+                                        .waveformOverlayScrubControlsScale
+                                  : 1.0,
+                              duration: duration,
+                              curve: Curves.easeOutCubic,
+                              child: child,
+                            ),
+                          ),
+                        );
+                      },
+                    ),
             ],
           ),
           SizedBox(
@@ -1035,6 +1077,7 @@ class PlaybackControls extends ConsumerWidget {
               controlsScale: controlsScale,
               isLandscape: false,
               width: unifiedWidth,
+              scrubProgressListenable: scrubProgressListenable,
             ),
           ],
         ],
