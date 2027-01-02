@@ -686,6 +686,154 @@ void main() {
       expect(find.byType(ShaderMask), findsNothing);
       expect(tester.takeException(), isNull);
     });
+
+    test('sampleBlendedBackgroundColorAt interpolates across seamStop accurately', () {
+      const palette = BlendedArtworkPalette(
+        seamColor: Color(0xFF000000),
+        settledNearColor: Color(0xFF808080),
+        farColor: Color(0xFFFFFFFF),
+      );
+      const double seamStop = 0.5;
+
+      // Exact endpoints and seamStop
+      expect(
+        sampleBlendedBackgroundColorAt(
+          palette: palette,
+          seamStop: seamStop,
+          positionFraction: 0.0,
+        ).toARGB32(),
+        palette.seamColor.toARGB32(),
+      );
+      expect(
+        sampleBlendedBackgroundColorAt(
+          palette: palette,
+          seamStop: seamStop,
+          positionFraction: seamStop,
+        ).toARGB32(),
+        palette.settledNearColor.toARGB32(),
+      );
+      expect(
+        sampleBlendedBackgroundColorAt(
+          palette: palette,
+          seamStop: seamStop,
+          positionFraction: 1.0,
+        ).toARGB32(),
+        palette.farColor.toARGB32(),
+      );
+
+      // Midpoint before seamStop (0.25 => t = 0.5 between seam and near)
+      final beforeSeam = sampleBlendedBackgroundColorAt(
+        palette: palette,
+        seamStop: seamStop,
+        positionFraction: 0.25,
+      );
+      expect((beforeSeam.r * 255).round(), closeTo(64, 1));
+
+      // Midpoint after seamStop (0.75 => t = 0.5 between near and far)
+      final afterSeam = sampleBlendedBackgroundColorAt(
+        palette: palette,
+        seamStop: seamStop,
+        positionFraction: 0.75,
+      );
+      expect((afterSeam.r * 255).round(), closeTo(192, 1));
+
+      // Clamping outside [0, 1]
+      expect(
+        sampleBlendedBackgroundColorAt(
+          palette: palette,
+          seamStop: seamStop,
+          positionFraction: -0.5,
+        ).toARGB32(),
+        palette.seamColor.toARGB32(),
+      );
+      expect(
+        sampleBlendedBackgroundColorAt(
+          palette: palette,
+          seamStop: seamStop,
+          positionFraction: 1.5,
+        ).toARGB32(),
+        palette.farColor.toARGB32(),
+      );
+    });
+
+    test('buildBlendedVideoFeatherOverlayColors matches inverted crisp mask alphas and sampled bg colors', () {
+      const palette = BlendedArtworkPalette(
+        seamColor: Color(0xFF102030),
+        settledNearColor: Color(0xFF405060),
+        farColor: Color(0xFF90A0B0),
+      );
+      const double seamStop = 0.5;
+      const double coverExtentRatio = 0.5;
+
+      final colors = buildBlendedVideoFeatherOverlayColors(
+        palette: palette,
+        seamStop: seamStop,
+        coverExtentRatio: coverExtentRatio,
+      );
+
+      expect(colors.length, kBlendedCrispMaskStops.length);
+      for (int i = 0; i < kBlendedCrispMaskStops.length; i++) {
+        final stop = kBlendedCrispMaskStops[i];
+        final expectedBg = sampleBlendedBackgroundColorAt(
+          palette: palette,
+          seamStop: seamStop,
+          positionFraction: (stop * coverExtentRatio).clamp(0.0, 1.0),
+        );
+        final expectedAlpha = (1.0 - kBlendedCrispMaskAlphas[i]).clamp(0.0, 1.0);
+
+        if (stop <= 0.66) {
+          expect(colors[i].a, closeTo(0.0, 0.001));
+        }
+        expect(colors[i].a, closeTo(expectedAlpha, 0.001));
+        expect(colors[i].r, closeTo(expectedBg.r, 0.005));
+        expect(colors[i].g, closeTo(expectedBg.g, 0.005));
+        expect(colors[i].b, closeTo(expectedBg.b, 0.005));
+      }
+      expect(colors.last.a, closeTo(1.0, 0.001));
+    });
+
+    testWidgets('uses zero ShaderMask widgets when videoCoverPath is provided', (tester) async {
+      await tester.binding.setSurfaceSize(const Size(1280, 720));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            audioCurrentThemeColorsMapProvider.overrideWith(
+              () => _FakeThemeColorsMapNotifier(const {
+                'dominant': Color(0xFF101828),
+                'vibrant': Color(0xFF2B6BFF),
+              }),
+            ),
+            audioDynamicStartColorProvider.overrideWithValue(
+              const Color(0xFF2B6BFF),
+            ),
+            isLowMidEndDeviceProvider.overrideWithValue(false),
+          ],
+          child: const MaterialApp(
+            home: Scaffold(
+              body: SizedBox(
+                width: 1280,
+                height: 720,
+                child: BlendedArtworkBackground(
+                  songKey: 'test_song_video_no_mask',
+                  isLandscape: true,
+                  isLyricsMode: false,
+                  animateLyricsTransition: false,
+                  showLandscapeLeftScrim: false,
+                  artworkPath: '/nonexistent/cover.jpg',
+                  videoCoverPath: '/nonexistent/video.mp4',
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 50));
+
+      expect(find.byType(ShaderMask), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
   });
 
   group('BlendedArtworkPalette.resolve - AI palette overrides', () {

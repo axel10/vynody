@@ -645,6 +645,51 @@ const List<double> kBlendedCrispMaskAlphas = <double>[
   0.0,
 ];
 
+/// 按背景三段线性渐变的 [seamStop] 采样指定归一化位置 [positionFraction] 处的背景色。
+@visibleForTesting
+Color sampleBlendedBackgroundColorAt({
+  required BlendedArtworkPalette palette,
+  required double seamStop,
+  required double positionFraction,
+}) {
+  final double pos = positionFraction.clamp(0.0, 1.0);
+  if (pos <= seamStop) {
+    final double t = seamStop > 0.0 ? (pos / seamStop).clamp(0.0, 1.0) : 1.0;
+    return Color.lerp(palette.seamColor, palette.settledNearColor, t) ??
+        palette.settledNearColor;
+  }
+  final double tailSpan = 1.0 - seamStop;
+  final double t =
+      tailSpan > 0.0 ? ((pos - seamStop) / tailSpan).clamp(0.0, 1.0) : 1.0;
+  return Color.lerp(palette.settledNearColor, palette.farColor, t) ??
+      palette.farColor;
+}
+
+/// 生成视频封面上方「顶层渐隐遮罩」的颜色序列，像素级等价于原 `dstIn` 羽化。
+@visibleForTesting
+List<Color> buildBlendedVideoFeatherOverlayColors({
+  required BlendedArtworkPalette palette,
+  required double seamStop,
+  required double coverExtentRatio,
+}) {
+  return List<Color>.generate(kBlendedCrispMaskStops.length, (i) {
+    final double pos = (kBlendedCrispMaskStops[i] * coverExtentRatio).clamp(
+      0.0,
+      1.0,
+    );
+    final Color bg = sampleBlendedBackgroundColorAt(
+      palette: palette,
+      seamStop: seamStop,
+      positionFraction: pos,
+    );
+    final double overlayAlpha = (1.0 - kBlendedCrispMaskAlphas[i]).clamp(
+      0.0,
+      1.0,
+    );
+    return bg.withValues(alpha: overlayAlpha);
+  }, growable: false);
+}
+
 /// 计算横屏左下角控件衬底 scrim 在归一化坐标 `(x, y)` 处的透明度（`y=0` 为顶部，`y=1` 为底部）。
 @visibleForTesting
 double sampleBlendedScrimAlpha(double x, double y) {
@@ -1453,16 +1498,12 @@ class _BlendedArtworkBackgroundState
                               left: 0,
                               width: crispWidth,
                               height: crispHeight,
-                              child: AnimatedOpacity(
-                                duration: const Duration(milliseconds: 220),
-                                opacity: hideStaticArtwork ? 0.0 : 1.0,
-                                child: RawImage(
-                                  image: crispMasked,
-                                  width: double.infinity,
-                                  height: double.infinity,
-                                  fit: BoxFit.cover,
-                                  filterQuality: FilterQuality.medium,
-                                ),
+                              child: RawImage(
+                                image: crispMasked,
+                                width: double.infinity,
+                                height: double.infinity,
+                                fit: BoxFit.cover,
+                                filterQuality: FilterQuality.medium,
                               ),
                             ),
                           if (hasVideoCover)
@@ -1472,38 +1513,68 @@ class _BlendedArtworkBackgroundState
                               width: crispWidth,
                               height: crispHeight,
                               child: IgnorePointer(
-                                child: ShaderMask(
-                                  blendMode: BlendMode.dstIn,
-                                  shaderCallback: (bounds) => LinearGradient(
-                                    begin: beginAlign,
-                                    end: endAlign,
-                                    stops: kBlendedCrispMaskStops,
-                                    colors: kBlendedCrispMaskAlphas
-                                        .map(
-                                          (a) => Colors.white.withValues(
-                                            alpha: a,
-                                          ),
-                                        )
-                                        .toList(growable: false),
-                                  ).createShader(bounds),
-                                  child: VideoCoverView(
-                                    videoPath: currentVideoPath,
-                                    fallback: const SizedBox.shrink(),
-                                    shouldPlay: artworkLayerOpacity > 0.0,
-                                    fit: BoxFit.cover,
-                                    onReadyChanged: (ready) {
-                                      if (!mounted ||
-                                          widget.videoCoverPath !=
-                                              currentVideoPath) {
-                                        return;
-                                      }
-                                      if (_isVideoCoverReady != ready) {
-                                        setState(
-                                          () => _isVideoCoverReady = ready,
-                                        );
-                                      }
-                                    },
-                                  ),
+                                child: Stack(
+                                  fit: StackFit.expand,
+                                  children: [
+                                    VideoCoverView(
+                                      videoPath: currentVideoPath,
+                                      fallback: const SizedBox.shrink(),
+                                      shouldPlay: artworkLayerOpacity > 0.0,
+                                      fit: BoxFit.cover,
+                                      onReadyChanged: (ready) {
+                                        if (!mounted ||
+                                            widget.videoCoverPath !=
+                                                currentVideoPath) {
+                                          return;
+                                        }
+                                        if (_isVideoCoverReady != ready) {
+                                          setState(
+                                            () => _isVideoCoverReady = ready,
+                                          );
+                                        }
+                                      },
+                                    ),
+                                    Positioned.fill(
+                                      child: TweenAnimationBuilder<
+                                        BlendedArtworkPalette
+                                      >(
+                                        tween: _BlendedPaletteTween(
+                                          end: targetPalette,
+                                        ),
+                                        duration: const Duration(
+                                          milliseconds: 600,
+                                        ),
+                                        curve: Curves.easeInOut,
+                                        builder: (context, palette, _) {
+                                          final double totalExtent =
+                                              widget.isLandscape
+                                                  ? width
+                                                  : height;
+                                          final double coverExtentRatio =
+                                              totalExtent > 0.0
+                                                  ? (coverExtent / totalExtent)
+                                                      .clamp(0.0, 1.0)
+                                                  : 1.0;
+                                          return DecoratedBox(
+                                            decoration: BoxDecoration(
+                                              gradient: LinearGradient(
+                                                begin: beginAlign,
+                                                end: endAlign,
+                                                stops: kBlendedCrispMaskStops,
+                                                colors:
+                                                    buildBlendedVideoFeatherOverlayColors(
+                                                      palette: palette,
+                                                      seamStop: seamStop,
+                                                      coverExtentRatio:
+                                                          coverExtentRatio,
+                                                    ),
+                                              ),
+                                            ),
+                                          );
+                                        },
+                                      ),
+                                    ),
+                                  ],
                                 ),
                               ),
                             ),
