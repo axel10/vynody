@@ -126,14 +126,14 @@ class PlaybackPageUiTuning {
   static const double appleLyricsHighResSlope = 0.00015; // 超过基准宽度后苹果样式歌词的增长斜率系数
 
   /// 苹果样式歌词在横屏下按屏幕高度自适应的缩放倍率。
-  /// 手机横屏（<= 420px）保持 1.0，避免字体过大；平板/桌面（>= 640px）平滑过渡至 1.65（1.5 * 1.1）。
+  /// 手机横屏（<= 420px）保持 1.1，平板/桌面（>= 640px）平滑过渡至 1.65（1.5 * 1.1）。
   static double appleLyricsLandscapeScaleFactor(
     double screenHeight, {
     required bool isSmallWin,
   }) {
     if (isSmallWin) return 1.1;
     final double heightT = ((screenHeight - 420.0) / (640.0 - 420.0)).clamp(0.0, 1.0);
-    return 1.0 + (1.5 * 1.1 - 1.0) * heightT;
+    return 1.1 + (1.5 * 1.1 - 1.1) * heightT;
   }
 
   /// 苹果样式歌词在横屏下按屏幕高度自适应的最小字号缩放倍率。
@@ -141,9 +141,7 @@ class PlaybackPageUiTuning {
     double screenHeight, {
     required bool isSmallWin,
   }) {
-    if (isSmallWin) return 1.1;
-    final double heightT = ((screenHeight - 420.0) / (640.0 - 420.0)).clamp(0.0, 1.0);
-    return 1.0 + 0.1 * heightT;
+    return 1.1;
   }
 
   static double portraitBottomTabBarHeight({

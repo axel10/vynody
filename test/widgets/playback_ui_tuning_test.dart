@@ -130,20 +130,20 @@ void main() {
   });
 
   group('Landscape Apple Lyrics Font Scaling', () {
-    test('returns 1.0 for compact phone landscape heights', () {
+    test('returns 1.1 for compact phone landscape heights', () {
       expect(
         PlaybackPageUiTuning.appleLyricsLandscapeScaleFactor(
           390.0,
           isSmallWin: false,
         ),
-        equals(1.0),
+        equals(1.1),
       );
       expect(
         PlaybackPageUiTuning.appleLyricsLandscapeMinScaleFactor(
           390.0,
           isSmallWin: false,
         ),
-        equals(1.0),
+        equals(1.1),
       );
     });
 
@@ -157,8 +157,8 @@ void main() {
         530.0,
         isSmallWin: false,
       );
-      expect(midFactor, closeTo(1.325, 0.0001));
-      expect(midMinFactor, closeTo(1.05, 0.0001));
+      expect(midFactor, closeTo(1.375, 0.0001));
+      expect(midMinFactor, closeTo(1.1, 0.0001));
     });
 
     test('returns 1.65 for tablet and desktop landscape heights', () {
