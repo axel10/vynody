@@ -9,6 +9,33 @@ class AppLocalizationsJa extends AppLocalizations {
   AppLocalizationsJa([String locale = 'ja']) : super(locale);
 
   @override
+  String get vinylMount => 'ターンテーブルに載せる';
+
+  @override
+  String get vinylLift => '針を上げる';
+
+  @override
+  String get vinylDrop => '針を落とす';
+
+  @override
+  String get vinylAuto => '自動で裏返す';
+
+  @override
+  String get vinylEject => 'レコードを外す';
+
+  @override
+  String get vinylDeckHint => '針をドラッグして選曲、盤をスワイプして裏返し、曲名をタップして曲一覧を表示';
+
+  @override
+  String get vinylSideEnd => 'この面の再生が終わりました';
+
+  @override
+  String get vinylFailed => '再生できません。もう一度針を落としてください';
+
+  @override
+  String get vinylPower => 'ターンテーブルの電源';
+
+  @override
   String get vinylInspect => 'レコードを見る';
 
   @override

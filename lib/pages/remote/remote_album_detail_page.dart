@@ -6,6 +6,7 @@ import '../../player/metadata/metadata_database.dart';
 import 'package:oktoast/oktoast.dart';
 import '../../models/music_file.dart';
 import '../../player/audio/audio_riverpod.dart';
+import '../../player/audio/audio_service.dart' show VinylSession;
 import '../../player/audio/playback_source.dart';
 import '../../player/library/album_track_order.dart';
 import '../../player/remote/remote_server_models.dart';
@@ -820,6 +821,15 @@ class _RemoteAlbumDetailPageState
       final child = artwork(220, radius);
       if (isSelectionMode) return child;
       return VinylCover(
+        createTransport: (tracks) => VinylSession(
+          ref.read(audioServiceProvider),
+          tracks,
+          PlaybackSource(
+            type: PlaybackSourceType.album,
+            id: 'remote-${widget.server.id}-${widget.albumId}',
+            name: widget.albumName,
+          ),
+        ),
         title: albumTitle,
         artist: artist,
         tracks: _tracks,

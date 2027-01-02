@@ -9,6 +9,35 @@ class AppLocalizationsDe extends AppLocalizations {
   AppLocalizationsDe([String locale = 'de']) : super(locale);
 
   @override
+  String get vinylMount => 'Auflegen';
+
+  @override
+  String get vinylLift => 'Nadel anheben';
+
+  @override
+  String get vinylDrop => 'Nadel senken';
+
+  @override
+  String get vinylAuto => 'Auto-Wende';
+
+  @override
+  String get vinylEject => 'Abnehmen';
+
+  @override
+  String get vinylDeckHint =>
+      'Tonabnehmer ziehen, zum Wenden über die Platte wischen oder für die Titelliste auf den Titel tippen';
+
+  @override
+  String get vinylSideEnd => 'Seitenende';
+
+  @override
+  String get vinylFailed =>
+      'Wiedergabe fehlgeschlagen. Nadel erneut aufsetzen.';
+
+  @override
+  String get vinylPower => 'Plattenspieler ein/aus';
+
+  @override
   String get vinylInspect => 'Schallplatte ansehen';
 
   @override

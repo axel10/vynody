@@ -9,6 +9,33 @@ class AppLocalizationsZh extends AppLocalizations {
   AppLocalizationsZh([String locale = 'zh']) : super(locale);
 
   @override
+  String get vinylMount => '放上唱机';
+
+  @override
+  String get vinylLift => '抬针';
+
+  @override
+  String get vinylDrop => '落针';
+
+  @override
+  String get vinylAuto => '自动翻面';
+
+  @override
+  String get vinylEject => '取下唱片';
+
+  @override
+  String get vinylDeckHint => '拖动唱头选曲，横划唱片翻面，点曲名查看曲目';
+
+  @override
+  String get vinylSideEnd => '本面已播放完毕';
+
+  @override
+  String get vinylFailed => '播放失败，请重新落针';
+
+  @override
+  String get vinylPower => '转盘电源';
+
+  @override
   String get vinylInspect => '查看黑胶唱片';
 
   @override
@@ -7115,6 +7142,33 @@ class AppLocalizationsZh extends AppLocalizations {
 /// The translations for Chinese, using the Han script (`zh_Hant`).
 class AppLocalizationsZhHant extends AppLocalizationsZh {
   AppLocalizationsZhHant() : super('zh_Hant');
+
+  @override
+  String get vinylMount => '放上唱機';
+
+  @override
+  String get vinylLift => '抬針';
+
+  @override
+  String get vinylDrop => '落針';
+
+  @override
+  String get vinylAuto => '自動翻面';
+
+  @override
+  String get vinylEject => '取下唱片';
+
+  @override
+  String get vinylDeckHint => '拖曳唱頭選曲，橫滑唱片翻面，點曲名查看曲目';
+
+  @override
+  String get vinylSideEnd => '本面已播放完畢';
+
+  @override
+  String get vinylFailed => '播放失敗，請重新落針';
+
+  @override
+  String get vinylPower => '轉盤電源';
 
   @override
   String get vinylInspect => '檢視黑膠唱片';

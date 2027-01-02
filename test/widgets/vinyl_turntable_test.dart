@@ -1,0 +1,312 @@
+import 'dart:math' as math;
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:vynody/l10n/app_localizations.dart';
+import 'package:vynody/models/music_file.dart';
+import 'package:vynody/player/audio/audio_service.dart';
+import 'package:vynody/widgets/vinyl/vinyl_inspector.dart';
+import 'package:vynody/widgets/vinyl/vinyl_side.dart';
+
+class _Transport extends VinylTransport {
+  @override
+  int selectionVersion = 0;
+  @override
+  int? index;
+  @override
+  bool playing = false;
+  @override
+  double progress = 0;
+  @override
+  double volume = 50;
+  bool fail = false;
+
+  void advance(double fraction) {
+    progress = fraction;
+    notifyListeners();
+  }
+
+  @override
+  Future<bool> cue(int index, double fraction, {bool automatic = false}) async {
+    if (fail) return false;
+    this.index = index;
+    progress = fraction;
+    playing = true;
+    notifyListeners();
+    return true;
+  }
+
+  @override
+  Future<void> pause() async {
+    playing = false;
+    notifyListeners();
+  }
+
+  @override
+  Future<void> resume() async {
+    playing = true;
+    notifyListeners();
+  }
+
+  @override
+  Future<void> setVolume(double volume) async {
+    this.volume = volume;
+    notifyListeners();
+  }
+
+  @override
+  void eject() {
+    playing = false;
+    index = null;
+    notifyListeners();
+  }
+}
+
+List<MusicFile> _tracks(int count) => List.generate(
+  count,
+  (i) => MusicFile(
+    name: 'Song $i',
+    path: '/$i',
+    title: 'Track $i',
+    durationMillis: 180000,
+  ),
+);
+
+Future<_Transport> _open(
+  WidgetTester tester, {
+  int count = 4,
+  bool mount = true,
+}) async {
+  final transport = _Transport();
+  await tester.pumpWidget(
+    MaterialApp(
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      locale: const Locale('zh'),
+      home: Scaffold(
+        body: Center(
+          child: VinylCover(
+            title: 'Moonlight',
+            artist: 'River',
+            tracks: _tracks(count),
+            createTransport: (_) => transport,
+            artwork: const SizedBox.square(
+              dimension: 600,
+              child: ColoredBox(color: Colors.blue),
+            ),
+            child: const SizedBox.square(dimension: 200),
+          ),
+        ),
+      ),
+    ),
+  );
+  await tester.pumpAndSettle();
+  for (final button in [
+    find.byType(VinylCover),
+    find.text('拆开封膜'),
+    find.text('抽出唱片'),
+    if (mount) find.text('放上唱机'),
+  ]) {
+    await tester.tap(button);
+    await tester.pumpAndSettle();
+  }
+  return transport;
+}
+
+Future<void> _drop(WidgetTester tester) async {
+  await tester.tap(find.text('落针'));
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 450));
+  await tester.pump(const Duration(milliseconds: 400));
+}
+
+void main() {
+  testWidgets('同一首歌内唱针沿音槽向内移动，回跳时退回对应位置', (tester) async {
+    final audio = await _open(tester);
+    await _drop(tester);
+    final hardware = find.byKey(const ValueKey('vinyl-hardware'));
+    // 从实际绘制的唱臂转角反算针尖到中轴的距离。
+    double stylusRadius() {
+      final canvas = TestRecordingCanvas();
+      tester
+          .widget<CustomPaint>(hardware)
+          .painter!
+          .paint(canvas, tester.getSize(hardware));
+      final angle =
+          canvas.invocations
+                  .firstWhere((call) => call.invocation.memberName == #rotate)
+                  .invocation
+                  .positionalArguments
+                  .single
+              as double;
+      final tip =
+          const Offset(716, 166) +
+          Offset(-math.sin(angle), math.cos(angle)) * 407;
+      return (tip - const Offset(336, 329)).distance;
+    }
+
+    final side = VinylSide(_tracks(4), true);
+    expect(stylusRadius(), closeTo(side.radius(0, 0), .01));
+    for (final fraction in [.25, .5, .95, .1]) {
+      audio.advance(fraction);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(stylusRadius(), closeTo(side.radius(0, fraction), .01));
+    }
+    await tester.tap(find.byTooltip('关闭'));
+    await tester.pumpAndSettle();
+  });
+
+  test('分面、曲首吸附与长专辑落针位置一致', () {
+    final tracks = _tracks(101);
+    final a = VinylSide(tracks, true);
+    final b = VinylSide(tracks, false);
+    expect(a.end, 51);
+    expect(b.start, 51);
+    expect(b.edges.last, VinylSide.inner);
+    expect(a.locate(a.radius(38, .55))!.fraction, closeTo(.55, .001));
+    expect(b.locate(b.radius(95, .03)), (index: 95, fraction: 0.0));
+    expect(b.locate(b.radius(99, .98)), (index: 100, fraction: 0.0));
+    expect(a.locate(350), isNull);
+    expect(VinylSide(_tracks(1), false).locate(160), isNull);
+  });
+  testWidgets('放盘不播放，抬针续播，同面接唱，手动翻面后从 B 面开始', (tester) async {
+    final audio = await _open(tester);
+    expect(audio.index, isNull);
+    await _drop(tester);
+    expect(audio.index, 0);
+    await tester.tap(find.text('抬针'));
+    await tester.pump();
+    expect(audio.playing, isFalse);
+    await _drop(tester);
+    expect(audio.playing, isTrue);
+    audio.onEnd!();
+    await tester.pump();
+    expect(audio.index, 1);
+    audio.onEnd!();
+    await tester.pumpAndSettle();
+    expect(find.text('本面已播放完毕'), findsOneWidget);
+    await tester.tap(find.text('翻面'));
+    await tester.pumpAndSettle();
+    expect(find.text('SIDE  B'), findsOneWidget);
+    expect(audio.playing, isFalse);
+    await _drop(tester);
+    expect(audio.index, 2);
+    await tester.tap(find.byTooltip('取下唱片'));
+    await tester.pumpAndSettle();
+    expect(audio.playing, isFalse);
+    expect(find.text('收回唱片'), findsOneWidget);
+  });
+  testWidgets('自动翻面只从 A 到 B，关闭后保留播放', (tester) async {
+    final audio = await _open(tester, count: 2);
+    await tester.tap(find.text('自动翻面'));
+    await _drop(tester);
+    audio.onEnd!();
+    await tester.pump(const Duration(milliseconds: 600));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 900));
+    await tester.pump();
+    expect(find.text('SIDE  B'), findsOneWidget);
+    expect(audio.playing, isFalse);
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(audio.index, 1);
+    expect(audio.playing, isTrue);
+    audio.onEnd!();
+    await tester.pumpAndSettle();
+    expect(audio.index, isNull);
+    await _drop(tester);
+    await tester.tap(find.byTooltip('关闭'));
+    await tester.pumpAndSettle();
+    expect(audio.playing, isTrue);
+    expect(audio.onEnd, isNull);
+  });
+  testWidgets('单曲没有空白面，失败后可以重试，外部切歌释放唱臂', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(360, 760);
+    addTearDown(tester.view.reset);
+    final audio = await _open(tester, count: 1);
+    expect(find.text('翻面'), findsNothing);
+    audio.fail = true;
+    await _drop(tester);
+    expect(find.text('播放失败，请重新落针'), findsOneWidget);
+    audio.fail = false;
+    await _drop(tester);
+    expect(audio.playing, isTrue);
+    audio.eject();
+    tester.view.physicalSize = const Size(740, 330);
+    await tester.pumpAndSettle();
+    expect(find.text('落针'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+  testWidgets('拖动唱头在曲内落针，旋钮调音量，横划翻面', (tester) async {
+    final audio = await _open(tester);
+    final deck = tester.renderObject<RenderBox>(
+      find.byKey(const ValueKey('turntable')),
+    );
+    Future<void> drag(Offset from, Offset to) async {
+      final start = deck.localToGlobal(from);
+      await tester.dragFrom(start, deck.localToGlobal(to) - start);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+    }
+
+    await drag(const Offset(716, 573), const Offset(431, 457));
+    expect(audio.index, 1);
+    expect(audio.progress, inExclusiveRange(0, 1));
+    await drag(const Offset(778, 594), const Offset(778, 494));
+    expect(audio.volume, greaterThan(50));
+    await drag(const Offset(220, 310), const Offset(480, 310));
+    await tester.pumpAndSettle();
+    expect(find.text('SIDE  B'), findsOneWidget);
+    expect(audio.playing, isFalse);
+  });
+
+  testWidgets('落针动画过程中关闭不会延迟切换播放器', (tester) async {
+    final audio = await _open(tester);
+    await tester.tap(find.text('落针'));
+    await tester.pump(const Duration(milliseconds: 70));
+    await tester.tap(find.byTooltip('关闭'));
+    await tester.pumpAndSettle();
+    expect(audio.index, isNull);
+    expect(audio.playing, isFalse);
+  });
+  testWidgets('自动翻面中切换外部曲目后不抢回播放', (tester) async {
+    final audio = await _open(tester, count: 2);
+    await tester.tap(find.text('自动翻面'));
+    await _drop(tester);
+    audio.onEnd!();
+    await tester.pump(const Duration(milliseconds: 600));
+    audio.selectionVersion++;
+    await tester.pumpAndSettle();
+    expect(find.text('SIDE  B'), findsOneWidget);
+    expect(audio.index, isNull);
+  });
+  testWidgets('从曲目表选择另一面，翻转后从指定曲首播放', (tester) async {
+    final audio = await _open(tester);
+    await tester.tap(find.text('Track 0'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Track 3'));
+    for (var i = 0; i < 26; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(audio.index, 3);
+    expect(audio.playing, isTrue);
+    expect(audio.progress, 0);
+    await tester.tap(find.byTooltip('关闭'));
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('反面朝上时拖动唱片外沿放盘，从 B 面落针', (tester) async {
+    final audio = await _open(tester, mount: false);
+    await tester.tap(find.text('翻面'));
+    await tester.pumpAndSettle();
+    await tester.dragFrom(const Offset(738, 290), const Offset(-120, 45));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('turntable')), findsOneWidget);
+    expect(audio.index, isNull);
+    await _drop(tester);
+    expect(audio.index, 2);
+    await tester.tap(find.byTooltip('关闭'));
+    await tester.pumpAndSettle();
+  });
+}

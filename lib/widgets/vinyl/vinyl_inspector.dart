@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
@@ -6,9 +7,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter/physics.dart';
 import 'package:vynody/l10n/app_localizations.dart';
 import 'package:vynody/models/music_file.dart';
+import 'package:vynody/player/audio/audio_service.dart' show VinylTransport;
+import 'vinyl_side.dart';
 
 part 'vinyl_geometry.dart';
 part 'vinyl_print.dart';
+part 'turntable.dart';
+part 'turntable_paint.dart';
 
 /// 在原封面上添加检视入口。只在打开时构建大图，并保留原页面自己的转场。
 class VinylCover extends StatelessWidget {
@@ -21,12 +26,14 @@ class VinylCover extends StatelessWidget {
     required this.artwork,
     this.year,
     this.loadOriginal,
+    this.createTransport,
   });
   final Widget child, artwork;
   final String title, artist;
   final String? year;
   final List<MusicFile> tracks;
   final Future<Widget?> Function()? loadOriginal;
+  final VinylTransport Function(List<MusicFile>)? createTransport;
 
   @override
   Widget build(BuildContext context) => Semantics(
@@ -66,7 +73,7 @@ class VinylCover extends StatelessWidget {
   );
 }
 
-enum _Drag { rotate, peel, pull, spin, zoom }
+enum _Drag { rotate, peel, pull, spin, zoom, mount }
 
 class _Inspector extends StatefulWidget {
   const _Inspector(this.album, this.origin, this.entrance, this.original);
@@ -94,6 +101,14 @@ class _InspectorState extends State<_Inspector> with TickerProviderStateMixin {
   double _startProgress = 0;
   Offset _pullAxis = Offset.zero;
   void Function()? _frame;
+  bool? _mountedFront;
+  bool get _canMount =>
+      widget.album.createTransport != null && widget.album.tracks.isNotEmpty;
+
+  void _mount(bool front) {
+    _spin.stop();
+    setState(() => _mountedFront = front || widget.album.tracks.length == 1);
+  }
 
   @override
   void initState() {
@@ -176,7 +191,10 @@ class _InspectorState extends State<_Inspector> with TickerProviderStateMixin {
       _drag = _Drag.pull;
     } else if (_progress == 2 &&
         (p.onRecord(_down)?.distance ?? double.infinity) <= _radius) {
-      _drag = _Drag.spin;
+      _drag = _canMount && p.onRecord(_down)!.distance > _radius - 39
+          ? _Drag.mount
+          : _Drag.spin;
+      _last = _down;
       _spin.stop();
     } else {
       _drag = _Drag.rotate;
@@ -192,6 +210,8 @@ class _InspectorState extends State<_Inspector> with TickerProviderStateMixin {
     if (d.pointerCount >= 2 && _drag == _Drag.rotate) _drag = _Drag.zoom;
     setState(() {
       switch (_drag!) {
+        case _Drag.mount:
+          break;
         case _Drag.rotate:
           _yaw += delta.dx * 3.8 / extent;
           _pitch = (_pitch - delta.dy * 3.8 / extent).clamp(-1.48, 1.48);
@@ -221,6 +241,8 @@ class _InspectorState extends State<_Inspector> with TickerProviderStateMixin {
     setState(() => _drag = null);
     final speed = d.velocity.pixelsPerSecond;
     switch (mode) {
+      case _Drag.mount:
+        if ((_last - _down).distance > 45) _mount(p.front);
       case _Drag.peel:
       case _Drag.pull:
         _stage(
@@ -318,169 +340,209 @@ class _InspectorState extends State<_Inspector> with TickerProviderStateMixin {
                 fit: StackFit.expand,
                 children: [
                   Opacity(opacity: t, child: background),
-                  Listener(
-                    onPointerDown: (e) => _down = e.localPosition,
-                    onPointerSignal: (e) {
-                      if (e is PointerScrollEvent && !busy) {
-                        setState(
-                          () => _zoom =
-                              (_zoom * math.exp(-e.scrollDelta.dy * .0015))
-                                  .clamp(.65, 2.2),
-                        );
-                      }
-                    },
-                    child: GestureDetector(
-                      key: const ValueKey('vinyl-stage'),
-                      behavior: HitTestBehavior.opaque,
-                      onScaleStart: (d) => _start(d, p),
-                      onScaleUpdate: (d) => _update(d, p),
-                      onScaleEnd: (d) => _end(d, p),
-                      onTapUp: (d) {
-                        if (busy) return;
-                        if (stage == 0 && p.onStrip(d.localPosition)) _stage(1);
-                        if (stage == 1 && p.onRim(d.localPosition)) _stage(2);
-                        if (stage == 2 &&
-                            (p.onRecord(d.localPosition)?.distance ??
-                                    double.infinity) <
-                                _radius) {
-                          if (_spin.isAnimating) {
-                            _spin.stop();
-                          } else {
-                            _coast(6);
-                          }
+                  if (_mountedFront != null)
+                    Opacity(
+                      opacity: t,
+                      child: _Turntable(
+                        entrance: widget.entrance,
+                        album: album,
+                        front: _mountedFront!,
+                        onEject: (front) {
+                          setState(() {
+                            _mountedFront = null;
+                            _yaw = front ? -.13 : math.pi;
+                            _pitch = -.15;
+                            _zoom = 1;
+                          });
+                        },
+                      ),
+                    )
+                  else ...[
+                    Listener(
+                      onPointerDown: (e) => _down = e.localPosition,
+                      onPointerSignal: (e) {
+                        if (e is PointerScrollEvent && !busy) {
+                          setState(
+                            () => _zoom =
+                                (_zoom * math.exp(-e.scrollDelta.dy * .0015))
+                                    .clamp(.65, 2.2),
+                          );
                         }
                       },
-                      child: _VinylScene(
-                        p,
-                        album,
-                        _original,
-                        _progress * t,
-                        _spin,
+                      child: GestureDetector(
+                        key: const ValueKey('vinyl-stage'),
+                        behavior: HitTestBehavior.opaque,
+                        onScaleStart: (d) => _start(d, p),
+                        onScaleUpdate: (d) => _update(d, p),
+                        onScaleEnd: (d) => _end(d, p),
+                        onTapUp: (d) {
+                          if (busy) return;
+                          if (stage == 0 && p.onStrip(d.localPosition)) {
+                            _stage(1);
+                          }
+                          if (stage == 1 && p.onRim(d.localPosition)) _stage(2);
+                          if (stage == 2 &&
+                              (p.onRecord(d.localPosition)?.distance ??
+                                      double.infinity) <
+                                  _radius) {
+                            if (_spin.isAnimating) {
+                              _spin.stop();
+                            } else {
+                              _coast(6);
+                            }
+                          }
+                        },
+                        child: _VinylScene(
+                          p,
+                          album,
+                          _original,
+                          _progress * t,
+                          _spin,
+                          drag: _drag == _Drag.mount
+                              ? _last - _down
+                              : Offset.zero,
+                        ),
                       ),
                     ),
-                  ),
-                  Opacity(
-                    opacity: t,
-                    child: SafeArea(
-                      child: Padding(
-                        padding: EdgeInsets.symmetric(
-                          horizontal: 16,
-                          vertical: compact ? 4 : 16,
-                        ),
-                        child: Column(
-                          children: [
-                            Row(
-                              children: [
-                                IconButton(
-                                  tooltip: l.reset,
-                                  color: Colors.white,
-                                  icon: const Icon(Icons.restart_alt_rounded),
-                                  onPressed: busy ? null : () => _stage(0),
-                                ),
-                                Expanded(
-                                  child: Column(
-                                    children: [
-                                      Text(
-                                        album.title,
-                                        style: const TextStyle(
-                                          color: Colors.white,
-                                          fontSize: 18,
-                                          fontWeight: FontWeight.w600,
-                                        ),
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                      ),
-                                      if (!compact)
+                    Opacity(
+                      opacity: t,
+                      child: SafeArea(
+                        child: Padding(
+                          padding: EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: compact ? 4 : 16,
+                          ),
+                          child: Column(
+                            children: [
+                              Row(
+                                children: [
+                                  IconButton(
+                                    tooltip: l.reset,
+                                    color: Colors.white,
+                                    icon: const Icon(Icons.restart_alt_rounded),
+                                    onPressed: busy ? null : () => _stage(0),
+                                  ),
+                                  Expanded(
+                                    child: Column(
+                                      children: [
                                         Text(
-                                          album.artist,
+                                          album.title,
                                           style: const TextStyle(
-                                            color: Colors.white70,
-                                            fontSize: 14,
+                                            color: Colors.white,
+                                            fontSize: 18,
+                                            fontWeight: FontWeight.w600,
                                           ),
                                           maxLines: 1,
                                           overflow: TextOverflow.ellipsis,
                                         ),
-                                    ],
-                                  ),
-                                ),
-                                IconButton(
-                                  tooltip: l.close,
-                                  color: Colors.white,
-                                  icon: const Icon(Icons.close_rounded),
-                                  onPressed: () => Navigator.pop(context),
-                                ),
-                              ],
-                            ),
-                            const Spacer(),
-                            FittedBox(
-                              fit: BoxFit.scaleDown,
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  OutlinedButton.icon(
-                                    onPressed: busy
-                                        ? null
-                                        : () => _move(
-                                            yaw: _nearest(
-                                              p.front ? math.pi : 0,
+                                        if (!compact)
+                                          Text(
+                                            album.artist,
+                                            style: const TextStyle(
+                                              color: Colors.white70,
+                                              fontSize: 14,
                                             ),
-                                            pitch: 0,
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
                                           ),
-                                    style: OutlinedButton.styleFrom(
-                                      foregroundColor: Colors.white,
-                                      disabledForegroundColor: Colors.white70,
-                                      side: const BorderSide(
-                                        color: Colors.white30,
-                                      ),
-                                      minimumSize: const Size(92, 46),
+                                      ],
                                     ),
-                                    icon: const Icon(Icons.flip_rounded),
-                                    label: Text(l.vinylFlip),
                                   ),
-                                  const SizedBox(width: 12),
-                                  FilledButton.icon(
-                                    key: const ValueKey('vinyl-action'),
-                                    onPressed: busy
-                                        ? null
-                                        : () => _stage(stage == 1 ? 2 : 1),
-                                    style: FilledButton.styleFrom(
-                                      backgroundColor: _paper,
-                                      foregroundColor: _ink,
-                                      disabledBackgroundColor: _paper,
-                                      disabledForegroundColor: _ink,
-                                      minimumSize: const Size(136, 46),
-                                    ),
-                                    icon: Icon(
-                                      [
-                                        Icons
-                                            .keyboard_double_arrow_down_rounded,
-                                        Icons.album_outlined,
-                                        Icons.keyboard_return_rounded,
-                                      ][stage],
-                                    ),
-                                    label: Text(action),
+                                  IconButton(
+                                    tooltip: l.close,
+                                    color: Colors.white,
+                                    icon: const Icon(Icons.close_rounded),
+                                    onPressed: () => Navigator.pop(context),
                                   ),
                                 ],
                               ),
-                            ),
-                            if (!compact) ...[
-                              const SizedBox(height: 14),
-                              Text(
-                                hint,
-                                textAlign: TextAlign.center,
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  fontSize: 13,
-                                  color: Colors.white70,
+                              const Spacer(),
+                              FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    OutlinedButton.icon(
+                                      onPressed: busy
+                                          ? null
+                                          : () => _move(
+                                              yaw: _nearest(
+                                                p.front ? math.pi : 0,
+                                              ),
+                                              pitch: 0,
+                                            ),
+                                      style: OutlinedButton.styleFrom(
+                                        foregroundColor: Colors.white,
+                                        disabledForegroundColor: Colors.white70,
+                                        side: const BorderSide(
+                                          color: Colors.white30,
+                                        ),
+                                        minimumSize: const Size(92, 46),
+                                      ),
+                                      icon: const Icon(Icons.flip_rounded),
+                                      label: Text(l.vinylFlip),
+                                    ),
+                                    const SizedBox(width: 12),
+                                    FilledButton.icon(
+                                      key: const ValueKey('vinyl-action'),
+                                      onPressed: busy
+                                          ? null
+                                          : () => _stage(stage == 1 ? 2 : 1),
+                                      style: FilledButton.styleFrom(
+                                        backgroundColor: _paper,
+                                        foregroundColor: _ink,
+                                        disabledBackgroundColor: _paper,
+                                        disabledForegroundColor: _ink,
+                                        minimumSize: const Size(136, 46),
+                                      ),
+                                      icon: Icon(
+                                        [
+                                          Icons
+                                              .keyboard_double_arrow_down_rounded,
+                                          Icons.album_outlined,
+                                          Icons.keyboard_return_rounded,
+                                        ][stage],
+                                      ),
+                                      label: Text(action),
+                                    ),
+                                    if (stage == 2 && _canMount) ...[
+                                      const SizedBox(width: 12),
+                                      FilledButton.icon(
+                                        key: const ValueKey('vinyl-mount'),
+                                        onPressed: busy
+                                            ? null
+                                            : () => _mount(p.front),
+                                        style: FilledButton.styleFrom(
+                                          backgroundColor: _amber,
+                                          foregroundColor: _ink,
+                                          minimumSize: const Size(110, 46),
+                                        ),
+                                        icon: const Icon(Icons.album_rounded),
+                                        label: Text(l.vinylMount),
+                                      ),
+                                    ],
+                                  ],
                                 ),
                               ),
+                              if (!compact) ...[
+                                const SizedBox(height: 14),
+                                Text(
+                                  hint,
+                                  textAlign: TextAlign.center,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontSize: 13,
+                                    color: Colors.white70,
+                                  ),
+                                ),
+                              ],
                             ],
-                          ],
+                          ),
                         ),
                       ),
                     ),
-                  ),
+                  ],
                 ],
               );
             },

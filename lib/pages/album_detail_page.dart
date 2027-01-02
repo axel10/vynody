@@ -5,6 +5,7 @@ import '../l10n/app_localizations.dart';
 import 'package:vynody/models/album_summary.dart';
 import 'package:vynody/models/music_file.dart';
 import 'package:vynody/player/audio/audio_riverpod.dart';
+import 'package:vynody/player/audio/audio_service.dart' show VinylSession;
 import 'package:vynody/player/audio/playback_source.dart';
 import 'package:vynody/player/library/album_track_order.dart';
 import 'package:vynody/utils/song_context_menu_utils.dart';
@@ -677,6 +678,15 @@ class _AlbumDetailPageState extends ConsumerState<AlbumDetailPage>
         showRemoteBadge: false,
       );
       return VinylCover(
+        createTransport: (tracks) => VinylSession(
+          ref.read(audioServiceProvider),
+          tracks,
+          PlaybackSource(
+            type: PlaybackSourceType.album,
+            id: album.id,
+            name: album.title,
+          ),
+        ),
         title: album.title,
         artist: album.artist,
         tracks: _orderedSongs,

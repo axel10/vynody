@@ -274,16 +274,7 @@ class _Grooves extends CustomPainter {
     for (var i = 0; i < 121; i++) {
       ring(271 - i * 1.37, .63, i % 4 == 1 ? Colors.white12 : Colors.black38);
     }
-    final split = (tracks.length + 1) ~/ 2;
-    final side = front ? tracks.take(split) : tracks.skip(split);
-    final weights = side
-        .take(24)
-        .map((s) => math.max(1, s.durationMillis ?? 180000))
-        .toList();
-    final total = weights.fold<int>(0, (a, b) => a + b);
-    double r = 271;
-    for (final w in weights) {
-      r -= w / total * 166;
+    for (final r in VinylSide(tracks, front).edges.skip(1)) {
       ring(r, 3.5, Colors.black87);
       ring(r + 1.5, .8, Colors.white24);
     }
@@ -423,7 +414,7 @@ class _BackCover extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tracks = album.tracks;
-    final split = (tracks.length + 1) ~/ 2;
+    final split = VinylSide.split(tracks.length);
     Widget column(String side, Iterable<MusicFile> songs, int start) {
       final count = songs.length;
       final rows = songs.take(count > 16 ? 15 : 16).indexed;

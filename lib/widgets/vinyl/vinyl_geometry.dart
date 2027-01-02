@@ -119,13 +119,15 @@ class _VinylScene extends StatelessWidget {
     this.album,
     this.art,
     this.progress,
-    this.spin,
-  );
+    this.spin, {
+    this.drag = Offset.zero,
+  });
   final _Projection projection;
   final VinylCover album;
   final Widget art;
   final double progress;
   final Animation<double> spin;
+  final Offset drag;
 
   @override
   Widget build(BuildContext context) {
@@ -151,13 +153,15 @@ class _VinylScene extends StatelessWidget {
       );
     }
 
-    final disc = p.record.clone()
+    final pose = Matrix4.translationValues(drag.dx, drag.dy, 0)
+      ..multiply(p.record);
+    final disc = pose.clone()
       ..translateByDouble(0, 0, z * 2, 1)
       ..rotateY(front ? 0 : math.pi);
     final record = <Widget>[
       for (var i = -2; i <= 1; i++)
         face(
-          p.record.clone()..translateByDouble(0, 0, z * i, 1),
+          pose.clone()..translateByDouble(0, 0, z * i, 1),
           const CustomPaint(painter: _DiscRim()),
         ),
       face(

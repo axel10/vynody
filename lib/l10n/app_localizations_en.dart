@@ -9,6 +9,34 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
+  String get vinylMount => 'Place on turntable';
+
+  @override
+  String get vinylLift => 'Lift needle';
+
+  @override
+  String get vinylDrop => 'Drop needle';
+
+  @override
+  String get vinylAuto => 'Auto flip';
+
+  @override
+  String get vinylEject => 'Remove record';
+
+  @override
+  String get vinylDeckHint =>
+      'Drag the headshell to cue, swipe the record to flip, or tap the title for tracks';
+
+  @override
+  String get vinylSideEnd => 'End of side';
+
+  @override
+  String get vinylFailed => 'Playback failed. Drop the needle to retry.';
+
+  @override
+  String get vinylPower => 'Turntable power';
+
+  @override
   String get vinylInspect => 'Inspect vinyl';
 
   @override

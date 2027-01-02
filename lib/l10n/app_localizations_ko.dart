@@ -9,6 +9,33 @@ class AppLocalizationsKo extends AppLocalizations {
   AppLocalizationsKo([String locale = 'ko']) : super(locale);
 
   @override
+  String get vinylMount => '턴테이블에 올리기';
+
+  @override
+  String get vinylLift => '바늘 올리기';
+
+  @override
+  String get vinylDrop => '바늘 내리기';
+
+  @override
+  String get vinylAuto => '자동 뒤집기';
+
+  @override
+  String get vinylEject => '레코드 꺼내기';
+
+  @override
+  String get vinylDeckHint => '바늘을 끌어 선곡하고 레코드를 밀어 뒤집거나 제목을 눌러 곡 목록 보기';
+
+  @override
+  String get vinylSideEnd => '이 면의 재생이 끝났습니다';
+
+  @override
+  String get vinylFailed => '재생 실패. 바늘을 다시 내려 주세요.';
+
+  @override
+  String get vinylPower => '턴테이블 전원';
+
+  @override
   String get vinylInspect => 'LP 보기';
 
   @override

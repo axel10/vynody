@@ -9,6 +9,34 @@ class AppLocalizationsTr extends AppLocalizations {
   AppLocalizationsTr([String locale = 'tr']) : super(locale);
 
   @override
+  String get vinylMount => 'Plağı yerleştir';
+
+  @override
+  String get vinylLift => 'İğneyi kaldır';
+
+  @override
+  String get vinylDrop => 'İğneyi indir';
+
+  @override
+  String get vinylAuto => 'Otomatik çevir';
+
+  @override
+  String get vinylEject => 'Plağı kaldır';
+
+  @override
+  String get vinylDeckHint =>
+      'İğneyi sürükleyin, çevirmek için plağı kaydırın veya parçalar için başlığa dokunun';
+
+  @override
+  String get vinylSideEnd => 'Yüzün sonu';
+
+  @override
+  String get vinylFailed => 'Çalma başarısız. İğneyi tekrar indirin.';
+
+  @override
+  String get vinylPower => 'Pikap gücü';
+
+  @override
   String get vinylInspect => 'Plağı incele';
 
   @override

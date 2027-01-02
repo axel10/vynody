@@ -62,7 +62,10 @@ import 'package:vynody/player/pro/pro_license_service.dart';
 import 'package:vynody/player/lastfm/lastfm_riverpod.dart';
 import 'package:vynody/player/lastfm/lastfm_scrobble_service.dart';
 
+part 'vinyl_session.dart';
+
 class AudioService extends Notifier<AudioSnapshot> {
+  VinylSession? _vinyl;
   static const String _volumeStorageKey = 'player_volume';
   static const String _previousVolumeStorageKey = 'player_previous_volume';
   static const String _isMutedStorageKey = 'player_is_muted';
@@ -733,6 +736,11 @@ class AudioService extends Notifier<AudioSnapshot> {
         notifyListeners();
         return;
       }
+      final vinyl = _vinyl;
+      if (vinyl != null) {
+        vinyl._ended(endedPath);
+        return;
+      }
       if (_playbackMode == AppPlaybackMode.autoQueueLoop && !_player.playlist.hasNext) {
         unawaited(_handleQueueFinished(reason: PlaybackReason.autoNext));
       }
@@ -909,6 +917,7 @@ class AudioService extends Notifier<AudioSnapshot> {
     void update() {
       if (_disposed) return;
       state = snapshot;
+      _vinyl?._sync();
       _desktopTrayIntegration?.updateMenu();
     }
 
@@ -4245,6 +4254,7 @@ class AudioService extends Notifier<AudioSnapshot> {
     bool append = false,
     int? insertIndex,
   }) async {
+    _vinyl?._release();
     if (!await _songExists(path)) {
       setSongMissingStateByPath(path, true);
       _showMissingSongNotice(skipped: false);
@@ -4316,6 +4326,7 @@ class AudioService extends Notifier<AudioSnapshot> {
     PlaybackReason reason = PlaybackReason.user,
   }) async {
     if (songs.isEmpty) return;
+    if (!identical(_vinyl?._source, source)) _vinyl?._release();
     final safeIndex = initialIndex.clamp(0, songs.length - 1);
 
     // 如果当前已载入该歌单/来源，直接通过 playAtIndex 快速切换，命中预缓存并避免重置队列
@@ -4614,6 +4625,7 @@ class AudioService extends Notifier<AudioSnapshot> {
   }
 
   Future<void> clearPlaylist() async {
+    _vinyl?._release();
     _cancelSleepTimer(notify: false);
     _currentSource = null;
     _resetPlaybackTrackingForSong(null);
@@ -5433,6 +5445,7 @@ class AudioService extends Notifier<AudioSnapshot> {
   }
 
   void _dispose() {
+    _vinyl?._release();
     _stopPlaybackSessionAutoSaveTimer();
     unawaited(_persistPlaybackHead(allowWhenDisposed: true));
     if (_sessionFileDirty) {
