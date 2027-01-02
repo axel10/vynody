@@ -1,5 +1,7 @@
 part of 'vinyl_inspector.dart';
 
+const _pageSize = Size(360, 480);
+
 /// Local x is perpendicular to the moving crease. Negative x stays flat,
 /// positive x rolls around the crease and becomes the exposed paper back.
 class _PageCurl extends StatelessWidget {
@@ -20,20 +22,28 @@ class _PageCurl extends StatelessWidget {
     if (progress <= 0) return sheet;
     if (progress >= 1) return underneath;
     final fold = _Fold(progress, bend, forward);
-    return SizedBox(
+    // Give the painter room for the lifted sheet without enlarging the
+    // reader's layout or the area that intercepts taps on the background.
+    final bounds = Rect.fromLTWH(
+      forward ? -_pageSize.width : 0,
+      0,
+      _pageSize.width * 2,
+      _pageSize.height,
+    ).inflate(160);
+    return SizedBox.fromSize(
       key: const ValueKey('booklet-curl'),
-      width: 360,
-      height: 480,
-      child: CustomPaint(
-        foregroundPainter: _PaperBack(fold),
-        child: Stack(
-          clipBehavior: Clip.none,
-          fit: StackFit.expand,
-          children: [
-            underneath,
-            ClipPath(clipper: _FlatPaper(fold), child: sheet),
-          ],
-        ),
+      size: _pageSize,
+      child: Stack(
+        clipBehavior: Clip.none,
+        fit: StackFit.expand,
+        children: [
+          underneath,
+          ClipPath(clipper: _FlatPaper(fold), child: sheet),
+          Positioned.fromRect(
+            rect: bounds,
+            child: CustomPaint(painter: _PaperBack(fold, -bounds.topLeft)),
+          ),
+        ],
       ),
     );
   }
@@ -41,18 +51,32 @@ class _PageCurl extends StatelessWidget {
 
 class _Fold {
   _Fold(double progress, double bend, bool forward) {
-    final tilt = bend * (.13 + .33 * (1 - progress));
+    // Start at the selected corner, then straighten the crease as the
+    // opposite edge lifts. At the spine the back turns edge-on.
+    final settle = ((progress - .48) / .52).clamp(0.0, 1.0);
+    final tilt =
+        bend *
+        (.125 + .35 * math.pow(1 - progress, 9)) *
+        (1 - Curves.easeInOut.transform(settle));
+    depth =
+        1 - Curves.easeIn.transform(((progress - .62) / .38).clamp(0.0, 1.0));
     angle = forward ? tilt : math.pi - tilt;
-    final corner = Offset(forward ? 360 : 0, bend > 0 ? 480 : 0);
-    final span = 360 * normal.dx.abs() + 480 * normal.dy.abs();
+    final corner = Offset(
+      forward ? _pageSize.width : 0,
+      bend > 0 ? _pageSize.height : 0,
+    );
+    final span =
+        _pageSize.width * normal.dx.abs() + _pageSize.height * normal.dy.abs();
     origin = corner - normal * (span * progress);
-    radius = 2 + 21 * math.sin(progress * math.pi);
+    radius = 2 + (16 + 6 * bend.abs()) * math.sin(progress * math.pi);
   }
 
   late final double angle;
   late final normal = Offset(math.cos(angle), math.sin(angle));
   late final Offset origin;
   late final double radius;
+  late final double depth;
+  late final center = local(_pageSize.center(Offset.zero));
 
   Offset local(Offset p) {
     final d = p - origin;
@@ -67,17 +91,20 @@ class _Fold {
   Offset project(Offset point) {
     final arc = math.min(point.dx / radius, math.pi / 2);
     final x = radius * (1 - math.cos(arc)) + (point.dx - radius * arc);
-    return Offset(-x, point.dy);
+    // The raised rim is closer to the viewer. Keep the crease anchored,
+    // expanding the free edges along it as the paper rises.
+    final lift = (radius - 2) * (1 - math.exp(-point.dx / (2 * radius)));
+    return Offset(-x * depth, point.dy + (point.dy - center.dy) * lift / 300);
   }
 
-  Path back(Size size) {
-    final rect = Offset.zero & size;
-    final corners = [
-      rect.topLeft,
-      rect.topRight,
-      rect.bottomRight,
-      rect.bottomLeft,
-    ].map(local);
+  late final corners = [
+    Offset.zero,
+    _pageSize.topRight(Offset.zero),
+    _pageSize.bottomRight(Offset.zero),
+    _pageSize.bottomLeft(Offset.zero),
+  ].map(local).toList();
+
+  Path back() {
     final path = Path();
     var a = corners.last;
     var started = false;
@@ -100,7 +127,7 @@ class _Fold {
         } else {
           path.lineTo(p.dx, p.dy);
         }
-        final segments = math.min(start.dx, end.dx) > radius * math.pi / 2
+        final segments = math.min(start.dx, end.dx) > radius * 10
             ? 1
             : math.max(1, ((end.dx - start.dx).abs() / 3).ceil());
         for (var i = 1; i <= segments; i++) {
@@ -131,31 +158,36 @@ class _FlatPaper extends CustomClipper<Path> {
 }
 
 class _PaperBack extends CustomPainter {
-  const _PaperBack(this.fold);
+  const _PaperBack(this.fold, this.inset);
   final _Fold fold;
+  final Offset inset;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final back = fold.back(size);
+    final back = fold.back();
     final r = fold.radius;
     canvas.save();
-    canvas.clipRect(Offset.zero & size);
+    canvas.translate(inset.dx, inset.dy);
     canvas.translate(fold.origin.dx, fold.origin.dy);
     canvas.rotate(fold.angle);
-    // Contact shadow on the revealed page, then the softer lifted edge
-    // shadow on the sheet that is still being read.
+    // Only the contact shadow is confined to the underlying sheet.
+    canvas.save();
+    canvas.clipPath(Path()..addPolygon(fold.corners, true));
     canvas.drawRect(
       Rect.fromLTRB(0, -700, r * 2.1, 700),
       Paint()
         ..shader = ui.Gradient.linear(
           Offset.zero,
-          Offset(r * 2.1, 0),
+          Offset(r * 2.1 * fold.depth, 0),
           const [Color(0x75352312), Color(0x22352312), Color(0x00352312)],
           const [0, .37, 1],
         ),
     );
+    canvas.restore();
+    // Cast the shadow downwards in screen space in both directions.
+    final shadow = fold.local(fold.origin + Offset(0, r * .55));
     canvas.drawPath(
-      back.shift(Offset(-r * .35, r * .24)),
+      back.shift((shadow - Offset(r * .38, 0)) * fold.depth),
       Paint()
         ..color = const Color(0x66342717)
         ..maskFilter = MaskFilter.blur(BlurStyle.normal, r * .46),
@@ -165,7 +197,7 @@ class _PaperBack extends CustomPainter {
       Paint()
         ..shader = ui.Gradient.linear(
           Offset.zero,
-          Offset(-r * 4, 0),
+          Offset(-r * 4 * fold.depth, 0),
           const [
             Color(0xffad9d83),
             Color(0xffe5d9be),

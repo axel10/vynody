@@ -244,6 +244,60 @@ void main() {
     expect(curl, findsNothing);
   });
 
+  testWidgets('竖屏双向卷页时纸背伸出册子，撤回和翻完后收起', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 844);
+    addTearDown(tester.view.reset);
+    await _open(tester, readLyrics: _lyrics);
+    await tester.tap(find.byKey(const ValueKey('vinyl-booklet')));
+    await tester.pumpAndSettle();
+    final paper = tester.getRect(find.byKey(const ValueKey('booklet-paper')));
+
+    // Sample a strip outside the page to catch clipping by ancestor widgets.
+    Future<bool?> hasPaper(double y) => tester.runAsync(() async {
+      final image = await captureImage(
+        tester.element(find.byType(MaterialApp)),
+      );
+      try {
+        final pixels = (await image.toByteData())!;
+        var light = 0;
+        for (int x = paper.left.ceil(); x < paper.right; x++) {
+          final i = (y.round() * image.width + x) * 4;
+          if (pixels.getUint8(i) > 180 && pixels.getUint8(i + 1) > 160) {
+            light++;
+          }
+        }
+        return light > 10;
+      } finally {
+        image.dispose();
+      }
+    });
+
+    final above = paper.top - 12, below = paper.bottom + 12;
+    expect(await hasPaper(above), isFalse);
+    final next = await tester.startGesture(
+      paper.bottomRight - const Offset(20, 20),
+    );
+    await next.moveBy(const Offset(-275, -24));
+    await tester.pump();
+    expect(await hasPaper(above), isTrue);
+    await next.up();
+    await tester.pumpAndSettle();
+    expect(await hasPaper(above), isFalse);
+    expect(find.text('Verse 1', findRichText: true), findsOneWidget);
+
+    final previous = await tester.startGesture(
+      paper.topLeft + const Offset(20, 20),
+    );
+    await previous.moveBy(const Offset(275, 24));
+    await tester.pump();
+    expect(await hasPaper(below), isTrue);
+    await previous.cancel();
+    await tester.pumpAndSettle();
+    expect(await hasPaper(below), isFalse);
+    expect(find.text('Verse 1', findRichText: true), findsOneWidget);
+  }, skip: !canCaptureImage);
+
   testWidgets('跨页拖动只预览，松手直达目标，转为单页后保留选中的右页', (tester) async {
     await _open(tester, count: 10, mount: false, readLyrics: _lyrics);
     await tester.tap(find.byKey(const ValueKey('vinyl-booklet')));
