@@ -16,6 +16,7 @@ import 'vinyl_lyrics.dart';
 part 'vinyl_booklet.dart';
 part 'vinyl_booklet_print.dart';
 part 'vinyl_booklet_progress.dart';
+part 'vinyl_page_curl.dart';
 part 'vinyl_geometry.dart';
 part 'vinyl_print.dart';
 part 'turntable.dart';

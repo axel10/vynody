@@ -141,6 +141,109 @@ void main() {
   final progress = find.byKey(const ValueKey('booklet-progress'));
   final marker = find.byKey(const ValueKey('booklet-playing'));
   final preview = find.byKey(const ValueKey('booklet-preview'));
+  testWidgets('封面、内页与封底点空白只放下歌词册，不退出唱片', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 844);
+    addTearDown(tester.view.reset);
+    await _open(tester, count: 1, mount: false, readLyrics: _lyrics);
+    final book = find.byKey(const ValueKey('vinyl-booklet'));
+    final paper = find.byKey(const ValueKey('booklet-paper'));
+    for (var stage = 0; stage < 3; stage++) {
+      await tester.tap(book);
+      await tester.pumpAndSettle();
+      if (stage > 0) {
+        await tester.tap(paper);
+        await tester.pumpAndSettle();
+        expect(progress, findsOneWidget);
+      }
+      if (stage == 2) {
+        await tester.tap(find.byKey(const ValueKey('booklet-next')));
+        await tester.pumpAndSettle();
+        expect(progress, findsNothing);
+      }
+      final rect = tester.getRect(paper);
+      expect(rect.width / rect.height, closeTo(.75, .001));
+      await tester.tapAt(
+        stage == 1
+            ? rect.bottomCenter + const Offset(0, 12)
+            : rect.topCenter - const Offset(0, 12),
+      );
+      await tester.pumpAndSettle();
+      expect(paper, findsNothing);
+      expect(book, findsOneWidget);
+      expect(find.byKey(const ValueKey('vinyl-action')), findsOneWidget);
+    }
+  });
+
+  testWidgets('单页卷角跟随手势，轻拖和中断复原，双向翻页及点按均露出底页', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 844);
+    addTearDown(tester.view.reset);
+    await _open(tester, readLyrics: _lyrics);
+    await tester.tap(find.byKey(const ValueKey('vinyl-booklet')));
+    await tester.pumpAndSettle();
+    final paper = tester.getRect(find.byKey(const ValueKey('booklet-paper')));
+    final curl = find.byKey(const ValueKey('booklet-curl'));
+    Finder verse(int i) => find.text('Verse $i', findRichText: true);
+    Path visibleSheet() {
+      final clip = tester.widget<ClipPath>(
+        find.descendant(of: curl, matching: find.byType(ClipPath)).first,
+      );
+      return clip.clipper!.getClip(const Size(360, 480));
+    }
+
+    final top = paper.centerRight - const Offset(18, 180);
+    final bottom = paper.centerRight + const Offset(-18, 180);
+    final short = await tester.startGesture(top);
+    await short.moveBy(const Offset(-65, 8));
+    await tester.pump();
+    expect(curl, findsOneWidget);
+    expect(verse(0), findsOneWidget);
+    expect(verse(1), findsOneWidget);
+    expect(visibleSheet().contains(const Offset(350, 10)), isFalse);
+    expect(visibleSheet().contains(const Offset(350, 470)), isTrue);
+    await tester.pump(const Duration(milliseconds: 300));
+    await short.up();
+    await tester.pumpAndSettle();
+    expect(curl, findsNothing);
+    expect(verse(0), findsOneWidget);
+    expect(verse(1), findsNothing);
+
+    final drag = await tester.startGesture(bottom);
+    await drag.moveBy(const Offset(-65, -8));
+    await tester.pump();
+    expect(visibleSheet().contains(const Offset(350, 470)), isFalse);
+    expect(visibleSheet().contains(const Offset(350, 10)), isTrue);
+    expect(visibleSheet().contains(const Offset(270, 455)), isTrue);
+    await drag.moveBy(const Offset(-135, -12));
+    await tester.pump();
+    expect(visibleSheet().contains(const Offset(270, 455)), isFalse);
+    await drag.cancel();
+    await tester.pumpAndSettle();
+    expect(verse(0), findsOneWidget);
+    expect(verse(1), findsNothing);
+
+    await tester.tapAt(top);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 120));
+    expect(curl, findsOneWidget);
+    expect(verse(0), findsOneWidget);
+    expect(verse(1), findsOneWidget);
+    await tester.pumpAndSettle();
+    expect(verse(0), findsNothing);
+    final back = await tester.startGesture(
+      paper.centerLeft + const Offset(18, 180),
+    );
+    await back.moveBy(const Offset(176, -20));
+    await tester.pump();
+    expect(visibleSheet().contains(const Offset(10, 470)), isFalse);
+    expect(visibleSheet().contains(const Offset(350, 470)), isTrue);
+    await back.up();
+    await tester.pumpAndSettle();
+    expect(verse(0), findsOneWidget);
+    expect(curl, findsNothing);
+  });
+
   testWidgets('跨页拖动只预览，松手直达目标，转为单页后保留选中的右页', (tester) async {
     await _open(tester, count: 10, mount: false, readLyrics: _lyrics);
     await tester.tap(find.byKey(const ValueKey('vinyl-booklet')));
@@ -243,9 +346,11 @@ void main() {
     expect(audio.index, 2);
     expect(audio.progress, .37);
     expect(audio.playing, isTrue);
-    await tester.tap(find.byKey(const ValueKey('booklet-close')));
+    final edge = tester.getTopLeft(find.byKey(const ValueKey('booklet-paper')));
+    await tester.tapAt(edge + const Offset(-8, 90));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
+    expect(find.byKey(const ValueKey('booklet-paper')), findsNothing);
     expect(audio.playing, isTrue);
     await tester.tap(find.byTooltip('取下唱片'));
     await tester.pumpAndSettle();

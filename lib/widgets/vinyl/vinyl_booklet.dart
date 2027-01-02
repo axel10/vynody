@@ -80,6 +80,11 @@ class _BookReaderState extends State<_BookReader>
   int? _to;
   Offset _tilt = Offset.zero;
   double _drag = 0;
+  double _bend = 1;
+  bool _draggingPage = false;
+  bool _automaticTurn = false;
+  bool _fromTop = false;
+  double _vertical = 0;
   int get _end => _pages.length;
   bool _cover(int p) => p < 0 || p == _end;
 
@@ -89,19 +94,52 @@ class _BookReaderState extends State<_BookReader>
     super.dispose();
   }
 
-  Future<void> _go(int target) async {
+  void _go(int target, {bool top = false}) {
     if (_to != null || target == _page) return;
     setState(() {
       _tilt = Offset.zero;
+      _automaticTurn = true;
+      _bend = top ? -1 : 1;
       _to = target;
     });
-    await _turn.forward(from: 0);
+    _turn.value = 0;
+    _settle(true);
+  }
+
+  Future<void> _settle(bool complete) async {
+    final manual = _draggingPage;
+    _draggingPage = false;
+    final end = complete ? 1.0 : 0.0;
+    await _turn.animateTo(
+      end,
+      duration: manual
+          ? Duration(
+              milliseconds: (130 + 285 * (end - _turn.value).abs()).round(),
+            )
+          : _turn.duration,
+      curve: manual ? Curves.easeOutQuad : Curves.linear,
+    );
     if (mounted) {
       setState(() {
-        _page = target;
+        if (complete) _page = _to!;
         _to = null;
       });
     }
+  }
+
+  void _pullPage(double width) {
+    if (!_draggingPage) {
+      if (_drag.abs() < 5 || _drag.abs() < _vertical.abs()) return;
+      _draggingPage = true;
+      _automaticTurn = false;
+    }
+    final forward = _drag < 0;
+    _to = _page + (forward ? 1 : -1);
+    final sign = _fromTop ? -1.0 : 1.0;
+    final lift = (-sign * _vertical / width).clamp(-.23, .32);
+    _bend = sign * (1 + 2 * lift);
+    // The corner travels roughly twice as far as the crease.
+    _turn.value = (_drag.abs() / width * .43).clamp(0.0, 1.0);
   }
 
   Widget _face(int p, {bool left = false}) {
@@ -146,14 +184,28 @@ class _BookReaderState extends State<_BookReader>
   Widget _book(bool spread, int from, int to, double t) {
     final forward = to > from;
     final closed = _cover(from) && _cover(to);
+    if (_automaticTurn) {
+      t = (spread || closed ? Curves.easeInOutCubic : Curves.easeInOutSine)
+          .transform(t);
+    }
     final angle = (forward ? -1 : 1) * math.pi * (t < .5 ? t : t - 1);
-    if (closed || !spread) {
+    if (closed) {
       final reverse = _tilt.dx.abs() > math.pi / 2;
       final face = reverse ? (from == -1 ? _end : -1) : (t < .5 ? from : to);
       return _rotate(
         _face(face),
         angle + _tilt.dx - (reverse ? _tilt.dx.sign * math.pi : 0),
         pitch: _tilt.dy,
+      );
+    }
+    if (!spread) {
+      if (from == to) return _face(from);
+      return _PageCurl(
+        progress: t,
+        bend: _bend,
+        forward: forward,
+        sheet: _face(from),
+        underneath: _face(to),
       );
     }
 
@@ -232,10 +284,20 @@ class _BookReaderState extends State<_BookReader>
   @override
   Widget build(BuildContext context) => Material(
     type: MaterialType.transparency,
-    child: SafeArea(
-      child: MediaQuery.withNoTextScaling(
-        child: LayoutBuilder(builder: _layout),
-      ),
+    child: Stack(
+      fit: StackFit.expand,
+      children: [
+        GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          excludeFromSemantics: true,
+          onTap: () => Navigator.pop(context),
+        ),
+        SafeArea(
+          child: MediaQuery.withNoTextScaling(
+            child: LayoutBuilder(builder: _layout),
+          ),
+        ),
+      ],
     ),
   );
 
@@ -261,67 +323,109 @@ class _BookReaderState extends State<_BookReader>
       }
     }
 
-    final paper = GestureDetector(
-      key: const ValueKey('booklet-paper'),
-      behavior: HitTestBehavior.opaque,
-      onTapUp: (d) {
-        if (cover) {
-          open();
-          return;
-        }
-        if (d.globalPosition.dx < box.maxWidth / 2) {
-          previous();
-        } else {
-          next();
-        }
-      },
-      onPanStart: (_) => _drag = 0,
-      onPanUpdate: (d) {
-        if (_to != null) return;
-        _drag += d.delta.dx;
-        if (cover) {
-          setState(() {
-            _tilt = Offset(
-              (_tilt.dx + d.delta.dx * .013).clamp(-math.pi, math.pi),
-              (_tilt.dy - d.delta.dy * .009).clamp(-1.15, 1.15),
-            );
-          });
-        }
-      },
-      onPanCancel: () => setState(() => _tilt = Offset.zero),
-      onPanEnd: (d) {
-        if (cover) {
-          setState(() {
-            if (_tilt.dx.abs() > math.pi / 2) {
-              _page = current == -1 ? _end : -1;
-            }
-            _tilt = Offset.zero;
-          });
-        } else if (_drag.abs() > 28 ||
-            d.velocity.pixelsPerSecond.dx.abs() > 280) {
-          if (_drag > 0) {
-            previous();
-          } else {
-            next();
-          }
-        }
-      },
-      child: SizedBox(
-        width: spread && (!cover || _to != null) ? 1200 : 600,
-        height: 800,
-        child: FittedBox(
-          child: AnimatedBuilder(
-            animation: _turn,
-            builder: (_, _) {
-              final target = align(_to ?? current);
-              final t = _to == null
-                  ? 0.0
-                  : Curves.easeInOutCubic.transform(_turn.value);
-              return _book(spread, current, target, t);
+    final paper = LayoutBuilder(
+      builder: (context, constraints) {
+        // Match the hit area to the printed sheet rather than the letterbox.
+        final ratio = spread && (!cover || _to != null) ? 1.5 : .75;
+        final height = math.min(
+          800.0,
+          math.min(constraints.maxHeight, constraints.maxWidth / ratio),
+        );
+        final width = height * ratio;
+        return Listener(
+          onPointerCancel: (_) {
+            if (_draggingPage) _settle(false);
+          },
+          child: GestureDetector(
+            key: const ValueKey('booklet-paper'),
+            dragStartBehavior: DragStartBehavior.down,
+            behavior: HitTestBehavior.opaque,
+            onTapUp: (d) {
+              if (cover) {
+                open();
+                return;
+              }
+              final left = d.localPosition.dx < width / 2;
+              if (!spread) {
+                _go(
+                  _page + (left ? -1 : 1),
+                  top: d.localPosition.dy < height / 2,
+                );
+              } else if (left) {
+                previous();
+              } else {
+                next();
+              }
             },
+            onPanStart: (d) {
+              _drag = 0;
+              _vertical = 0;
+              _fromTop = d.localPosition.dy < height / 2;
+            },
+            onPanUpdate: (d) {
+              if (_to != null && !_draggingPage) return;
+              _drag += d.delta.dx;
+              _vertical += d.delta.dy;
+              if (!spread && !cover) {
+                _pullPage(width);
+                return;
+              }
+              if (cover) {
+                setState(() {
+                  _tilt = Offset(
+                    (_tilt.dx + d.delta.dx * .013).clamp(-math.pi, math.pi),
+                    (_tilt.dy - d.delta.dy * .009).clamp(-1.15, 1.15),
+                  );
+                });
+              }
+            },
+            onPanCancel: () {
+              if (_draggingPage) _settle(false);
+              setState(() => _tilt = Offset.zero);
+            },
+            onPanEnd: (d) {
+              if (_draggingPage) {
+                final velocity = d.velocity.pixelsPerSecond.dx * _drag.sign;
+                _settle(
+                  velocity > 340 ||
+                      (velocity > -240 && _drag.abs() > width * .30),
+                );
+              } else if (_to != null) {
+                return;
+              } else if (cover) {
+                setState(() {
+                  if (_tilt.dx.abs() > math.pi / 2) {
+                    _page = current == -1 ? _end : -1;
+                  }
+                  _tilt = Offset.zero;
+                });
+              } else if (spread &&
+                  (_drag.abs() > 28 ||
+                      d.velocity.pixelsPerSecond.dx.abs() > 280)) {
+                if (_drag > 0) {
+                  previous();
+                } else {
+                  next();
+                }
+              }
+            },
+            child: SizedBox(
+              width: width,
+              height: height,
+              child: FittedBox(
+                child: AnimatedBuilder(
+                  animation: _turn,
+                  builder: (_, _) {
+                    final target = align(_to ?? current);
+                    final t = _to == null ? 0.0 : _turn.value;
+                    return _book(spread, current, target, t);
+                  },
+                ),
+              ),
+            ),
           ),
-        ),
-      ),
+        );
+      },
     );
 
     final controls = cover
