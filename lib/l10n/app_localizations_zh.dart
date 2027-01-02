@@ -7137,6 +7137,76 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get storageSectionDescription => '管理远程音频流缓存与本地波形缓存占用。';
+
+  @override
+  String get preloadLyricsAction => '预加载歌词';
+
+  @override
+  String get preloadLyricsShort => '预加载歌词';
+
+  @override
+  String get preloadLyricsDialogTitle => '预加载歌词';
+
+  @override
+  String get preloadingLyrics => '正在预加载歌词';
+
+  @override
+  String get lyricsPreheatLookupPhase => '检索中';
+
+  @override
+  String get lyricsPreheatLookupSource => '本地与在线歌词源';
+
+  @override
+  String get preloadLyricsUseAiFallback => '未找到歌词时使用 AI 生成';
+
+  @override
+  String get preloadLyricsGenerateTranslation => '同时生成歌词翻译';
+
+  @override
+  String preloadLyricsSummaryTotal(int count) {
+    return '共 $count 首';
+  }
+
+  @override
+  String preloadLyricsSummaryCached(int count) {
+    return '已有缓存 $count 首';
+  }
+
+  @override
+  String preloadLyricsSummaryMissing(int count) {
+    return '待查找 $count 首';
+  }
+
+  @override
+  String get preloadLyricsSkipHint => '已有歌词或对应语种译文的曲目将自动跳过，任务将在后台依次执行并可随时取消。';
+
+  @override
+  String get preloadLyricsAppendQueueHint => '当前已有预加载任务正在运行，新曲目将追加至后台队列。';
+
+  @override
+  String get preloadLyricsApiKeyMissingHint => '请先在歌词设置中配置对应模型的 API Key';
+
+  @override
+  String get preloadLyricsProRequiredHint => '需升级至 Pro 以使用 AI 能力';
+
+  @override
+  String get startPreloadLyrics => '开始预加载';
+
+  @override
+  String preloadLyricsCompletedSummary(
+    int fetched,
+    int generated,
+    int translated,
+    int skipped,
+    int failed,
+  ) {
+    return '歌词预加载已完成：获取 $fetched 首，AI 生成 $generated 首，翻译 $translated 首，跳过 $skipped 首，失败 $failed 首。';
+  }
+
+  @override
+  String preloadLyricsCancelledSummary(int processed, int total) {
+    return '已取消歌词预加载（已完成 $processed / $total 首）。';
+  }
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -13943,4 +14013,74 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get storageSectionDescription => '管理遠端音訊串流快取與本機波形快取佔用。';
+
+  @override
+  String get preloadLyricsAction => '預載歌詞';
+
+  @override
+  String get preloadLyricsShort => '預載歌詞';
+
+  @override
+  String get preloadLyricsDialogTitle => '預載歌詞';
+
+  @override
+  String get preloadingLyrics => '正在預載歌詞';
+
+  @override
+  String get lyricsPreheatLookupPhase => '檢索中';
+
+  @override
+  String get lyricsPreheatLookupSource => '本機與線上歌詞來源';
+
+  @override
+  String get preloadLyricsUseAiFallback => '未找到歌詞時使用 AI 產生';
+
+  @override
+  String get preloadLyricsGenerateTranslation => '同時產生歌詞翻譯';
+
+  @override
+  String preloadLyricsSummaryTotal(int count) {
+    return '共 $count 首';
+  }
+
+  @override
+  String preloadLyricsSummaryCached(int count) {
+    return '已有快取 $count 首';
+  }
+
+  @override
+  String preloadLyricsSummaryMissing(int count) {
+    return '待查詢 $count 首';
+  }
+
+  @override
+  String get preloadLyricsSkipHint => '已有歌詞或對應語種譯文的曲目將自動略過，任務將在背景依序執行並可隨時取消。';
+
+  @override
+  String get preloadLyricsAppendQueueHint => '目前已有預載任務正在執行，新曲目將附加至背景佇列。';
+
+  @override
+  String get preloadLyricsApiKeyMissingHint => '請先在歌詞設定中設定對應模型的 API Key';
+
+  @override
+  String get preloadLyricsProRequiredHint => '需升級至 Pro 以使用 AI 能力';
+
+  @override
+  String get startPreloadLyrics => '開始預載';
+
+  @override
+  String preloadLyricsCompletedSummary(
+    int fetched,
+    int generated,
+    int translated,
+    int skipped,
+    int failed,
+  ) {
+    return '歌詞預載已完成：取得 $fetched 首，AI 產生 $generated 首，翻譯 $translated 首，略過 $skipped 首，失敗 $failed 首。';
+  }
+
+  @override
+  String preloadLyricsCancelledSummary(int processed, int total) {
+    return '已取消歌詞預載（已完成 $processed / $total 首）。';
+  }
 }

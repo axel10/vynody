@@ -23,6 +23,7 @@ import 'package:vynody/utils/blur_constants.dart';
 import 'package:vynody/player/audio/android_usb_exclusive_controller.dart';
 import 'package:vynody/player/audio/audio_riverpod.dart';
 import 'package:vynody/player/audio/audio_service.dart';
+import 'package:vynody/player/lyrics/lyrics_preheat_controller.dart';
 import 'package:vynody/player/lyrics/lyrics_riverpod.dart';
 import 'package:vynody/player/settings/settings_service.dart';
 import '../pages/folder_page.dart';
@@ -55,6 +56,7 @@ import '../dialogs/music_folders_dialog.dart';
 import '../dialogs/trial_reset_notice_dialog.dart';
 import '../widgets/desktop_window_title_bar.dart';
 import '../widgets/floating_dock_bottom_bar.dart';
+import '../widgets/lyrics_task_status_banner.dart';
 import '../widgets/playback/playback_cover_flight.dart';
 import '../widgets/playback_hero_card.dart';
 import '../widgets/playback_ui_tuning.dart';
@@ -1518,6 +1520,36 @@ class _MainLayoutState extends ConsumerState<MainLayout>
       }
     });
 
+    // Listen for lyrics preheat completion / cancellation
+    ref.listen<LyricsPreheatSummary?>(
+      lyricsPreheatProvider.select((s) => s.lastCompletedSummary),
+      (previous, next) {
+        if (next == null || next.completedEventId == previous?.completedEventId) {
+          return;
+        }
+        final message = next.cancelled
+            ? l10n.preloadLyricsCancelledSummary(
+                next.processedCount,
+                next.totalCount,
+              )
+            : l10n.preloadLyricsCompletedSummary(
+                next.fetchedCount,
+                next.aiGeneratedCount,
+                next.translatedCount,
+                next.skippedCount,
+                next.failedCount,
+              );
+        AppSnackBar.show(
+          context,
+          ref,
+          SnackBar(
+            content: Text(message),
+            duration: const Duration(seconds: 4),
+          ),
+        );
+      },
+    );
+
     // Listen for incoming remote control pair requests
     ref.listen<IncomingRemotePairRequest?>(incomingRemotePairProvider, (
       previous,
@@ -2140,6 +2172,19 @@ class _MainLayoutState extends ConsumerState<MainLayout>
                       ),
                     );
                   },
+                ),
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  top: showCustomTitleBar
+                      ? 36.0
+                      : PlaybackPageUiTuning.statusBannerTop,
+                  child: const SafeArea(
+                    bottom: false,
+                    child: LyricsTaskStatusBanner(
+                      key: ValueKey('lyrics_task_status_banner'),
+                    ),
+                  ),
                 ),
                 if (showCustomTitleBar)
                   Positioned(

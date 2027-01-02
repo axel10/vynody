@@ -40,7 +40,6 @@ import '../dialogs/playlist_mode_sheet.dart';
 import 'package:vynody/utils/memory_trace.dart';
 import '../widgets/equalizer_panel.dart';
 import '../widgets/app_bottom_sheet.dart';
-import '../widgets/lyrics_task_status_banner.dart';
 import '../widgets/playback_ui_tuning.dart';
 import '../widgets/mini_queue_view.dart';
 import '../widgets/mini_lyrics_view.dart';
@@ -1802,17 +1801,6 @@ class _PlaybackPageState extends ConsumerState<PlaybackPage> {
           final Widget topOverlays = Stack(
             clipBehavior: Clip.none,
             children: [
-              Positioned(
-                left: 0,
-                right: 0,
-                top: PlaybackPageUiTuning.statusBannerTop,
-                child: SafeArea(
-                  bottom: false,
-                  child: LyricsTaskStatusBanner(
-                    key: const ValueKey('lyrics_task_status_banner'),
-                  ),
-                ),
-              ),
               if (_showVolumeSlider)
                 Builder(
                   builder: (context) {

@@ -11,6 +11,7 @@ import '../widgets/library_selection_scope.dart';
 import 'package:vynody/utils/app_snack_bar.dart';
 import 'package:vynody/dialogs/song_tag_edit_dialog.dart';
 import 'package:vynody/player/remote/proxy/remote_media_resolver.dart';
+import '../dialogs/lyrics_preheat_dialog.dart';
 import '../dialogs/transcode_dialog.dart';
 import 'app_context_menu.dart';
 
@@ -90,6 +91,13 @@ Future<String?> showFolderContextMenu({
       value: 'transcode',
       label: l10n.transcodeAction,
       icon: AppIcons.pick(AppIcons.refresh, Icons.sync_rounded),
+      enabled: songs.isNotEmpty,
+      context: context,
+    ),
+    buildContextMenuItem<String>(
+      value: 'preload_lyrics',
+      label: l10n.preloadLyricsAction,
+      icon: AppIcons.pick(AppIcons.lyrics, Icons.lyrics_outlined),
       enabled: songs.isNotEmpty,
       context: context,
     ),
@@ -237,6 +245,13 @@ Future<String?> showFolderBottomSheet(
           icon: AppIcons.pick(AppIcons.refresh, Icons.sync_rounded),
           enabled: songs.isNotEmpty,
         ),
+        _buildFolderBottomSheetItem(
+          context: context,
+          value: 'preload_lyrics',
+          label: l10n.preloadLyricsAction,
+          icon: AppIcons.pick(AppIcons.lyrics, Icons.lyrics_outlined),
+          enabled: songs.isNotEmpty,
+        ),
         if (canOpenLocation)
           _buildFolderBottomSheetItem(
             context: context,
@@ -341,6 +356,13 @@ Future<void> _handleFolderMenuAction({
       break;
     case 'transcode':
       await showTranscodeDialog(context, songs: songs);
+      break;
+    case 'preload_lyrics':
+      await showLyricsPreheatDialog(
+        context,
+        songs: songs,
+        collectionTitle: folder.name,
+      );
       break;
     case 'open_folder_location':
       await openFolderLocation(folder.path);

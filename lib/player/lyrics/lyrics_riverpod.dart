@@ -9,6 +9,8 @@ import 'package:vynody/player/audio/audio_riverpod.dart';
 import 'package:vynody/player/lyrics/lyrics_controller.dart';
 import 'package:vynody/player/lyrics/lyrics_controller_state.dart';
 import 'package:vynody/player/lyrics/lyrics_ai_service.dart';
+import 'package:vynody/player/lyrics/lyrics_ai_task_queue.dart';
+import 'package:vynody/player/lyrics/lyrics_preheat_controller.dart';
 import 'package:vynody/player/lyrics/lyrics_service.dart';
 import 'package:vynody/player/remote/remote_service_providers.dart';
 
@@ -97,6 +99,15 @@ final lyricsTranslationLanguageCodeProvider = Provider<String>((ref) {
     ),
   );
 });
+
+final lyricsAiTaskQueueProvider = Provider<LyricsAiTaskQueue>((ref) {
+  return LyricsAiTaskQueue();
+});
+
+final lyricsPreheatProvider =
+    NotifierProvider<LyricsPreheatController, LyricsPreheatState>(
+      LyricsPreheatController.new,
+    );
 
 final lyricsControllerProvider =
     NotifierProvider<LyricsController, LyricsControllerState>(

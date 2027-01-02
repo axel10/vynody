@@ -7563,4 +7563,80 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get storageSectionDescription =>
       'Cache für Remote-Audiostreams und lokalen Wellenform-Cache verwalten.';
+
+  @override
+  String get preloadLyricsAction => 'Liedtexte vorladen';
+
+  @override
+  String get preloadLyricsShort => 'Liedtexte';
+
+  @override
+  String get preloadLyricsDialogTitle => 'Liedtexte vorladen';
+
+  @override
+  String get preloadingLyrics => 'Liedtexte werden vorgeladen';
+
+  @override
+  String get lyricsPreheatLookupPhase => 'Suche läuft';
+
+  @override
+  String get lyricsPreheatLookupSource => 'Lokale & Online-Quellen';
+
+  @override
+  String get preloadLyricsUseAiFallback =>
+      'Fehlende Liedtexte mit KI erstellen';
+
+  @override
+  String get preloadLyricsGenerateTranslation =>
+      'Übersetzungen ebenfalls erstellen';
+
+  @override
+  String preloadLyricsSummaryTotal(int count) {
+    return '$count Titel';
+  }
+
+  @override
+  String preloadLyricsSummaryCached(int count) {
+    return '$count zwischengespeichert';
+  }
+
+  @override
+  String preloadLyricsSummaryMissing(int count) {
+    return '$count ausstehend';
+  }
+
+  @override
+  String get preloadLyricsSkipHint =>
+      'Titel mit bereits vorhandenen Liedtexten oder Übersetzungen werden automatisch übersprungen. Die Aufgaben laufen im Hintergrund und können jederzeit abgebrochen werden.';
+
+  @override
+  String get preloadLyricsAppendQueueHint =>
+      'Eine Vorladeaufgabe läuft bereits. Neue Titel werden der Warteschlange angehängt.';
+
+  @override
+  String get preloadLyricsApiKeyMissingHint =>
+      'Bitte richten Sie zuerst den API-Schlüssel des Modells in den Liedtext-Einstellungen ein';
+
+  @override
+  String get preloadLyricsProRequiredHint =>
+      'Für KI-Funktionen ist ein Upgrade auf Pro erforderlich';
+
+  @override
+  String get startPreloadLyrics => 'Vorladen starten';
+
+  @override
+  String preloadLyricsCompletedSummary(
+    int fetched,
+    int generated,
+    int translated,
+    int skipped,
+    int failed,
+  ) {
+    return 'Vorladen abgeschlossen: $fetched abgerufen, $generated KI-generiert, $translated übersetzt, $skipped übersprungen, $failed fehlgeschlagen.';
+  }
+
+  @override
+  String preloadLyricsCancelledSummary(int processed, int total) {
+    return 'Vorladen abgebrochen ($processed / $total verarbeitet).';
+  }
 }

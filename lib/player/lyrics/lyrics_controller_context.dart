@@ -78,7 +78,8 @@ class LyricsControllerContext {
     required this.isProUnlocked,
     required this.updateSongInPlaylist,
     required this.logDebug,
-  });
+    LyricsAiTaskQueue? lyricsAiTaskQueue,
+  }) : lyricsAiTaskQueue = lyricsAiTaskQueue ?? LyricsAiTaskQueue();
 
   final MetadataDatabase db;
   final MusicFile? Function() currentMusic;
@@ -126,7 +127,7 @@ class LyricsControllerContext {
   final void Function(String message) logDebug;
 
   final LyricsGenerationRuntime lyricsGeneration = LyricsGenerationRuntime();
-  final LyricsAiTaskQueue lyricsAiTaskQueue = LyricsAiTaskQueue();
+  final LyricsAiTaskQueue lyricsAiTaskQueue;
   final Map<String, LyricsSongTaskState> songTaskStates =
       <String, LyricsSongTaskState>{};
   final Set<String> translatedLyricsKeys = <String>{};

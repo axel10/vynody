@@ -5069,5 +5069,73 @@
   "resetOnboardingConfirmTitle": "重置新手引导",
   "resetOnboardingConfirmContent": "确定要清除引导状态并立即返回首页重新展示新手引导吗？",
   "onboardingAndGuideGroup": "引导与帮助",
-  "storageSectionDescription": "管理远程音频流缓存与本地波形缓存占用。"
+  "storageSectionDescription": "管理远程音频流缓存与本地波形缓存占用。",
+  "preloadLyricsAction": "预加载歌词",
+  "preloadLyricsShort": "预加载歌词",
+  "preloadLyricsDialogTitle": "预加载歌词",
+  "preloadingLyrics": "正在预加载歌词",
+  "lyricsPreheatLookupPhase": "检索中",
+  "lyricsPreheatLookupSource": "本地与在线歌词源",
+  "preloadLyricsUseAiFallback": "未找到歌词时使用 AI 生成",
+  "preloadLyricsGenerateTranslation": "同时生成歌词翻译",
+  "preloadLyricsSummaryTotal": "共 {count} 首",
+  "@preloadLyricsSummaryTotal": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "preloadLyricsSummaryCached": "已有缓存 {count} 首",
+  "@preloadLyricsSummaryCached": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "preloadLyricsSummaryMissing": "待查找 {count} 首",
+  "@preloadLyricsSummaryMissing": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "preloadLyricsSkipHint": "已有歌词或对应语种译文的曲目将自动跳过，任务将在后台依次执行并可随时取消。",
+  "preloadLyricsAppendQueueHint": "当前已有预加载任务正在运行，新曲目将追加至后台队列。",
+  "preloadLyricsApiKeyMissingHint": "请先在歌词设置中配置对应模型的 API Key",
+  "preloadLyricsProRequiredHint": "需升级至 Pro 以使用 AI 能力",
+  "startPreloadLyrics": "开始预加载",
+  "preloadLyricsCompletedSummary": "歌词预加载已完成：获取 {fetched} 首，AI 生成 {generated} 首，翻译 {translated} 首，跳过 {skipped} 首，失败 {failed} 首。",
+  "@preloadLyricsCompletedSummary": {
+    "placeholders": {
+      "fetched": {
+        "type": "int"
+      },
+      "generated": {
+        "type": "int"
+      },
+      "translated": {
+        "type": "int"
+      },
+      "skipped": {
+        "type": "int"
+      },
+      "failed": {
+        "type": "int"
+      }
+    }
+  },
+  "preloadLyricsCancelledSummary": "已取消歌词预加载（已完成 {processed} / {total} 首）。",
+  "@preloadLyricsCancelledSummary": {
+    "placeholders": {
+      "processed": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  }
 }

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../dialogs/lyrics_preheat_dialog.dart';
 import '../dialogs/song_tag_edit_dialog.dart';
 import '../dialogs/transcode_dialog.dart';
 import '../l10n/app_localizations.dart';
@@ -132,6 +133,12 @@ List<List<ContextMenuAction>> buildEntityMenuActionGroups<T>(
         value: 'transcode',
         label: l10n.transcodeAction,
         icon: AppIcons.pick(AppIcons.refresh, Icons.sync_rounded),
+        enabled: hasSongs,
+      ),
+      ContextMenuAction(
+        value: 'preload_lyrics',
+        label: l10n.preloadLyricsAction,
+        icon: AppIcons.pick(AppIcons.lyrics, Icons.lyrics_outlined),
         enabled: hasSongs,
       ),
     ],
@@ -305,6 +312,13 @@ Future<void> handleEntityMenuAction<T>({
       break;
     case 'transcode':
       await showTranscodeDialog(context, songs: songs);
+      break;
+    case 'preload_lyrics':
+      await showLyricsPreheatDialog(
+        context,
+        songs: songs,
+        collectionTitle: spec.title(l10n, entity),
+      );
       break;
     case 'view_details':
       if (onViewDetails != null) {

@@ -92,7 +92,7 @@ class LyricsTranslationCoordinator {
       ),
     );
 
-    return _context.lyricsAiTaskQueue.enqueue(() {
+    return _context.lyricsAiTaskQueue.enqueuePriority(() {
       return _translateLyricsForSong(
         song,
         normalizedLanguageCode: normalizedLanguageCode,

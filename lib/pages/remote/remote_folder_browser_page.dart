@@ -26,6 +26,7 @@ import '../../player/library/playlist_service.dart';
 import '../../player/metadata/metadata_database.dart';
 import '../../player/scanner/scanner_sorting.dart';
 import '../../player/settings/settings_service.dart';
+import '../../dialogs/lyrics_preheat_dialog.dart';
 import '../../dialogs/transcode_dialog.dart';
 import '../../utils/app_snack_bar.dart';
 import '../../utils/folder_helpers.dart';
@@ -2040,6 +2041,21 @@ child: CustomScrollView(
                               songs: songs,
                             );
                           } else if (mounted) {
+                            showToast('No audio files in selected items');
+                          }
+                          _clearAllSelection();
+                        },
+                        onPreloadLyrics: () async {
+                          final songs = await _resolveAllSelectedSongs(
+                            sourceList: displayedItems,
+                          );
+                          if (!context.mounted) return;
+                          if (songs.isNotEmpty) {
+                            await showLyricsPreheatDialog(
+                              context,
+                              songs: songs,
+                            );
+                          } else {
                             showToast('No audio files in selected items');
                           }
                           _clearAllSelection();

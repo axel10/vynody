@@ -7485,4 +7485,78 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get storageSectionDescription =>
       'Manage remote audio stream cache and local waveform cache.';
+
+  @override
+  String get preloadLyricsAction => 'Preload Lyrics';
+
+  @override
+  String get preloadLyricsShort => 'Lyrics';
+
+  @override
+  String get preloadLyricsDialogTitle => 'Preload Lyrics';
+
+  @override
+  String get preloadingLyrics => 'Preloading lyrics';
+
+  @override
+  String get lyricsPreheatLookupPhase => 'Searching';
+
+  @override
+  String get lyricsPreheatLookupSource => 'Local & online sources';
+
+  @override
+  String get preloadLyricsUseAiFallback => 'Generate missing lyrics with AI';
+
+  @override
+  String get preloadLyricsGenerateTranslation => 'Also generate translations';
+
+  @override
+  String preloadLyricsSummaryTotal(int count) {
+    return '$count tracks';
+  }
+
+  @override
+  String preloadLyricsSummaryCached(int count) {
+    return '$count cached';
+  }
+
+  @override
+  String preloadLyricsSummaryMissing(int count) {
+    return '$count pending';
+  }
+
+  @override
+  String get preloadLyricsSkipHint =>
+      'Tracks with cached lyrics or translations will be skipped automatically. Tasks run in the background and can be cancelled anytime.';
+
+  @override
+  String get preloadLyricsAppendQueueHint =>
+      'A preloading task is already running. New tracks will be appended to the queue.';
+
+  @override
+  String get preloadLyricsApiKeyMissingHint =>
+      'Configure the model\'s API key in Lyrics Settings first';
+
+  @override
+  String get preloadLyricsProRequiredHint =>
+      'Upgrade to Pro to enable AI features';
+
+  @override
+  String get startPreloadLyrics => 'Start Preloading';
+
+  @override
+  String preloadLyricsCompletedSummary(
+    int fetched,
+    int generated,
+    int translated,
+    int skipped,
+    int failed,
+  ) {
+    return 'Lyrics preloading complete: $fetched fetched, $generated AI-generated, $translated translated, $skipped skipped, $failed failed.';
+  }
+
+  @override
+  String preloadLyricsCancelledSummary(int processed, int total) {
+    return 'Lyrics preloading cancelled ($processed / $total processed).';
+  }
 }

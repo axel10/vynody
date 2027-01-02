@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:oktoast/oktoast.dart';
+import '../dialogs/lyrics_preheat_dialog.dart';
 import '../dialogs/remote_playlist_dialog.dart';
 import '../dialogs/remote_track_load_progress_dialog.dart';
 import '../dialogs/song_details_dialog.dart';
@@ -237,6 +238,11 @@ Future<void> showRemoteAlbumContextMenu({
         label: l10n.downloadAlbum,
         icon: AppIcons.pick(AppIcons.download, Icons.download_rounded),
       ),
+      ContextMenuAction(
+        value: 'preload_lyrics',
+        label: l10n.preloadLyricsAction,
+        icon: AppIcons.pick(AppIcons.lyrics, Icons.lyrics_outlined),
+      ),
     ],
     [
       if (onViewDetails != null)
@@ -388,6 +394,16 @@ Future<void> _handleAlbumMenuSelection({
           server: server,
           password: password,
           songs: trackList,
+        );
+      }
+      break;
+    case 'preload_lyrics':
+      final trackList = await getOrFetchSongs();
+      if (trackList.isNotEmpty && context.mounted) {
+        await showLyricsPreheatDialog(
+          context,
+          songs: trackList,
+          collectionTitle: albumTitle,
         );
       }
       break;
@@ -798,6 +814,11 @@ Future<void> showRemoteArtistContextMenu({
         label: l10n.downloadArtist,
         icon: AppIcons.pick(AppIcons.download, Icons.download_rounded),
       ),
+      ContextMenuAction(
+        value: 'preload_lyrics',
+        label: l10n.preloadLyricsAction,
+        icon: AppIcons.pick(AppIcons.lyrics, Icons.lyrics_outlined),
+      ),
     ],
     [
       if (onViewDetails != null)
@@ -918,6 +939,16 @@ Future<void> _handleArtistMenuSelection({
         showToast(l10n.addedToQueue);
       }
       break;
+    case 'preload_lyrics':
+      final trackList = await getArtistSongs();
+      if (trackList.isNotEmpty && context.mounted) {
+        await showLyricsPreheatDialog(
+          context,
+          songs: trackList,
+          collectionTitle: artistName,
+        );
+      }
+      break;
     case 'star':
       final ok = await client.star(artistId: artistId);
       if (ok) {
@@ -1023,6 +1054,11 @@ Future<void> showRemotePlaylistContextMenu({
         value: 'download',
         label: l10n.downloadAlbum,
         icon: AppIcons.pick(AppIcons.download, Icons.download_rounded),
+      ),
+      ContextMenuAction(
+        value: 'preload_lyrics',
+        label: l10n.preloadLyricsAction,
+        icon: AppIcons.pick(AppIcons.lyrics, Icons.lyrics_outlined),
       ),
     ],
     [
@@ -1176,6 +1212,16 @@ Future<void> _handlePlaylistMenuSelection({
       );
       if (trackList != null && trackList.isNotEmpty) {
         showRemoteDownloadQueuedFeedback(context, ref, trackList.length);
+      }
+      break;
+    case 'preload_lyrics':
+      final trackList = await getPlaylistSongs();
+      if (trackList.isNotEmpty && context.mounted) {
+        await showLyricsPreheatDialog(
+          context,
+          songs: trackList,
+          collectionTitle: playlistName,
+        );
       }
       break;
     case 'rename':
@@ -1477,6 +1523,11 @@ List<List<ContextMenuAction>> _webDavFolderActionGroups({
         icon: AppIcons.pick(AppIcons.download, Icons.download_rounded),
       ),
       ContextMenuAction(
+        value: 'preload_lyrics',
+        label: l10n.preloadLyricsAction,
+        icon: AppIcons.pick(AppIcons.lyrics, Icons.lyrics_outlined),
+      ),
+      ContextMenuAction(
         value: isIndexed ? 'remove_from_media_library' : 'add_to_media_library',
         label:
             isIndexed ? l10n.removeFromMediaLibrary : l10n.addToMediaLibrary,
@@ -1734,6 +1785,18 @@ Future<void> _handleWebDavFolderMenuSelection({
       if (trackList.isNotEmpty && context.mounted) {
         final playlistService = ref.read(playlistServiceProvider);
         await showAddSongsToPlaylistDialog(context, playlistService, trackList);
+      } else if (context.mounted) {
+        showToast(l10n.noAudioFilesInFolder);
+      }
+      break;
+    case 'preload_lyrics':
+      final trackList = await getAudioFiles();
+      if (trackList.isNotEmpty && context.mounted) {
+        await showLyricsPreheatDialog(
+          context,
+          songs: trackList,
+          collectionTitle: folder.name,
+        );
       } else if (context.mounted) {
         showToast(l10n.noAudioFilesInFolder);
       }

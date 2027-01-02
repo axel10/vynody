@@ -10,6 +10,7 @@ import 'package:vynody/models/music_file.dart';
 import 'package:vynody/player/audio/audio_riverpod.dart';
 import 'package:vynody/player/lyrics/lyrics_generation_phase.dart';
 import 'package:vynody/player/lyrics/lyrics_generation_display_state.dart';
+import 'package:vynody/player/lyrics/lyrics_preheat_controller.dart';
 import 'package:vynody/player/lyrics/lyrics_riverpod.dart';
 import 'package:vynody/player/lyrics/lyrics_task_queue_summary.dart';
 
@@ -63,7 +64,7 @@ class _LyricsTaskStatusBannerState extends ConsumerState<LyricsTaskStatusBanner>
     super.dispose();
   }
 
-  LyricsTaskQueueSummary _readSummary() {
+  LyricsTaskQueueSummary _readPlaybackSummary() {
     final queue = ref.read(audioPlaybackQueueProvider);
     final controller = ref.read(lyricsControllerProvider.notifier);
 
@@ -107,8 +108,9 @@ class _LyricsTaskStatusBannerState extends ConsumerState<LyricsTaskStatusBanner>
   @override
   void didUpdateWidget(covariant LyricsTaskStatusBanner oldWidget) {
     super.didUpdateWidget(oldWidget);
-    final summary = _readSummary();
-    if (!summary.isBusy) {
+    final playbackSummary = _readPlaybackSummary();
+    final preheatState = ref.read(lyricsPreheatProvider);
+    if (!playbackSummary.isBusy && !preheatState.isRunning) {
       _hideTimer?.cancel();
       _isHovered = false;
     }
@@ -118,47 +120,147 @@ class _LyricsTaskStatusBannerState extends ConsumerState<LyricsTaskStatusBanner>
   Widget build(BuildContext context) {
     ref.watch(audioPlaybackQueueProvider);
     ref.watch(lyricsControllerProvider.select((state) => state.revision));
+    final preheatState = ref.watch(lyricsPreheatProvider);
     final l10n = AppLocalizations.of(context)!;
-    final summary = _readSummary();
-    final generationState = _readGenerationState();
+    final playbackSummary = _readPlaybackSummary();
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final accent = colorScheme.primary;
-    final isTranslationActive = summary.activeSong != null &&
-        ref
-            .read(lyricsControllerProvider.notifier)
-            .taskStateForSong(summary.activeSong!.path)
-            .isTranslationBusy;
-    final fallbackModelLabel = isTranslationActive
-        ? ref.read(lyricsAiServiceProvider).currentTranslationModelLabel
-        : ref.read(lyricsAiServiceProvider).currentGenerationModelLabel;
-    final modelLabel = generationState.modelLabel.trim().isNotEmpty
-        ? generationState.modelLabel.trim()
-        : fallbackModelLabel;
-    final providerLabel = generationState.providerLabel.trim().isNotEmpty
-        ? generationState.providerLabel.trim()
-        : _splitModelLabel(modelLabel).$1;
-    final modelNameLabel = generationState.modelNameLabel.trim().isNotEmpty
-        ? generationState.modelNameLabel.trim()
-        : _splitModelLabel(modelLabel).$2;
-    final taskLabel = summary.activeStatusLabel.trim().isNotEmpty
-        ? summary.activeStatusLabel.trim()
-        : generationState.statusLabel.trim().isNotEmpty
-        ? generationState.statusLabel.trim()
-        : l10n.lyricsTaskProcessing;
-    final activeSong = summary.activeSong?.displayName.trim() ?? '';
-    final progress = generationState.progress.clamp(0.0, 1.0);
-    final showPhaseLabel = generationState.phase != LyricsGenerationPhase.idle;
-    final showProgress = showPhaseLabel && progress > 0.0;
-    final phaseLabel = switch (generationState.phase) {
-      LyricsGenerationPhase.transcoding => l10n.transcoding,
-      LyricsGenerationPhase.uploading => l10n.lyricsTaskUploading,
-      LyricsGenerationPhase.processing => l10n.lyricsTaskWaiting,
-      LyricsGenerationPhase.requesting => l10n.lyricsTaskRequesting,
-      LyricsGenerationPhase.generating => l10n.lyricsTaskGenerating,
-      LyricsGenerationPhase.retrying => l10n.lyricsTaskRetrying,
-      LyricsGenerationPhase.idle => '',
-    };
+
+    final bool usingPreheat =
+        !playbackSummary.isBusy && preheatState.isRunning;
+
+    final LyricsTaskQueueSummary summary;
+    final String taskLabel;
+    final String activeSong;
+    final bool showPhaseLabel;
+    final bool showProgress;
+    final double progress;
+    final String phaseLabel;
+    final String infoText;
+    final String retryLabel;
+    final VoidCallback onCancelAction;
+
+    if (usingPreheat) {
+      final currentIndex = preheatState.totalCount > 0
+          ? (preheatState.processedCount + 1).clamp(1, preheatState.totalCount)
+          : 0;
+      final pillLabel = preheatState.totalCount > 0
+          ? '$currentIndex/${preheatState.totalCount}'
+          : null;
+      final isFetching = preheatState.currentStep == LyricsPreheatStep.fetching;
+      final isTranslating =
+          preheatState.currentStep == LyricsPreheatStep.translating;
+
+      taskLabel = switch (preheatState.currentStep) {
+        LyricsPreheatStep.fetching => l10n.preloadingLyrics,
+        LyricsPreheatStep.generating => l10n.generatingLyrics,
+        LyricsPreheatStep.translating => l10n.translatingLyrics,
+        LyricsPreheatStep.idle => l10n.preloadingLyrics,
+      };
+      activeSong = preheatState.currentSong?.displayName.trim() ?? '';
+      summary = LyricsTaskQueueSummary(
+        taskCount: math.max(1, preheatState.pendingCount),
+        activeSong: preheatState.currentSong,
+        activeStatusLabel: taskLabel,
+        queuePillLabel: pillLabel,
+        isPreheat: true,
+      );
+
+      if (isFetching) {
+        showPhaseLabel = true;
+        phaseLabel = l10n.lyricsPreheatLookupPhase;
+        progress = preheatState.totalCount > 0
+            ? (preheatState.processedCount / preheatState.totalCount).clamp(
+                0.0,
+                1.0,
+              )
+            : 0.0;
+        showProgress = preheatState.totalCount > 0;
+        infoText = l10n.lyricsPreheatLookupSource;
+        retryLabel = '';
+      } else {
+        final fallbackModelLabel = isTranslating
+            ? ref.read(lyricsAiServiceProvider).currentTranslationModelLabel
+            : ref.read(lyricsAiServiceProvider).currentGenerationModelLabel;
+        final modelLabel = preheatState.modelLabel.trim().isNotEmpty
+            ? preheatState.modelLabel.trim()
+            : fallbackModelLabel;
+        final (providerLabel, modelNameLabel) = _splitModelLabel(modelLabel);
+        progress = preheatState.generationProgress.clamp(0.0, 1.0);
+        showPhaseLabel =
+            preheatState.generationPhase != LyricsGenerationPhase.idle;
+        showProgress = showPhaseLabel && progress > 0.0;
+        phaseLabel = _phaseLabelFor(l10n, preheatState.generationPhase);
+        infoText = [
+          if (providerLabel.isNotEmpty) providerLabel,
+          if (modelNameLabel.isNotEmpty) modelNameLabel,
+        ].join(' · ');
+        retryLabel =
+            preheatState.generationPhase == LyricsGenerationPhase.retrying &&
+                preheatState.retryAttempt > 0
+            ? '${preheatState.retryAttempt}/${preheatState.maxRetryCount}'
+            : '';
+      }
+
+      onCancelAction = () {
+        _hideTimer?.cancel();
+        setState(() {
+          _isHovered = false;
+        });
+        ref.read(lyricsPreheatProvider.notifier).cancel();
+      };
+    } else {
+      final generationState = _readGenerationState();
+      final combinedTaskCount =
+          playbackSummary.taskCount +
+          (preheatState.isRunning ? preheatState.pendingCount : 0);
+      summary = LyricsTaskQueueSummary(
+        taskCount: combinedTaskCount,
+        activeSong: playbackSummary.activeSong,
+        activeStatusLabel: playbackSummary.activeStatusLabel,
+      );
+      final isTranslationActive =
+          playbackSummary.activeSong != null &&
+          ref
+              .read(lyricsControllerProvider.notifier)
+              .taskStateForSong(playbackSummary.activeSong!.path)
+              .isTranslationBusy;
+      final fallbackModelLabel = isTranslationActive
+          ? ref.read(lyricsAiServiceProvider).currentTranslationModelLabel
+          : ref.read(lyricsAiServiceProvider).currentGenerationModelLabel;
+      final modelLabel = generationState.modelLabel.trim().isNotEmpty
+          ? generationState.modelLabel.trim()
+          : fallbackModelLabel;
+      final providerLabel = generationState.providerLabel.trim().isNotEmpty
+          ? generationState.providerLabel.trim()
+          : _splitModelLabel(modelLabel).$1;
+      final modelNameLabel = generationState.modelNameLabel.trim().isNotEmpty
+          ? generationState.modelNameLabel.trim()
+          : _splitModelLabel(modelLabel).$2;
+      taskLabel = playbackSummary.activeStatusLabel.trim().isNotEmpty
+          ? playbackSummary.activeStatusLabel.trim()
+          : generationState.statusLabel.trim().isNotEmpty
+          ? generationState.statusLabel.trim()
+          : l10n.lyricsTaskProcessing;
+      activeSong = playbackSummary.activeSong?.displayName.trim() ?? '';
+      progress = generationState.progress.clamp(0.0, 1.0);
+      showPhaseLabel = generationState.phase != LyricsGenerationPhase.idle;
+      showProgress = showPhaseLabel && progress > 0.0;
+      phaseLabel = _phaseLabelFor(l10n, generationState.phase);
+      infoText = [
+        if (providerLabel.isNotEmpty) providerLabel,
+        if (modelNameLabel.isNotEmpty) modelNameLabel,
+      ].join(' · ');
+      retryLabel = generationState.retryLabel;
+      onCancelAction = () {
+        _hideTimer?.cancel();
+        setState(() {
+          _isHovered = false;
+        });
+        ref.read(lyricsControllerProvider.notifier).cancelActiveAiTask();
+      };
+    }
 
     return AnimatedSwitcher(
       duration: LyricsTaskStatusBanner._transitionDuration,
@@ -251,24 +353,26 @@ class _LyricsTaskStatusBannerState extends ConsumerState<LyricsTaskStatusBanner>
                               showProgress: showProgress,
                               progress: progress,
                               phaseLabel: phaseLabel,
-                              providerLabel: providerLabel,
-                              modelNameLabel: modelNameLabel,
-                              retryLabel: generationState.retryLabel,
+                              infoText: infoText,
+                              infoIcon: usingPreheat &&
+                                      preheatState.currentStep ==
+                                          LyricsPreheatStep.fetching
+                                  ? AppIcons.pick(
+                                      AppIcons.lyrics,
+                                      Icons.lyrics_outlined,
+                                    )
+                                  : AppIcons.pick(
+                                      AppIcons.lightning,
+                                      Icons.bolt_rounded,
+                                    ),
+                              retryLabel: retryLabel,
                               l10n: l10n,
                               theme: theme,
                               colorScheme: colorScheme,
                               accent: accent,
                               shimmerDuration: LyricsTaskStatusBanner._shimmerDuration,
                               isHovered: _isHovered,
-                              onCancel: () {
-                                _hideTimer?.cancel();
-                                setState(() {
-                                  _isHovered = false;
-                                });
-                                ref
-                                    .read(lyricsControllerProvider.notifier)
-                                    .cancelActiveAiTask();
-                              },
+                              onCancel: onCancelAction,
                             ),
                           ),
                         ),
@@ -282,6 +386,18 @@ class _LyricsTaskStatusBannerState extends ConsumerState<LyricsTaskStatusBanner>
               key: ValueKey('lyrics_task_status_banner_hidden'),
             ),
     );
+  }
+
+  String _phaseLabelFor(AppLocalizations l10n, LyricsGenerationPhase phase) {
+    return switch (phase) {
+      LyricsGenerationPhase.transcoding => l10n.transcoding,
+      LyricsGenerationPhase.uploading => l10n.lyricsTaskUploading,
+      LyricsGenerationPhase.processing => l10n.lyricsTaskWaiting,
+      LyricsGenerationPhase.requesting => l10n.lyricsTaskRequesting,
+      LyricsGenerationPhase.generating => l10n.lyricsTaskGenerating,
+      LyricsGenerationPhase.retrying => l10n.lyricsTaskRetrying,
+      LyricsGenerationPhase.idle => '',
+    };
   }
 
   (String, String) _splitModelLabel(String label) {
@@ -311,8 +427,8 @@ class _BusyBannerBody extends StatelessWidget {
     required this.showProgress,
     required this.progress,
     required this.phaseLabel,
-    required this.providerLabel,
-    required this.modelNameLabel,
+    required this.infoText,
+    required this.infoIcon,
     required this.retryLabel,
     required this.l10n,
     required this.theme,
@@ -330,8 +446,8 @@ class _BusyBannerBody extends StatelessWidget {
   final bool showProgress;
   final double progress;
   final String phaseLabel;
-  final String providerLabel;
-  final String modelNameLabel;
+  final String infoText;
+  final IconData infoIcon;
   final String retryLabel;
   final AppLocalizations l10n;
   final ThemeData theme;
@@ -384,14 +500,16 @@ class _BusyBannerBody extends StatelessWidget {
               ),
             ),
           ],
-          if (summary.showQueueCount) ...[
+          if (summary.showQueueCount ||
+              (summary.queuePillLabel?.isNotEmpty ?? false)) ...[
             const SizedBox(width: 8),
             Shimmer.fromColors(
               baseColor: shimmerBase,
               highlightColor: shimmerHighlight,
               period: shimmerDuration,
               child: _BannerPill(
-                label: '${l10n.queueTab} ${summary.taskCount}',
+                label: summary.queuePillLabel ??
+                    '${l10n.queueTab} ${summary.taskCount}',
                 accent: accent,
                 filled: true,
               ),
@@ -420,7 +538,7 @@ class _BusyBannerBody extends StatelessWidget {
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Icon(
-                  summary.showQueueCount
+                  (summary.showQueueCount || summary.isPreheat)
                       ? AppIcons.pick(AppIcons.queue, Icons.queue_music_rounded)
                       : AppIcons.pick(AppIcons.sparkle, Icons.auto_awesome_rounded),
                   color: accent,
@@ -461,32 +579,36 @@ class _BusyBannerBody extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(width: 8),
-                      AnimatedSwitcher(
-                        duration: const Duration(milliseconds: 200),
-                        switchInCurve: Curves.easeOutCubic,
-                        switchOutCurve: Curves.easeInCubic,
-                        transitionBuilder: (child, animation) {
-                          return FadeTransition(
-                            opacity: animation,
-                            child: _NonClippingSizeTransition(
-                              sizeFactor: animation,
-                              axis: Axis.horizontal,
-                              alignment: Alignment.centerRight,
-                              child: child,
-                            ),
-                          );
-                        },
-                        child: rightSideWidget,
+                      ConstrainedBox(
+                        constraints: const BoxConstraints(minHeight: 24),
+                        child: Align(
+                          alignment: Alignment.centerRight,
+                          widthFactor: 1.0,
+                          child: AnimatedSwitcher(
+                            duration: const Duration(milliseconds: 200),
+                            switchInCurve: Curves.easeOutCubic,
+                            switchOutCurve: Curves.easeInCubic,
+                            transitionBuilder: (child, animation) {
+                              return FadeTransition(
+                                opacity: animation,
+                                child: _NonClippingSizeTransition(
+                                  sizeFactor: animation,
+                                  axis: Axis.horizontal,
+                                  alignment: Alignment.centerRight,
+                                  child: child,
+                                ),
+                              );
+                            },
+                            child: rightSideWidget,
+                          ),
+                        ),
                       ),
                     ],
                   ),
                   const SizedBox(height: 4),
                   _BannerInfoRow(
-                    icon: AppIcons.pick(AppIcons.lightning, Icons.bolt_rounded),
-                    value: [
-                      if (providerLabel.isNotEmpty) providerLabel,
-                      if (modelNameLabel.isNotEmpty) modelNameLabel,
-                    ].join(' · '),
+                    icon: infoIcon,
+                    value: infoText,
                     theme: theme,
                   ),
                   if (retryLabel.isNotEmpty) ...[
@@ -566,7 +688,7 @@ class _BannerPill extends StatelessWidget {
         : colorScheme.surfaceContainerHighest.withValues(alpha: 0.6);
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
       decoration: BoxDecoration(
         color: background,
         borderRadius: BorderRadius.circular(999),
@@ -634,7 +756,7 @@ class _CancelButtonState extends State<_CancelButton> {
               : widget.accentColor.withValues(alpha: 0.15),
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 200),
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 1),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
             decoration: BoxDecoration(
               color: _isButtonHovered ? hoverBgColor : normalBgColor,
               borderRadius: BorderRadius.circular(999),

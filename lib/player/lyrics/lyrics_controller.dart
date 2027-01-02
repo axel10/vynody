@@ -127,6 +127,7 @@ class LyricsController extends Notifier<LyricsControllerState> {
           ref.read(lyricsPanelScrollAnimatingProvider),
       isProUnlocked: () => ref.read(isProUnlockedProvider),
       logDebug: _logDebug,
+      lyricsAiTaskQueue: ref.read(lyricsAiTaskQueueProvider),
     );
     _support = LyricsControllerSupport(_context);
     _fetchCoordinator = LyricsFetchCoordinator(_context, _support);

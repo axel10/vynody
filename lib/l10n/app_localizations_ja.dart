@@ -7258,4 +7258,76 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get storageSectionDescription => 'リモート音声ストリームキャッシュとローカル波形キャッシュを管理します。';
+
+  @override
+  String get preloadLyricsAction => '歌詞を事前読み込み';
+
+  @override
+  String get preloadLyricsShort => '歌詞取得';
+
+  @override
+  String get preloadLyricsDialogTitle => '歌詞を事前読み込み';
+
+  @override
+  String get preloadingLyrics => '歌詞を事前読み込み中';
+
+  @override
+  String get lyricsPreheatLookupPhase => '検索中';
+
+  @override
+  String get lyricsPreheatLookupSource => 'ローカルおよびオンライン歌詞ソース';
+
+  @override
+  String get preloadLyricsUseAiFallback => '見つからない場合は AI で生成';
+
+  @override
+  String get preloadLyricsGenerateTranslation => '翻訳も同時に生成';
+
+  @override
+  String preloadLyricsSummaryTotal(int count) {
+    return '合計 $count 曲';
+  }
+
+  @override
+  String preloadLyricsSummaryCached(int count) {
+    return 'キャッシュ済み $count 曲';
+  }
+
+  @override
+  String preloadLyricsSummaryMissing(int count) {
+    return '未取得 $count 曲';
+  }
+
+  @override
+  String get preloadLyricsSkipHint =>
+      '歌詞または該当言語の翻訳が既にある曲は自動的にスキップされます。処理はバックグラウンドで順次実行され、いつでも中止できます。';
+
+  @override
+  String get preloadLyricsAppendQueueHint =>
+      '事前読み込みタスクが既に実行中です。新しい曲はバックグラウンドキューに追加されます。';
+
+  @override
+  String get preloadLyricsApiKeyMissingHint => '先に歌詞設定で該当モデルの API キーを設定してください';
+
+  @override
+  String get preloadLyricsProRequiredHint => 'AI 機能を利用するには Pro へのアップグレードが必要です';
+
+  @override
+  String get startPreloadLyrics => '事前読み込みを開始';
+
+  @override
+  String preloadLyricsCompletedSummary(
+    int fetched,
+    int generated,
+    int translated,
+    int skipped,
+    int failed,
+  ) {
+    return '歌詞の事前読み込みが完了しました：取得 $fetched、AI 生成 $generated、翻訳 $translated、スキップ $skipped、失敗 $failed。';
+  }
+
+  @override
+  String preloadLyricsCancelledSummary(int processed, int total) {
+    return '歌詞の事前読み込みを中止しました（$processed / $total 曲処理済み）。';
+  }
 }

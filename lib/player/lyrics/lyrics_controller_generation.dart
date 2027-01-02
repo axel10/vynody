@@ -527,7 +527,7 @@ class LyricsGenerationCoordinator {
       modelLabel: _context.lyricsAiService.currentGenerationModelLabel,
     );
 
-    return _context.lyricsAiTaskQueue.enqueue(() {
+    return _context.lyricsAiTaskQueue.enqueuePriority(() {
       return _generateLyricsForSong(song);
     });
   }
@@ -556,7 +556,7 @@ class LyricsGenerationCoordinator {
       modelLabel: _context.lyricsAiService.currentGenerationModelLabel,
     );
 
-    return _context.lyricsAiTaskQueue.enqueue(() {
+    return _context.lyricsAiTaskQueue.enqueuePriority(() {
       final activeSong = _support.songForPath(song.path) ?? song;
       return _generateTimelineForSong(activeSong);
     });
@@ -669,7 +669,7 @@ class LyricsGenerationCoordinator {
       modelLabel: _context.lyricsAiService.currentKaraokeModelLabel,
     );
 
-    return _context.lyricsAiTaskQueue.enqueue(() {
+    return _context.lyricsAiTaskQueue.enqueuePriority(() {
       final activeSong = _support.songForPath(song.path) ?? song;
       return _generateKaraokeLyricsForSong(activeSong);
     });
@@ -696,7 +696,7 @@ class LyricsGenerationCoordinator {
       statusLabel: _l10n().regeneratingLyrics,
       modelLabel: _context.lyricsAiService.currentGenerationModelLabel,
     );
-    return _context.lyricsAiTaskQueue.enqueue(() {
+    return _context.lyricsAiTaskQueue.enqueuePriority(() {
       return _generateLyricsForSong(_support.songForPath(song.path) ?? song);
     });
   }

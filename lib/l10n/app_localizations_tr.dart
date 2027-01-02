@@ -7513,4 +7513,79 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String get storageSectionDescription =>
       'Uzak ses akışı önbelleğini ve yerel dalga formu önbelleğini yönetin.';
+
+  @override
+  String get preloadLyricsAction => 'Şarkı sözlerini önceden yükle';
+
+  @override
+  String get preloadLyricsShort => 'Sözler';
+
+  @override
+  String get preloadLyricsDialogTitle => 'Şarkı sözlerini önceden yükle';
+
+  @override
+  String get preloadingLyrics => 'Şarkı sözleri önceden yükleniyor';
+
+  @override
+  String get lyricsPreheatLookupPhase => 'Aranıyor';
+
+  @override
+  String get lyricsPreheatLookupSource => 'Yerel ve çevrimiçi kaynaklar';
+
+  @override
+  String get preloadLyricsUseAiFallback =>
+      'Eksik sözleri yapay zeka ile oluştur';
+
+  @override
+  String get preloadLyricsGenerateTranslation => 'Çevirileri de oluştur';
+
+  @override
+  String preloadLyricsSummaryTotal(int count) {
+    return '$count parça';
+  }
+
+  @override
+  String preloadLyricsSummaryCached(int count) {
+    return '$count önbellekte';
+  }
+
+  @override
+  String preloadLyricsSummaryMissing(int count) {
+    return '$count bekliyor';
+  }
+
+  @override
+  String get preloadLyricsSkipHint =>
+      'Önbellekte şarkı sözü veya çevirisi bulunan parçalar otomatik olarak atlanır. Görevler arka planda yürütülür ve istenildiği zaman iptal edilebilir.';
+
+  @override
+  String get preloadLyricsAppendQueueHint =>
+      'Bir ön yükleme görevi zaten çalışıyor. Yeni parçalar kuyruğa eklenecek.';
+
+  @override
+  String get preloadLyricsApiKeyMissingHint =>
+      'Lütfen önce Şarkı Sözü Ayarları’ndan modelin API anahtarını yapılandırın';
+
+  @override
+  String get preloadLyricsProRequiredHint =>
+      'Yapay zeka özelliklerini kullanmak için Pro’ya yükseltin';
+
+  @override
+  String get startPreloadLyrics => 'Ön yüklemeyi başlat';
+
+  @override
+  String preloadLyricsCompletedSummary(
+    int fetched,
+    int generated,
+    int translated,
+    int skipped,
+    int failed,
+  ) {
+    return 'Ön yükleme tamamlandı: $fetched alındı, $generated AI ile oluşturuldu, $translated çevrildi, $skipped atlandı, $failed başarısız.';
+  }
+
+  @override
+  String preloadLyricsCancelledSummary(int processed, int total) {
+    return 'Ön yükleme iptal edildi ($processed / $total işlendi).';
+  }
 }

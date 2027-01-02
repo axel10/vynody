@@ -7267,4 +7267,76 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get storageSectionDescription => '원격 오디오 스트림 캐시와 로컬 파형 캐시를 관리합니다.';
+
+  @override
+  String get preloadLyricsAction => '가사 미리 불러오기';
+
+  @override
+  String get preloadLyricsShort => '가사 불러오기';
+
+  @override
+  String get preloadLyricsDialogTitle => '가사 미리 불러오기';
+
+  @override
+  String get preloadingLyrics => '가사 미리 불러오는 중';
+
+  @override
+  String get lyricsPreheatLookupPhase => '검색 중';
+
+  @override
+  String get lyricsPreheatLookupSource => '로컬 및 온라인 가사 소스';
+
+  @override
+  String get preloadLyricsUseAiFallback => '가사가 없으면 AI로 생성';
+
+  @override
+  String get preloadLyricsGenerateTranslation => '번역도 함께 생성';
+
+  @override
+  String preloadLyricsSummaryTotal(int count) {
+    return '총 $count곡';
+  }
+
+  @override
+  String preloadLyricsSummaryCached(int count) {
+    return '캐시됨 $count곡';
+  }
+
+  @override
+  String preloadLyricsSummaryMissing(int count) {
+    return '대기 중 $count곡';
+  }
+
+  @override
+  String get preloadLyricsSkipHint =>
+      '가사 또는 해당 언어 번역이 이미 있는 곡은 자동으로 건너뜁니다. 작업은 백그라운드에서 순차 실행되며 언제든지 취소할 수 있습니다.';
+
+  @override
+  String get preloadLyricsAppendQueueHint =>
+      '미리 불러오기 작업이 이미 진행 중입니다. 새 곡은 대기열에 추가됩니다.';
+
+  @override
+  String get preloadLyricsApiKeyMissingHint => '먼저 가사 설정에서 해당 모델의 API 키를 구성하세요';
+
+  @override
+  String get preloadLyricsProRequiredHint => 'AI 기능을 사용하려면 Pro로 업그레이드하세요';
+
+  @override
+  String get startPreloadLyrics => '미리 불러오기 시작';
+
+  @override
+  String preloadLyricsCompletedSummary(
+    int fetched,
+    int generated,
+    int translated,
+    int skipped,
+    int failed,
+  ) {
+    return '가사 미리 불러오기 완료: 가져옴 $fetched, AI 생성 $generated, 번역 $translated, 건너뜀 $skipped, 실패 $failed.';
+  }
+
+  @override
+  String preloadLyricsCancelledSummary(int processed, int total) {
+    return '가사 미리 불러오기가 취소되었습니다($processed / $total곡 처리).';
+  }
 }

@@ -7580,4 +7580,78 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get storageSectionDescription =>
       'Administra la caché de streaming de audio remoto y la caché local de formas de onda.';
+
+  @override
+  String get preloadLyricsAction => 'Precargar letras';
+
+  @override
+  String get preloadLyricsShort => 'Letras';
+
+  @override
+  String get preloadLyricsDialogTitle => 'Precargar letras';
+
+  @override
+  String get preloadingLyrics => 'Precargando letras';
+
+  @override
+  String get lyricsPreheatLookupPhase => 'Buscando';
+
+  @override
+  String get lyricsPreheatLookupSource => 'Fuentes locales y en línea';
+
+  @override
+  String get preloadLyricsUseAiFallback => 'Generar letras faltantes con IA';
+
+  @override
+  String get preloadLyricsGenerateTranslation => 'Generar traducciones también';
+
+  @override
+  String preloadLyricsSummaryTotal(int count) {
+    return '$count pistas';
+  }
+
+  @override
+  String preloadLyricsSummaryCached(int count) {
+    return '$count en caché';
+  }
+
+  @override
+  String preloadLyricsSummaryMissing(int count) {
+    return '$count pendientes';
+  }
+
+  @override
+  String get preloadLyricsSkipHint =>
+      'Las pistas con letras o traducciones en caché se omitirán automáticamente. Las tareas se ejecutan en segundo plano y se pueden cancelar en cualquier momento.';
+
+  @override
+  String get preloadLyricsAppendQueueHint =>
+      'Ya hay una tarea de precarga en curso. Las nuevas pistas se añadirán a la cola.';
+
+  @override
+  String get preloadLyricsApiKeyMissingHint =>
+      'Configura primero la clave API del modelo en los ajustes de letras';
+
+  @override
+  String get preloadLyricsProRequiredHint =>
+      'Actualiza a Pro para usar funciones de IA';
+
+  @override
+  String get startPreloadLyrics => 'Iniciar precarga';
+
+  @override
+  String preloadLyricsCompletedSummary(
+    int fetched,
+    int generated,
+    int translated,
+    int skipped,
+    int failed,
+  ) {
+    return 'Precarga completada: $fetched obtenidas, $generated generadas por IA, $translated traducidas, $skipped omitidas, $failed fallidas.';
+  }
+
+  @override
+  String preloadLyricsCancelledSummary(int processed, int total) {
+    return 'Precarga cancelada ($processed / $total procesadas).';
+  }
 }

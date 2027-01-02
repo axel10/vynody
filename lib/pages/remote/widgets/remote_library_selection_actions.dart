@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:oktoast/oktoast.dart';
+import '../../../dialogs/lyrics_preheat_dialog.dart';
 import '../../../dialogs/remote_playlist_dialog.dart';
 import '../../../dialogs/remote_track_load_progress_dialog.dart';
 import '../../../dialogs/transcode_dialog.dart';
@@ -526,6 +527,30 @@ class RemoteLibrarySelectionActions {
       if (songs == null || songs.isEmpty) return;
       if (!context.mounted) return;
       await showTranscodeDialog(
+        context,
+        songs: songs,
+      );
+      onClearSelection();
+    } catch (e) {
+      showToast(e.toString());
+    }
+  }
+
+  static Future<void> handleBatchPreloadLyrics({
+    required BuildContext context,
+    required Future<List<MusicFile>> Function() onFetchSongs,
+    required VoidCallback onClearSelection,
+  }) async {
+    final l10n = AppLocalizations.of(context)!;
+    try {
+      final songs = await _withLoading(
+        context: context,
+        message: l10n.loadingAlbumTracks,
+        task: onFetchSongs,
+      );
+      if (songs == null || songs.isEmpty) return;
+      if (!context.mounted) return;
+      await showLyricsPreheatDialog(
         context,
         songs: songs,
       );

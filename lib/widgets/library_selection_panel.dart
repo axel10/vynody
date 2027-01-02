@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:vynody/models/music_file.dart';
 import 'package:vynody/player/audio/audio_riverpod.dart';
 import 'package:vynody/player/library/playlist_service.dart';
+import 'package:vynody/dialogs/lyrics_preheat_dialog.dart';
 import 'package:vynody/dialogs/song_tag_edit_dialog.dart';
 import 'package:vynody/dialogs/transcode_dialog.dart';
 import 'package:vynody/dialogs/song_details_dialog.dart';
@@ -45,6 +46,7 @@ class LibrarySelectionPanel extends ConsumerWidget {
     this.cloudFavoritesIcon,
     this.onDownload,
     this.onTranscode,
+    this.onPreloadLyrics,
     this.onAddToMediaLibrary,
     this.addToMediaLibraryLabel,
     this.isSelectionEmpty,
@@ -78,6 +80,7 @@ class LibrarySelectionPanel extends ConsumerWidget {
   final IconData? cloudFavoritesIcon;
   final VoidCallback? onDownload;
   final VoidCallback? onTranscode;
+  final VoidCallback? onPreloadLyrics;
   final VoidCallback? onAddToMediaLibrary;
   final String? addToMediaLibraryLabel;
   final bool? isSelectionEmpty;
@@ -354,6 +357,27 @@ class LibrarySelectionPanel extends ConsumerWidget {
                     onTranscode!();
                   } else {
                     await showTranscodeDialog(
+                      context,
+                      songs: selectedSongs,
+                    );
+                    onCancel();
+                  }
+                },
+        ),
+      );
+      actions.add(
+        SelectionActionItem(
+          icon: AppIcons.pick(AppIcons.lyrics, Icons.lyrics_outlined),
+          label: l10n.preloadLyricsAction,
+          shortLabel: l10n.preloadLyricsShort,
+          onPressed:
+              (isEmpty || (onPreloadLyrics == null && isSongSelectionEmpty))
+              ? null
+              : () async {
+                  if (onPreloadLyrics != null) {
+                    onPreloadLyrics!();
+                  } else {
+                    await showLyricsPreheatDialog(
                       context,
                       songs: selectedSongs,
                     );

@@ -7590,4 +7590,80 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get storageSectionDescription =>
       'Gérer le cache de streaming audio distant et le cache local des formes d’onde.';
+
+  @override
+  String get preloadLyricsAction => 'Précharger les paroles';
+
+  @override
+  String get preloadLyricsShort => 'Paroles';
+
+  @override
+  String get preloadLyricsDialogTitle => 'Précharger les paroles';
+
+  @override
+  String get preloadingLyrics => 'Préchargement des paroles';
+
+  @override
+  String get lyricsPreheatLookupPhase => 'Recherche';
+
+  @override
+  String get lyricsPreheatLookupSource => 'Sources locales et en ligne';
+
+  @override
+  String get preloadLyricsUseAiFallback =>
+      'Générer les paroles manquantes par IA';
+
+  @override
+  String get preloadLyricsGenerateTranslation =>
+      'Générer également les traductions';
+
+  @override
+  String preloadLyricsSummaryTotal(int count) {
+    return '$count pistes';
+  }
+
+  @override
+  String preloadLyricsSummaryCached(int count) {
+    return '$count en cache';
+  }
+
+  @override
+  String preloadLyricsSummaryMissing(int count) {
+    return '$count en attente';
+  }
+
+  @override
+  String get preloadLyricsSkipHint =>
+      'Les pistes disposant déjà de paroles ou de traductions seront ignorées automatiquement. Les tâches s’exécutent en arrière-plan et peuvent être annulées à tout moment.';
+
+  @override
+  String get preloadLyricsAppendQueueHint =>
+      'Un préchargement est déjà en cours. Les nouvelles pistes seront ajoutées à la file d’attente.';
+
+  @override
+  String get preloadLyricsApiKeyMissingHint =>
+      'Configurez d’abord la clé API du modèle dans les paramètres des paroles';
+
+  @override
+  String get preloadLyricsProRequiredHint =>
+      'Passez à Pro pour activer les fonctionnalités d’IA';
+
+  @override
+  String get startPreloadLyrics => 'Lancer le préchargement';
+
+  @override
+  String preloadLyricsCompletedSummary(
+    int fetched,
+    int generated,
+    int translated,
+    int skipped,
+    int failed,
+  ) {
+    return 'Préchargement terminé : $fetched récupérées, $generated générées par IA, $translated traduites, $skipped ignorées, $failed échouées.';
+  }
+
+  @override
+  String preloadLyricsCancelledSummary(int processed, int total) {
+    return 'Préchargement annulé ($processed / $total traitées).';
+  }
 }

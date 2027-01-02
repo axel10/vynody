@@ -18,6 +18,7 @@ enum RemoteSelectionAction {
   addToLocalFavorites,
   addToCloudFavorites,
   transcode,
+  preloadLyrics,
 }
 
 /// 常用动作集合。
@@ -30,6 +31,7 @@ abstract final class RemoteSelectionActions {
     RemoteSelectionAction.addToLocalFavorites,
     RemoteSelectionAction.addToCloudFavorites,
     RemoteSelectionAction.transcode,
+    RemoteSelectionAction.preloadLyrics,
   };
 
   /// 详情页（专辑 / 艺术家 / 歌单）：只有收藏与下载/转码这类对曲目本体无副作用
@@ -38,6 +40,7 @@ abstract final class RemoteSelectionActions {
   static const Set<RemoteSelectionAction> detail = {
     RemoteSelectionAction.addToLocalFavorites,
     RemoteSelectionAction.addToCloudFavorites,
+    RemoteSelectionAction.preloadLyrics,
   };
 }
 
@@ -178,6 +181,13 @@ class RemoteSongSelectionPanel extends ConsumerWidget {
           : null,
       onTranscode: has(RemoteSelectionAction.transcode)
           ? () => RemoteLibrarySelectionActions.handleBatchTranscode(
+              context: context,
+              onFetchSongs: onFetchSongs,
+              onClearSelection: onClearSelection,
+            )
+          : null,
+      onPreloadLyrics: has(RemoteSelectionAction.preloadLyrics)
+          ? () => RemoteLibrarySelectionActions.handleBatchPreloadLyrics(
               context: context,
               onFetchSongs: onFetchSongs,
               onClearSelection: onClearSelection,
