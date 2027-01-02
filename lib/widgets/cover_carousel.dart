@@ -888,9 +888,9 @@ class _CoverItemState extends ConsumerState<_CoverItem> {
         final double perspective = effectiveRotationY != 0 ? 0.001 : 0.0;
         final bool isAnimating = widget.animation.isAnimating || !isCentered;
 
-        final double baseEndRadius = widget.displaySize != null
-            ? math.min(24.0, widget.displaySize! * 0.2)
-            : 24.0;
+        final double baseEndRadius = PlaybackArtworkTuning.coverBorderRadius(
+          widget.displaySize,
+        );
         BorderRadius effectiveBorderRadius = BorderRadius.circular(
           baseEndRadius,
         );
@@ -938,46 +938,13 @@ class _CoverItemState extends ConsumerState<_CoverItem> {
                     decoration: BoxDecoration(
                       borderRadius: effectiveBorderRadius,
                       color: Colors.black.withValues(alpha: cardBgAlpha),
-                      boxShadow: shadowAlphaScale <= 0.001
-                          ? const []
-                          : (isAnimating
-                                ? [
-                                    BoxShadow(
-                                      color: Colors.black.withValues(
-                                        alpha: 0.38 * shadowAlphaScale,
-                                      ),
-                                      blurRadius: 12,
-                                      offset: const Offset(0, 4),
-                                    ),
-                                  ]
-                                : [
-                                    // Deep soft ambient shadow
-                                    BoxShadow(
-                                      color: Colors.black.withValues(
-                                        alpha:
-                                            (0.07 +
-                                                0.12 *
-                                                    (1 - pageOffset.abs())) *
-                                            shadowAlphaScale,
-                                      ),
-                                      blurRadius: 3 * scale,
-                                      spreadRadius: 2 * scale,
-                                      offset: Offset(0, 2 * scale),
-                                    ),
-                                    // Crisp contact shadow
-                                    BoxShadow(
-                                      color: Colors.black.withValues(
-                                        alpha:
-                                            (0.10 +
-                                                0.08 *
-                                                    (1 - pageOffset.abs())) *
-                                            shadowAlphaScale,
-                                      ),
-                                      blurRadius: 16 * scale,
-                                      spreadRadius: -4 * scale,
-                                      offset: Offset(0, 8 * scale),
-                                    ),
-                                  ]),
+                      boxShadow: PlaybackArtworkTuning.coverBoxShadows(
+                        displaySize: widget.displaySize,
+                        scale: scale,
+                        alphaScale: shadowAlphaScale,
+                        centerFocus: (1 - pageOffset.abs()).clamp(0.0, 1.0),
+                        isAnimating: isAnimating,
+                      ),
                     ),
                     clipBehavior: (isAnimating && !isFlyingWithOrigin)
                         ? Clip.hardEdge
@@ -1124,9 +1091,7 @@ class _CoverItemState extends ConsumerState<_CoverItem> {
   }
 
   BorderRadius get _cardBorderRadius => BorderRadius.circular(
-    widget.displaySize != null
-        ? math.min(24.0, widget.displaySize! * 0.2)
-        : 24.0,
+    PlaybackArtworkTuning.coverBorderRadius(widget.displaySize),
   );
 
   Widget _buildFallbackNote() {

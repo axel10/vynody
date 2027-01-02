@@ -2066,7 +2066,9 @@ class _CoverFlightTransformWrapper extends StatelessWidget {
         final origin = flightController.originNotifier.value;
         if (progress >= 0.9999 || origin == null) return childWidget!;
 
-        final double endRadius = math.min(24.0, endRect.width * 0.2);
+        final double endRadius = PlaybackArtworkTuning.coverBorderRadius(
+          endRect.width,
+        );
         final flight = PlaybackCoverFlightGeometry.computeCoverFlightTransform(
           startRect: origin.rect,
           startBorderRadius: origin.borderRadius,

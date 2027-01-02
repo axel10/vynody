@@ -571,6 +571,55 @@ class MiniPlayerUiTuning {
 class PlaybackArtworkTuning {
   PlaybackArtworkTuning._();
 
+  /// 计算播放页封面圆角半径，参考 Apple Music 的紧凑圆角比例。
+  static double coverBorderRadius(double? displaySize) {
+    if (displaySize == null) return 12.0;
+    return math.min(12.0, displaySize * 0.10);
+  }
+
+  /// 计算播放页封面阴影，参考 Apple Music 的柔和扩散环境投影。
+  static List<BoxShadow> coverBoxShadows({
+    double? displaySize,
+    double scale = 1.0,
+    double alphaScale = 1.0,
+    double centerFocus = 1.0,
+    bool isAnimating = false,
+  }) {
+    if (alphaScale <= 0.001) return const [];
+    final double sizeFactor = displaySize != null
+        ? (displaySize / 280.0).clamp(0.45, 1.15)
+        : 1.0;
+    if (isAnimating) {
+      return [
+        BoxShadow(
+          color: Colors.black.withValues(alpha: 0.28 * alphaScale),
+          blurRadius: 32.0 * sizeFactor,
+          offset: Offset(0, 12.0 * sizeFactor),
+        ),
+      ];
+    }
+    return [
+      // 大范围柔和环境扩散阴影
+      BoxShadow(
+        color: Colors.black.withValues(
+          alpha: (0.14 + 0.14 * centerFocus) * alphaScale,
+        ),
+        blurRadius: 44.0 * scale * sizeFactor,
+        spreadRadius: 2.0 * scale * sizeFactor,
+        offset: Offset(0, 14.0 * scale * sizeFactor),
+      ),
+      // 中距离柔焦层次阴影
+      BoxShadow(
+        color: Colors.black.withValues(
+          alpha: (0.08 + 0.10 * centerFocus) * alphaScale,
+        ),
+        blurRadius: 18.0 * scale * sizeFactor,
+        spreadRadius: -2.0 * scale * sizeFactor,
+        offset: Offset(0, 6.0 * scale * sizeFactor),
+      ),
+    ];
+  }
+
   /// 基础备用分辨率
   static const int defaultCacheWidth = 800;
 

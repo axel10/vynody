@@ -1,5 +1,4 @@
 import 'dart:io';
-import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -20,6 +19,7 @@ import 'package:vynody/utils/artwork_export_helper.dart';
 import 'package:vynody/utils/file_selector_helper.dart';
 import 'package:vynody/widgets/cover_carousel.dart';
 import 'package:vynody/widgets/app_context_menu.dart';
+import 'package:vynody/widgets/playback_ui_tuning.dart';
 import '../../l10n/app_localizations.dart';
 
 class PlaybackAlbumArt extends ConsumerWidget {
@@ -335,23 +335,12 @@ class PlaybackAlbumArt extends ConsumerWidget {
           height: currentSize * 0.8,
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(
-              math.min(24.0, currentSize * 0.2),
+              PlaybackArtworkTuning.coverBorderRadius(currentSize),
             ),
             color: Colors.black87,
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.30),
-                blurRadius: 40,
-                spreadRadius: 0,
-                offset: const Offset(0, 16),
-              ),
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.18),
-                blurRadius: 16,
-                spreadRadius: -4,
-                offset: const Offset(0, 8),
-              ),
-            ],
+            boxShadow: PlaybackArtworkTuning.coverBoxShadows(
+              displaySize: currentSize,
+            ),
           ),
           child: Icon(
             AppIcons.pick(AppIcons.song, Icons.music_note),
