@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vynody/widgets/playback_ui_tuning.dart';
 
@@ -259,6 +260,149 @@ void main() {
           equals(0.0),
         );
       }
+    });
+  });
+
+  group('Waveform Overlay Button Shadow Tinting', () {
+    test('falls back to pure black for null and achromatic colors', () {
+      for (final color in [
+        null,
+        Colors.black,
+        Colors.white,
+        const Color(0xFF808080),
+        const Color(0xFFD0D0D0),
+      ]) {
+        expect(
+          PlaybackHeroCardUiTuning.resolveWaveformOverlayAmbientShadowColor(
+            color,
+          ),
+          equals(Colors.black),
+        );
+      }
+    });
+
+    test('tints and darkens bright saturated colors while keeping hue', () {
+      const candidates = [
+        Colors.yellowAccent,
+        Color(0xFF00FF88),
+        Color(0xFF2266FF),
+      ];
+      for (final color in candidates) {
+        final inputHsl = HSLColor.fromColor(color);
+        final resolved =
+            PlaybackHeroCardUiTuning.resolveWaveformOverlayAmbientShadowColor(
+              color,
+            );
+        final resolvedHsl = HSLColor.fromColor(resolved);
+
+        expect(resolved, isNot(equals(Colors.black)));
+        expect(resolved.a, closeTo(1.0, 0.0001));
+        expect(
+          resolvedHsl.lightness,
+          lessThanOrEqualTo(
+            PlaybackHeroCardUiTuning.waveformOverlayAmbientShadowMaxLightness,
+          ),
+        );
+        final hueDiff = (resolvedHsl.hue - inputHsl.hue).abs();
+        final wrappedHueDiff = math.min(hueDiff, 360.0 - hueDiff);
+        expect(wrappedHueDiff, lessThan(15.0));
+      }
+    });
+
+    test('secondary and play shadows tint only ambient layer and keep key shadow pure black', () {
+      const themeColor = Color(0xFF2266FF);
+      const controlsScale = 1.2;
+      final expectedAmbientBase =
+          PlaybackHeroCardUiTuning.resolveWaveformOverlayAmbientShadowColor(
+            themeColor,
+          );
+
+      final secondary =
+          PlaybackHeroCardUiTuning.waveformOverlaySecondaryButtonShadow(
+            controlsScale,
+            themeColor: themeColor,
+          );
+      expect(secondary, hasLength(2));
+      expect(
+        secondary[0].color,
+        equals(
+          expectedAmbientBase.withValues(
+            alpha: (PlaybackHeroCardUiTuning
+                        .waveformOverlaySecondaryAmbientShadowAlpha *
+                    PlaybackHeroCardUiTuning.waveformOverlayShadowMasterOpacity)
+                .clamp(0.0, 1.0),
+          ),
+        ),
+      );
+      expect(
+        secondary[0].blurRadius,
+        equals(
+          PlaybackHeroCardUiTuning.waveformOverlaySecondaryAmbientBlurRadius *
+              controlsScale,
+        ),
+      );
+      expect(secondary[1].color.r, equals(0.0));
+      expect(secondary[1].color.g, equals(0.0));
+      expect(secondary[1].color.b, equals(0.0));
+      expect(
+        secondary[1].color.a,
+        closeTo(
+          (PlaybackHeroCardUiTuning.waveformOverlaySecondaryKeyShadowAlpha *
+                  PlaybackHeroCardUiTuning.waveformOverlayShadowMasterOpacity)
+              .clamp(0.0, 1.0),
+          0.0001,
+        ),
+      );
+      expect(
+        secondary[1].blurRadius,
+        equals(
+          PlaybackHeroCardUiTuning.waveformOverlaySecondaryKeyBlurRadius *
+              controlsScale,
+        ),
+      );
+
+      final play = PlaybackHeroCardUiTuning.waveformOverlayPlayButtonShadow(
+        controlsScale,
+        themeColor: themeColor,
+      );
+      expect(play, hasLength(2));
+      expect(
+        play[0].color,
+        equals(
+          expectedAmbientBase.withValues(
+            alpha: (PlaybackHeroCardUiTuning
+                        .waveformOverlayPlayAmbientShadowAlpha *
+                    PlaybackHeroCardUiTuning.waveformOverlayShadowMasterOpacity)
+                .clamp(0.0, 1.0),
+          ),
+        ),
+      );
+      expect(
+        play[0].blurRadius,
+        equals(
+          PlaybackHeroCardUiTuning.waveformOverlayPlayAmbientBlurRadius *
+              controlsScale,
+        ),
+      );
+      expect(play[1].color.r, equals(0.0));
+      expect(play[1].color.g, equals(0.0));
+      expect(play[1].color.b, equals(0.0));
+      expect(
+        play[1].color.a,
+        closeTo(
+          (PlaybackHeroCardUiTuning.waveformOverlayPlayKeyShadowAlpha *
+                  PlaybackHeroCardUiTuning.waveformOverlayShadowMasterOpacity)
+              .clamp(0.0, 1.0),
+          0.0001,
+        ),
+      );
+      expect(
+        play[1].blurRadius,
+        equals(
+          PlaybackHeroCardUiTuning.waveformOverlayPlayKeyBlurRadius *
+              controlsScale,
+        ),
+      );
     });
   });
 }

@@ -498,6 +498,12 @@ class PlaybackControls extends ConsumerWidget {
         currentThemeColorsMap['darkMuted'] ??
         Colors.black;
 
+    final Color? overlayShadowThemeColor =
+        currentThemeColorsMap['darkVibrant'] ??
+        currentThemeColorsMap['darkMuted'] ??
+        currentThemeColorsMap['dominant'] ??
+        currentThemeColorsMap['vibrant'];
+
     final double mainControlsOverflowOffset = useOverlayStyle
         ? 12.0 * controlsScale
         : 10.0 * controlsScale;
@@ -662,6 +668,7 @@ class PlaybackControls extends ConsumerWidget {
             color: Colors.white,
             boxShadow: PlaybackHeroCardUiTuning.waveformOverlaySecondaryButtonShadow(
               controlsScale,
+              themeColor: overlayShadowThemeColor,
             ),
           ),
           child: IconButton(
@@ -900,6 +907,7 @@ class PlaybackControls extends ConsumerWidget {
                   color: Colors.white,
                   boxShadow: PlaybackHeroCardUiTuning.waveformOverlayPlayButtonShadow(
                     controlsScale,
+                    themeColor: overlayShadowThemeColor,
                   ),
                 ),
                 child: AnimatedPlayPauseButton(

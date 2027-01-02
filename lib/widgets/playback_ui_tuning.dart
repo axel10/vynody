@@ -380,7 +380,12 @@ class PlaybackHeroCardUiTuning {
 
   // 竖屏滚动波形进度条上悬浮按钮及时间胶囊阴影参数 (Portrait scrolling waveform overlay shadow tuning)
   // 整体阴影不透明度总控系数 (Master shadow opacity multiplier: 0.0 为完全无投影, 1.0 为默认强度)
-  static const double waveformOverlayShadowMasterOpacity = 0.8;
+  static const double waveformOverlayShadowMasterOpacity = 0.7;
+
+  // 外层扩散影主题染影参数（近距贴底影维持纯黑，仅外层扩散影混入深度压暗的主题色）
+  static const double waveformOverlayAmbientShadowTintStrength = 0.45;
+  static const double waveformOverlayAmbientShadowMaxLightness = 0.16;
+  static const double waveformOverlayAmbientShadowMaxSaturation = 0.65;
 
   // 次级按钮阴影参数 (上一曲/下一曲/功能键)
   static const double waveformOverlaySecondaryAmbientShadowAlpha = 0.28;
@@ -400,10 +405,36 @@ class PlaybackHeroCardUiTuning {
   static const double waveformOverlayPlayKeyBlurRadius = 4.0;
   static const double waveformOverlayPlayKeyOffsetY = 2.0;
 
+  /// 解析外层环境扩散影的压暗主题色基准。
+  ///
+  /// 无彩色（纯白/纯灰/纯黑）或空值直接回退纯黑；彩色则限制 HSL 饱和度与亮度上限后
+  /// 再按比例混入纯黑，避免在白色波形上退化为彩色光晕。
+  static Color resolveWaveformOverlayAmbientShadowColor(Color? themeColor) {
+    if (themeColor == null) return Colors.black;
+    final hsl = HSLColor.fromColor(themeColor);
+    if (hsl.saturation <= 0.01) return Colors.black;
+    final clampedColor = hsl
+        .withSaturation(
+          math.min(hsl.saturation, waveformOverlayAmbientShadowMaxSaturation),
+        )
+        .withLightness(
+          math.min(hsl.lightness, waveformOverlayAmbientShadowMaxLightness),
+        )
+        .toColor();
+    return Color.lerp(
+      Colors.black,
+      clampedColor,
+      waveformOverlayAmbientShadowTintStrength,
+    )!.withValues(alpha: 1.0);
+  }
+
   /// 次级按钮双层阴影生成方法
-  static List<BoxShadow> waveformOverlaySecondaryButtonShadow(double controlsScale) => [
+  static List<BoxShadow> waveformOverlaySecondaryButtonShadow(
+    double controlsScale, {
+    Color? themeColor,
+  }) => [
     BoxShadow(
-      color: Colors.black.withValues(
+      color: resolveWaveformOverlayAmbientShadowColor(themeColor).withValues(
         alpha: (waveformOverlaySecondaryAmbientShadowAlpha * waveformOverlayShadowMasterOpacity).clamp(0.0, 1.0),
       ),
       blurRadius: waveformOverlaySecondaryAmbientBlurRadius * controlsScale,
@@ -420,9 +451,12 @@ class PlaybackHeroCardUiTuning {
   ];
 
   /// 主播放/暂停按钮双层阴影生成方法
-  static List<BoxShadow> waveformOverlayPlayButtonShadow(double controlsScale) => [
+  static List<BoxShadow> waveformOverlayPlayButtonShadow(
+    double controlsScale, {
+    Color? themeColor,
+  }) => [
     BoxShadow(
-      color: Colors.black.withValues(
+      color: resolveWaveformOverlayAmbientShadowColor(themeColor).withValues(
         alpha: (waveformOverlayPlayAmbientShadowAlpha * waveformOverlayShadowMasterOpacity).clamp(0.0, 1.0),
       ),
       blurRadius: waveformOverlayPlayAmbientBlurRadius * controlsScale,
