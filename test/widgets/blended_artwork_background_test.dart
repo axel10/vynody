@@ -684,6 +684,10 @@ void main() {
       await tester.pump(const Duration(milliseconds: 50));
 
       expect(find.byType(ShaderMask), findsNothing);
+      expect(
+        find.byType(TweenAnimationBuilder<BlendedArtworkPalette>),
+        findsOneWidget,
+      );
       expect(tester.takeException(), isNull);
     });
 
@@ -878,6 +882,10 @@ void main() {
       await tester.pump(const Duration(milliseconds: 50));
 
       expect(find.byType(ShaderMask), findsNothing);
+      expect(
+        find.byType(TweenAnimationBuilder<BlendedArtworkPalette>),
+        findsOneWidget,
+      );
       expect(tester.takeException(), isNull);
     });
   });

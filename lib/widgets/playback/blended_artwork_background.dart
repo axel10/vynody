@@ -1496,18 +1496,127 @@ class _BlendedArtworkBackgroundState
         final String? currentVideoPath = widget.videoCoverPath;
         final bool hasVideoCover =
             currentVideoPath != null && currentVideoPath.isNotEmpty;
-        final bool hideStaticArtwork = hasVideoCover && _isVideoCoverReady;
+        final double totalExtent = widget.isLandscape ? width : height;
+        final double overlayWidth = widget.isLandscape
+            ? math.min(width, crispWidth + 2.0)
+            : width;
+        final double overlayHeight = widget.isLandscape
+            ? height
+            : math.min(height, crispHeight + 2.0);
+        final double overlayExtent = widget.isLandscape
+            ? overlayWidth
+            : overlayHeight;
 
-        return Stack(
-          fit: StackFit.expand,
-          children: [
-            // 1. 底层：双色/三段近远端氛围线性渐变
-            TweenAnimationBuilder<BlendedArtworkPalette>(
-              tween: _BlendedPaletteTween(end: targetPalette),
-              duration: const Duration(milliseconds: 600),
-              curve: Curves.easeInOut,
-              builder: (context, palette, _) {
-                return DecoratedBox(
+        // 2. 中层（离屏预羽化柔焦衔接带） + 3. 上层（离屏预羽化清晰贴边封面）
+        //    全程 0 个 ShaderMask / 0 次实时 saveLayer
+        final Widget artworkLayers = Positioned.fill(
+          child: AnimatedOpacity(
+            duration: widget.animateLyricsTransition
+                ? PlaybackHeroCardUiTuning.transitionDuration
+                : Duration.zero,
+            curve: Curves.fastOutSlowIn,
+            opacity: artworkLayerOpacity,
+            child: hasCover
+                ? Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      if (blurredMasked != null && !hasVideoCover)
+                        Positioned(
+                          top: 0,
+                          left: 0,
+                          width: widget.isLandscape ? blurExtent : width,
+                          height: widget.isLandscape ? height : blurExtent,
+                          child: RawImage(
+                            image: blurredMasked,
+                            width: double.infinity,
+                            height: double.infinity,
+                            fit: BoxFit.cover,
+                            filterQuality: FilterQuality.low,
+                          ),
+                        ),
+                      if (crispMasked != null)
+                        Positioned(
+                          top: 0,
+                          left: 0,
+                          width: crispWidth,
+                          height: crispHeight,
+                          child: RawImage(
+                            image: crispMasked,
+                            width: double.infinity,
+                            height: double.infinity,
+                            fit: BoxFit.cover,
+                            filterQuality: FilterQuality.medium,
+                          ),
+                        ),
+                      if (hasVideoCover)
+                        Positioned(
+                          top: 0,
+                          left: 0,
+                          width: crispWidth,
+                          height: crispHeight,
+                          child: IgnorePointer(
+                            child: VideoCoverView(
+                              videoPath: currentVideoPath,
+                              fallback: const SizedBox.shrink(),
+                              shouldPlay: artworkLayerOpacity > 0.0,
+                              fit: BoxFit.cover,
+                              onReadyChanged: (ready) {
+                                if (!mounted ||
+                                    widget.videoCoverPath != currentVideoPath) {
+                                  return;
+                                }
+                                if (_isVideoCoverReady != ready) {
+                                  setState(
+                                    () => _isVideoCoverReady = ready,
+                                  );
+                                }
+                              },
+                            ),
+                          ),
+                        ),
+                    ],
+                  )
+                : Align(
+                    alignment: widget.isLandscape
+                        ? Alignment.centerLeft
+                        : Alignment.topCenter,
+                    child: SizedBox(
+                      width: crispWidth,
+                      height: crispHeight,
+                      child: Center(
+                        child: Icon(
+                          AppIcons.pick(AppIcons.song, Icons.music_note),
+                          size: math.min(coverExtent * 0.28, 128.0),
+                          color: Colors.white.withValues(alpha: 0.14),
+                        ),
+                      ),
+                    ),
+                  ),
+          ),
+        );
+
+        // 单一 TweenAnimationBuilder 同时驱动底层背景渐变与视频顶层渐隐遮罩，
+        // 避免两个独立补间在启动/切歌时序不同步产生边缘接缝。
+        return TweenAnimationBuilder<BlendedArtworkPalette>(
+          tween: _BlendedPaletteTween(end: targetPalette),
+          duration: const Duration(milliseconds: 600),
+          curve: Curves.easeInOut,
+          child: artworkLayers,
+          builder: (context, palette, child) {
+            final overlay = (hasCover && hasVideoCover && _isVideoCoverReady)
+                ? buildBlendedVideoFeatherOverlay(
+                    palette: palette,
+                    seamStop: seamStop,
+                    coverExtent: coverExtent,
+                    overlayExtent: overlayExtent,
+                    totalExtent: totalExtent,
+                  )
+                : null;
+            return Stack(
+              fit: StackFit.expand,
+              children: [
+                // 1. 底层：双色/三段近远端氛围线性渐变
+                DecoratedBox(
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
                       begin: beginAlign,
@@ -1520,177 +1629,60 @@ class _BlendedArtworkBackgroundState
                       ],
                     ),
                   ),
-                );
-              },
-            ),
-
-            // 2. 中层（离屏预羽化柔焦衔接带） + 3. 上层（离屏预羽化清晰贴边封面）
-            //    全程 0 个 ShaderMask / 0 次实时 saveLayer
-            Positioned.fill(
-              child: AnimatedOpacity(
-                duration: widget.animateLyricsTransition
-                    ? PlaybackHeroCardUiTuning.transitionDuration
-                    : Duration.zero,
-                curve: Curves.fastOutSlowIn,
-                opacity: artworkLayerOpacity,
-                child: hasCover
-                    ? Stack(
-                        fit: StackFit.expand,
-                        children: [
-                          if (blurredMasked != null)
-                            Positioned(
-                              top: 0,
-                              left: 0,
-                              width: widget.isLandscape ? blurExtent : width,
-                              height: widget.isLandscape ? height : blurExtent,
-                              child: AnimatedOpacity(
-                                duration: const Duration(milliseconds: 220),
-                                opacity: hideStaticArtwork ? 0.0 : 1.0,
-                                child: RawImage(
-                                  image: blurredMasked,
-                                  width: double.infinity,
-                                  height: double.infinity,
-                                  fit: BoxFit.cover,
-                                  filterQuality: FilterQuality.low,
-                                ),
-                              ),
-                            ),
-                          if (crispMasked != null)
-                            Positioned(
-                              top: 0,
-                              left: 0,
-                              width: crispWidth,
-                              height: crispHeight,
-                              child: RawImage(
-                                image: crispMasked,
-                                width: double.infinity,
-                                height: double.infinity,
-                                fit: BoxFit.cover,
-                                filterQuality: FilterQuality.medium,
-                              ),
-                            ),
-                          if (hasVideoCover) ...[
-                            Positioned(
-                              top: 0,
-                              left: 0,
-                              width: crispWidth,
-                              height: crispHeight,
-                              child: IgnorePointer(
-                                child: VideoCoverView(
-                                  videoPath: currentVideoPath,
-                                  fallback: const SizedBox.shrink(),
-                                  shouldPlay: artworkLayerOpacity > 0.0,
-                                  fit: BoxFit.cover,
-                                  onReadyChanged: (ready) {
-                                    if (!mounted ||
-                                        widget.videoCoverPath !=
-                                            currentVideoPath) {
-                                      return;
-                                    }
-                                    if (_isVideoCoverReady != ready) {
-                                      setState(
-                                        () => _isVideoCoverReady = ready,
-                                      );
-                                    }
-                                  },
-                                ),
-                              ),
-                            ),
-                            Positioned(
-                              top: 0,
-                              left: 0,
-                              width: widget.isLandscape
-                                  ? math.min(width, crispWidth + 2.0)
-                                  : width,
-                              height: widget.isLandscape
-                                  ? height
-                                  : math.min(height, crispHeight + 2.0),
-                              child: IgnorePointer(
-                                child: TweenAnimationBuilder<
-                                  BlendedArtworkPalette
-                                >(
-                                  tween: _BlendedPaletteTween(
-                                    end: targetPalette,
-                                  ),
-                                  duration: const Duration(milliseconds: 600),
-                                  curve: Curves.easeInOut,
-                                  builder: (context, palette, _) {
-                                    final double totalExtent =
-                                        widget.isLandscape ? width : height;
-                                    final double overlayExtent =
-                                        widget.isLandscape
-                                            ? math.min(width, crispWidth + 2.0)
-                                            : math.min(
-                                                height,
-                                                crispHeight + 2.0,
-                                              );
-                                    final overlay =
-                                        buildBlendedVideoFeatherOverlay(
-                                          palette: palette,
-                                          seamStop: seamStop,
-                                          coverExtent: coverExtent,
-                                          overlayExtent: overlayExtent,
-                                          totalExtent: totalExtent,
-                                        );
-                                    return DecoratedBox(
-                                      decoration: BoxDecoration(
-                                        gradient: LinearGradient(
-                                          begin: beginAlign,
-                                          end: endAlign,
-                                          stops: overlay.stops,
-                                          colors: overlay.colors,
-                                        ),
-                                      ),
-                                    );
-                                  },
-                                ),
-                              ),
-                            ),
-                          ],
-                        ],
-                      )
-                    : Align(
-                        alignment: widget.isLandscape
-                            ? Alignment.centerLeft
-                            : Alignment.topCenter,
-                        child: SizedBox(
-                          width: crispWidth,
-                          height: crispHeight,
-                          child: Center(
-                            child: Icon(
-                              AppIcons.pick(AppIcons.song, Icons.music_note),
-                              size: math.min(coverExtent * 0.28, 128.0),
-                              color: Colors.white.withValues(alpha: 0.14),
+                ),
+                child!,
+                // 3b. 视频封面上方的顶层渐隐遮罩（仅在视频首帧就绪后叠加）
+                if (overlay != null)
+                  Positioned(
+                    top: 0,
+                    left: 0,
+                    width: overlayWidth,
+                    height: overlayHeight,
+                    child: IgnorePointer(
+                      child: AnimatedOpacity(
+                        duration: widget.animateLyricsTransition
+                            ? PlaybackHeroCardUiTuning.transitionDuration
+                            : Duration.zero,
+                        curve: Curves.fastOutSlowIn,
+                        opacity: artworkLayerOpacity,
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              begin: beginAlign,
+                              end: endAlign,
+                              stops: overlay.stops,
+                              colors: overlay.colors,
                             ),
                           ),
                         ),
                       ),
-              ),
-            ),
-
-            // 4. 横屏歌词模式左下角局部控件衬底（预生成 64x64 透明渐变纹理，0 次实时 saveLayer）
-            if (widget.isLandscape && scrimImage != null)
-              Positioned(
-                left: 0,
-                bottom: 0,
-                width: coverExtent,
-                height: height * 0.46,
-                child: IgnorePointer(
-                  child: AnimatedOpacity(
-                    duration: const Duration(milliseconds: 250),
-                    curve: Curves.easeInOut,
-                    opacity: widget.showLandscapeLeftScrim ? 1.0 : 0.0,
-                    child: RawImage(
-                      image: scrimImage,
-                      width: double.infinity,
-                      height: double.infinity,
-                      fit: BoxFit.fill,
-                      filterQuality: FilterQuality.low,
                     ),
                   ),
-                ),
-              ),
-          ],
+                // 4. 横屏歌词模式左下角局部控件衬底（预生成 64x64 透明渐变纹理，0 次实时 saveLayer）
+                if (widget.isLandscape && scrimImage != null)
+                  Positioned(
+                    left: 0,
+                    bottom: 0,
+                    width: coverExtent,
+                    height: height * 0.46,
+                    child: IgnorePointer(
+                      child: AnimatedOpacity(
+                        duration: const Duration(milliseconds: 250),
+                        curve: Curves.easeInOut,
+                        opacity: widget.showLandscapeLeftScrim ? 1.0 : 0.0,
+                        child: RawImage(
+                          image: scrimImage,
+                          width: double.infinity,
+                          height: double.infinity,
+                          fit: BoxFit.fill,
+                          filterQuality: FilterQuality.low,
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            );
+          },
         );
       },
     );
