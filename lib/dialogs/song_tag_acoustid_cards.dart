@@ -146,24 +146,33 @@ class SongTagAcoustIDResultCard extends StatelessWidget {
                             ),
                           ),
                           const SizedBox(height: 8),
-                          Text(
-                            [
-                              l10n.recordingCountLabel(
-                                result.recordings.length,
+                          Wrap(
+                            spacing: 6,
+                            runSpacing: 4,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: [
+                              Text(
+                                [
+                                  l10n.recordingCountLabel(
+                                    result.recordings.length,
+                                  ),
+                                  result.durationLabel,
+                                  l10n.matchScoreLabel(
+                                    (result.score * 100).round(),
+                                  ),
+                                ].join(' · '),
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  color: isDark
+                                      ? Colors.white.withValues(alpha: 0.45)
+                                      : theme.colorScheme.onSurfaceVariant
+                                          .withValues(alpha: 0.6),
+                                  fontSize: 11,
+                                ),
                               ),
-                              result.durationLabel,
-                              l10n.matchScoreLabel(
-                                (result.score * 100).round(),
-                              ),
-                            ].join(' · '),
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              color: isDark
-                                  ? Colors.white.withValues(alpha: 0.45)
-                                  : theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.6),
-                              fontSize: 11,
-                            ),
+                              SongTagCoverSizeBadge(url: result.largeUrl),
+                            ],
                           ),
                         ],
                       ),
@@ -487,25 +496,47 @@ class SongTagAcoustIDReleaseGroupRow extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(height: 4),
-                        Text(
-                          [
-                            if (releaseGroup.type != null &&
-                                releaseGroup.type!.isNotEmpty)
-                              releaseGroup.type!,
-                            if (releaseGroup.secondaryTypes.isNotEmpty)
-                              releaseGroup.secondaryTypes.join('/'),
-                            l10n.releaseCountLabel(
-                              releaseGroup.releases.length,
-                            ),
-                          ].where((item) => item.isNotEmpty).join(' · '),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            color: isDark
-                                ? Colors.white.withValues(alpha: 0.55)
-                                : theme.colorScheme.onSurfaceVariant,
-                            fontSize: 11,
-                          ),
+                        Builder(
+                          builder: (context) {
+                            final metaText = [
+                              if (releaseGroup.type != null &&
+                                  releaseGroup.type!.isNotEmpty)
+                                releaseGroup.type!,
+                              if (releaseGroup.secondaryTypes.isNotEmpty)
+                                releaseGroup.secondaryTypes.join('/'),
+                              l10n.releaseCountLabel(
+                                releaseGroup.releases.length,
+                              ),
+                            ].where((item) => item.isNotEmpty).join(' · ');
+                            return Row(
+                              children: [
+                                if (metaText.isNotEmpty)
+                                  Flexible(
+                                    child: Text(
+                                      metaText,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        color: isDark
+                                            ? Colors.white.withValues(
+                                                alpha: 0.55,
+                                              )
+                                            : theme
+                                                .colorScheme
+                                                .onSurfaceVariant,
+                                        fontSize: 11,
+                                      ),
+                                    ),
+                                  ),
+                                if (metaText.isNotEmpty)
+                                  const SizedBox(width: 6),
+                                SongTagCoverSizeBadge(
+                                  url: releaseGroup.largeUrl,
+                                  compact: true,
+                                ),
+                              ],
+                            );
+                          },
                         ),
                       ],
                     ),
@@ -647,25 +678,42 @@ class SongTagAcoustIDReleaseRow extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 4),
-                    Text(
-                      [
-                        if (release.country != null &&
-                            release.country!.isNotEmpty)
-                          release.country!,
-                        if (release.dateLabel != null &&
-                            release.dateLabel!.isNotEmpty)
-                          release.dateLabel!,
-                        if (release.trackCount != null)
-                          l10n.trackCountShort(release.trackCount!),
-                      ].join(' · '),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: isDark
-                            ? Colors.white.withValues(alpha: 0.5)
-                            : theme.colorScheme.onSurfaceVariant,
-                        fontSize: 10.5,
-                      ),
+                    Builder(
+                      builder: (context) {
+                        final metaText = [
+                          if (release.country != null &&
+                              release.country!.isNotEmpty)
+                            release.country!,
+                          if (release.dateLabel != null &&
+                              release.dateLabel!.isNotEmpty)
+                            release.dateLabel!,
+                          if (release.trackCount != null)
+                            l10n.trackCountShort(release.trackCount!),
+                        ].join(' · ');
+                        return Row(
+                          children: [
+                            if (metaText.isNotEmpty)
+                              Flexible(
+                                child: Text(
+                                  metaText,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    color: isDark
+                                        ? Colors.white.withValues(alpha: 0.5)
+                                        : theme.colorScheme.onSurfaceVariant,
+                                    fontSize: 10.5,
+                                  ),
+                                ),
+                              ),
+                            if (metaText.isNotEmpty) const SizedBox(width: 6),
+                            SongTagCoverSizeBadge(
+                              url: release.largeUrl,
+                              compact: true,
+                            ),
+                          ],
+                        );
+                      },
                     ),
                   ],
                 ),

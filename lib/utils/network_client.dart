@@ -55,6 +55,23 @@ class NetworkClient {
     _dio.interceptors.addAll(interceptors);
   }
 
+  /// 发起 HEAD 请求
+  Future<Response<T>> head<T>(
+    String path, {
+    Object? data,
+    Map<String, dynamic>? queryParameters,
+    Options? options,
+    CancelToken? cancelToken,
+  }) async {
+    return _dio.head<T>(
+      path,
+      data: data,
+      queryParameters: queryParameters,
+      options: options,
+      cancelToken: cancelToken,
+    );
+  }
+
   /// 发起 GET 请求
   Future<Response<T>> get<T>(
     String path, {

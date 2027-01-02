@@ -128,18 +128,29 @@ class SongTagMusicBrainzRecordingCard extends StatelessWidget {
                             ),
                           ),
                           const SizedBox(height: 8),
-                          Text(
-                            [
-                              durationText,
-                              l10n.releaseCountLabel(releaseCount),
-                              l10n.scoreLabel(match.score),
-                            ].join(' · '),
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              color: isDark ? Colors.white.withValues(alpha: 0.45) : theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.6),
-                              fontSize: 11,
-                            ),
+                          Wrap(
+                            spacing: 6,
+                            runSpacing: 4,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: [
+                              Text(
+                                [
+                                  durationText,
+                                  l10n.releaseCountLabel(releaseCount),
+                                  l10n.scoreLabel(match.score),
+                                ].join(' · '),
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  color: isDark
+                                      ? Colors.white.withValues(alpha: 0.45)
+                                      : theme.colorScheme.onSurfaceVariant
+                                          .withValues(alpha: 0.6),
+                                  fontSize: 11,
+                                ),
+                              ),
+                              SongTagCoverSizeBadge(url: match.largeUrl),
+                            ],
                           ),
                         ],
                       ),
@@ -278,23 +289,42 @@ class SongTagMusicBrainzReleaseItem extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 4),
-                    Text(
-                      [
-                        if (release.country != null &&
-                            release.country!.isNotEmpty)
-                          release.country!,
-                        if (release.dateLabel != null &&
-                            release.dateLabel!.isNotEmpty)
-                          release.dateLabel!,
-                        if (release.trackCount != null)
-                          l10n.trackCountShort(release.trackCount!),
-                      ].join(' · '),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: isDark ? Colors.white.withValues(alpha: 0.5) : theme.colorScheme.onSurfaceVariant,
-                        fontSize: 10.5,
-                      ),
+                    Builder(
+                      builder: (context) {
+                        final metaText = [
+                          if (release.country != null &&
+                              release.country!.isNotEmpty)
+                            release.country!,
+                          if (release.dateLabel != null &&
+                              release.dateLabel!.isNotEmpty)
+                            release.dateLabel!,
+                          if (release.trackCount != null)
+                            l10n.trackCountShort(release.trackCount!),
+                        ].join(' · ');
+                        return Row(
+                          children: [
+                            if (metaText.isNotEmpty)
+                              Flexible(
+                                child: Text(
+                                  metaText,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    color: isDark
+                                        ? Colors.white.withValues(alpha: 0.5)
+                                        : theme.colorScheme.onSurfaceVariant,
+                                    fontSize: 10.5,
+                                  ),
+                                ),
+                              ),
+                            if (metaText.isNotEmpty) const SizedBox(width: 6),
+                            SongTagCoverSizeBadge(
+                              url: release.largeUrl,
+                              compact: true,
+                            ),
+                          ],
+                        );
+                      },
                     ),
                   ],
                 ),

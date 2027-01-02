@@ -7,7 +7,9 @@ import 'package:dio/dio.dart';
 
 import '../l10n/app_localizations.dart';
 import 'package:vynody/player/metadata/acoustid_service.dart';
+import 'package:vynody/player/metadata/cover_art_size_probe.dart';
 import 'package:vynody/player/metadata/musicbrainz_tag_completion_service.dart';
+import 'package:vynody/utils/folder_helpers.dart';
 import 'package:vynody/utils/network_client.dart';
 import '../widgets/query_condition_chip.dart';
 
@@ -173,6 +175,7 @@ class ProxyNetworkImage extends StatefulWidget {
 
 class _ProxyNetworkImageState extends State<ProxyNetworkImage> {
   static final Map<String, String> _imageCache = {};
+  static final Set<String> _notFoundUrls = {};
   static final Map<String, Future<String?>> _inFlight = {};
 
   String? _filePath;
@@ -207,6 +210,15 @@ class _ProxyNetworkImageState extends State<ProxyNetworkImage> {
       return;
     }
 
+    if (_notFoundUrls.contains(widget.url)) {
+      if (!mounted) return;
+      setState(() {
+        _filePath = null;
+        _isLoading = false;
+      });
+      return;
+    }
+
     final inFlight = _inFlight[widget.url];
     final future = inFlight ?? _fetchFilePath(widget.url);
     _inFlight[widget.url] = future;
@@ -220,6 +232,16 @@ class _ProxyNetworkImageState extends State<ProxyNetworkImage> {
         if (path != null && path.isNotEmpty) {
           _imageCache[widget.url] = path;
         }
+      });
+    } on DioException catch (error) {
+      final statusCode = error.response?.statusCode;
+      if (statusCode == 404 || statusCode == 410) {
+        _notFoundUrls.add(widget.url);
+      }
+      if (!mounted) return;
+      setState(() {
+        _error = error;
+        _isLoading = false;
       });
     } catch (error) {
       if (!mounted) return;
@@ -401,6 +423,132 @@ class SongTagAcoustIDCoverImage extends StatelessWidget {
           color: Color(0xFF46D27A),
           size: 28,
         ),
+      ),
+    );
+  }
+}
+
+/// 异步探测并展示封面原图文件体积的小徽章。
+///
+/// 通过 [CoverArtSizeProbe] 发起 HTTP HEAD 请求获取 `Content-Length`；
+/// 当 URL 为空、目标无封面或尚未获取到体积时不占位。
+class SongTagCoverSizeBadge extends StatefulWidget {
+  const SongTagCoverSizeBadge({
+    super.key,
+    required this.url,
+    this.probe,
+    this.compact = false,
+  });
+
+  final String? url;
+  final CoverArtSizeProbe? probe;
+  final bool compact;
+
+  @override
+  State<SongTagCoverSizeBadge> createState() => _SongTagCoverSizeBadgeState();
+}
+
+class _SongTagCoverSizeBadgeState extends State<SongTagCoverSizeBadge> {
+  CancelToken? _cancelToken;
+  int? _sizeBytes;
+
+  CoverArtSizeProbe get _probe => widget.probe ?? CoverArtSizeProbe.instance;
+
+  @override
+  void initState() {
+    super.initState();
+    _startProbe();
+  }
+
+  @override
+  void didUpdateWidget(covariant SongTagCoverSizeBadge oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.url != widget.url || oldWidget.probe != widget.probe) {
+      _cancelPending();
+      _sizeBytes = null;
+      _startProbe();
+    }
+  }
+
+  @override
+  void dispose() {
+    _cancelPending();
+    super.dispose();
+  }
+
+  void _cancelPending() {
+    final token = _cancelToken;
+    _cancelToken = null;
+    if (token != null && !token.isCancelled) {
+      token.cancel('SongTagCoverSizeBadge disposed');
+    }
+  }
+
+  void _startProbe() {
+    final url = widget.url?.trim();
+    if (url == null || url.isEmpty) return;
+
+    if (_probe.hasCached(url)) {
+      _sizeBytes = _probe.getCached(url);
+      return;
+    }
+
+    final token = CancelToken();
+    _cancelToken = token;
+    _probe.probe(url, cancelToken: token).then((bytes) {
+      if (!mounted || token.isCancelled) return;
+      if (bytes != null && bytes > 0) {
+        setState(() {
+          _sizeBytes = bytes;
+        });
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final bytes = _sizeBytes;
+    if (bytes == null || bytes <= 0) {
+      return const SizedBox.shrink();
+    }
+
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final foregroundColor = isDark
+        ? Colors.white.withValues(alpha: 0.65)
+        : theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.85);
+    final backgroundColor = isDark
+        ? Colors.white.withValues(alpha: 0.08)
+        : Colors.black.withValues(alpha: 0.05);
+
+    return Container(
+      padding: EdgeInsets.symmetric(
+        horizontal: widget.compact ? 5 : 6,
+        vertical: widget.compact ? 1 : 1.5,
+      ),
+      decoration: BoxDecoration(
+        color: backgroundColor,
+        borderRadius: BorderRadius.circular(5),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            AppIcons.pick(AppIcons.image, Icons.image_outlined),
+            size: widget.compact ? 10 : 11,
+            color: foregroundColor,
+          ),
+          const SizedBox(width: 3),
+          Text(
+            formatFileSize(bytes),
+            style: TextStyle(
+              color: foregroundColor,
+              fontSize: widget.compact ? 10 : 10.5,
+              fontWeight: FontWeight.w500,
+              height: 1.2,
+            ),
+          ),
+        ],
       ),
     );
   }
